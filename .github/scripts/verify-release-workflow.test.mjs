@@ -13,6 +13,13 @@ const job = name => {
   return next < 0 ? workflow.slice(start) : workflow.slice(start, start + 1 + next);
 };
 
+test('only canonical main can build or deploy, even from a manual dispatch', () => {
+  const guard = "    if: github.ref == 'refs/heads/main' && github.repository == 'atto-lang/atto-lang.github.io'";
+  assert.ok(job('deploy').includes(guard), 'deploy job must be main-only');
+  assert.ok(job('build-and-test').includes(guard), 'build job must be main-only');
+  assert.equal((workflow.match(/uses: actions\/deploy-pages@/g) || []).length, 1);
+});
+
 test('every push to main builds, tests and deploys; no manual release inputs', () => {
   const on = workflow.match(/^on:\n([\s\S]*?)^permissions:/m)?.[1];
   assert.ok(on);
@@ -52,7 +59,7 @@ test('the committed compiler receipt is the release pin for staging and live che
 
 test('Pages write and identity token are confined to the deploy job, followed by a live check', () => {
   const deploy = job('deploy');
-  assert.match(deploy, /permissions:\n      contents: read\n      pages: write\n      id-token: write/);
+  assert.match(deploy, /permissions:\n      contents: read\n      actions: read\n      pages: write\n      id-token: write/);
   assert.match(deploy, /environment:\n      name: github-pages/);
   assert.equal((workflow.match(/uses: actions\/deploy-pages@/g) || []).length, 1);
   const d = deploy.indexOf('uses: actions/deploy-pages@'), a = deploy.indexOf('node .github/scripts/audit-live-playground.mjs');

@@ -11,6 +11,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build-and-test:
+    # Only main ever builds a production artifact (a dispatch may pick any ref).
+    if: github.ref == 'refs/heads/main' && github.repository == 'atto-lang/atto-lang.github.io'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -69,9 +71,12 @@ jobs:
           path: _site
   deploy:
     needs: build-and-test
+    # Never deploy a non-main ref, even from a manual dispatch.
+    if: github.ref == 'refs/heads/main' && github.repository == 'atto-lang/atto-lang.github.io'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
+      actions: read
       pages: write
       id-token: write
     environment:
