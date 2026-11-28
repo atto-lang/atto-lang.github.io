@@ -29,6 +29,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           git rev-parse HEAD
           git rev-parse HEAD^{tree}
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
           node --test .github/scripts/*.test.mjs
           node --test play/architecture/tests/*.test.mjs
           node play/architecture/scripts/verify.mjs
@@ -113,6 +114,7 @@ jobs:
             echo "INFO: GitHub synthetic merge uses updated main base $1 (event base $EXPECTED_PR_BASE_SHA)"
           fi
           git rev-parse HEAD^{tree}
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
           node --test .github/scripts/*.test.mjs
           npm --prefix play test
           export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
