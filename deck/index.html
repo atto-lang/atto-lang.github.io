@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="AttoPL — the Atto Programming Language. A ten-slide vision deck for actor-first, ownership-aware, stateful systems.">
+  <meta name="description" content="AttoPL — the Atto Programming Language. An eleven-slide vision deck for actor-first, ownership-aware, stateful systems.">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#080c16">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; connect-src 'none'">
@@ -196,12 +196,40 @@
           </div>
           <span class="slide-index-bg" aria-hidden="true">10</span>
         </section>
+        <section class="slide slide-pl-survey" data-slide="11" aria-labelledby="slide-11-title" hidden>
+          <div class="slide-main">
+            <p class="eyebrow">10 / LANGUAGE DESIGN INFLUENCES</p>
+            <h2 id="slide-11-title">PL <span class="gradient-text">Survey</span></h2>
+            <p class="slide-lead">Atto brings together established ideas from programming languages and runtimes.</p>
+            <table class="pl-survey-table" aria-labelledby="slide-11-title">
+              <thead><tr><th scope="col">Feature</th><th scope="col">Atto spelling / concept</th><th scope="col">Inspiration / precedent</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Return shorthand</th><td><code>^ value</code></td><td>Smalltalk</td></tr>
+                <tr><th scope="row">Symbols</th><td><code>#ready</code></td><td>Smalltalk</td></tr>
+                <tr><th scope="row">Ownership &amp; lifetimes</th><td><code>borrow! · take! · share!</code></td><td>Rust</td></tr>
+                <tr><th scope="row">Typed failure values</th><td><code>Option&lt;T&gt; · Result&lt;T,E&gt; · ?</code></td><td>ML family · Rust</td></tr>
+                <tr><th scope="row">Algebraic data types &amp; match</th><td><code>match · on Ok(value)</code></td><td>ML · Haskell · Rust</td></tr>
+                <tr><th scope="row">Functional pipelines</th><td><code>|&gt;</code></td><td>F# · Elm · Elixir</td></tr>
+                <tr><th scope="row">Native actors &amp; supervision</th><td><code>spawn · mailboxes</code></td><td>Erlang / OTP</td></tr>
+                <tr><th scope="row">Live code upgrades</th><td><code>actor hot-loading</code></td><td>Erlang / OTP</td></tr>
+                <tr><th scope="row">Channels &amp; selection</th><td><code>Channel&lt;T&gt; · select</code></td><td>CSP · Go</td></tr>
+                <tr><th scope="row">Deferred cleanup &amp; recovery</th><td><code>defer · recover</code></td><td>Go</td></tr>
+                <tr><th scope="row">Checked failure effects</th><td><code>throws · raises · panics</code></td><td>Java (checked throws)</td></tr>
+                <tr><th scope="row">Design by contract</th><td><code>requires · ensures · invariant</code></td><td>Eiffel</td></tr>
+                <tr><th scope="row">Freestanding library layers</th><td><code>core / alloc / std</code></td><td>Rust</td></tr>
+                <tr><th scope="row">Explicit host permissions</th><td><code>--allow-net · --allow-read</code></td><td>Deno (runtime)</td></tr>
+              </tbody>
+            </table>
+            <p class="fine-print">Selected influences and historical parallels, not claims of invention or identical semantics. Some features are specification targets; see the <a href="https://github.com/atto-lang/atto-spec">language specification</a> for status.</p>
+          </div>
+          <span class="slide-index-bg" aria-hidden="true">11</span>
+        </section>
       </div>
     </main>
 
     <footer class="deck-controls" aria-label="Slide navigation">
       <div class="controls-left"><span class="status-dot" aria-hidden="true"></span><span>ATTOPL / VISION</span><span class="key-help">← → navigate · F fullscreen</span></div>
-      <div class="controls-center"><div class="progress-track" role="progressbar" aria-label="Presentation progress" aria-valuemin="1" aria-valuemax="10" aria-valuenow="1"><div class="progress-fill"></div></div><span class="slide-count" aria-live="polite">01 <span>/ 10</span></span></div>
+      <div class="controls-center"><div class="progress-track" role="progressbar" aria-label="Presentation progress" aria-valuemin="1" aria-valuemax="11" aria-valuenow="1"><div class="progress-fill"></div></div><span class="slide-count" aria-live="polite">01 <span>/ 11</span></span></div>
       <div class="controls-right"><button id="previous" type="button" aria-label="Previous slide">← <span>Prev</span></button><button id="next" type="button" aria-label="Next slide"><span>Next</span> →</button><button id="fullscreen" type="button" aria-label="Toggle fullscreen" title="Toggle fullscreen">⛶</button></div>
     </footer>
     <nav class="slide-jump" aria-label="Jump to a slide">
@@ -215,6 +243,7 @@
       <a href="#/8" aria-label="Go to slide 8"><span></span></a>
       <a href="#/9" aria-label="Go to slide 9"><span></span></a>
       <a href="#/10" aria-label="Go to slide 10"><span></span></a>
+      <a href="#/11" aria-label="Go to slide 11: PL Survey"><span></span></a>
     </nav>
   </div>
   <noscript><p class="noscript">Enable JavaScript to navigate the slides. The deck remains printable using your browser's print feature.</p></noscript>

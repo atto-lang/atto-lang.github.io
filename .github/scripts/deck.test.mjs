@@ -8,12 +8,12 @@ const html = readFileSync(new URL('../../deck/index.html', import.meta.url), 'ut
 const css = readFileSync(new URL('../../deck/deck.css', import.meta.url), 'utf8');
 const js = readFileSync(new URL('../../deck/deck.js', import.meta.url), 'utf8');
 
-test('the reviewed deck is exactly three allowlisted assets, with ten unique slides', () => {
+test('the reviewed deck is exactly three allowlisted assets, with eleven unique slides', () => {
   assert.deepEqual(PUBLICATION_ASSETS.filter(x => x.startsWith('deck/')),
     ['deck/index.html', 'deck/deck.css', 'deck/deck.js']);
   const ids = [...html.matchAll(/data-slide="([0-9]+)"/g)].map(x => Number(x[1]));
-  assert.deepEqual(ids, Array.from({length:10}, (_,i) => i+1));
-  for (let i = 1; i <= 10; i++) {
+  assert.deepEqual(ids, Array.from({length:11}, (_,i) => i+1));
+  for (let i = 1; i <= 11; i++) {
     assert.match(html, new RegExp('id="slide-' + i + '-title"'));
     assert.match(html, new RegExp('aria-labelledby="slide-' + i + '-title"'));
   }
@@ -108,8 +108,8 @@ test('keyboard, hash, touch, and button navigation move to the correct visible s
     getAttribute(key) { return this.attrs.get(key); }
     closest() { return null; }
   }
-  const slides = Array.from({length:10}, () => new ElementStub());
-  const jumps = Array.from({length:10}, () => new ElementStub());
+  const slides = Array.from({length:11}, () => new ElementStub());
+  const jumps = Array.from({length:11}, () => new ElementStub());
   const elements = {
     '.deck-shell': new ElementStub(),
     '.slide-count': new ElementStub(),
@@ -157,10 +157,10 @@ test('keyboard, hash, touch, and button navigation move to the correct visible s
   assert.equal(window.location.hash, '#/2');
 
   documentListeners.keydown({key: 'End', preventDefault() {}, target: null});
-  assert.equal(window.location.hash, '#/10');
+  assert.equal(window.location.hash, '#/11');
   windowListeners.hashchange();
   assert.equal(buttons.next.disabled, true);
-  assert.equal(elements['.deck-shell'].dataset.index, '10');
+  assert.equal(elements['.deck-shell'].dataset.index, '11');
 
   documentListeners.keydown({key: 'Home', preventDefault() {}, target: null});
   windowListeners.hashchange();
@@ -168,4 +168,24 @@ test('keyboard, hash, touch, and button navigation move to the correct visible s
   stage.listeners.touchstart({touches:[{clientX:300,clientY:100}]});
   stage.listeners.touchend({changedTouches:[{clientX:140,clientY:104}]});
   assert.equal(window.location.hash, '#/2');
+});
+
+test('PL Survey contains accessible feature attribution and consistent eleven-slide navigation', () => {
+  const survey = html.match(/<section class="slide slide-pl-survey"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(survey);
+  assert.match(survey, /PL <span class="gradient-text">Survey<\/span>/);
+  assert.match(survey, /<table class="pl-survey-table" aria-labelledby="slide-11-title">/);
+  assert.equal([...survey.matchAll(/scope="col"/g)].length, 3);
+  assert.equal([...survey.matchAll(/scope="row"/g)].length, 14);
+  assert.match(survey, /<th scope="row">Return shorthand<\/th><td><code>\^ value<\/code><\/td><td>Smalltalk<\/td>/);
+  assert.match(survey, /Erlang \/ OTP/);
+  assert.match(survey, /Rust/);
+  assert.match(survey, /specification targets/);
+  assert.match(html, /aria-valuemax="11"/);
+  assert.match(html, /01 <span>\/ 11<\/span>/);
+  const jumps = [...html.matchAll(/href="#\/(\d+)"/g)].map(x => Number(x[1]));
+  assert.deepEqual(jumps, Array.from({length:11}, (_,i) => i+1));
+  const progress = [...css.matchAll(/data-index="(\d+)"\] \.progress-fill \{ width: ([\d.]+)%; \}/g)];
+  assert.equal(progress.length, 11);
+  for (const [_, index, width] of progress) assert.ok(Math.abs(Number(width) - Number(index)*100/11) < 0.001);
 });
