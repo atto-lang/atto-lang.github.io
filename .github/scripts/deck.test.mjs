@@ -176,11 +176,18 @@ test('PL Survey contains accessible feature attribution and consistent eleven-sl
   assert.match(survey, /PL <span class="gradient-text">Survey<\/span>/);
   assert.match(survey, /<table class="pl-survey-table" aria-labelledby="slide-11-title">/);
   assert.equal([...survey.matchAll(/scope="col"/g)].length, 3);
-  assert.equal([...survey.matchAll(/scope="row"/g)].length, 14);
-  assert.match(survey, /<th scope="row">Return shorthand<\/th><td><code>\^ value<\/code><\/td><td>Smalltalk<\/td>/);
+  assert.equal([...survey.matchAll(/scope="row"/g)].length, 18);
+  assert.match(survey, /<th scope="row">Return shorthand<\/th><td><code>\^ value;<\/code><\/td><td><a href="https:\/\/[^"]+">Smalltalk<\/a><\/td>/);
   assert.match(survey, /Erlang \/ OTP/);
   assert.match(survey, /Rust/);
   assert.match(survey, /specification targets/);
+  for (const feature of ['Symbols', 'Lexical shadowing', 'Early-exit guards', 'Design by contract', 'Structural record types', 'Units of measure', 'Type-first declarations', 'Explicit host permissions', 'Freestanding library layers']) {
+    assert.ok(survey.includes('<th scope="row">' + feature + '</th>'), 'Missing feature: ' + feature);
+  }
+  assert.match(survey, /actor hot-loading/);
+  assert.match(survey, /set a &lt;- b;/);
+  assert.equal(new Set([...survey.matchAll(/<th scope="row">([^<]+)<\/th>/g)].map(x => x[1])).size, 18);
+  assert.match(survey, /https:\/\/github\.com\/atto-lang\/atto-spec/);
   assert.match(html, /aria-valuemax="11"/);
   assert.match(html, /01 <span>\/ 11<\/span>/);
   const jumps = [...html.matchAll(/href="#\/(\d+)"/g)].map(x => Number(x[1]));
