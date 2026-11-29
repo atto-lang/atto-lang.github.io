@@ -10,6 +10,7 @@ import { ASSETS, PUBLICATION_ASSETS, maxAssetBytes } from './package-playground.
 
 export const PUBLIC_ORIGIN = 'https://atto-lang.github.io';
 export const FORBIDDEN = Object.freeze([
+  '/play/tests/actor-ready-pipeline-preview.test.mjs',
   '/play/tests/with-where-preview-contract.test.mjs',
   '/play/BUILD_RECEIPT.md',
   '/play/package.json',
@@ -82,6 +83,9 @@ export const FORBIDDEN = Object.freeze([
   '/play/tests/typed-lambda-comma-compiler-gate.test.mjs',
   '/play/tests/type-language-previews.test.mjs',
   '/play/tests/ownership-language-previews.test.mjs',
+  '/play/tests/ores-carrier.test.mjs',
+  '/play/tests/ores-vm-guest.test.mjs',
+  '/play/tests/ores-vm.test.mjs',
   '/play/tests/advanced-borrow-previews.test.mjs',
   '/play/tests/ui.test.mjs',
   '/play/tests/verified-candidate-profiles.test.mjs',

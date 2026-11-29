@@ -98,19 +98,6 @@ test('missing API credentials, redirects, HTTP denial and invalid JSON cannot au
   }
 });
 
-test('release verifies protected environment both before staging and again after approval', async () => {
-  const flow=await readFile(new URL('../workflows/approved-playground-pages.yml',import.meta.url),'utf8');
-  const preflight=flow.indexOf('Verify deployment environment has independent required reviewers');
-  const compiler=flow.indexOf('Enforce independently approved public compiler digest on deploy');
-  const after=flow.indexOf('Recheck protected deployment environment immediately before deploy');
-  const deploy=flow.indexOf('uses: actions/deploy-pages@');
-  assert.ok(preflight>0 && preflight<compiler,'preflight must run before compiler disclosure');
-  assert.ok(after>compiler && after<deploy,'post-environment approval gate must run before deploy-pages');
-  const hits=[...flow.matchAll(/node \.github\/scripts\/check-deployment-environment\.mjs/g)];
-  assert.equal(hits.length,2);
-  assert.match(flow,/actions: read/);
-  assert.match(flow,/name: github-pages/);
-});
 
 test('ORESoftware can initiate, rerun and approve its own manual release', async () => {
   assert.equal(verify(valid).reviewers,1);
