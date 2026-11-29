@@ -3,13 +3,14 @@ import { requireGuestAbiV2 } from './actor-abi-version.js';
  * All tenant actors are scheduled here, each in an independent Wasm instance.
  * The host's worker deadline enforces cancellation even for non-cooperative
  * guest loops. No actor worker is spawned and no extra imports are granted. */
-import { actorNames, describePanic, guestImports } from './guest.js';
+import { actorNames, describePanic, guestImports, usesFloatPrint } from './guest.js';
 import { createActorHost } from './actor-host.js';
 import { admitWasm32Memory } from './wasm-memory-admission.js';
 import { validateGuestImportABI } from './guest-import-abi.js';
 import { pipeGuestAbi } from './guest.js';
 import { createStateRuntime } from './state-runtime.js';
 import { stateGuestProfile } from './state-guest-profile.js';
+import { actorMailmanLane, createOresVM, taskGuestAbi } from './ores-vm.js';
 
 // A disposable Worker is a single-use tenant execution boundary. Without
 // this synchronous latch, two postMessage() calls can overlap across the
@@ -30,7 +31,9 @@ self.onmessage = async ({ data }) => {
   const out = { text: '', truncated: false };
   let host = null;
   let stateRuntime = null;
-  const reply = message => self.postMessage({ ...message, stdout: out.text, truncated: out.truncated, actors: host?.count ?? 0 });
+  let scheduler = null;
+  const reply = message => self.postMessage({ ...message, stdout: out.text, truncated: out.truncated, actors: host?.count ?? 0,
+    ...(scheduler ? { scheduler } : {}) });
   try {
     const source = data?.wasm;
     if (!(source instanceof Uint8Array) && !(source instanceof ArrayBuffer)) {
@@ -52,7 +55,9 @@ self.onmessage = async ({ data }) => {
     const names = actorNames(module);
     const pipeline = pipeGuestAbi(module);
     const needsState = stateGuestProfile(module, { actorTypes: names.length, pipeline });
-    validateGuestImportABI(wasm, module, { allowPipeline: pipeline, allowState: needsState });
+    // print_f64 is a pure output hook; its exact (f64) -> () signature is
+    // enforced from the binary import section, never inferred from names.
+    validateGuestImportABI(wasm, module, { allowFloat: usesFloatPrint(module), allowPipeline: pipeline, allowState: needsState });
     if (needsState) stateRuntime = createStateRuntime({
       maxContainers: 1024, maxTickets: 1024, requireBoundMemory: true
     });
@@ -60,9 +65,22 @@ self.onmessage = async ({ data }) => {
     const { imports, bind } = guestImports(module, out, host, null, { state: stateRuntime });
     const instance = await WebAssembly.instantiate(module, imports);
     bind(instance);
+    // A supervisor-owned CONTROL/completion channel (optional). Only a
+    // SharedArrayBuffer is admitted; it never carries guest bytes.
+    // Non-isolated browser realms have no SharedArrayBuffer global at all.
+    const channel = typeof SharedArrayBuffer === 'function' && data?.channel instanceof SharedArrayBuffer ? data.channel : null;
     let result;
     try {
-      result = instance.exports.main();
+      // atto.task.v1: a susp main runs on the OresVM. This Worker becomes the
+      // carrier (synchronous loop, Atomics.wait parking) when shared memory
+      // is available; otherwise the explicit event-loop driver runs it.
+      if (taskGuestAbi(module)) {
+        const vm = createOresVM({ instance, lanes: host ? [actorMailmanLane(host)] : [], scheduler: 'auto', channel });
+        scheduler = vm.mode;
+        result = (vm.mode === 'carrier' ? vm.runSync() : await vm.run()).value;
+      } else {
+        result = instance.exports.main();
+      }
     } catch (error) {
       stateRuntime?.abort();
       host?.close();

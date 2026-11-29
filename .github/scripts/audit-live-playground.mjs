@@ -6,10 +6,13 @@
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
-import { ASSETS, PUBLICATION_ASSETS } from './package-playground.mjs';
+import { ASSETS, PUBLICATION_ASSETS, maxAssetBytes } from './package-playground.mjs';
 
 export const PUBLIC_ORIGIN = 'https://atto-lang.github.io';
 export const FORBIDDEN = Object.freeze([
+  '/play/tests/dyn-owned-candidate.test.mjs',
+  '/play/tests/actor-ready-pipeline-preview.test.mjs',
+  '/play/tests/with-where-preview-contract.test.mjs',
   '/play/BUILD_RECEIPT.md',
   '/play/package.json',
   '/play/package-lock.json',
@@ -38,11 +41,15 @@ export const FORBIDDEN = Object.freeze([
   '/play/tests/compiler.test.mjs',
   '/play/tests/example-catalog.test.mjs',
   '/play/tests/ifnot-unless-guard-preview.test.mjs',
+  '/play/tests/collection-literal-gallery.test.mjs',
+  '/play/tests/immutable-collection-gallery.test.mjs',
   '/play/tests/new-language-previews.test.mjs',
   '/play/tests/expanded-language-previews.test.mjs',
+  '/play/tests/result-option-explicit-return.test.mjs',
   '/play/tests/modern-syntax-gallery.test.mjs',
   '/play/tests/select-plans-preview.test.mjs',
   '/play/tests/lexical-pure-candidate-gate.test.mjs',
+  '/play/tests/lambda-const-fnc-contract.test.mjs',
   '/play/tests/example-backend-profile.test.mjs',
   '/play/tests/formatter-wasm.test.mjs',
   '/play/tests/guest-import-abi.test.mjs',
@@ -55,6 +62,8 @@ export const FORBIDDEN = Object.freeze([
   '/play/tools/serve.mjs',
   '/play/docs/BACKEND_MAP.md',
   '/play/docs/EXAMPLE_BACKEND_PARITY.md',
+  '/play/docs/CONTRACT_CONFORMANCE_MATRIX.md',
+  '/play/docs/CONTRACT_CONFORMANCE_MATRIX.html',
   '/play/docs/STDOUT_ADMISSION.md',
   '/play/docs/CLOSURES_RELEASE_GATE.html',
   '/play/docs/BACKEND_MAP.html',
@@ -79,6 +88,10 @@ export const FORBIDDEN = Object.freeze([
   '/play/tests/typed-lambda-comma-compiler-gate.test.mjs',
   '/play/tests/type-language-previews.test.mjs',
   '/play/tests/ownership-language-previews.test.mjs',
+  '/play/tests/ores-carrier.test.mjs',
+  '/play/tests/ores-vm-guest.test.mjs',
+  '/play/tests/ores-vm.test.mjs',
+  '/play/tests/advanced-borrow-previews.test.mjs',
   '/play/tests/ui.test.mjs',
   '/play/tests/verified-candidate-profiles.test.mjs',
   '/play/tests/wasm-memory-admission.test.mjs',
@@ -101,6 +114,10 @@ export const FORBIDDEN = Object.freeze([
   '/play/tests/callable-compiler-candidate-gate.test.mjs',
   '/play/tests/defer-recover-preview.test.mjs',
   '/play/tests/failure-capabilities-preview.test.mjs',
+  '/survey-apps-script/Code.gs',
+  '/survey-apps-script/appsscript.json',
+  '/survey-apps-script/README.md',
+  '/survey-apps-script/README.html',
   '/.github/workflows/approved-playground-pages.yml'
 ]);
 const packaged = new Set([...ASSETS.map(asset => '/play/' + asset), ...PUBLICATION_ASSETS.map(asset => '/' + asset)]);
@@ -116,7 +133,7 @@ const mime = response => {
   const value = response.headers?.get?.('content-type');
   return typeof value === 'string' ? value.split(';', 1)[0].trim().toLowerCase() : '';
 };
-const JS_MIME = new Set([
+export const JS_MIME = new Set([
   'text/javascript', 'application/javascript', 'text/ecmascript', 'application/ecmascript'
 ]);
 
@@ -209,7 +226,7 @@ export async function auditLivePlayground({
   for (const name of assetNames) {
     const entry = manifest.assets[name];
     if (!entry || !Number.isSafeInteger(entry.size) ||
-        entry.size < 1 || entry.size > 1024 * 1024 || !hex(entry.sha256, 64))
+        entry.size < 1 || entry.size > maxAssetBytes(name) || !hex(entry.sha256, 64))
       throw new Error('NOT_CERTIFIED: invalid manifest entry ' + name);
     const response = await get('/' + name);
     if (response.status !== 200) throw new Error('NOT_CERTIFIED: missing released asset ' + name);
@@ -247,7 +264,7 @@ export async function auditLivePlayground({
   // have a separately accessible index.html file from a newer release.
   // Verify the user-facing marketing, docs and executable-showcase routes,
   // not just static file URLs; a 200 on /index.html does not prove / is live.
-  for (const [routePath, name] of [['/','index.html'],['/atto-the-pl/','atto-the-pl/index.html'],['/deck/','deck/index.html'],['/whitepapers/','whitepapers/index.html'],['/play/showcase/','play/showcase/index.html']]) {
+  for (const [routePath, name] of [['/','index.html'],['/atto-the-pl/','atto-the-pl/index.html'],['/comparisons/','comparisons/index.html'],['/deck/','deck/index.html'],['/survey/','survey/index.html'],['/whitepapers/','whitepapers/index.html'],['/play/showcase/','play/showcase/index.html']]) {
     const response = await get(routePath);
     if (response.status !== 200 || mime(response) !== 'text/html')
       throw new Error('NOT_CERTIFIED: route missing or not HTML: ' + routePath);
@@ -256,6 +273,31 @@ export async function auditLivePlayground({
     if (bytes.length !== entry.size || sha256(bytes) !== entry.sha256)
       throw new Error('NOT_CERTIFIED: route differs from reviewed page: ' + routePath);
   }
+  // The shared /deck URL is often used without a trailing slash. Do not
+  // follow redirects: a same-origin, canonical /deck/ redirect is safe, while
+  // cross-origin or surprising routes fail publication certification.
+  const deckAlias = await fetchImpl(origin + '/deck', {
+    method: 'GET', redirect: 'manual', cache: 'no-store',
+    signal: AbortSignal.timeout(15000)
+  });
+  if (!deckAlias || deckAlias.redirected === true ||
+      !Number.isInteger(deckAlias.status))
+    throw new Error('NOT_CERTIFIED: invalid /deck alias response');
+  if ([301, 302, 307, 308].includes(deckAlias.status)) {
+    const location = deckAlias.headers?.get?.('location');
+    if (location !== '/deck/' && location !== origin + '/deck/')
+      throw new Error('NOT_CERTIFIED: /deck redirects outside canonical route');
+  } else if (deckAlias.status === 200 && mime(deckAlias) === 'text/html') {
+    const entry = manifest.assets['deck/index.html'];
+    const bytes = await boundedBody(deckAlias, entry.size, '/deck');
+    if (bytes.length !== entry.size || sha256(bytes) !== entry.sha256)
+      throw new Error('NOT_CERTIFIED: /deck alias differs from reviewed deck');
+  } else {
+    throw new Error('NOT_CERTIFIED: /deck route unavailable or wrong MIME (HTTP ' +
+      deckAlias.status + ')');
+  }
+  await deckAlias.body?.cancel?.().catch(() => {});
+
   const route = await get('/play/');
   if (route.status !== 200 || mime(route) !== 'text/html')
     throw new Error('NOT_CERTIFIED: /play/ route is missing or not HTML');

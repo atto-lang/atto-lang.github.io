@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {tokenizeAtto} from '../src/syntax-highlight.js';
 const find = (src, part) => tokenizeAtto(src).find(t=>t.text===part)?.kind;
 test('formatter-derived keywords and compiler types are highlighted', () => {
@@ -266,6 +267,62 @@ test('immutable Vector and Set type coloring cannot change source or escape comm
   assert.equal(tokens.filter(token => token.kind === 'string').length, 1);
 });
 
+test('Map, Record, Array, List, Pair, Entry, Tuple and => highlight without source mutation', () => {
+  const src = [
+    'let Map<string, string> g = {"5" => "foo", x => "bar"};',
+    'let Record m = (name="foo", bar=5, star=true);',
+    'let Pair<string, string> p = Pair.of("x", "y");',
+    'let Entry<string, string> e = "x" => "y";',
+    'let List<bool> items = [true, false];',
+    'let Array<int> ary = [1, 2];',
+    'let Tuple<int, string> tup = (7, "paid");',
+  ].join('\n');
+  const tokens = tokenizeAtto(src);
+  assert.equal(tokens.map(t => t.text).join(''), src, 'tokenization must be lossless');
+  for (const type of ['Map', 'Record', 'Pair', 'Entry', 'List', 'Array', 'Tuple']) {
+    assert.ok(tokens.some(t => t.text === type && t.kind === 'type'),
+      type + ' must be highlighted as a collection/product type');
+  }
+  assert.equal(tokens.filter(t => t.text === '=>' && t.kind === 'operator').length, 3);
+  assert.equal(find(src, 'let'), 'keyword');
+  assert.equal(find(src, 'true'), 'literal');
+  assert.equal(find('Map.of_entries("a" => 1)', 'of_entries'), 'function');
+  assert.equal(find('"x => y"', '=>'), undefined, 'operator text within a string is opaque');
+  assert.equal(find('// => Entry', '=>'), undefined, 'operator text within a comment is opaque');
+  assert.equal(find('foo => bar', '=>'), 'operator');
+});
+
+test('immutable Vector, List, Map and Set examples retain exact source and nested type coloring', async () => {
+  const { readFile } = await import('node:fs/promises');
+  for (const name of [
+    'immutable-vector-const', 'immutable-vector-updates',
+    'immutable-vector-rebinding', 'immutable-list',
+    'immutable-map-set', 'immutable-collection-pipelines'
+  ]) {
+    const source = await readFile(new URL('../examples/preview/' + name + '.atto', import.meta.url), 'utf8');
+    const tokens = tokenizeAtto(source);
+    assert.equal(tokens.map(token => token.text).join(''), source, name + ': tokenizer changed source');
+    const required = name === 'immutable-list' ? ['List']
+      : name === 'immutable-map-set' ? ['Map', 'Set'] : ['Vector'];
+    for (const type of required) {
+      assert.ok(tokens.some(token => token.text === type && token.kind === 'type'),
+        name + ': missing highlighted ' + type + ' type');
+    }
+    // The initial warnings and invalid-code tutorials must stay comments.
+    assert.equal(tokens[0].kind, 'comment', name + ': compiler caveat became active syntax');
+    assert.ok(tokens.some(token => token.kind === 'comment' && token.text.startsWith('// INVALID:')),
+      name + ': negative examples must stay commented');
+  }
+  const injection = '// Vector Set =>\n"Vector Set => <img onerror=alert(1)>"\nlet Vector<int> v = []; let Set<int> s = Set.of(1);';
+  const tokens = tokenizeAtto(injection);
+  assert.equal(tokens.map(token => token.text).join(''), injection,
+    'immutable gallery syntax highlighting must be lossless with HTML-looking strings');
+  assert.equal(tokens.filter(token => token.text === 'Vector' && token.kind === 'type').length, 1);
+  assert.equal(tokens.filter(token => token.text === 'Set' && token.kind === 'type').length, 2);
+  assert.equal(tokens.filter(token => token.text === '=>' && token.kind === 'operator').length, 0,
+    'quoted and commented arrows must never escape into operator markup');
+});
+
 test('negated conditional keywords and guard highlight without coloring literals or comments', () => {
   const source = 'do ifnot ready then return 1; fi\nunless ready { return 2; }\nguard ready { return 3; }';
   const tokens = tokenizeAtto(source);
@@ -276,4 +333,85 @@ test('negated conditional keywords and guard highlight without coloring literals
     assert.equal(find('"' + word + '"', word), undefined);
     assert.equal(find('prefix_' + word, 'prefix_' + word), null);
   }
+});
+
+
+test('return-first callable begin/end and exact U+2022 bullet highlight without Unicode aliasing', () => {
+  const source = [
+    'fnc int • double_answer(int value)',
+    'begin',
+    '  return value * 2;',
+    'end',
+    'int <- answer()',
+    'begin',
+    '  return double_answer(21);',
+    'end',
+  ].join('\n');
+  const tokens = tokenizeAtto(source);
+  assert.equal(tokens.map(token => token.text).join(''), source);
+  assert.equal(tokens.filter(token => token.text === 'begin' && token.kind === 'keyword').length, 2);
+  assert.equal(tokens.filter(token => token.text === 'end' && token.kind === 'keyword').length, 2);
+  assert.equal(tokens.find(token => token.text === '•')?.kind, 'operator');
+  assert.equal(tokens.find(token => token.text === '<-')?.kind, 'operator');
+  assert.equal(find('fnc int <- calculate(int x) ::', '::'), 'operator');
+  assert.equal(find('raises Foo ::', '::'), 'operator');
+  assert.equal(tokens.find(token => token.text === 'double_answer')?.kind, 'function');
+  assert.equal(find('beginning endgame', 'beginning'), null);
+  assert.equal(find('beginning endgame', 'endgame'), null);
+  for (const lookalike of ['·', '∙', '‧', '●']) {
+    const seen = tokenizeAtto('int ' + lookalike + ' bad()');
+    assert.equal(seen.map(t => t.text).join(''), 'int ' + lookalike + ' bad()');
+    assert.notEqual(seen.find(t => t.text === lookalike)?.kind, 'operator', lookalike);
+  }
+  for (const quoted of ['"begin • <- end"', '// begin • <- end', '/* begin • <- end */']) {
+    assert.equal(tokenizeAtto(quoted).some(t => t.kind === 'keyword' || t.kind === 'operator'), false);
+  }
+});
+
+// Keep preview contracts in this already-denied internal test file; adding a new
+// tests/ path would require an explicit public HTTPS access-denial probe.
+
+const root = new URL('../', import.meta.url);
+const read = file => readFile(new URL(file, root), 'utf8');
+
+test('playground shows exact return-first bullet and begin spelling without promoting an unverified compiler', async () => {
+  const [source, arrowGuest, profileText, app, html] = await Promise.all([
+    read('examples/preview/return-first-signatures.atto'),
+    read('examples/preview/return-first-arrow-guest.atto'),
+    read('example-backend-profile.json'),
+    read('src/app.js'),
+    read('index.html')
+  ]);
+  assert.match(source, /fnc int • double_answer\(int value\) ::\s+return value \* 2;\s+end/);
+  assert.match(source, /int <- answer\(\)\s+return double_answer\(21\);\s+end/);
+  assert.match(source, /fnc int <- checked_double_begin\(int value\)\s+raises Foo\s+begin\s+if value > 3 then\s+raise! new Foo\(\);/);
+  assert.match(source, /fnc int <- checked_double_colon\(int value\)\s+raises Foo ::\s+if value > 3 then\s+raise! new Foo\(\);/);
+  assert.match(source, /return bullet_answer\("42", true\) \+ arrow_answer\(true, false, true\) - 42;/);
+  assert.match(arrowGuest, /fnc int <- double_answer\(int value\)/);
+  assert.match(arrowGuest, /begin\s+return value \* 2;\s+end/);
+  const profile = JSON.parse(profileText).preview;
+  assert.equal(profile.find(item => item.name === 'return-first-signatures')?.expect, 'preview-only');
+  assert.equal(profile.find(item => item.name === 'return-first-arrow-guest')?.expect, 'exec');
+  assert.match(app, /"preview\/return-first-signatures"/);
+  assert.match(html, /value="preview\/return-first-signatures"/);
+});
+
+test('source examples reject separator lookalikes and split arrows as noncanonical', async () => {
+  const source = await read('examples/preview/return-first-signatures.atto');
+  assert.match(source, /INVALID: int < - broken\(\)/);
+  assert.match(source, /INVALID: fnc int <- malformed\(int x\) raises Foo return x; end/);
+  assert.match(source, /INVALID: fnc int <- malformed\(int x\) raises Foo :: throws Bar/);
+  assert.match(source, /INVALID: use a different Unicode bullet-looking character/);
+});
+
+test('four suspension spellings are highlighted with exact source preservation',()=>{
+  for(const spelling of ['suspends','susp','⧖','∂']){
+    const source='pub '+spelling+' fnc fetch(): int { return 42; }';
+    assert.equal(find(source,spelling),'keyword');
+    assert.equal(tokenizeAtto(source).map(t=>t.text).join(''),source);
+    for(const trivia of ['// '+spelling,'/* '+spelling+' */','"'+spelling+'"'])
+      assert.equal(tokenizeAtto(trivia).some(t=>t.kind==='keyword'),false);
+  }
+  for(const id of ['suspension','susp2','suspπ','πsusp','suspends变量','▽'])
+    assert.equal(tokenizeAtto(id).some(t=>t.kind==='keyword'),false,id);
 });
