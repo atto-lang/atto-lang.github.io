@@ -10,7 +10,9 @@ import { ASSETS, PUBLICATION_ASSETS, maxAssetBytes } from './package-playground.
 
 export const PUBLIC_ORIGIN = 'https://atto-lang.github.io';
 export const FORBIDDEN = Object.freeze([
+  '/play/tests/dyn-owned-candidate.test.mjs',
   '/play/tests/actor-ready-pipeline-preview.test.mjs',
+  '/play/tests/with-where-preview-contract.test.mjs',
   '/play/BUILD_RECEIPT.md',
   '/play/package.json',
   '/play/package-lock.json',
@@ -60,6 +62,8 @@ export const FORBIDDEN = Object.freeze([
   '/play/tools/serve.mjs',
   '/play/docs/BACKEND_MAP.md',
   '/play/docs/EXAMPLE_BACKEND_PARITY.md',
+  '/play/docs/CONTRACT_CONFORMANCE_MATRIX.md',
+  '/play/docs/CONTRACT_CONFORMANCE_MATRIX.html',
   '/play/docs/STDOUT_ADMISSION.md',
   '/play/docs/CLOSURES_RELEASE_GATE.html',
   '/play/docs/BACKEND_MAP.html',

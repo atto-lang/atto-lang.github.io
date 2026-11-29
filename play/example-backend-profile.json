@@ -163,6 +163,26 @@
       "expect": "preview-only"
     },
     {
+      "name": "with-scoped-deadlines",
+      "expect": "preview-only"
+    },
+    {
+      "name": "with-refined-integers",
+      "expect": "preview-only"
+    },
+    {
+      "name": "with-refined-strings",
+      "expect": "preview-only"
+    },
+    {
+      "name": "where-generic-future",
+      "expect": "preview-only"
+    },
+    {
+      "name": "where-type-bounds",
+      "expect": "preview-only"
+    },
+    {
       "name": "modules",
       "expect": "exec",
       "return": "0",
@@ -170,6 +190,26 @@
     },
     {
       "name": "namespaces",
+      "expect": "preview-only"
+    },
+    {
+      "name": "contract-class-struct",
+      "expect": "preview-only"
+    },
+    {
+      "name": "contract-actor",
+      "expect": "preview-only"
+    },
+    {
+      "name": "contract-module",
+      "expect": "preview-only"
+    },
+    {
+      "name": "contract-static-class",
+      "expect": "preview-only"
+    },
+    {
+      "name": "contract-namespace",
       "expect": "preview-only"
     },
     {
