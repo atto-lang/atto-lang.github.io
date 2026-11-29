@@ -136,7 +136,9 @@
     },
     {
       "name": "tasks-async",
-      "expect": "preview-only"
+      "expect": "exec",
+      "return": "42",
+      "stdout": "42\n"
     },
     {
       "name": "match-values",
@@ -161,6 +163,26 @@
       "expect": "preview-only"
     },
     {
+      "name": "with-scoped-deadlines",
+      "expect": "preview-only"
+    },
+    {
+      "name": "with-refined-integers",
+      "expect": "preview-only"
+    },
+    {
+      "name": "with-refined-strings",
+      "expect": "preview-only"
+    },
+    {
+      "name": "where-generic-future",
+      "expect": "preview-only"
+    },
+    {
+      "name": "where-type-bounds",
+      "expect": "preview-only"
+    },
+    {
       "name": "modules",
       "expect": "exec",
       "return": "0",
@@ -168,6 +190,26 @@
     },
     {
       "name": "namespaces",
+      "expect": "preview-only"
+    },
+    {
+      "name": "contract-class-struct",
+      "expect": "preview-only"
+    },
+    {
+      "name": "contract-actor",
+      "expect": "preview-only"
+    },
+    {
+      "name": "contract-module",
+      "expect": "preview-only"
+    },
+    {
+      "name": "contract-static-class",
+      "expect": "preview-only"
+    },
+    {
+      "name": "contract-namespace",
       "expect": "preview-only"
     },
     {
@@ -218,7 +260,9 @@
     },
     {
       "name": "suspends",
-      "expect": "preview-only"
+      "expect": "exec",
+      "return": "42",
+      "stdout": "42\n"
     },
     {
       "name": "nio-reactor",
@@ -306,7 +350,9 @@
     },
     {
       "name": "borrow-suspension",
-      "expect": "preview-only"
+      "expect": "exec",
+      "return": "43",
+      "stdout": ""
     },
     {
       "name": "sendable-serializable",
@@ -456,11 +502,15 @@
     },
     {
       "name": "susp-shorthand",
-      "expect": "preview-only"
+      "expect": "exec",
+      "return": "43",
+      "stdout": ""
     },
     {
       "name": "timers-sleep",
-      "expect": "preview-only"
+      "expect": "exec",
+      "return": "42",
+      "stdout": ""
     },
     {
       "name": "symbols",
@@ -537,6 +587,14 @@
       "expect": "preview-only"
     },
     {
+      "name": "actor-lifecycle-ready",
+      "expect": "preview-only"
+    },
+    {
+      "name": "actor-pipe-without-ready",
+      "expect": "preview-only"
+    },
+    {
       "name": "data-oriented-layouts",
       "expect": "preview-only"
     },
@@ -550,6 +608,34 @@
     },
     {
       "name": "collections-inline-literals",
+      "expect": "preview-only"
+    },
+    {
+      "name": "collection-literal-shapes",
+      "expect": "preview-only"
+    },
+    {
+      "name": "immutable-vector-const",
+      "expect": "preview-only"
+    },
+    {
+      "name": "immutable-vector-updates",
+      "expect": "preview-only"
+    },
+    {
+      "name": "immutable-vector-rebinding",
+      "expect": "preview-only"
+    },
+    {
+      "name": "immutable-list",
+      "expect": "preview-only"
+    },
+    {
+      "name": "immutable-map-set",
+      "expect": "preview-only"
+    },
+    {
+      "name": "immutable-collection-pipelines",
       "expect": "preview-only"
     },
     {
