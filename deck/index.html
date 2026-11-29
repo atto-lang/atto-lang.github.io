@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="AttoPL — the Atto Programming Language. A ten-slide vision deck for actor-first, ownership-aware, stateful systems.">
+  <meta name="description" content="AttoPL — the Atto Programming Language. An eleven-slide vision deck for actor-first, ownership-aware, stateful systems.">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#080c16">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; connect-src 'none'">
@@ -196,12 +196,41 @@
           </div>
           <span class="slide-index-bg" aria-hidden="true">10</span>
         </section>
+
+        <section class="slide slide-survey" data-slide="11" aria-labelledby="slide-11-title" hidden>
+          <div class="slide-main">
+            <p class="eyebrow">10 / PROGRAMMING LANGUAGE INFLUENCES</p>
+            <h2 id="slide-11-title">PL <span class="gradient-text">Survey</span></h2>
+            <p class="slide-lead">Familiar ideas, assembled into an actor-first, ownership-aware language.</p>
+            <div class="survey-table-wrap">
+              <table class="survey-table" aria-label="Atto language features and their inspirations or precedents">
+                <thead><tr><th scope="col">ATTO FEATURE</th><th scope="col">ATTO SYNTAX / CONCEPT</th><th scope="col">INSPIRATION / PRECEDENT</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">Return sugar</th><td><code>^ value;</code></td><td><a href="https://www.gnu.org/software/smalltalk/manual/html_node/Syntax.html">Smalltalk</a></td></tr>
+                  <tr><th scope="row">Native actors &amp; supervision</th><td><code>spawn MyActor()</code></td><td><a href="https://www.erlang.org/doc/system/design_principles.html">Erlang / OTP</a></td></tr>
+                  <tr><th scope="row">Ownership &amp; borrowing</th><td><code>set a &lt;- b;</code></td><td><a href="https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html">Rust</a></td></tr>
+                  <tr><th scope="row">Lexical shadowing</th><td><code>let x = 1; let x = 2;</code></td><td><a href="https://doc.rust-lang.org/book/ch03-01-variables-and-mutability.html">Rust</a></td></tr>
+                  <tr><th scope="row">Typed absence &amp; errors</th><td><code>Option&lt;int&gt; · Result</code></td><td><a href="https://doc.rust-lang.org/book/ch06-01-defining-an-enum.html">ML family / Rust</a></td></tr>
+                  <tr><th scope="row">Pattern matching</th><td><code>match</code></td><td><a href="https://doc.rust-lang.org/book/ch06-02-match.html">ML family / Rust</a></td></tr>
+                  <tr><th scope="row">Forward pipelines</th><td><code>|&gt;</code></td><td><a href="https://learn.microsoft.com/en-us/dotnet/fsharp/language-reference/functions/">F# / Elixir</a></td></tr>
+                  <tr><th scope="row">Deferred cleanup &amp; recovery</th><td><code>defer · recover</code></td><td><a href="https://go.dev/ref/spec">Go</a></td></tr>
+                  <tr><th scope="row">Early-exit guards</th><td><code>guard</code></td><td><a href="https://docs.swift.org/swift-book/documentation/the-swift-programming-language/controlflow/">Swift</a></td></tr>
+                  <tr><th scope="row">Structural record types</th><td><code>type User = {name: string};</code></td><td><a href="https://www.typescriptlang.org/docs/handbook/type-compatibility.html">TypeScript</a></td></tr>
+                  <tr><th scope="row">Units of measure</th><td><code>1&lt;Second&gt;</code></td><td><a href="https://learn.microsoft.com/en-us/dotnet/fsharp/language-reference/units-of-measure">F#</a></td></tr>
+                  <tr><th scope="row">Type-first declarations</th><td><code>int x = 5;</code></td><td><a href="https://docs.oracle.com/javase/specs/jls/se25/html/jls-14.html#jls-14.4">C / Java</a></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="fine-print">Selected influences and comparable precedents, not claims of first invention or exact semantic equivalence. Syntax illustrates Atto's evolving design, not backend-wide implementation guarantees.</p>
+          </div>
+          <span class="slide-index-bg" aria-hidden="true">11</span>
+        </section>
       </div>
     </main>
 
     <footer class="deck-controls" aria-label="Slide navigation">
       <div class="controls-left"><span class="status-dot" aria-hidden="true"></span><span>ATTOPL / VISION</span><span class="key-help">← → navigate · F fullscreen</span></div>
-      <div class="controls-center"><div class="progress-track" role="progressbar" aria-label="Presentation progress" aria-valuemin="1" aria-valuemax="10" aria-valuenow="1"><div class="progress-fill"></div></div><span class="slide-count" aria-live="polite">01 <span>/ 10</span></span></div>
+      <div class="controls-center"><div class="progress-track" role="progressbar" aria-label="Presentation progress" aria-valuemin="1" aria-valuemax="11" aria-valuenow="1"><div class="progress-fill"></div></div><span class="slide-count" aria-live="polite">01 <span>/ 11</span></span></div>
       <div class="controls-right"><button id="previous" type="button" aria-label="Previous slide">← <span>Prev</span></button><button id="next" type="button" aria-label="Next slide"><span>Next</span> →</button><button id="fullscreen" type="button" aria-label="Toggle fullscreen" title="Toggle fullscreen">⛶</button></div>
     </footer>
     <nav class="slide-jump" aria-label="Jump to a slide">
@@ -215,6 +244,7 @@
       <a href="#/8" aria-label="Go to slide 8"><span></span></a>
       <a href="#/9" aria-label="Go to slide 9"><span></span></a>
       <a href="#/10" aria-label="Go to slide 10"><span></span></a>
+      <a href="#/11" aria-label="Go to slide 11"><span></span></a>
     </nav>
   </div>
   <noscript><p class="noscript">Enable JavaScript to navigate the slides. The deck remains printable using your browser's print feature.</p></noscript>
