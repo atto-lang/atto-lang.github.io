@@ -44,15 +44,6 @@ const cases = {
     "plain_arrow_answer",
     "begin"
   ],
-  "operator-spellings": [
-    "// SYNTAX PREVIEW — NOT browser-lowered",
-    "// INVALID:",
-    "12 ^^ 10",
-    "1 <<< 3",
-    "shifted >>> 2",
-    "stdio.out <<",
-    "^ bits + down"
-  ],
   "actor-pipeline-bang-aliases": [
     "// SYNTAX PREVIEW — NOT browser-lowered",
     "// INVALID:",

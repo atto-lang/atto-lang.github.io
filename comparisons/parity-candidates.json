@@ -5,12 +5,12 @@
     "repository": "atto-lang/atto-lang.github.io",
     "commit": "a92c2772e4ea23b4cede033b5c28d2de284cb6aa",
     "tree": "33e9ceb2d635086591a8dbdaf98a35e1aad52547",
-    "profile_blob": "c41c08d24d897176c5499c2bac8fea4f04e7e3aa"
+    "profile_blob": "eeb65a562ebe617031e34e29fc11f16142516355"
   },
   "browser_compiler": {
-    "source_head": "d392c6ee24e5bc38a91c7a42658847ce2d805a2e",
-    "source_tree": "5574de1318d96ed397161d81b86891dd136b92d6",
-    "compiler_sha256": "c68efbdd0e2ee64a8650d0aafeafb66b7d4730683fea506c27838202ad1a9b27",
+    "source_head": "619d450ab10077a85c9123cfb0b3564e2a967603",
+    "source_tree": "866ed96a8ff57c9651508360cea7bc1c3efd6692",
+    "compiler_sha256": "8511ffb428c21a21b63fec0f091d449b9c4880180e23a7b2978318a5610fc887",
     "target": "wasm32-unknown-unknown"
   },
   "backends": [
@@ -120,6 +120,13 @@
       "path": "play/examples/preview/bitwise.atto",
       "blob": "c30dec3df3dc71146dd139e50269ada90cda5e41",
       "return": "188",
+      "stdout": ""
+    },
+    {
+      "name": "pointers",
+      "path": "play/examples/preview/pointers.atto",
+      "blob": "e11759a896ac1160a9f2b733183ccc002e1132f8",
+      "return": "42",
       "stdout": ""
     },
     {
@@ -338,6 +345,13 @@
       "blob": "dccf7a47932c3be80b518a7b23c9e8eea1d0d1c5",
       "return": "0",
       "stdout": "8.0\n8.0\n8.0\n"
+    },
+    {
+      "name": "operator-spellings",
+      "path": "play/examples/preview/operator-spellings.atto",
+      "blob": "c647a83d3b4a5ff041750263cb616d50cdddc0a4",
+      "return": "8",
+      "stdout": "Atto\n"
     },
     {
       "name": "result-question-mark",

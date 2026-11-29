@@ -54,7 +54,9 @@
     },
     {
       "name": "pointers",
-      "expect": "preview-only"
+      "expect": "exec",
+      "return": "42",
+      "stdout": ""
     },
     {
       "name": "pipe-rpipe",
@@ -580,7 +582,9 @@
     },
     {
       "name": "operator-spellings",
-      "expect": "preview-only"
+      "expect": "exec",
+      "return": "8",
+      "stdout": "Atto\n"
     },
     {
       "name": "actor-pipeline-bang-aliases",

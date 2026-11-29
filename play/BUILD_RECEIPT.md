@@ -5,14 +5,14 @@ This is a human-readable **candidate integration** receipt for `atto-lang/atto-l
 ## Pinned browser compiler artifact
 
 - Source repository: `atto-lang/atto-source.rs`
-- Source commit: `d392c6ee24e5bc38a91c7a42658847ce2d805a2e`
-- Exact source tree: `5574de1318d96ed397161d81b86891dd136b92d6`
+- Source commit: `619d450ab10077a85c9123cfb0b3564e2a967603`
+- Exact source tree: `866ed96a8ff57c9651508360cea7bc1c3efd6692`
 - Toolchain: `rustc 1.85.1 (4eb161250 2025-03-15)`
 - Target: `wasm32-unknown-unknown`
 - Compiler ABI: `2`; guest ABI: `atto.browser.guest.v2`
 - Binary: `play/public/atto_compiler.wasm`
-- Binary size: `2030087` bytes
-- Binary SHA-256: `c68efbdd0e2ee64a8650d0aafeafb66b7d4730683fea506c27838202ad1a9b27`
+- Binary size: `2078928` bytes
+- Binary SHA-256: `8511ffb428c21a21b63fec0f091d449b9c4880180e23a7b2978318a5610fc887`
 
 The browser verifies the published compiler bytes against `play/src/compiler-pin.js` and the structured receipt. A mismatch must fail closed, not fall back to a JavaScript language evaluator or a canned output.
 
