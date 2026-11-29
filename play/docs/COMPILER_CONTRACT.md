@@ -26,13 +26,14 @@ compiler.
 
 The candidate compiler receipt identifies guest ABI `atto.browser.guest.v2` and
 compiler ABI 2. The SHA-pinned release is built from the merged `atto-lang/atto-source.rs`
-commit `d392c6ee24e5bc38a91c7a42658847ce2d805a2e` (merge of PR #842)
-(tree `5574de1318d96ed397161d81b86891dd136b92d6`, Rust 1.85.1), which adds the `atto.task.v1` susp/await/task lowering
-(docs/TASK_ABI_V1.md in that repository).
+commit `619d450ab10077a85c9123cfb0b3564e2a967603` (merge of PR #861)
+(tree `866ed96a8ff57c9651508360cea7bc1c3efd6692`, Rust 1.85.1). It includes the `atto.task.v1` susp/await/task lowering
+from PR #842 (docs/TASK_ABI_V1.md in that repository), bounded local `Pointer<int>` from PR #419,
+and statement-leading `^ value;` return from PR #861 (atto-spec #151).
 It is built with `CARGO_PROFILE_RELEASE_OPT_LEVEL=z` and the CI recipe
 `cargo rustc --release --lib --target wasm32-unknown-unknown --crate-type cdylib -- -C link-arg=--max-memory=67108864`;
-two independent clean rebuilds reproduce **2,030,087 bytes** with SHA-256
-`c68efbdd0e2ee64a8650d0aafeafb66b7d4730683fea506c27838202ad1a9b27`.
+two independent clean rebuilds reproduce **2,078,928 bytes** with SHA-256
+`8511ffb428c21a21b63fec0f091d449b9c4880180e23a7b2978318a5610fc887`.
 
 **Compiler byte budget.** atto-source.rs `main` no longer fits the former 1 MiB
 cap even at `opt-level = z`, and each admitted language feature grows it. The

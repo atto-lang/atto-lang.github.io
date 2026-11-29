@@ -21,7 +21,7 @@
     <div class="intro showcase-intro">
       <div class="eyebrow"><span class="pulse"></span> REAL RUST COMPILER · REAL WASM GUESTS</div>
       <h1>Code that <em>actually runs.</em></h1>
-      <p>These <strong>40 language programs</strong> compile with the exact SHA-pinned Atto Rust/Wasm browser compiler. Choose Compile &amp; execute to load the unchanged Atto source and run the generated guest WebAssembly in a disposable Worker. The output shown here is the expected test oracle, not a prerecorded execution.</p>
+      <p>These <strong>42 language programs</strong> compile with the exact SHA-pinned Atto Rust/Wasm browser compiler. Choose Compile &amp; execute to load the unchanged Atto source and run the generated guest WebAssembly in a disposable Worker. The output shown here is the expected test oracle, not a prerecorded execution.</p>
       <p class="showcase-caveat">This showcase is limited to the pinned browser compiler. It does not establish Java, LLVM, .NET or other backend parity. Unsupported design previews remain separately labeled in the playground and never generate a fake guest.</p>
     </div>
     <section class="showcase-section" aria-labelledby="group-1">
@@ -103,6 +103,18 @@
           <p class="showcase-oracle">Expected main() → <code>188</code></p>
           <p class="showcase-output"><span>STDOUT</span> (none)</p>
           <div class="showcase-actions"><a data-example="preview/bitwise" href="../?example=preview%2Fbitwise&amp;run=1">Compile &amp; execute</a><a href="../examples/preview/bitwise.atto">View Atto source</a></div>
+        </article>
+        <article class="showcase-card">
+          <h3>Typed local pointers</h3>
+          <p class="showcase-oracle">Expected main() → <code>42</code></p>
+          <p class="showcase-output"><span>STDOUT</span> (none)</p>
+          <div class="showcase-actions"><a data-example="preview/pointers" href="../?example=preview%2Fpointers&amp;run=1">Compile &amp; execute</a><a href="../examples/preview/pointers.atto">View Atto source</a></div>
+        </article>
+        <article class="showcase-card">
+          <h3>Operators: ^ return, ^^ XOR, shifts and channel I/O</h3>
+          <p class="showcase-oracle">Expected main() → <code>8</code></p>
+          <p class="showcase-output"><span>STDOUT</span> Atto</p>
+          <div class="showcase-actions"><a data-example="preview/operator-spellings" href="../?example=preview%2Foperator-spellings&amp;run=1">Compile &amp; execute</a><a href="../examples/preview/operator-spellings.atto">View Atto source</a></div>
         </article>
         <article class="showcase-card">
           <h3>Function pipelines: |&gt; and &lt;|</h3>
