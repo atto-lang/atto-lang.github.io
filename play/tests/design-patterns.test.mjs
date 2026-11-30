@@ -10,8 +10,8 @@ const catalog = JSON.parse(await read('pattern-catalog.json'));
 const entries = catalog.groups.flatMap(g => g.patterns);
 test('all 23 GoF and extended teaching examples are selectable and explicitly packaged', async () => {
   assert.equal(catalog.status, 'unverified');
-  assert.equal(catalog.groups.slice(0,3).flatMap(g=>g.patterns).length, 23);
-  assert.equal(entries.length, 65);
+  assert.equal(catalog.groups.slice(0,3).flatMap(g=>g.patterns).filter(e=>!['command-interface','observer-subject','visitor-multi-element'].includes(e.id)).length, 23);
+  assert.equal(entries.length, 68);
   assert.equal(catalog.baseline.must_execute.length, 36);
   assert.equal(new Set(catalog.baseline.must_execute).size, 36);
   assert.ok(catalog.baseline.must_execute.every(id => entries.some(e=>e.id===id)));

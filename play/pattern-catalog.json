@@ -175,6 +175,27 @@
           "description": "Double dispatch: an element accepts a visitor which performs the operation.",
           "expected": 42,
           "stdout": ""
+        },
+        {
+          "id": "command-interface",
+          "title": "Command — interface dispatch",
+          "description": "A request is a first-class object; execute and undo are inverse operations over a receiver value.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "observer-subject",
+          "title": "Observer — subject with registered observers",
+          "description": "A publisher notifies two independently supplied observers through a shared contract; this bounded example uses constructor registration.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "visitor-multi-element",
+          "title": "Visitor — multiple element types",
+          "description": "Elements accept a visitor and dispatch to their own visitor method; a second operation can be added without changing elements.",
+          "expected": 42,
+          "stdout": ""
         }
       ]
     },
