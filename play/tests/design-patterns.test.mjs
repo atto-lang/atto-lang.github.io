@@ -69,3 +69,26 @@ test('try every pattern with the real pinned compiler; check accepted guests and
     });
   }
 });
+
+// Exact candidate corpus for native/backend comparison: deliberately no pass claim.
+test('pattern parity ledger binds all exact source blobs and rejects unsupported backend claims', async () => {
+  const ledger = catalog.parity_candidates;
+  assert.equal(ledger.schema, 'atto.play.pattern-parity-candidates.v1');
+  const sha = /^[a-f0-9]{40}$/;
+  assert.match(ledger.source_head, sha);
+  assert.match(ledger.source_tree, sha);
+  assert.deepEqual(ledger.backends.map(b=>b.id).sort(), ['atto','cranelift','forge','hdl','java','js','llvm','net','realtime','rs','wasm']);
+  for (const backend of ledger.backends) {
+    assert.equal(backend.repository, 'atto-lang/atto-source.'+backend.id);
+    assert.match(backend.candidate_commit, sha);
+    assert.match(backend.candidate_tree, sha);
+    assert.equal(backend.status, 'NOT_VERIFIED_FOR_PATTERNS');
+  }
+  assert.deepEqual(ledger.cases.map(c=>c.id), entries.map(e=>e.id));
+  for (const c of ledger.cases) {
+    assert.equal(c.path, 'play/examples/patterns/'+c.id+'.atto');
+    const bytes = await readFile(new URL('../'+c.path, root));
+    const actual = createHash('sha1').update('blob '+bytes.length+'\\0'.replace('\\0','\0')).update(bytes).digest('hex');
+    assert.equal(actual, c.blob, c.id+': refresh candidate pin on source change');
+  }
+});
