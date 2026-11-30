@@ -560,12 +560,51 @@
       "backpressure",
       "retry",
       "circuit-breaker"
-    ]
+    ],
+    "additional": {
+      "source_commit": "eb6b89d1d8637126e7c5ea6322c900087d64f9a2",
+      "source_tree": "c0b29a1678f4d87199df0672a4c847d81e70d367",
+      "workflow_run": 46537588661,
+      "must_execute": [
+        {
+          "id": "prototype",
+          "blob": "dc826da7aee10cd19866ed34697dc8cf1ed3ec94"
+        },
+        {
+          "id": "flyweight",
+          "blob": "da5088690ed18a4b3279e387f30ac0ed90e7ef84"
+        },
+        {
+          "id": "iterator",
+          "blob": "3460a7a238004ebc320593849672a43bc5848dfd"
+        },
+        {
+          "id": "functor",
+          "blob": "0d4470d776acd88d86c0fb13b9825a4357e6d450"
+        },
+        {
+          "id": "applicative",
+          "blob": "641abf30501dd448cb1f63dc6b86d527199d830d"
+        },
+        {
+          "id": "monad",
+          "blob": "512164729c553fc21443b26023abafa260c2adf0"
+        },
+        {
+          "id": "separate-code-data",
+          "blob": "ede9849e6f954260699b3f3ced842f9814e6606a"
+        },
+        {
+          "id": "schema-as-data",
+          "blob": "be06097295d7d45d31abbd148d3b64002521cc12"
+        }
+      ]
+    }
   },
   "parity_candidates": {
     "schema": "atto.play.pattern-parity-candidates.v1",
-    "source_head": "3a6c8377833cc2453144c880cb5c40dbf17958c1",
-    "source_tree": "bebe781f6c00984e7085de6609b5c1c6046a33cc",
+    "source_head": "524fa02b828f7de654abf9682d632cea72376c7c",
+    "source_tree": "9381167c03fe5a7458120987cbe5c2eaf0f792bd",
     "scope": "Candidate source blobs only; backend targets are historical comparator pins, not current-head or execution evidence.",
     "backends": [
       {
@@ -790,12 +829,12 @@
       {
         "id": "closure",
         "path": "play/examples/patterns/closure.atto",
-        "blob": "b965a168bccfc4a4bb76d70acabd24a83dfb1663"
+        "blob": "856e8423705e11788fda26011fa02aaf96bde301"
       },
       {
         "id": "currying",
         "path": "play/examples/patterns/currying.atto",
-        "blob": "26622cf90ea4d398003d9fdb9861b3d325833549"
+        "blob": "c6d88573a3b9b9bc5d0f7606a507562e806150e1"
       },
       {
         "id": "functor",
@@ -855,17 +894,17 @@
       {
         "id": "array-of-structs",
         "path": "play/examples/patterns/array-of-structs.atto",
-        "blob": "70d181a3edad4e150dd3e2cf93e3c4cbbb64f383"
+        "blob": "ad49294137502e6c312d42b112375067c1b20169"
       },
       {
         "id": "struct-of-arrays",
         "path": "play/examples/patterns/struct-of-arrays.atto",
-        "blob": "b90109b253812bcbc241ad62f1cc1642bffd81f3"
+        "blob": "448e2705415629a3755d6222b555c0234ffff523"
       },
       {
         "id": "array-of-struct-of-arrays",
         "path": "play/examples/patterns/array-of-struct-of-arrays.atto",
-        "blob": "c9ea5536515461550cf9701677fb47a460a86162"
+        "blob": "49cd8014bc9e2265f8dcefdee3c5b88a524ff7cc"
       },
       {
         "id": "entity-component-system",
