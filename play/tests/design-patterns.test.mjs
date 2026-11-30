@@ -88,7 +88,7 @@ test('pattern parity ledger binds all exact source blobs and rejects unsupported
   for (const c of ledger.cases) {
     assert.equal(c.path, 'play/examples/patterns/'+c.id+'.atto');
     const bytes = await readFile(new URL('../'+c.path, root));
-    const actual = createHash('sha1').update('blob '+bytes.length+'\\0'.replace('\\0','\0')).update(bytes).digest('hex');
+    const actual = createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex');
     assert.equal(actual, c.blob, c.id+': refresh candidate pin on source change');
   }
 });
