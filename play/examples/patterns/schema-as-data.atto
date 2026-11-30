@@ -1,0 +1,17 @@
+// DESIGN PATTERN — unverified teaching example
+// Schema as data / data contracts: Keep validation rules separate from the input and enforce them at a boundary.
+// Intended return: 42. Pinned browser compiler support is not yet established.
+
+define struct Range as
+  int minimum;
+  int maximum;
+end
+fnc admit(Range schema, int value): int {
+  if value >= schema.minimum && value <= schema.maximum { return value; }
+  return -1;
+}
+pub fnc main(): int {
+  const schema = infer struct{ minimum: 0, maximum: 100 };
+  if admit(schema, 101) eq -1 { return admit(schema, 42); }
+  return -1;
+}

@@ -62,6 +62,10 @@ verified bounded Rust-branch guests. Select them in the `/play/` picker to see
 source and pinned compiler diagnostics; no published compiler binary or
 executable-showcase status is changed.
 
+### Design pattern examples
+
+The /play/ picker includes 64 separately selectable teaching examples, including all 23 GoF patterns and functional, data-oriented, aspect-oriented, architecture and messaging models. Each has a source file and intended result; the catalog is not compiler-qualified. Explicit wrappers illustrate AOP without asserting native weaving, and synchronous concurrency models do not assert live actor execution. No pattern is eligible for automatic execution or verified-showcase status without exact compiler/guest evidence. See `play/pattern-catalog.json` for the inventory.
+
 ### Executable showcase admission
 
 The `/play/showcase/` gallery is release-gated, not a substitute for compiler support. Only entries with `expect: "exec"` and independently checked return/stdout oracles in `play/example-backend-profile.json` may advertise browser execution. A preview that does not compile and execute actual Atto-generated WebAssembly must remain visibly marked **syntax only**; never simulate success in JavaScript. Navigation links with `?example=preview/<slug>&run=1` must load only allowlisted executable examples. Unrecognized slugs, advanced syntax-only examples, and arbitrary `#code` shares must never trigger autorun.

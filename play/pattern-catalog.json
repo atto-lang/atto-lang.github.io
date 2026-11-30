@@ -1,0 +1,494 @@
+{
+  "schema": "atto.play.design-patterns.v1",
+  "status": "unverified",
+  "groups": [
+    {
+      "label": "OOP — creational",
+      "patterns": [
+        {
+          "id": "singleton",
+          "title": "Singleton",
+          "description": "One explicitly scoped configuration instance, passed to clients; no unsafe process-global state.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "factory-method",
+          "title": "Factory Method",
+          "description": "Creator delegates construction to a specialized creator.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "abstract-factory",
+          "title": "Abstract Factory",
+          "description": "Create a coherent family of related components.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "builder",
+          "title": "Builder",
+          "description": "Accumulate construction parameters before creating the product.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "prototype",
+          "title": "Prototype",
+          "description": "Copy a configured object before making independent changes.",
+          "expected": 42,
+          "stdout": ""
+        }
+      ]
+    },
+    {
+      "label": "OOP — structural",
+      "patterns": [
+        {
+          "id": "adapter",
+          "title": "Adapter",
+          "description": "Translate an existing service into a client's expected interface.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "bridge",
+          "title": "Bridge",
+          "description": "Separate abstraction from implementation behind a contract.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "composite",
+          "title": "Composite",
+          "description": "Treat leaf and compound values uniformly through a common component interface.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "decorator",
+          "title": "Decorator",
+          "description": "Wrap a component to extend behavior without changing it.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "facade",
+          "title": "Facade",
+          "description": "Expose a single operation over multiple subsystem steps.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "flyweight",
+          "title": "Flyweight",
+          "description": "Reuse immutable intrinsic state and supply extrinsic state per use.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "proxy",
+          "title": "Proxy",
+          "description": "Gate access to a real service through a stand-in.",
+          "expected": 42,
+          "stdout": ""
+        }
+      ]
+    },
+    {
+      "label": "OOP — behavioral",
+      "patterns": [
+        {
+          "id": "chain-of-responsibility",
+          "title": "Chain of Responsibility",
+          "description": "Try ordered handlers; each can decline and let the next handle the request.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "command",
+          "title": "Command",
+          "description": "Represent a request as a value with a separate executor.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "interpreter",
+          "title": "Interpreter",
+          "description": "Interpret a small expression language using explicit operation tags.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "iterator",
+          "title": "Iterator",
+          "description": "Traverse a sequence without exposing storage.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "mediator",
+          "title": "Mediator",
+          "description": "Route communication through a mediator rather than direct peer references.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "memento",
+          "title": "Memento",
+          "description": "Capture state in a snapshot and restore it after an edit.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "observer",
+          "title": "Observer",
+          "description": "Subject publishes the same change to two explicitly registered observer roles.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "state",
+          "title": "State",
+          "description": "Dispatch behavior according to the current explicit state.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "strategy",
+          "title": "Strategy",
+          "description": "Select an interchangeable algorithm through a strategy interface.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "template-method",
+          "title": "Template Method",
+          "description": "Keep algorithm ordering fixed while a hook supplies a variable step.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "visitor",
+          "title": "Visitor",
+          "description": "Double dispatch: an element accepts a visitor which performs the operation.",
+          "expected": 42,
+          "stdout": ""
+        }
+      ]
+    },
+    {
+      "label": "Functional programming",
+      "patterns": [
+        {
+          "id": "function-composition",
+          "title": "Function composition",
+          "description": "Combine independent transformations in a fixed pipeline.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "higher-order-function",
+          "title": "Higher-order function",
+          "description": "Pass behavior as a typed callable (advanced callable syntax may be unsupported).",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "closure",
+          "title": "Closure",
+          "description": "Capture immutable context in a local callable.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "currying",
+          "title": "Currying / partial application",
+          "description": "Fix one argument in a local closure before supplying the other.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "functor",
+          "title": "Functor (Option map)",
+          "description": "Lift a pure transform over an optional value without changing its structure.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "applicative",
+          "title": "Applicative (Option lift2)",
+          "description": "Combine independent optional inputs; absence prevents the combination.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "monad",
+          "title": "Monad (Option bind)",
+          "description": "Sequence dependent computations with short-circuiting absence.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "lens",
+          "title": "Lens",
+          "description": "A paired getter/setter updates an immutable data product.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "continuation",
+          "title": "Continuation / CPS",
+          "description": "Make the remaining computation explicit using a continuation callable.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "fold",
+          "title": "Fold",
+          "description": "Reduce a finite sequence recursively into an accumulated result.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "unfold",
+          "title": "Unfold",
+          "description": "Generate successive states from a seed until termination.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "memoization",
+          "title": "Memoization",
+          "description": "Reuse a previously computed pure result for the same key.",
+          "expected": 42,
+          "stdout": ""
+        }
+      ]
+    },
+    {
+      "label": "Data-oriented programming",
+      "patterns": [
+        {
+          "id": "separate-code-data",
+          "title": "Separate code from data",
+          "description": "Represent data as plain fields and compute behavior in a standalone function.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "immutable-transform",
+          "title": "Immutable data + pure transformations",
+          "description": "Return a new value while keeping the original intact.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "schema-as-data",
+          "title": "Schema as data / data contracts",
+          "description": "Keep validation rules separate from the input and enforce them at a boundary.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "array-of-structs",
+          "title": "Array of structs (AoS)",
+          "description": "Group fields per entity for entity-local access; bounded two-entity illustration.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "struct-of-arrays",
+          "title": "Struct of arrays (SoA)",
+          "description": "Store corresponding fields in separate contiguous columns.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "entity-component-system",
+          "title": "Entity component system (ECS)",
+          "description": "Join component columns by entity index in a separate system.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "data-pipeline",
+          "title": "Data transformation pipeline",
+          "description": "Apply staged filter/transform/reduce logic without object inheritance.",
+          "expected": 42,
+          "stdout": ""
+        }
+      ]
+    },
+    {
+      "label": "Aspect-oriented programming",
+      "patterns": [
+        {
+          "id": "spectator",
+          "title": "Spectator",
+          "description": "Observe an operation without changing its returned result; explicit advice wrapper, not weaving.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "regulator",
+          "title": "Regulator",
+          "description": "Enforce a constraint before invoking the core operation.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "patch",
+          "title": "Patch",
+          "description": "Wrap an existing operation with compatibility correction without changing its implementation.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "extension",
+          "title": "Extension",
+          "description": "Add a secondary operation around an unchanged core result.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "heterarchical-design",
+          "title": "Heterarchical design",
+          "description": "Compose independent cross-cutting concerns without an inheritance hierarchy.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "logging-aspect",
+          "title": "Logging aspect",
+          "description": "Explicit before/after wrapper illustrates logging advice; no native aspect weaving claimed.",
+          "expected": 42,
+          "stdout": "begin\nend\n"
+        },
+        {
+          "id": "transaction-aspect",
+          "title": "Transaction aspect",
+          "description": "Model commit/rollback with a pure snapshot; no actual database transaction.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "authorization-aspect",
+          "title": "Authorization aspect",
+          "description": "Check a supplied permission before invoking a domain operation.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "caching-aspect",
+          "title": "Caching aspect",
+          "description": "Reuse a cache entry around a pure operation without changing its result.",
+          "expected": 42,
+          "stdout": ""
+        }
+      ]
+    },
+    {
+      "label": "Architecture and domain patterns",
+      "patterns": [
+        {
+          "id": "repository",
+          "title": "Repository",
+          "description": "Use a collection-like abstraction to query a domain value; in-memory illustration.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "unit-of-work",
+          "title": "Unit of Work",
+          "description": "Stage related changes, then commit them together in a bounded model.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "cqrs",
+          "title": "CQRS",
+          "description": "Keep the command that changes state separate from the read projection.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "event-sourcing",
+          "title": "Event Sourcing",
+          "description": "Reconstruct a projection by replaying immutable event deltas in order.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "saga",
+          "title": "Saga / Process Manager",
+          "description": "Model compensating a completed step when a later step fails.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "dependency-injection",
+          "title": "Dependency injection",
+          "description": "Supply a dependency at the boundary instead of hiding construction in the client.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "ports-adapters",
+          "title": "Ports and adapters",
+          "description": "Define a domain port and provide an in-memory adapter.",
+          "expected": 42,
+          "stdout": ""
+        }
+      ]
+    },
+    {
+      "label": "Concurrency and messaging models",
+      "patterns": [
+        {
+          "id": "publish-subscribe",
+          "title": "Publish / subscribe",
+          "description": "Fan out a topic event to independently selected subscribers (synchronous model).",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "producer-consumer",
+          "title": "Producer / consumer",
+          "description": "Pass a bounded produced value to its consumer; no concurrency claim.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "supervision",
+          "title": "Supervision / restart policy",
+          "description": "Model bounded restart decisions as data; not a live actor supervisor.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "backpressure",
+          "title": "Backpressure",
+          "description": "Model refusing new work at a bounded queue capacity rather than silently dropping it.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "retry",
+          "title": "Bounded retry",
+          "description": "Retry a failed operation with a fixed attempt budget; no timing or network claim.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "circuit-breaker",
+          "title": "Circuit breaker",
+          "description": "Stop calling an operation once a bounded failure threshold opens the circuit.",
+          "expected": 42,
+          "stdout": ""
+        }
+      ]
+    }
+  ]
+}

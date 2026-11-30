@@ -1,0 +1,9 @@
+// DESIGN PATTERN — unverified teaching example
+// Functor (Option map): Lift a pure transform over an optional value without changing its structure.
+// Intended return: 42. Pinned browser compiler support is not yet established.
+
+fnc increment(Option<int> input): Option<int> {
+  const value = input?;
+  return Some(value + 2);
+}
+pub fnc main(): int { return increment(Some(40)) ?? -1; }

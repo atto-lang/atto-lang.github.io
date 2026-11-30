@@ -1,0 +1,14 @@
+// DESIGN PATTERN — unverified teaching example
+// Array of structs (AoS): Group fields per entity for entity-local access; bounded two-entity illustration.
+// Intended return: 42. Pinned browser compiler support is not yet established.
+
+define struct Point as
+  int x;
+  int y;
+end
+pub fnc main(): int {
+  const a = infer struct{ x: 10, y: 11 };
+  const b = infer struct{ x: 10, y: 11 };
+  const points = [a, b];
+  return points[0].x + points[0].y + points[1].x + points[1].y;
+}

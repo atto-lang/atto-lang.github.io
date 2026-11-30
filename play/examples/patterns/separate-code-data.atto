@@ -1,0 +1,10 @@
+// DESIGN PATTERN — unverified teaching example
+// Separate code from data: Represent data as plain fields and compute behavior in a standalone function.
+// Intended return: 42. Pinned browser compiler support is not yet established.
+
+define struct Item as
+  int price;
+  int count;
+end
+fnc total(Item item): int { return item.price * item.count; }
+pub fnc main(): int { const item = infer struct{ price: 6, count: 7 }; return total(item); }

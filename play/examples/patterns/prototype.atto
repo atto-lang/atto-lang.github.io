@@ -1,0 +1,16 @@
+// DESIGN PATTERN — unverified teaching example
+// Prototype: Copy a configured object before making independent changes.
+// Intended return: 42. Pinned browser compiler support is not yet established.
+
+define class Prototype as
+  mut int value = 40;
+  pub increment(): void { self.value = self.value + 2; }
+  pub read(): int { return self.value; }
+end
+pub fnc main(): int {
+  const original = new Prototype();
+  const clone = copy!! original;
+  clone.increment();
+  guard original.read() eq 40 { return -1; }
+  return clone.read();
+}

@@ -1,0 +1,12 @@
+// DESIGN PATTERN — unverified teaching example
+// Iterator: Traverse a sequence without exposing storage.
+// Intended return: 42. Pinned browser compiler support is not yet established.
+
+define class CounterIterator as
+  mut int current = 0;
+  pub next(): int { self.current = self.current + 7; return self.current; }
+end
+pub fnc main(): int {
+  const iterator = new CounterIterator();
+  return iterator.next() + iterator.next() + iterator.next();
+}

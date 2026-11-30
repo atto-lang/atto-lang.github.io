@@ -1,0 +1,10 @@
+// DESIGN PATTERN — unverified teaching example
+// Applicative (Option lift2): Combine independent optional inputs; absence prevents the combination.
+// Intended return: 42. Pinned browser compiler support is not yet established.
+
+fnc lift_add(Option<int> left, Option<int> right): Option<int> {
+  const a = left?;
+  const b = right?;
+  return Some(a + b);
+}
+pub fnc main(): int { return lift_add(Some(20), Some(22)) ?? -1; }
