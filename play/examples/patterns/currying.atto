@@ -3,8 +3,9 @@
 // Intended return: 42. Pinned browser compiler support is not yet established.
 
 fnc multiply(int a, int b): int { return a * b; }
+// Pinned compiler subset uses legacy val for direct nonescaping lambdas.
 pub fnc main(): int {
-  const factor = 6;
-  const times_six = |n| : int -> multiply(factor, n);
+  val factor = 6;
+  val times_six = |n| : int -> multiply(factor, n);
   return times_six(7);
 }

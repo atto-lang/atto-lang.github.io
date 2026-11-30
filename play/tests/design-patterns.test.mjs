@@ -31,7 +31,7 @@ test('all 23 GoF and extended teaching examples are selectable and explicitly pa
     assert.equal(release.split("'"+path+"'").length-1,1);
     const source = await read(path);
     assert.match(source, /^\/\/ DESIGN PATTERN — unverified teaching example/);
-    assert.match(source, /pub fnc main\(\): int/);
+    assert.match(source, /(?:pub )?fnc main\(\)(?::|\s*->)\s*int/);
     assert.ok(source.includes(entry.description));
   }
   assert.match(app, /const verifiedExample = EXECUTABLE_PREVIEWS\.has\(linkedExample\)/);
@@ -47,7 +47,7 @@ test('try every pattern with the real pinned compiler; check accepted guests and
       const source = await read('examples/patterns/'+entry.id+'.atto');
       const result = compiler.compile(source);
       if (!result.ok) {
-        assert.ok(!catalog.baseline.must_execute.includes(entry.id), 'previously executed guest regressed: '+entry.id);
+        assert.ok(!catalog.baseline.must_execute.includes(entry.id) && !catalog.baseline.additional.must_execute.some(c=>c.id===entry.id), 'previously executed guest regressed: '+entry.id);
         assert.equal(Object.hasOwn(result,'wasm'),false);
         assert.match(result.diagnostics?.[0]?.message ?? '', /^E_[A-Z0-9_]+:/);
         assert.ok(result.diagnostics[0].line >= 1 && result.diagnostics[0].column >= 1);
@@ -90,5 +90,18 @@ test('pattern parity ledger binds all exact source blobs and rejects unsupported
     const bytes = await readFile(new URL('../'+c.path, root));
     const actual = createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex');
     assert.equal(actual, c.blob, c.id+': refresh candidate pin on source change');
+  }
+});
+
+test('additional historical receipt is an eight-case regression floor, not current-head proof', async () => {
+  const a = catalog.baseline.additional;
+  assert.equal(a.source_commit,'eb6b89d1d8637126e7c5ea6322c900087d64f9a2');
+  assert.equal(a.source_tree,'c0b29a1678f4d87199df0672a4c847d81e70d367');
+  assert.equal(a.workflow_run,46537588661);
+  assert.deepEqual(a.must_execute.map(c=>c.id),["prototype","flyweight","iterator","functor","applicative","monad","separate-code-data","schema-as-data"]);
+  assert.equal(new Set([...catalog.baseline.must_execute,...a.must_execute.map(c=>c.id)]).size,44);
+  for (const c of a.must_execute) {
+    const bytes=await readFile(new URL('examples/patterns/'+c.id+'.atto',root));
+    assert.equal(createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex'),c.blob,c.id);
   }
 });
