@@ -1,0 +1,17 @@
+// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
+// Regulator
+// Enforce a precondition before invoking the core operation; rejected input never reaches it.
+// Intended main() return: 42; intended stdout: "".
+
+fnc core(int n): int { return n * 2; }
+fnc regulated(int n): Result<int, string> {
+  if n < 0 { return Err("negative input"); }
+  return Ok(core(n));
+}
+pub fnc main(): int {
+  const invalid = regulated(-1);
+  return match invalid over
+    on Err(message) -> { return match regulated(21) over on Ok(n) -> n, on Err(e) -> 0 end; }
+    on Ok(n) -> 0
+  end;
+}

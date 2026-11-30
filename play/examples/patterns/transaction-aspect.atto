@@ -1,0 +1,16 @@
+// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
+// Transaction Aspect
+// Stage a pure change, commit only on success and retain the original on failure; in-memory illustration, not a database transaction.
+// Intended main() return: 42; intended stdout: "".
+
+fnc debit(int balance, int amount): Result<int, string> {
+  if amount < 0 || amount > balance { return Err("invalid debit"); }
+  return Ok(balance - amount);
+}
+fnc transaction(int balance, int amount): int {
+  return match debit(balance, amount) over on Ok(n) -> n, on Err(e) -> balance end;
+}
+pub fnc main(): int {
+  const committed = transaction(50, 8);
+  return transaction(committed, 100);
+}

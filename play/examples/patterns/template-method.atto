@@ -1,0 +1,19 @@
+// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
+// Template Method
+// Keep a fixed algorithm skeleton while varying one step through a hook contract; composition is used instead of inheritance.
+// Intended main() return: 42; intended stdout: "".
+
+define interface Step as
+  mtd process(int input): int;
+end
+define class DoubleStep implements Step as
+  pub process(int input): int { return input * 2; }
+end
+fnc template(Step step, int input): int {
+  const prepared = input + 1;
+  return step.process(prepared) + 2;
+}
+pub fnc main(): int {
+  const step = new DoubleStep();
+  return template(step, 19);
+}

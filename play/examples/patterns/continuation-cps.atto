@@ -1,0 +1,10 @@
+// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
+// Continuation / CPS
+// Pass the remaining computation explicitly as a callable rather than return an intermediate result.
+// Intended main() return: 42; intended stdout: "".
+
+fnc compute(int input, Fnc<int,int> continuation): int { return continuation(input * 2); }
+pub fnc main(): int {
+  const finish = |n| : int -> n + 2;
+  return compute(20, finish);
+}

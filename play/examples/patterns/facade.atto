@@ -1,0 +1,14 @@
+// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
+// Facade
+// Expose a single operation over independent subsystem steps.
+// Intended main() return: 42; intended stdout: "".
+
+fnc reserve(): int { return 30; }
+fnc ship(): int { return 12; }
+define class Checkout as
+  pub complete(): int { return reserve() + ship(); }
+end
+pub fnc main(): int {
+  const checkout = new Checkout();
+  return checkout.complete();
+}

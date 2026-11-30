@@ -1,0 +1,19 @@
+// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
+// Repository
+// Hide the storage representation behind a collection-like domain interface; this example uses bounded in-memory storage.
+// Intended main() return: 42; intended stdout: "".
+
+define record Item as
+  int id;
+  int value;
+end
+define class ItemRepository as
+  const Item item;
+  constructor(Item item) { self.item = item; }
+  pub find(int id): Option<Item> { if id eq self.item.id { return Some(self.item); } return None; }
+end
+pub fnc main(): int {
+  const item = Item{ id: 7, value: 42 };
+  const repository = new ItemRepository(item);
+  return match repository.find(7) over on Some(found) -> found.value, on None -> 0 end;
+}

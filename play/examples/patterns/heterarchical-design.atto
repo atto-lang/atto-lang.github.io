@@ -1,0 +1,11 @@
+// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
+// Heterarchical Design
+// Compose independent concerns at the call boundary instead of creating a cross-cutting inheritance hierarchy.
+// Intended main() return: 42; intended stdout: "42\n".
+
+fnc quote(int amount): int { return amount * 2; }
+fnc validated_quote(int amount): int { if amount < 0 { return 0; } return quote(amount); }
+fnc audited_quote(int amount): int { const value = validated_quote(amount); stdio.println(value); return value; }
+pub fnc main(): int {
+  return audited_quote(21);
+}

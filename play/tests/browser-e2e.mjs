@@ -247,6 +247,18 @@ try {
   await js("(()=>{const e=document.querySelector('#source');e.style.removeProperty('height');e.style.removeProperty('min-height');e.style.removeProperty('max-height');})()");
   ok('Rx bridge example loads at line 1 with matching scroll and syntax-highlight geometry');
 
+  // Pattern examples are manual-load teaching sources, never an autorun tier.
+  await navigate(base+'?example=patterns%2Fobserver&run=1');
+  assert.equal(await js("document.querySelector('#example').value"), 'hello');
+  await example('patterns/observer');
+  assert.equal(await js("document.querySelector('#example-support').dataset.support"), 'preview');
+  assert.match((await view()).source, /define interface Observer/);
+  await example('patterns/command');
+  assert.match((await view()).source, /define interface Command/);
+  await example('patterns/visitor');
+  assert.match((await view()).source, /define interface Visitor/);
+  ok('design pattern picker loads real Atto source and does not autorun unverified programs');
+
   // Exercise every dropdown preview, including caller-side trap and Result/Option.
   // The menu is the source of truth, so adding a preview cannot silently skip
   // the browser-level real-compiler attempt and diagnostic regression check.

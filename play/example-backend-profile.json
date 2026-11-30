@@ -722,5 +722,457 @@
       "return": "5",
       "stdout": ""
     }
+  ],
+  "patterns": [
+    {
+      "name": "singleton",
+      "title": "Singleton",
+      "group": "OOP — creational",
+      "intent": "A composition root owns exactly one service instance and supplies the same instance to both clients. This is a scoped singleton, not a claim about process-global enforcement.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "factory-method",
+      "title": "Factory Method",
+      "group": "OOP — creational",
+      "intent": "Concrete creators choose their own product; the common operation consumes the product contract.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "abstract-factory",
+      "title": "Abstract Factory",
+      "group": "OOP — creational",
+      "intent": "Create coordinated members of a product family through one factory contract.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "builder",
+      "title": "Builder",
+      "group": "OOP — creational",
+      "intent": "Stage a product's configuration, then produce a complete immutable value.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "prototype",
+      "title": "Prototype",
+      "group": "OOP — creational",
+      "intent": "Copy an initialized product and customize the independent copy.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "adapter",
+      "title": "Adapter",
+      "group": "OOP — structural",
+      "intent": "Translate an incompatible interface into the units a client expects.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "bridge",
+      "title": "Bridge",
+      "group": "OOP — structural",
+      "intent": "Separate a shape abstraction from its interchangeable rendering implementation.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "composite",
+      "title": "Composite",
+      "group": "OOP — structural",
+      "intent": "A leaf and a group implement the same operation; nested groups are treated like leaves.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "decorator",
+      "title": "Decorator",
+      "group": "OOP — structural",
+      "intent": "A wrapper implements the same contract and adds behavior without subclassing the wrapped object.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "facade",
+      "title": "Facade",
+      "group": "OOP — structural",
+      "intent": "Expose a single operation over independent subsystem steps.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "flyweight",
+      "title": "Flyweight",
+      "group": "OOP — structural",
+      "intent": "Share immutable intrinsic data while passing extrinsic state separately.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "proxy",
+      "title": "Proxy",
+      "group": "OOP — structural",
+      "intent": "A stand-in enforces a policy before delegating to the real subject.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "chain-of-responsibility",
+      "title": "Chain of Responsibility",
+      "group": "OOP — behavioral",
+      "intent": "Each handler either resolves the request or forwards it to the next handler.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "command",
+      "title": "Command",
+      "group": "OOP — behavioral",
+      "intent": "A request is a first-class object; execute and undo are inverse operations over a receiver value.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "interpreter",
+      "title": "Interpreter",
+      "group": "OOP — behavioral",
+      "intent": "Interpret a small expression language using recursive evaluation of a tree.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "iterator",
+      "title": "Iterator",
+      "group": "OOP — behavioral",
+      "intent": "Traverse a sequence through its generator interface without exposing storage.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "mediator",
+      "title": "Mediator",
+      "group": "OOP — behavioral",
+      "intent": "Components send requests through a central coordinator instead of knowing one another.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "memento",
+      "title": "Memento",
+      "group": "OOP — behavioral",
+      "intent": "Save an independent value snapshot and restore it without exposing the originator's mutable fields.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "observer",
+      "title": "Observer",
+      "group": "OOP — behavioral",
+      "intent": "A publisher notifies two independently supplied observers through a shared contract; this bounded example uses constructor registration.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "state",
+      "title": "State",
+      "group": "OOP — behavioral",
+      "intent": "An object delegates its operation to a state value; a transition replaces the state.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "strategy",
+      "title": "Strategy",
+      "group": "OOP — behavioral",
+      "intent": "Choose an interchangeable algorithm through a common contract.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "template-method",
+      "title": "Template Method",
+      "group": "OOP — behavioral",
+      "intent": "Keep a fixed algorithm skeleton while varying one step through a hook contract; composition is used instead of inheritance.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "visitor",
+      "title": "Visitor",
+      "group": "OOP — behavioral",
+      "intent": "Elements accept a visitor and dispatch to their own visitor method; a second operation can be added without changing elements.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "functor",
+      "title": "Functor",
+      "group": "FP — functional",
+      "intent": "Map a pure function over an Option while preserving its structure.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "applicative",
+      "title": "Applicative Functor",
+      "group": "FP — functional",
+      "intent": "Combine two independent optional inputs; absence in either propagates. This is a specialized lift2.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "monad",
+      "title": "Monad",
+      "group": "FP — functional",
+      "intent": "Sequence dependent Option-producing computations using a specialized bind with short-circuiting.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "lens",
+      "title": "Lens",
+      "group": "FP — functional",
+      "intent": "A getter and immutable replacement focus on a nested field; the original is retained.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "continuation-cps",
+      "title": "Continuation / CPS",
+      "group": "FP — functional",
+      "intent": "Pass the remaining computation explicitly as a callable rather than return an intermediate result.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "fold",
+      "title": "Fold",
+      "group": "FP — functional",
+      "intent": "Collapse a sequence into an accumulator; the sum is a specialized left fold.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "unfold",
+      "title": "Unfold",
+      "group": "FP — functional",
+      "intent": "Generate a sequence by repeatedly advancing seed state until a stopping condition.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "separate-data-behavior",
+      "title": "Separate Data and Behavior",
+      "group": "DOP — data-oriented",
+      "intent": "A record represents facts while a standalone function interprets them.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "immutable-transform",
+      "title": "Immutable Data + Pure Transformations",
+      "group": "DOP — data-oriented",
+      "intent": "Return new data instead of modifying the input; both versions remain available.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "schema-data-contract",
+      "title": "Schema as Data / Data Contracts",
+      "group": "DOP — data-oriented",
+      "intent": "Represent a numeric field contract as data and validate input at the boundary.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "array-of-structs",
+      "title": "Array of Structures (AoS)",
+      "group": "DOP — data-oriented",
+      "intent": "Choose a layout explicitly for fixed-size particle data. This teaches layout syntax, not a measured performance claim.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "struct-of-arrays",
+      "title": "Structure of Arrays (SoA)",
+      "group": "DOP — data-oriented",
+      "intent": "Choose a layout explicitly for fixed-size particle data. This teaches layout syntax, not a measured performance claim.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "array-of-struct-of-arrays",
+      "title": "Array of Structures of Arrays (AoSoA)",
+      "group": "DOP — data-oriented",
+      "intent": "Choose a layout explicitly for fixed-size particle data. This teaches layout syntax, not a measured performance claim.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "spectator",
+      "title": "Spectator",
+      "group": "AOP — explicit cross-cutting composition",
+      "intent": "Observe a result without changing it. Explicit function wrapping; not implicit aspect weaving.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": "42\n"
+    },
+    {
+      "name": "regulator",
+      "title": "Regulator",
+      "group": "AOP — explicit cross-cutting composition",
+      "intent": "Enforce a precondition before invoking the core operation; rejected input never reaches it.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "patch",
+      "title": "Patch",
+      "group": "AOP — explicit cross-cutting composition",
+      "intent": "Wrap a legacy function with an explicit compatibility correction, leaving the original untouched.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "extension",
+      "title": "Extension",
+      "group": "AOP — explicit cross-cutting composition",
+      "intent": "Add a cross-cutting operation after a core function without editing that core.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": "40\n"
+    },
+    {
+      "name": "heterarchical-design",
+      "title": "Heterarchical Design",
+      "group": "AOP — explicit cross-cutting composition",
+      "intent": "Compose independent concerns at the call boundary instead of creating a cross-cutting inheritance hierarchy.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": "42\n"
+    },
+    {
+      "name": "logging-aspect",
+      "title": "Logging Aspect",
+      "group": "AOP — explicit cross-cutting composition",
+      "intent": "An explicit around-wrapper records before/after and preserves the return value.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": "21\n42\n"
+    },
+    {
+      "name": "transaction-aspect",
+      "title": "Transaction Aspect",
+      "group": "AOP — explicit cross-cutting composition",
+      "intent": "Stage a pure change, commit only on success and retain the original on failure; in-memory illustration, not a database transaction.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "security-aspect",
+      "title": "Authorization Aspect",
+      "group": "AOP — explicit cross-cutting composition",
+      "intent": "An explicit authorization wrapper denies a request before delegating; a teaching policy, not production authentication.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "caching-aspect",
+      "title": "Caching Aspect",
+      "group": "AOP — explicit cross-cutting composition",
+      "intent": "An explicit bounded memoization wrapper preserves results and stores the last input/output pair.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "repository",
+      "title": "Repository",
+      "group": "Architecture — application",
+      "intent": "Hide the storage representation behind a collection-like domain interface; this example uses bounded in-memory storage.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "unit-of-work",
+      "title": "Unit of Work",
+      "group": "Architecture — application",
+      "intent": "Stage multiple changes and apply them together at an explicit commit boundary; in-memory value model.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "cqrs",
+      "title": "CQRS",
+      "group": "Architecture — application",
+      "intent": "Use separate write-command and read-projection models over the same logical state.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "event-sourcing",
+      "title": "Event Sourcing",
+      "group": "Architecture — application",
+      "intent": "Reconstruct state by replaying immutable events; bounded in-memory journal, not durable persistence.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    },
+    {
+      "name": "saga",
+      "title": "Saga / Process Manager",
+      "group": "Architecture — application",
+      "intent": "Coordinate stages and compensate a completed step if a later stage fails; local model, not distributed guarantees.",
+      "expect": "unverified",
+      "intended_return": "42",
+      "intended_stdout": ""
+    }
   ]
 }

@@ -1,0 +1,14 @@
+// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
+// Separate Data and Behavior
+// A record represents facts while a standalone function interprets them.
+// Intended main() return: 42; intended stdout: "".
+
+define record Line as
+  int quantity;
+  int unit_price;
+end
+fnc total(Line line): int { return line.quantity * line.unit_price; }
+pub fnc main(): int {
+  const line = Line{ quantity: 6, unit_price: 7 };
+  return total(line);
+}

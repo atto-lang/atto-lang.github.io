@@ -1,0 +1,23 @@
+// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
+// Memento
+// Save an independent value snapshot and restore it without exposing the originator's mutable fields.
+// Intended main() return: 42; intended stdout: "".
+
+define record Snapshot as
+  int score;
+end
+define class Editor as
+  let int score = 0;
+  pub update(int score): void { self.score = score; }
+  pub save(): Snapshot { return Snapshot{ score: self.score }; }
+  pub restore(Snapshot saved): void { self.score = saved.score; }
+  pub read(): int { return self.score; }
+end
+pub fnc main(): int {
+  const editor = new Editor();
+  editor.update(42);
+  const saved = editor.save();
+  editor.update(99);
+  editor.restore(saved);
+  return editor.read();
+}

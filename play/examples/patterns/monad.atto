@@ -1,0 +1,12 @@
+// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
+// Monad
+// Sequence dependent Option-producing computations using a specialized bind with short-circuiting.
+// Intended main() return: 42; intended stdout: "".
+
+fnc positive(int n): Option<int> { if n > 0 { return Some(n); } return None; }
+fnc bind_double(Option<int> input): Option<int> {
+  return match input over on Some(n) -> positive(n * 2), on None -> None end;
+}
+pub fnc main(): int {
+  return match bind_double(positive(21)) over on Some(n) -> n, on None -> 0 end;
+}

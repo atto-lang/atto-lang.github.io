@@ -1,0 +1,22 @@
+// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
+// Bridge
+// Separate a shape abstraction from its interchangeable rendering implementation.
+// Intended main() return: 42; intended stdout: "".
+
+define interface Renderer as
+  mtd draw(int size): int;
+end
+define class DoubleRenderer implements Renderer as
+  pub draw(int size): int { return size * 2; }
+end
+define class Circle as
+  const Renderer renderer;
+  const int radius;
+  constructor(Renderer renderer, int radius) { self.renderer = renderer; self.radius = radius; }
+  pub render(): int { return self.renderer.draw(self.radius); }
+end
+pub fnc main(): int {
+  const renderer = new DoubleRenderer();
+  const circle = new Circle(renderer, 21);
+  return circle.render();
+}

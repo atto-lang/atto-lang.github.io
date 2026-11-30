@@ -1,0 +1,28 @@
+// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
+// State
+// An object delegates its operation to a state value; a transition replaces the state.
+// Intended main() return: 42; intended stdout: "".
+
+define interface DoorState as
+  mtd cost(): int;
+end
+define class Closed implements DoorState as
+  pub cost(): int { return 0; }
+end
+define class Open implements DoorState as
+  pub cost(): int { return 42; }
+end
+define class Door as
+  let DoorState current;
+  constructor(DoorState initial) { self.current = initial; }
+  pub transition(DoorState next): void { self.current = next; }
+  pub cost(): int { return self.current.cost(); }
+end
+pub fnc main(): int {
+  const closed = new Closed();
+  const door = new Door(closed);
+  const before = door.cost();
+  const opened = new Open();
+  door.transition(opened);
+  return before + door.cost();
+}

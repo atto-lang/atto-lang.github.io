@@ -10,7 +10,9 @@ const PREVIEW_EXAMPLES = new Set(["preview/binary-data","preview/bitwise","previ
 // Previews whose exact source compiles and executes on the pinned compiler
 // (oracle: example-backend-profile.json). All others report diagnostics.
 const EXECUTABLE_PREVIEWS = new Set(["preview/bitwise","preview/pointers","preview/functional-pipelines","preview/boolean-operators","preview/generators","preview/tasks-async","preview/match-values","preview/fib-match","preview/match-types-is","preview/modules","preview/traits-interfaces","preview/diamond-inheritance","preview/classes-deferred-final","preview/data-shapes","preview/lexical-scope-pure","preview/suspends","preview/state-containers","preview/borrow-checking","preview/borrow-suspension","preview/guard","preview/lambdas","preview/closures-functors","preview/routine","preview/callable-body-styles","preview/visibility-modifiers","preview/function-pipeline","preview/trap","preview/defer-recover","preview/result-option","preview/result-option-end","preview/susp-shorthand","preview/timers-sleep","preview/generic-inference-ascription","preview/operator-spellings","preview/result-question-mark","preview/exception-unwind-hooks","preview/copy-doublebang-flat-guest","preview/return-first-arrow-guest","preview/lambda-delimiters-guest","preview/collection-layout-soa-guest","preview/collection-layout-aos-guest","preview/collection-layout-aosoa-guest"]);
-const EXAMPLES = ['hello', 'fib', 'primes', 'conditions', 'overflow', 'error', 'classes', 'actors', 'enums', ...PREVIEW_EXAMPLES];
+// Patterns are a separate, manual-run teaching tier; never grant autorun.
+const PATTERN_EXAMPLES = new Set(["patterns/singleton","patterns/factory-method","patterns/abstract-factory","patterns/builder","patterns/prototype","patterns/adapter","patterns/bridge","patterns/composite","patterns/decorator","patterns/facade","patterns/flyweight","patterns/proxy","patterns/chain-of-responsibility","patterns/command","patterns/interpreter","patterns/iterator","patterns/mediator","patterns/memento","patterns/observer","patterns/state","patterns/strategy","patterns/template-method","patterns/visitor","patterns/functor","patterns/applicative","patterns/monad","patterns/lens","patterns/continuation-cps","patterns/fold","patterns/unfold","patterns/separate-data-behavior","patterns/immutable-transform","patterns/schema-data-contract","patterns/array-of-structs","patterns/struct-of-arrays","patterns/array-of-struct-of-arrays","patterns/spectator","patterns/regulator","patterns/patch","patterns/extension","patterns/heterarchical-design","patterns/logging-aspect","patterns/transaction-aspect","patterns/security-aspect","patterns/caching-aspect","patterns/repository","patterns/unit-of-work","patterns/cqrs","patterns/event-sourcing","patterns/saga"]);
+const EXAMPLES = ['hello', 'fib', 'primes', 'conditions', 'overflow', 'error', 'classes', 'actors', 'enums', ...PREVIEW_EXAMPLES, ...PATTERN_EXAMPLES];
 const samples = {};
 async function loadSample(name) {
   if (!EXAMPLES.includes(name)) throw new Error('unknown example');
@@ -43,6 +45,9 @@ function updateExampleSupport() {
   } else if (EXECUTABLE_PREVIEWS.has(selector.value)) {
     supportLabel.textContent = 'Language showcase — compiles and runs with the pinned Rust/Wasm compiler; formatting not yet supported';
     supportLabel.dataset.support = 'runnable';
+  } else if (PATTERN_EXAMPLES.has(selector.value)) {
+    supportLabel.textContent = 'Design pattern — unverified teaching example. Compile or Execute uses the real pinned compiler; browser and backend support are not yet qualified.';
+    supportLabel.dataset.support = 'preview';
   } else if (PREVIEW_EXAMPLES.has(selector.value)) {
     supportLabel.textContent = 'Language preview — syntax only with the pinned Rust/Wasm compiler. Compile or Execute shows real diagnostics for this unmodified example; no actor guest is claimed.';
     supportLabel.dataset.support = 'preview';

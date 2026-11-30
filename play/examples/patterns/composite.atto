@@ -1,0 +1,27 @@
+// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
+// Composite
+// A leaf and a group implement the same operation; nested groups are treated like leaves.
+// Intended main() return: 42; intended stdout: "".
+
+define interface Node as
+  mtd total(): int;
+end
+define class Leaf implements Node as
+  const int amount;
+  constructor(int n) { self.amount = n; }
+  pub total(): int { return self.amount; }
+end
+define class Branch implements Node as
+  const Node left;
+  const Node right;
+  constructor(Node left, Node right) { self.left = left; self.right = right; }
+  pub total(): int { return self.left.total() + self.right.total(); }
+end
+pub fnc main(): int {
+  const a = new Leaf(10);
+  const b = new Leaf(12);
+  const c = new Leaf(20);
+  const inner = new Branch(a, b);
+  const root = new Branch(inner, c);
+  return root.total();
+}

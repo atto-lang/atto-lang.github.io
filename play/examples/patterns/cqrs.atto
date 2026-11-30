@@ -1,0 +1,19 @@
+// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
+// CQRS
+// Use separate write-command and read-projection models over the same logical state.
+// Intended main() return: 42; intended stdout: "".
+
+define record Deposit as
+  int amount;
+end
+define record AccountView as
+  int available;
+end
+fnc write(int balance, Deposit command): int { return balance + command.amount; }
+fnc read_view(int balance): AccountView { return AccountView{ available: balance }; }
+pub fnc main(): int {
+  const command = Deposit{ amount: 22 };
+  const next = write(20, command);
+  const view = read_view(next);
+  return view.available;
+}

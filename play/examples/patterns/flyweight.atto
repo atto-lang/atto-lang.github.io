@@ -1,0 +1,15 @@
+// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
+// Flyweight
+// Share immutable intrinsic data while passing extrinsic state separately.
+// Intended main() return: 42; intended stdout: "".
+
+define class Glyph as
+  let int width = 0;
+  constructor(int value) { self.width = value; }
+  pub measure(): int { return self.width; }
+end
+fnc draw(Glyph glyph, int positions): int { return glyph.measure() * positions; }
+pub fnc main(): int {
+  const shared = new Glyph(7);
+  return draw(shared, 2) + draw(shared, 4);
+}

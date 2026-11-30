@@ -1,0 +1,15 @@
+// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
+// Prototype
+// Copy an initialized product and customize the independent copy.
+// Intended main() return: 42; intended stdout: "".
+
+define class Document as
+  let int pages = 0;
+  constructor(int value) { self.pages = value; }
+  pub read(): int { return self.pages; }
+end
+pub fnc main(): int {
+  const prototype = new Document(21);
+  const duplicate = copy!! prototype;
+  return prototype.read() + duplicate.read();
+}

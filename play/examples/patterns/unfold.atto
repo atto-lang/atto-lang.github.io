@@ -1,0 +1,19 @@
+// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
+// Unfold
+// Generate a sequence by repeatedly advancing seed state until a stopping condition.
+// Intended main() return: 42; intended stdout: "".
+
+fnc *gen unfold(int seed, int limit): Generator<int> {
+  let n = seed;
+  while n <= limit do
+    yield n;
+    set n = n + 1;
+  end
+}
+pub fnc main(): int {
+  let total = 0;
+  for value in unfold(1, 6) do
+    set total = total + value * 2;
+  end
+  return total;
+}

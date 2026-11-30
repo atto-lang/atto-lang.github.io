@@ -1,0 +1,17 @@
+// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
+// Iterator
+// Traverse a sequence through its generator interface without exposing storage.
+// Intended main() return: 42; intended stdout: "".
+
+fnc *gen values(): Generator<int> {
+  yield 10;
+  yield 12;
+  yield 20;
+}
+pub fnc main(): int {
+  let total = 0;
+  for value in values() do
+    set total = total + value;
+  end
+  return total;
+}

@@ -1,0 +1,20 @@
+// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
+// Event Sourcing
+// Reconstruct state by replaying immutable events; bounded in-memory journal, not durable persistence.
+// Intended main() return: 42; intended stdout: "".
+
+define record Credited as
+  int amount;
+end
+fnc apply(int balance, Credited event): int { return balance + event.amount; }
+fnc replay(Vector<Credited> events): int {
+  let balance = 0;
+  for event in events do
+    set balance = apply(balance, event);
+  end
+  return balance;
+}
+pub fnc main(): int {
+  const Vector<Credited> events = [Credited{ amount: 20 }, Credited{ amount: 22 }];
+  return replay(events);
+}

@@ -1,0 +1,19 @@
+// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
+// Lens
+// A getter and immutable replacement focus on a nested field; the original is retained.
+// Intended main() return: 42; intended stdout: "".
+
+define record Address as
+  int zip;
+end
+define record Person as
+  int id;
+  Address address;
+end
+fnc get_zip(Person person): int { return person.address.zip; }
+fnc put_zip(Person person, int zip): Person { return Person{ id: person.id, address: Address{ zip: zip } }; }
+pub fnc main(): int {
+  const before = Person{ id: 1, address: Address{ zip: 20 } };
+  const after = put_zip(before, 22);
+  return get_zip(before) + get_zip(after);
+}

@@ -1,0 +1,23 @@
+// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
+// Mediator
+// Components send requests through a central coordinator instead of knowing one another.
+// Intended main() return: 42; intended stdout: "".
+
+define class Lamp as
+  pub activate(): int { return 21; }
+end
+define class Fan as
+  pub activate(): int { return 21; }
+end
+define class RoomMediator as
+  const Lamp lamp;
+  const Fan fan;
+  constructor(Lamp lamp, Fan fan) { self.lamp = lamp; self.fan = fan; }
+  pub on_arrival(): int { return self.lamp.activate() + self.fan.activate(); }
+end
+pub fnc main(): int {
+  const lamp = new Lamp();
+  const fan = new Fan();
+  const room = new RoomMediator(lamp, fan);
+  return room.on_arrival();
+}

@@ -1,0 +1,15 @@
+// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
+// Logging Aspect
+// An explicit around-wrapper records before/after and preserves the return value.
+// Intended main() return: 42; intended stdout: "21\n42\n".
+
+fnc calculate(int n): int { return n * 2; }
+fnc logged(int n): int {
+  stdio.println(n);
+  const value = calculate(n);
+  stdio.println(value);
+  return value;
+}
+pub fnc main(): int {
+  return logged(21);
+}
