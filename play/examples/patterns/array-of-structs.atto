@@ -1,14 +1,16 @@
 // DESIGN PATTERN — unverified teaching example
-// Array of structs (AoS): Group fields per entity for entity-local access; bounded two-entity illustration.
-// Intended return: 42. Pinned browser compiler support is not yet established.
+// Array of structs (AoS): Explicit fixed-size AOS particle layout; no measured performance or general array claim.
+// Intended return: 42. Pinned browser compiler support is not yet established for this revision.
 
-define struct Point as
-  int x;
-  int y;
-end
+define struct Particle {
+  x: int;
+  y: int;
+  velocity: int;
+}
 pub fnc main(): int {
-  const a = infer struct{ x: 10, y: 11 };
-  const b = infer struct{ x: 10, y: 11 };
-  const points = [a, b];
-  return points[0].x + points[0].y + points[1].x + points[1].y;
+  let particles: Array<Particle, layout=aos> = [
+    Particle(x=20, y=1, velocity=2),
+    Particle(x=22, y=3, velocity=4)
+  ];
+  return particles.columns.x[0] + particles.columns.x[1];
 }

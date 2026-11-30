@@ -1,16 +1,17 @@
 // DESIGN PATTERN — unverified teaching example
-// Prototype: Copy a configured object before making independent changes.
-// Intended return: 42. Pinned browser compiler support is not yet established.
+// Prototype: Copy a configured flat object before making independent changes through an exclusive loan.
+// Intended return: 42. Pinned browser compiler support is not yet established for this revision.
 
 define class Prototype as
-  mut int value = 40;
-  pub increment(): void { self.value = self.value + 2; }
-  pub read(): int { return self.value; }
+  pub let int value = 40;
 end
 pub fnc main(): int {
-  const original = new Prototype();
-  const clone = copy!! original;
-  clone.increment();
-  guard original.read() eq 40 { return -1; }
-  return clone.read();
+  let original = new Prototype();
+  let clone = copy!! original;
+  block {
+    val writer = borrow! mut clone;
+    writer.value = 42;
+  }
+  guard original.value eq 40 { return -1; }
+  return clone.value;
 }

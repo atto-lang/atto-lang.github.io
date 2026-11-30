@@ -36,7 +36,7 @@
         {
           "id": "prototype",
           "title": "Prototype",
-          "description": "Copy a configured object before making independent changes.",
+          "description": "Copy a configured flat object before making independent changes through an exclusive loan.",
           "expected": 42,
           "stdout": ""
         }
@@ -123,7 +123,7 @@
         {
           "id": "iterator",
           "title": "Iterator",
-          "description": "Traverse a sequence without exposing storage.",
+          "description": "Traverse a sequence through its generator interface without exposing storage.",
           "expected": 42,
           "stdout": ""
         },
@@ -294,14 +294,21 @@
         {
           "id": "array-of-structs",
           "title": "Array of structs (AoS)",
-          "description": "Group fields per entity for entity-local access; bounded two-entity illustration.",
+          "description": "Explicit fixed-size AOS particle layout; no measured performance or general array claim.",
           "expected": 42,
           "stdout": ""
         },
         {
           "id": "struct-of-arrays",
           "title": "Struct of arrays (SoA)",
-          "description": "Store corresponding fields in separate contiguous columns.",
+          "description": "Explicit fixed-size SOA particle layout; no measured performance or general array claim.",
+          "expected": 42,
+          "stdout": ""
+        },
+        {
+          "id": "array-of-struct-of-arrays",
+          "title": "Array of structures of arrays (AoSoA)",
+          "description": "Explicit fixed-size AoSoA(4) layout with a logical tail in a second block; no performance claim.",
           "expected": 42,
           "stdout": ""
         },
@@ -490,5 +497,48 @@
         }
       ]
     }
-  ]
+  ],
+  "baseline": {
+    "source_commit": "abc63b78d8a6e2eb0a6fc35acfd5070ed5433f0a",
+    "workflow_run": 46350788077,
+    "compiler_sha256": "8511ffb428c21a21b63fec0f091d449b9c4880180e23a7b2978318a5610fc887",
+    "must_execute": [
+      "singleton",
+      "adapter",
+      "decorator",
+      "facade",
+      "proxy",
+      "chain-of-responsibility",
+      "command",
+      "interpreter",
+      "mediator",
+      "state",
+      "template-method",
+      "function-composition",
+      "fold",
+      "unfold",
+      "memoization",
+      "data-pipeline",
+      "spectator",
+      "regulator",
+      "patch",
+      "extension",
+      "heterarchical-design",
+      "logging-aspect",
+      "transaction-aspect",
+      "authorization-aspect",
+      "caching-aspect",
+      "repository",
+      "unit-of-work",
+      "cqrs",
+      "event-sourcing",
+      "saga",
+      "publish-subscribe",
+      "producer-consumer",
+      "supervision",
+      "backpressure",
+      "retry",
+      "circuit-breaker"
+    ]
+  }
 }

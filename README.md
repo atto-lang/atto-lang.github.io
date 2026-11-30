@@ -64,7 +64,7 @@ executable-showcase status is changed.
 
 ### Design pattern examples
 
-The /play/ picker includes 64 separately selectable teaching examples, including all 23 GoF patterns and functional, data-oriented, aspect-oriented, architecture and messaging models. Each has a source file and intended result; the catalog is not compiler-qualified. Explicit wrappers illustrate AOP without asserting native weaving, and synchronous concurrency models do not assert live actor execution. No pattern is eligible for automatic execution or verified-showcase status without exact compiler/guest evidence. See `play/pattern-catalog.json` for the inventory.
+The /play/ picker includes 65 separately selectable teaching examples, including all 23 GoF patterns and functional, data-oriented, aspect-oriented, architecture and messaging models. Each has a source file and intended result; the catalog is not compiler-qualified. Explicit wrappers illustrate AOP without asserting native weaving, and synchronous concurrency models do not assert live actor execution. No pattern is eligible for automatic execution or verified-showcase status without exact compiler/guest evidence. See `play/pattern-catalog.json` for the inventory.
 
 ### Executable showcase admission
 

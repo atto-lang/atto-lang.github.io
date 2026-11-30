@@ -7,6 +7,6 @@ define class Glyph as
   pub measure(int count): int { return self.width * count; }
 end
 pub fnc main(): int {
-  const shared = new Glyph();
-  return shared.measure(10) + shared.measure(11);
+  const glyph = new Glyph();
+  return glyph.measure(10) + glyph.measure(11);
 }

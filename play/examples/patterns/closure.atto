@@ -4,6 +4,6 @@
 
 pub fnc main(): int {
   const factor = 2;
-  const multiply = |int n| -> n * factor;
+  const multiply = |n| : int -> n * factor;
   return multiply(21);
 }

@@ -93,6 +93,7 @@ export const ASSETS = Object.freeze([
   'examples/patterns/schema-as-data.atto',
   'examples/patterns/array-of-structs.atto',
   'examples/patterns/struct-of-arrays.atto',
+  'examples/patterns/array-of-struct-of-arrays.atto',
   'examples/patterns/entity-component-system.atto',
   'examples/patterns/data-pipeline.atto',
   'examples/patterns/spectator.atto',

@@ -5,6 +5,6 @@
 fnc multiply(int a, int b): int { return a * b; }
 pub fnc main(): int {
   const factor = 6;
-  const times_six = |int n| -> multiply(factor, n);
+  const times_six = |n| : int -> multiply(factor, n);
   return times_six(7);
 }
