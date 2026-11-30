@@ -273,7 +273,7 @@
         {
           "id": "separate-code-data",
           "title": "Separate code from data",
-          "description": "Represent data as plain fields and compute behavior in a standalone function.",
+          "description": "A record represents facts while a standalone function interprets them.",
           "expected": 42,
           "stdout": ""
         },
@@ -287,7 +287,7 @@
         {
           "id": "schema-as-data",
           "title": "Schema as data / data contracts",
-          "description": "Keep validation rules separate from the input and enforce them at a boundary.",
+          "description": "Represent a numeric field contract as data and validate input at the boundary.",
           "expected": 42,
           "stdout": ""
         },

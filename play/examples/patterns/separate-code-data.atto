@@ -1,10 +1,13 @@
 // DESIGN PATTERN — unverified teaching example
-// Separate code from data: Represent data as plain fields and compute behavior in a standalone function.
-// Intended return: 42. Pinned browser compiler support is not yet established.
+// Separate code from data: A record represents facts while a standalone function interprets them.
+// Intended return: 42. Pinned browser compiler support is not yet established for this revision.
 
-define struct Item as
-  int price;
-  int count;
+define record Line as
+  int quantity;
+  int unit_price;
 end
-fnc total(Item item): int { return item.price * item.count; }
-pub fnc main(): int { const item = infer struct{ price: 6, count: 7 }; return total(item); }
+fnc total(Line line): int { return line.quantity * line.unit_price; }
+pub fnc main(): int {
+  const line = Line{ quantity: 6, unit_price: 7 };
+  return total(line);
+}
