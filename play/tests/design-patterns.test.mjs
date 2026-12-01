@@ -47,7 +47,7 @@ test('try every pattern with the real pinned compiler; check accepted guests and
       const source = await read('examples/patterns/'+entry.id+'.atto');
       const result = compiler.compile(source);
       if (!result.ok) {
-        assert.ok(!catalog.baseline.must_execute.includes(entry.id) && !catalog.baseline.additional.must_execute.some(c=>c.id===entry.id) && !catalog.baseline.closure.must_execute.some(c=>c.id===entry.id), 'previously executed guest regressed: '+entry.id);
+        assert.ok(!catalog.baseline.must_execute.includes(entry.id) && !catalog.baseline.additional.must_execute.some(c=>c.id===entry.id) && !catalog.baseline.closure.must_execute.some(c=>c.id===entry.id) && !catalog.baseline.layout.must_execute.some(c=>c.id===entry.id), 'previously executed guest regressed: '+entry.id);
         assert.equal(Object.hasOwn(result,'wasm'),false);
         assert.match(result.diagnostics?.[0]?.message ?? '', /^E_[A-Z0-9_]+:/);
         assert.ok(result.diagnostics[0].line >= 1 && result.diagnostics[0].column >= 1);
@@ -115,4 +115,14 @@ test('closure receipt preserves the 45-case regression floor', async () => {
   assert.equal(new Set([...catalog.baseline.must_execute,...catalog.baseline.additional.must_execute.map(x=>x.id),...c.must_execute.map(x=>x.id)]).size,45);
   const bytes=await readFile(new URL('examples/patterns/closure.atto',root));
   assert.equal(createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex'),c.must_execute[0].blob);
+});
+
+test('layout and partial application receipt preserves 49-case regression floor', async () => {
+  const a=catalog.baseline.layout;
+  assert.equal(a.source_commit,'46c902817b1ec0d8f51a26977f63c76fa22901d2');
+  assert.equal(a.source_tree,'680c4811f5b0f5e615bd932f55788ce2908e1316');
+  assert.equal(a.workflow_run,46541771819);
+  assert.deepEqual(a.must_execute,[{"id":"currying","blob":"0b2f0d8986078f04597a66bc81c4258cf0bf340a"},{"id":"array-of-structs","blob":"148dfbda13884320dfb963a666e65863bfe0974e"},{"id":"struct-of-arrays","blob":"7ca19a0c42eaca4fec5643e16697939efc0f66ed"},{"id":"array-of-struct-of-arrays","blob":"fba5fd698c8b380b1fef82a1407fc81373941adb"}]);
+  assert.equal(new Set([...catalog.baseline.must_execute,...catalog.baseline.additional.must_execute.map(x=>x.id),...catalog.baseline.closure.must_execute.map(x=>x.id),...a.must_execute.map(x=>x.id)]).size,49);
+  for(const c of a.must_execute){const bytes=await readFile(new URL('examples/patterns/'+c.id+'.atto',root));assert.equal(createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex'),c.blob,c.id);}
 });
