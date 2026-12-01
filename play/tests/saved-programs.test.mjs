@@ -150,3 +150,23 @@ test('bounded transition model agrees with actual storage mutations', () => {
   visit([],5);
   assert.equal(cases,59049);
 });
+
+test('shortening an existing program restores aggregate admission without losing other programs', () => {
+  const m = memory(), code = '\n'.repeat(MAX_SOURCE_BYTES);
+  for (let i = 0; i < 7; i++) saveProgram(m, 'entry-'+i, code, i);
+  const before = m.getItem(STORAGE_KEY);
+  const incoming = memory();
+  saveProgram(incoming, 'new-one', 'a'.repeat(MAX_SOURCE_BYTES), 8);
+  saveProgram(incoming, 'new-two', 'b'.repeat(MAX_SOURCE_BYTES), 9);
+  saveProgram(incoming, 'new-three', 'c'.repeat(MAX_SOURCE_BYTES), 10);
+  const backup = exportPrograms(incoming);
+  assert.throws(() => importPrograms(m, backup), /storage limit/);
+  assert.equal(m.getItem(STORAGE_KEY), before);
+  saveProgram(m, 'entry-0', 'shorter', 11);
+  assert.equal(importPrograms(m, backup).imported, 3);
+  const records = readPrograms(m);
+  assert.equal(records.length, 10);
+  assert.equal(records.find(p => p.name === 'entry-0').source, 'shorter');
+  for (let i = 1; i < 7; i++)
+    assert.equal(records.find(p => p.name === 'entry-'+i).source, code);
+});
