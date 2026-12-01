@@ -121,3 +121,32 @@ test('noncanonical save timestamps never mutate the library', () => {
     assert.equal(m.getItem(STORAGE_KEY), before);
   }
 });
+
+test('bounded transition model agrees with actual storage mutations', () => {
+  const names=['a','b','c'];
+  const ops=names.flatMap(n=>[{kind:'save',name:n,source:'hello'},{kind:'save',name:n,source:'🚀'},{kind:'delete',name:n}]);
+  let cases=0;
+  function visit(history, depth) {
+    if (depth===0) {
+      const m=memory(); let model=[];
+      for (const [i,o] of history.entries()) {
+        const before=m.getItem(STORAGE_KEY);
+        if(o.kind==='save') {
+          model=[{name:o.name,source:o.source,updatedAt:i},...model.filter(p=>p.name!==o.name)];
+          assert.deepEqual(saveProgram(m,o.name,o.source,i),model);
+        } else if(model.some(p=>p.name===o.name)) {
+          model=model.filter(p=>p.name!==o.name);
+          assert.deepEqual(deleteProgram(m,o.name),model);
+        } else {
+          assert.throws(()=>deleteProgram(m,o.name),/not found/);
+          assert.equal(m.getItem(STORAGE_KEY),before);
+        }
+        assert.deepEqual(readPrograms(m),model);
+      }
+      cases++; return;
+    }
+    for(const op of ops) visit([...history,op],depth-1);
+  }
+  visit([],5);
+  assert.equal(cases,59049);
+});
