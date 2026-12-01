@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorkerTask } from '../src/worker-task.js';
+import { CONTROL_STOP_MESSAGE } from '../src/ores-carrier-channel.js';
 
 class FakeWorker {
   static instances = [];
@@ -57,6 +58,34 @@ test('a concurrent request is forbidden and does not replace the live worker', a
   assert.equal(workers.length, 1);
   task.cancel();
   await assert.rejects(first, /cancelled/);
+});
+
+test('cooperative STOP keeps the worker fenced until retirement', async () => {
+  const { task, workers } = harness();
+  const first = task.request('./runner-worker.js', {}, 1000, 'Execution', { cooperativeStopMs: 1000 });
+  const rejected = assert.rejects(first, /Operation cancelled/);
+  const stopped = task.cancelAndWait();
+  assert.equal(workers[0].payload, CONTROL_STOP_MESSAGE);
+  assert.equal(workers[0].terminated, 0);
+  assert.throws(() => task.request('./runner-worker.js', {}, 1000), /already active/);
+  workers[0].reply({ ok: false, message: 'E_STOPPED: supervisor CONTROL stopped the tenant' });
+  assert.equal(await stopped, true);
+  await rejected;
+  assert.equal(workers[0].terminated, 1);
+  const next = task.request('./runner-worker.js', {}, 1000);
+  workers[1].reply({ ok: true, value: 42 });
+  assert.deepEqual(await next, { ok: true, value: 42 });
+});
+
+test('cooperative STOP hard-terminates a worker that does not yield', async () => {
+  const { task, workers } = harness();
+  const request = task.request('./runner-worker.js', {}, 1000, 'Execution', { cooperativeStopMs: 5 });
+  const rejected = assert.rejects(request, /Operation cancelled/);
+  const stopped = task.cancelAndWait();
+  assert.equal(workers[0].terminated, 0);
+  assert.equal(await stopped, true);
+  await rejected;
+  assert.equal(workers[0].terminated, 1);
 });
 test('worker execution and message decoding errors reject and terminate', async () => {
   for (const [event, expected] of [['fail', /failed to load/], ['failDecode', /decoded/]]) {

@@ -26,6 +26,7 @@
  */
 
 export const DOORBELL = 0, CONTROL = 1, WRITE = 2, READ = 3, PARKED = 4, SLOTS = 5, WAKES = 6;
+export const CONTROL_STOP_MESSAGE = 'atto.play.control.stop.v1';
 const HEADER_INTS = 8;
 export const CONTROL_STOP = 1;
 export const CONTROL_CANCEL = 2;

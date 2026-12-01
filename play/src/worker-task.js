@@ -1,4 +1,4 @@
-import { carrierProducer, CONTROL_STOP } from './ores-carrier-channel.js';
+import { carrierProducer, CONTROL_STOP, CONTROL_STOP_MESSAGE } from './ores-carrier-channel.js';
 
 /** Own one disposable worker at a time and settle every request on cancellation.
  *  When the payload carries an OresVM carrier channel, cancellation first
@@ -6,21 +6,30 @@ import { carrierProducer, CONTROL_STOP } from './ores-carrier-channel.js';
  *  turn, even while parked), then terminates the Worker as the hard fence. */
 export function createWorkerTask({ WorkerImpl = globalThis.Worker, setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
   let active = null;
-  function request(url, payload, timeoutMs, label = 'Execution') {
+  function request(url, payload, timeoutMs, label = 'Execution', { cooperativeStopMs = 0 } = {}) {
     if (active) throw new Error('A worker request is already active');
     if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new RangeError('Invalid worker deadline');
+    if (!Number.isInteger(cooperativeStopMs) || cooperativeStopMs < 0 || cooperativeStopMs > 1000)
+      throw new RangeError('Invalid cooperative STOP budget');
     return new Promise((resolve, reject) => {
       let worker;
       try { worker = new WorkerImpl(url, { type: 'module' }); }
       catch (error) { reject(error); return; }
       let settled = false;
-      let timer;
+      let timer, fallbackTimer, stopping;
+      let notifyRetired;
+      const retired = new Promise(resolve => { notifyRetired = resolve; });
+      const signalCarrier = () => {
+        if (typeof SharedArrayBuffer === 'function' && payload?.channel instanceof SharedArrayBuffer)
+          carrierProducer(payload.channel).control(CONTROL_STOP);
+      };
       function finish(error, result) {
         if (settled) return;
         settled = true;
         clearTimer(timer);
-        if (error && typeof SharedArrayBuffer === 'function' && payload?.channel instanceof SharedArrayBuffer) {
-          try { carrierProducer(payload.channel).control(CONTROL_STOP); } catch { /* terminate still fences */ }
+        if (fallbackTimer !== undefined) clearTimer(fallbackTimer);
+        if (error && !stopping) {
+          try { signalCarrier(); } catch { /* terminate still fences */ }
         }
         worker.onmessage = null;
         worker.onerror = null;
@@ -34,15 +43,28 @@ export function createWorkerTask({ WorkerImpl = globalThis.Worker, setTimer = se
           terminationFailure.cause = cause;
         }
         if (!terminationFailure && active?.worker === worker) active = null;
+        notifyRetired(!terminationFailure);
         if (terminationFailure) reject(terminationFailure);
         else if (error) reject(error);
         else resolve(result);
       }
-      active = { worker, cancel: () => finish(new Error('Operation cancelled')) };
-      worker.onmessage = event => finish(null, event.data);
-      worker.onerror = () => finish(new Error('Worker failed to load or execute'));
-      worker.onmessageerror = () => finish(new Error('Worker response could not be decoded'));
-      timer = setTimer(() => finish(new Error(`${label} deadline exceeded`)), timeoutMs);
+      function stop() {
+        if (settled || stopping) return;
+        const error = new Error('Operation cancelled');
+        if (!cooperativeStopMs) { finish(error); return; }
+        stopping = error;
+        // The original request deadline remains a hard upper bound.
+        fallbackTimer = setTimer(() => finish(error), cooperativeStopMs);
+        try {
+          signalCarrier();
+          worker.postMessage(CONTROL_STOP_MESSAGE);
+        } catch { finish(error); }
+      }
+      active = { worker, cancel: stop, retired };
+      worker.onmessage = event => finish(stopping ?? null, event.data);
+      worker.onerror = () => finish(stopping ?? new Error('Worker failed to load or execute'));
+      worker.onmessageerror = () => finish(stopping ?? new Error('Worker response could not be decoded'));
+      timer = setTimer(() => finish(stopping ?? new Error(`${label} deadline exceeded`)), timeoutMs);
       try { worker.postMessage(payload); }
       catch (error) { finish(error); }
     });
@@ -52,5 +74,10 @@ export function createWorkerTask({ WorkerImpl = globalThis.Worker, setTimer = se
     active.cancel();
     return true;
   }
-  return { request, cancel };
+  function cancelAndWait() {
+    const owner = active;
+    owner?.cancel();
+    return owner?.retired ?? Promise.resolve(true);
+  }
+  return { request, cancel, cancelAndWait };
 }
