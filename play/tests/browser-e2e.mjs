@@ -744,11 +744,13 @@ try {
   assert.equal(reused[0].stdout,'');
   assert.equal(duplicateGuest.find(x=>x.ok)?.value,'42');
   ok('Chromium disposable tenant Worker rejects overlapping second guest without leakage');
+  // The fixture is test-only: read it from the checked-out source tree, not
+  // the staged public site. Pass its bytes through the existing CDP harness.
+  const timerFixture = await readFile(new URL('../fixtures/task-guests/timers-sleep.wasm', import.meta.url));
+  assert.ok(WebAssembly.validate(timerFixture), 'invalid checked-in timer guest fixture');
   const wasmTimers = await js(`(async()=>{
     const {CONTROL_STOP_MESSAGE}=await import('/play/src/ores-carrier-channel.js');
-    const response=await fetch('/play/fixtures/task-guests/timers-sleep.wasm');
-    if(!response.ok) throw new Error('timer guest fixture failed to load');
-    const wasm=new Uint8Array(await response.arrayBuffer());
+    const wasm=new Uint8Array(${JSON.stringify(Array.from(timerFixture))});
     async function run(stop) {
       const worker=new Worker('/play/src/runner-worker.js',{type:'module'});
       try {
