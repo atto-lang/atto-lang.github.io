@@ -3,6 +3,8 @@ export const STORAGE_KEY = 'atto.playground.saved-programs.v1';
 export const MAX_PROGRAMS = 30;
 export const MAX_SOURCE_BYTES = 65536;
 export const MAX_BACKUP_BYTES = 512 * 1024;
+// Match the existing bounded storage reader; measure serialized UTF-16 code units.
+export const MAX_STORAGE_CHARS = MAX_BACKUP_BYTES * 2;
 export const BACKUP_FORMAT = 'atto.playground.programs.v1';
 const encoder = new TextEncoder();
 function normalizedName(name) {
@@ -21,7 +23,7 @@ function validSource(source) {
 function strictStoragePrograms(storage) {
   const raw = storage.getItem(STORAGE_KEY);
   if (raw === null) return [];
-  if (typeof raw !== 'string' || raw.length > MAX_BACKUP_BYTES * 2)
+  if (typeof raw !== 'string' || raw.length > MAX_STORAGE_CHARS)
     throw new Error('Saved program library is malformed; refusing to overwrite it');
   let values;
   try { values = JSON.parse(raw); }
@@ -33,7 +35,7 @@ function strictStoragePrograms(storage) {
 export function parsePrograms(raw) {
   let data;
   if (typeof raw !== 'string' && raw !== null && raw !== undefined) return [];
-  if (raw && raw.length > MAX_BACKUP_BYTES * 2) return [];
+  if (raw && raw.length > MAX_STORAGE_CHARS) return [];
   try { data = JSON.parse(raw || '[]'); } catch { return []; }
   if (!Array.isArray(data)) return [];
   const result = [], seen = new Set();
@@ -49,6 +51,13 @@ export function parsePrograms(raw) {
   }
   return result;
 }
+// Never commit a library that the next read or mutation would reject.
+function writePrograms(storage, programs) {
+  const raw = JSON.stringify(programs);
+  if (raw.length > MAX_STORAGE_CHARS)
+    throw new Error('Saved program library exceeds its local storage size limit; delete or shorten a program first');
+  storage.setItem(STORAGE_KEY, raw);
+}
 export function readPrograms(storage) { return parsePrograms(storage.getItem(STORAGE_KEY)); }
 export function saveProgram(storage, name, source, now = Date.now()) {
   const cleaned = normalizedName(name), code = validSource(source);
@@ -56,14 +65,14 @@ export function saveProgram(storage, name, source, now = Date.now()) {
   if (previous.length >= MAX_PROGRAMS && !previous.some(p => p.name === cleaned))
     throw new Error('30 saved programs maximum; delete one first');
   const next = [{name: cleaned, source: code, updatedAt: now}, ...previous.filter(p => p.name !== cleaned)];
-  storage.setItem(STORAGE_KEY, JSON.stringify(next));
+  writePrograms(storage, next);
   return next;
 }
 export function deleteProgram(storage, name) {
   const cleaned = normalizedName(name), previous = strictStoragePrograms(storage);
   const next = previous.filter(p => p.name !== cleaned);
   if (previous.length === next.length) throw new Error('Saved program not found');
-  storage.setItem(STORAGE_KEY, JSON.stringify(next));
+  writePrograms(storage, next);
   return next;
 }
 
@@ -114,6 +123,6 @@ export function importPrograms(storage, json, {onConflict = 'reject'} = {}) {
   const newNames = new Set(newRecords.map(p => p.name));
   const next = [...newRecords, ...existing.filter(p => !newNames.has(p.name))];
   if (next.length > MAX_PROGRAMS) throw new Error('Import would exceed 30 saved programs');
-  storage.setItem(STORAGE_KEY, JSON.stringify(next));
+  writePrograms(storage, next);
   return {programs: next, imported: newRecords.length, conflicts: conflicts.length};
 }
