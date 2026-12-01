@@ -1,0 +1,56 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { installProgramPicker } from '../src/program-picker.js';
+const tick = () => new Promise(resolve => setImmediate(resolve));
+function deferred() {
+  let resolve, reject;
+  const promise = new Promise((yes, no) => { resolve=yes; reject=no; });
+  return {promise,resolve,reject};
+}
+function element(value='') {
+  const e = new EventTarget();
+  Object.assign(e,{value,hidden:false,textContent:'',replaceChildren(){},setSelectionRange(){}});
+  return e;
+}
+function setup(t, loadSample) {
+  const previous=globalThis.window;
+  globalThis.window={localStorage:{getItem:()=>null,setItem(){}},confirm:()=>true};
+  t.after(()=>{if(previous===undefined)delete globalThis.window;else globalThis.window=previous;});
+  const selector=element('hello'), editor=element(), status=element(), states=[];
+  const picker=installProgramPicker({selector,editor,status,loadSample,nameInput:element(),
+    saveButton:element(),deleteButton:element(),savedGroup:element(),onLoadingChange:v=>states.push(v)});
+  return {picker,selector,editor,status,states,
+    select(value){selector.value=value;selector.dispatchEvent(new Event('change'));},
+    type(value){editor.value=value;editor.dispatchEvent(new Event('input'));}};
+}
+test('pending sample cannot replace a newer editor edit',async t=>{
+  const d=deferred(), h=setup(t,n=>n==='fib'?d.promise:Promise.resolve('// hello'));
+  await h.picker.initialize(); h.states.length=0;
+  h.select('fib'); assert.deepEqual(h.states,[true]);
+  h.type('// newer draft'); assert.equal(h.selector.value,'hello');
+  d.resolve('// late sample'); await tick();
+  assert.equal(h.editor.value,'// newer draft'); assert.deepEqual(h.states,[true,false]);
+});
+test('older failed sample cannot change the newer selection or status',async t=>{
+  const d=deferred(),h=setup(t,n=>n==='fib'?d.promise:Promise.resolve('// '+n));
+  await h.picker.initialize();
+  h.select('fib'); h.select('classes'); await tick();
+  const before=h.states.slice();
+  d.reject(new Error('old fetch failed')); await tick();
+  assert.equal(h.selector.value,'classes'); assert.equal(h.editor.value,'// classes');
+  assert.equal(h.status.textContent,'Ready'); assert.deepEqual(h.states,before);
+});
+test('current load failure restores selection and clears gate',async t=>{
+  const h=setup(t,n=>n==='fib'?Promise.reject(new Error('offline')):Promise.resolve('// '+n));
+  await h.picker.initialize();h.states.length=0;
+  h.select('fib');await tick();
+  assert.equal(h.selector.value,'hello');assert.equal(h.editor.value,'// hello');
+  assert.match(h.status.textContent,/offline/);assert.deepEqual(h.states,[true,false]);
+});
+test('interrupted bootstrap reports no loaded source for autorun',async t=>{
+  const d=deferred(),h=setup(t,()=>d.promise);
+  const init=h.picker.initialize(null,'hello');
+  h.type('// user draft');d.resolve('// initial source');
+  assert.equal(await init,false);assert.equal(h.editor.value,'// user draft');
+  assert.deepEqual(h.states,[true,false]);
+});
