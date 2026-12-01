@@ -499,6 +499,10 @@
       "expect": "preview-only"
     },
     {
+      "name": "conditional-return",
+      "expect": "preview-only"
+    },
+    {
       "name": "optional-omittable",
       "expect": "preview-only"
     },

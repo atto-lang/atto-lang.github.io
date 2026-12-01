@@ -161,6 +161,7 @@ export const ASSETS = Object.freeze([
   'examples/preview/typed-actor-messaging.atto',
   'examples/preview/unary-actor-replies.atto',
   'examples/preview/caret-return.atto',
+  'examples/preview/conditional-return.atto',
   'examples/preview/optional-omittable.atto',
   'examples/preview/susp-shorthand.atto',
   'examples/preview/timers-sleep.atto',
