@@ -170,6 +170,51 @@ test('reactor rejects out-of-range timers and ignores duplicate completions', ()
   assert.deepEqual(reactor.poll().map(e => e.value), [5n]);
 });
 
+test('the host-driven reactor arms one deadline and fences old alarms', () => {
+  const alarms = new Map();
+  let time = 0;
+  let arms = 0;
+  const onlyAlarm = () => {
+    assert.equal(alarms.size, 1);
+    return alarms.values().next().value;
+  };
+  const clock = {
+    now: () => time,
+    setTimer(callback, delay) {
+      assert.equal(alarms.size, 0);
+      const id = ++arms;
+      alarms.set(id, { delay, fire() { alarms.delete(id); callback(); } });
+      return id;
+    },
+    clearTimer: id => alarms.delete(id),
+  };
+  const reactor = createReactor({ clock });
+  const first = reactor.timer(80, 'first');
+  const oldAlarm = onlyAlarm();
+  const second = reactor.timer(80, 'second');
+  assert.equal(arms, 1);
+  const earlier = reactor.timer(20, 'cancelled');
+  assert.equal(onlyAlarm().delay, 20);
+  oldAlarm.fire();
+  assert.equal(reactor.readyCount, 0);
+  assert.equal(reactor.cancel(earlier), true);
+  time = 79.5;
+  onlyAlarm().fire();
+  assert.equal(reactor.readyCount, 0);
+  assert.equal(onlyAlarm().delay, 1);
+  time = 80;
+  onlyAlarm().fire();
+  assert.deepEqual(reactor.poll().map(event => event.op), [first, second]);
+  assert.equal(alarms.size, 0);
+  reactor.timer(1, 'retired');
+  const retiredAlarm = onlyAlarm();
+  reactor.close();
+  time++;
+  retiredAlarm.fire();
+  assert.equal(alarms.size, 0);
+  assert.equal(reactor.readyCount, 0);
+});
+
 test('mailman micro loop: control mail first, bounded batch per turn', () => {
   const office = createPostOffice();
   const seen = [];
