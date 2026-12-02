@@ -181,7 +181,36 @@ try {
         await c.mutate({kind:'import',backup,onConflict:'replace'},kept.revision);
         const replaced=await c.read();
         check(replaced.revision===8&&replaced.programs.find(p=>p.name==='renamed').source==='backup','replace updates atomically');
-        return {revision:replaced.revision,names:replaced.programs.map(p=>p.name).sort()};
+        // Test-only fault injection against a real browser transaction. Abort
+        // after the write request succeeds, but before transaction completion.
+        const originalPut=IDBObjectStore.prototype.put;
+        let writeSucceeded=false;
+        try {
+          IDBObjectStore.prototype.put=function(...args){
+            const request=originalPut.apply(this,args);
+            if(this.name==='library'&&this.transaction.mode==='readwrite'){
+              const tx=this.transaction;
+              request.addEventListener('success',()=>{writeSucceeded=true;tx.abort();},{once:true});
+            }
+            return request;
+          };
+          await rejects(c.mutate(create('aborted')),/abort/i);
+        } finally { IDBObjectStore.prototype.put=originalPut; }
+        check(writeSucceeded,'write request succeeded before transaction abort');
+        check(JSON.stringify(await c.read())===JSON.stringify(replaced),'late abort preserves committed record');
+        // Synchronous quota error is injected, not an assertion about disk quota.
+        try {
+          IDBObjectStore.prototype.put=function(...args){
+            if(this.name==='library')throw new DOMException('injected quota failure','QuotaExceededError');
+            return originalPut.apply(this,args);
+          };
+          await rejects(c.mutate(create('quota-failed')),/quota failure/);
+        } finally { IDBObjectStore.prototype.put=originalPut; }
+        check(JSON.stringify(await c.read())===JSON.stringify(replaced),'quota rejection preserves record');
+        await c.mutate(create('recovered'));
+        const recovered=await c.read();
+        check(recovered.revision===9&&recovered.programs.some(p=>p.name==='recovered'),'subsequent commit recovers');
+        return {revision:recovered.revision,names:recovered.programs.map(p=>p.name).sort()};
       } finally {
         for(const db of opened)db.close();
         await new Promise((resolve,reject)=>{
@@ -190,8 +219,8 @@ try {
         });
       }
     })()`);
-    assert.deepEqual(report,{revision:8,names:['C','imported','legacy','renamed']});
-    ok('experimental IndexedDB: independent connections, migration, conflict, atomic rejection, input snapshot and reopen');
+    assert.deepEqual(report,{revision:9,names:['C','imported','legacy','recovered','renamed']});
+    ok('experimental IndexedDB: concurrency, migration, rename, import, late abort, quota injection and recovery');
   }
   const createBefore = await js("localStorage.getItem('atto.playground.saved-programs.v1')");
   await navigate(base+'create/');
