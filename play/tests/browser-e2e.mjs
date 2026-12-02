@@ -121,6 +121,62 @@ try {
   await cdp('Page.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
   await navigate(base);
   ok('static site resolves under /play/');
+  // Non-shipping IndexedDB prototype: exercise the real browser database in
+  // source-tree CI; staged production must not serve this unreviewed module.
+  if (process.env.ATTO_STATIC_ROOT) {
+    assert.equal(await js("fetch('/play/src/program-library-idb.js').then(r=>r.status)"),404);
+    ok('staged public assets exclude experimental IndexedDB adapter');
+  } else {
+    const report = await js(`(async()=>{
+      const {openProgramLibrary} = await import('/play/src/program-library-idb.js');
+      const name='atto-idb-test-'+crypto.randomUUID();
+      const legacy=JSON.stringify([{name:'legacy',source:'42',updatedAt:1}]);
+      const check=(condition,label)=>{if(!condition)throw Error(label)};
+      const rejects=async(p,pattern)=>{try{await p}catch(e){check(pattern.test(e.message),e.message);return}throw Error('expected rejection')};
+      const opened=[];
+      const open=async(raw)=>{const db=await openProgramLibrary({name,legacyRaw:raw});opened.push(db);return db};
+      try {
+        const [a,b]=await Promise.all([open(legacy),open(legacy)]);
+        check((await b.read()).programs[0].name==='legacy','initial migration');
+        const create=(name)=>({kind:'create',name,source:'x',updatedAt:2});
+        await Promise.all([a.mutate(create('A')),b.mutate(create('B'))]);
+        const s=await a.read();
+        check(s.revision===2&&s.programs.length===3,'independent writes retained');
+        const edit={kind:'replace',name:'A',source:'y',updatedAt:3};
+        const outcomes=await Promise.allSettled([a.mutate(edit,s.revision),b.mutate({...edit,source:'z'},s.revision)]);
+        check(outcomes.filter(x=>x.status==='fulfilled').length===1,'one conflicting edit wins');
+        check(outcomes.filter(x=>x.status==='rejected'&&/revision conflict/.test(x.reason.message)).length===1,'conflicting edit rejected');
+        const after=await a.read();
+        check(after.revision===3,'exactly one revision increment');
+        await rejects(b.mutate({kind:'delete',name:'A'},s.revision),/revision conflict/);
+        await rejects(a.mutate(create('A')),/revision conflict/);
+        await rejects(a.mutate({...create('oversized'),source:'x'.repeat(65537)}),/Invalid program library/);
+        await rejects(openProgramLibrary({name,legacyRaw:'[]'}),/Legacy program library changed/);
+        check(JSON.stringify(await b.read())===JSON.stringify(after),'rejections preserve state');
+        const submitted=create('C');
+        const pending=a.mutate(submitted);
+        submitted.name='changed';
+        await pending;
+        check((await b.read()).programs.some(p=>p.name==='C'),'queued mutation snapshots input');
+        const saved=await b.read();
+        a.close();b.close();
+        const c=await open(legacy);
+        check(JSON.stringify(await c.read())===JSON.stringify(saved),'reopening preserves state');
+        await c.mutate({kind:'delete',name:'A'},saved.revision);
+        const final=await c.read();
+        check(final.revision===saved.revision+1&&!final.programs.some(p=>p.name==='A'),'valid deletion commits once');
+        return {revision:final.revision,names:final.programs.map(p=>p.name).sort()};
+      } finally {
+        for(const db of opened)db.close();
+        await new Promise((resolve,reject)=>{
+          const r=indexedDB.deleteDatabase(name);r.onsuccess=resolve;r.onerror=()=>reject(r.error);
+          r.onblocked=()=>reject(Error('test database cleanup blocked'));
+        });
+      }
+    })()`);
+    assert.deepEqual(report,{revision:5,names:['B','C','legacy']});
+    ok('experimental IndexedDB: independent connections, migration, conflict, atomic rejection, input snapshot and reopen');
+  }
   const createBefore = await js("localStorage.getItem('atto.playground.saved-programs.v1')");
   await navigate(base+'create/');
   await poll(async()=>await js("location.pathname === '/play/' && document.querySelector('#example')?.value === 'custom:new'"),'Create route opens editor');
