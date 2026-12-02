@@ -342,6 +342,7 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
 // changes the revision attached to an already loaded draft.
 export function createEditorLibrarySession({library,channel,onChange=()=>{},onError=()=>{}}) {
   let closed=false,latest=null;
+  const listeners=new Set();
   const assertOpen=()=>{if(closed)throw new Error('Program library session closed');};
   const report=error=>{try{onError(error);}catch{/* UI callback is advisory */}};
   const adopt=state=>{
@@ -349,6 +350,9 @@ export function createEditorLibrarySession({library,channel,onChange=()=>{},onEr
     if(latest===null||state.revision>latest.revision){
       latest=structuredClone(state);
       try{onChange(structuredClone(latest));}catch(error){report(error);}
+      for(const listener of [...listeners]){
+        try{listener(structuredClone(latest));}catch(error){report(error);}
+      }
     }
   };
   async function refresh(){
@@ -362,6 +366,16 @@ export function createEditorLibrarySession({library,channel,onChange=()=>{},onEr
   channel?.addEventListener('message',receive);
   return {
     refresh,
+    subscribe(listener){
+      assertOpen();
+      if(typeof listener!=='function')throw invalid();
+      listeners.add(listener);
+      return ()=>listeners.delete(listener);
+    },
+    async exportBackup(){
+      assertOpen();
+      return library.exportBackup();
+    },
     async load(name){
       const state=await refresh();
       const program=state.programs.find(p=>p.name===name);
@@ -382,6 +396,7 @@ export function createEditorLibrarySession({library,channel,onChange=()=>{},onEr
     close(){
       if(closed)return;
       closed=true;
+      listeners.clear();
       channel?.removeEventListener('message',receive);
       try{channel?.close();}finally{library.close();}
     }
