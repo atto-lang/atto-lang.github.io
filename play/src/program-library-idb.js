@@ -82,6 +82,24 @@ export function planMutation(record,operation,expectedRevision) {
   validate(raw);
   return {revision:revision+1,raw,legacy:record.legacy};
 }
+// Recovery merges a newly observed legacy snapshot into the database only
+// after an explicit revision and previous-fingerprint confirmation.
+export function planLegacyRecovery(record,programs,fingerprint,recovery) {
+  snapshot(record);
+  if (!recovery || !['reject','keep','replace'].includes(recovery.onConflict) ||
+      typeof fingerprint!=='string' || !/^[a-f0-9]{64}$/.test(fingerprint)) throw invalid();
+  if (record.legacy!==recovery.expectedLegacy || record.legacy===fingerprint)
+    throw new Error('Legacy recovery fingerprint conflict');
+  const incoming=validate(JSON.stringify(programs));
+  const next=planMutation(record,{kind:'import',programs:incoming,onConflict:recovery.onConflict},
+    recovery.expectedRevision);
+  return {...next,legacy:fingerprint};
+}
+function legacyDivergence(record) {
+  const error=new Error('Legacy program library changed; explicit recovery required');
+  error.recovery={...snapshot(record),expectedLegacy:record.legacy};
+  return error;
+}
 // Portable export is a read-only snapshot. A large valid library may require
 // multiple selected backups; never truncate or silently omit a requested name.
 export function encodeLibraryBackup(record,selection) {
@@ -114,8 +132,18 @@ async function legacyFingerprint(raw) {
     b => b.toString(16).padStart(2,'0')).join('');
 }
 export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
-    name='atto.playground.program-library.v1',legacyRaw=null}={}) {
-  const initial = JSON.stringify(validate(legacyRaw ?? '[]'));
+    name='atto.playground.program-library.v1',legacyRaw=null,recovery}={}) {
+  const programs = validate(legacyRaw ?? '[]');
+  const initial = JSON.stringify(programs);
+  // Capture confirmation before yielding to asynchronous hashing/open.
+  const confirmed = recovery===undefined ? undefined : {
+    expectedLegacy:recovery?.expectedLegacy,expectedRevision:recovery?.expectedRevision,
+    onConflict:recovery?.onConflict
+  };
+  if (confirmed && (typeof confirmed.expectedLegacy!=='string' ||
+      !/^[a-f0-9]{64}$/.test(confirmed.expectedLegacy) ||
+      !Number.isSafeInteger(confirmed.expectedRevision) || confirmed.expectedRevision<0 ||
+      !['reject','keep','replace'].includes(confirmed.onConflict))) throw invalid();
   const legacy = await legacyFingerprint(legacyRaw);
   return new Promise((resolve,reject) => {
     let abandoned = false;
@@ -148,9 +176,15 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
         await transaction('readwrite',(record,store) => {
           if (record !== undefined) {
             const state = snapshot(record);
-            if (record.legacy !== legacy) throw new Error('Legacy program library changed; explicit recovery required');
+            if (confirmed) {
+              const next=planLegacyRecovery(record,programs,legacy,confirmed);
+              store.put(next,KEY);
+              return snapshot(next);
+            }
+            if (record.legacy !== legacy) throw legacyDivergence(record);
             return state;
           }
+          if (confirmed) throw new Error('Legacy recovery requires an existing library');
           const created = {revision:0,raw:initial,legacy};
           store.add(created,KEY);
           return snapshot(created);
@@ -169,6 +203,8 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
         async mutate(operation,expectedRevision) {
           const captured = captureOperation(operation);
           return transaction('readwrite',(record,store) => {
+            snapshot(record);
+            if (record.legacy!==legacy) throw legacyDivergence(record);
             const committed = planMutation(record,captured,expectedRevision);
             store.put(committed,KEY);
             return snapshot(committed);
