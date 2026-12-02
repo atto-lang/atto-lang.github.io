@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {captureOperation,planMutation,encodeLibraryBackup} from '../src/program-library-idb.js';
+import {captureOperation,planMutation,encodeLibraryBackup,planLegacyRecovery} from '../src/program-library-idb.js';
 const names=['A','B','C'], values=['','🚀'];
 const entry=(name,source,updatedAt=1)=>({name,source,updatedAt});
 const backup=programs=>JSON.stringify({format:'atto.playground.programs.v1',programs});
@@ -113,4 +113,37 @@ test('every bounded ordered library and selected subset roundtrips through porta
   }
   assert.equal(checked,493);
   console.log(JSON.stringify({selectedBackupRoundtrips:checked}));
+});
+
+test('legacy recovery refines bounded merge and compare-and-swap oracle',()=>{
+  const oldHash='a'.repeat(64),newHash='b'.repeat(64),wrongHash='c'.repeat(64);
+  let checked=0,accepted=0,rejected=0;
+  for(const programs of states())for(const incoming of states([],2)){
+    const record=Object.freeze({revision:5,raw:JSON.stringify(programs),legacy:oldHash});
+    const before=JSON.stringify(record);
+    for(const onConflict of ['reject','keep','replace'])
+      for(const expectedRevision of [4,5])
+        for(const expectedLegacy of [wrongHash,oldHash])
+          for(const fingerprint of [oldHash,newHash]){
+            const confirmation={onConflict,expectedRevision,expectedLegacy};
+            const expected=expectedLegacy===oldHash&&fingerprint!==oldHash
+              ? oracle(programs,{kind:'import',backup:backup(incoming),onConflict},expectedRevision) : null;
+            if(expected===null){
+              assert.throws(()=>planLegacyRecovery(record,incoming,fingerprint,confirmation),/conflict/);
+              rejected++;
+            } else {
+              const actual=planLegacyRecovery(record,incoming,fingerprint,confirmation);
+              assert.deepEqual(JSON.parse(actual.raw),expected);
+              assert.equal(actual.revision,6);
+              assert.equal(actual.legacy,newHash);
+              assert.throws(()=>planLegacyRecovery(actual,incoming,fingerprint,confirmation),/conflict/);
+              accepted++;
+            }
+            assert.equal(JSON.stringify(record),before);
+            checked++;
+          }
+  }
+  assert.equal(checked,58776);
+  assert.equal(accepted+rejected,checked);
+  console.log(JSON.stringify({legacyRecoveryCases:checked,accepted,rejected}));
 });
