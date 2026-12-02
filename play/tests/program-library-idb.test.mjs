@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {captureOperation,planMutation} from '../src/program-library-idb.js';
+import {captureOperation,planMutation,encodeLibraryBackup} from '../src/program-library-idb.js';
 const names=['A','B','C'], values=['','🚀'];
 const entry=(name,source,updatedAt=1)=>({name,source,updatedAt});
 const backup=programs=>JSON.stringify({format:'atto.playground.programs.v1',programs});
@@ -63,4 +63,32 @@ test('bounded mutation planning refines ordered-map reference model',()=>{
   assert.equal(count,18012);
   assert.equal(accepted+rejected,count);
   console.log(JSON.stringify({initial,count,accepted,rejected}));
+});
+
+test('selected backup export is bounded, lossless and read-only',()=>{
+  const programs=Array.from({length:7},(_,i)=>entry('P'+i,'\n'.repeat(65536)));
+  const record=Object.freeze({revision:7,raw:JSON.stringify(programs),legacy:'b'.repeat(64)});
+  const before=JSON.stringify(record);
+  assert.throws(()=>encodeLibraryBackup(record),/Backup exceeds 512 KiB/);
+  const selected=encodeLibraryBackup(record,['P6','P0','P3']);
+  assert.deepEqual(JSON.parse(selected).programs,[programs[0],programs[3],programs[6]]);
+  assert.ok(new TextEncoder().encode(selected).length<=524288);
+  const incoming=captureOperation({kind:'import',backup:selected});
+  const empty={revision:0,raw:'[]',legacy:'a'.repeat(64)};
+  assert.deepEqual(JSON.parse(planMutation(empty,incoming,0).raw),JSON.parse(selected).programs);
+  assert.throws(()=>encodeLibraryBackup(record,['missing']),/Selected saved program not found/);
+  assert.throws(()=>encodeLibraryBackup(record,['P0','P0']),/Invalid program library/);
+  assert.throws(()=>encodeLibraryBackup(record,[42]),/Invalid program library/);
+  assert.deepEqual(JSON.parse(encodeLibraryBackup(record,[])).programs,[]);
+  assert.equal(JSON.stringify(record),before);
+});
+test('planner fails closed at revision and entry capacity boundaries',()=>{
+  const record={revision:5,raw:JSON.stringify(Array.from({length:30},(_,i)=>entry('P'+i,'x'))),legacy:'c'.repeat(64)};
+  const before=JSON.stringify(record);
+  assert.throws(()=>planMutation(record,captureOperation({kind:'create',name:'extra',source:'x',updatedAt:2}),5),/Invalid program library/);
+  assert.throws(()=>planMutation({...record,revision:Number.MAX_SAFE_INTEGER},captureOperation({kind:'delete',name:'P0'}),Number.MAX_SAFE_INTEGER),/revision exhausted/);
+  assert.equal(JSON.stringify(record),before);
+  const valid=planMutation(record,captureOperation({kind:'rename',name:'P0',newName:'renamed',updatedAt:2}),5);
+  assert.equal(JSON.parse(valid.raw).length,30);
+  assert.equal(valid.revision,6);
 });
