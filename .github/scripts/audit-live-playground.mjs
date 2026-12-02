@@ -59,6 +59,8 @@ export const FORBIDDEN = Object.freeze([
   '/play/tests/override-annotation-preview.test.mjs',
   '/play/tests/rx-interop-preview.test.mjs',
   '/play/tests/saved-programs.test.mjs',
+  '/play/src/program-library-idb.js',
+  '/play/tests/program-library-idb.test.mjs',
   '/play/tests/program-picker-fencing.test.mjs',
   '/play/tests/saved-programs-model.test.mjs',
   '/play/tests/showcase-deep-links.test.mjs',
