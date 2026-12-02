@@ -336,3 +336,54 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
     };
   });
 }
+
+// Editor boundary: notifications contain no source and are only invalidation
+// hints. The database is authoritative; observing a newer revision never
+// changes the revision attached to an already loaded draft.
+export function createEditorLibrarySession({library,channel,onChange=()=>{},onError=()=>{}}) {
+  let closed=false,latest=null;
+  const assertOpen=()=>{if(closed)throw new Error('Program library session closed');};
+  const report=error=>{try{onError(error);}catch{/* UI callback is advisory */}};
+  const adopt=state=>{
+    if(closed)return;
+    if(latest===null||state.revision>latest.revision){
+      latest=structuredClone(state);
+      try{onChange(structuredClone(latest));}catch(error){report(error);}
+    }
+  };
+  async function refresh(){
+    assertOpen();
+    const state=await library.read();
+    assertOpen();
+    adopt(state);
+    return structuredClone(latest);
+  }
+  const receive=()=>{if(!closed)void refresh().catch(report);};
+  channel?.addEventListener('message',receive);
+  return {
+    refresh,
+    async load(name){
+      const state=await refresh();
+      const program=state.programs.find(p=>p.name===name);
+      if(!program)throw new Error('Saved program not found');
+      return {program,revision:state.revision};
+    },
+    async commit(operation,observedRevision){
+      assertOpen();
+      // Never replace an editor's observed revision with the latest list
+      // revision. Concurrent edits must surface a conflict, not overwrite.
+      const state=await library.mutate(operation,observedRevision);
+      if(!closed){
+        adopt(state);
+        try{channel?.postMessage({kind:'program-library-changed'});}catch(error){report(error);}
+      }
+      return structuredClone(state);
+    },
+    close(){
+      if(closed)return;
+      closed=true;
+      channel?.removeEventListener('message',receive);
+      try{channel?.close();}finally{library.close();}
+    }
+  };
+}
