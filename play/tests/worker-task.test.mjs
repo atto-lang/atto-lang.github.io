@@ -115,7 +115,7 @@ test('deadline error names the phase that timed out', async () => {
 
 test('invalid deadline rejected before worker allocation', () => {
   const { task, workers } = harness();
-  for (const value of [0, -1, NaN, Infinity]) {
+  for (const value of [0, -1, NaN, Infinity, 0.5, 0x80000000, Number.MAX_SAFE_INTEGER]) {
     assert.throws(() => task.request('./worker.js', {}, value), RangeError);
   }
   assert.equal(workers.length, 0);
@@ -149,4 +149,43 @@ test('cancellation with failed termination settles with a fenced Worker error', 
   await assert.rejects(result, /E_WORKER_TERMINATION: Worker termination unconfirmed/);
   assert.equal(FakeWorker.instances[0].terminated, 1);
   assert.throws(() => task.request('./worker.js', {}, 1000), /already active/);
+});
+
+test('initial deadline registration failure retires worker before posting work', async () => {
+  FakeWorker.instances = [];
+  const task = createWorkerTask({
+    WorkerImpl: FakeWorker,
+    setTimer() { throw new Error('synthetic deadline setup failure'); },
+    clearTimer() { assert.fail('no deadline timer was registered'); }
+  });
+  await assert.rejects(task.request('./worker.js', {}, 1000), /deadline setup failure/);
+  assert.equal(FakeWorker.instances[0].payload, undefined);
+  assert.equal(FakeWorker.instances[0].terminated, 1);
+  assert.equal(task.cancel(), false);
+});
+
+test('cooperative STOP timer registration failure still retires the worker', async () => {
+  FakeWorker.instances = [];
+  let registrations = 0;
+  const cleared = [];
+  const task = createWorkerTask({
+    WorkerImpl: FakeWorker,
+    setTimer() {
+      if (++registrations === 2) throw new Error('synthetic STOP timer setup failure');
+      return 7;
+    },
+    clearTimer(timer) { cleared.push(timer); }
+  });
+  const first = task.request('./runner-worker.js', {}, 1000, 'Execution', { cooperativeStopMs: 100 });
+  const rejected = assert.rejects(first, /Operation cancelled/);
+  const staleCallback = FakeWorker.instances[0].onmessage;
+  assert.equal(await task.cancelAndWait(), true);
+  await rejected;
+  assert.deepEqual(cleared, [7]);
+  assert.equal(FakeWorker.instances[0].terminated, 1);
+  const second = task.request('./worker.js', {}, 1000);
+  staleCallback({ data: 'stale' });
+  assert.equal(FakeWorker.instances[1].terminated, 0);
+  FakeWorker.instances[1].reply(42);
+  assert.equal(await second, 42);
 });
