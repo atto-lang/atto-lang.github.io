@@ -13,7 +13,7 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
   const notify = () => onSelectionChange(selector.value);
   const storage = () => window.localStorage; // getter may throw: caught at use sites
   const isDirty = () => customMode && (unsavedDraft || editor.value !== cleanSource ||
-    (selectedName !== null && nameInput.value.trim() !== selectedName));
+    nameInput.value.trim() !== (selectedName ?? ''));
   // Warn on program switches, not beforeunload: browser modal unload dialogs
   // blocked real Chromium automation and cannot be reliably customized.
   const edit = source => {
@@ -38,6 +38,9 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
     onLoadingChange(false);
   }
   editor.addEventListener('input', () => {
+    if (!writingSource) cancelPending();
+  });
+  nameInput.addEventListener('input', () => {
     if (!writingSource) cancelPending();
   });
   const controls = (enabled, savedName = null) => {
