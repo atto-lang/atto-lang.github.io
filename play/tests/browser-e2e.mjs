@@ -121,6 +121,18 @@ try {
   await cdp('Page.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
   await navigate(base);
   ok('static site resolves under /play/');
+  const createBefore = await js("localStorage.getItem('atto.playground.saved-programs.v1')");
+  await navigate(base+'create/');
+  await poll(async()=>await js("location.pathname === '/play/' && document.querySelector('#example')?.value === 'custom:new'"),'Create route opens editor');
+  assert.equal((await view()).source, 'pub fnc main(): int { return 0; }\n');
+  assert.equal((await view()).downloadDisabled, true);
+  assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"), createBefore);
+  await navigate(base+'?create=1');
+  await poll(async()=>await js("document.querySelector('#example')?.value === 'custom:new'"),'Create query selects custom draft');
+  assert.equal((await view()).downloadDisabled,true);
+  assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"), createBefore);
+  ok('create route and query open an unsaved draft without execution or storage writes');
+  await navigate(base);
   // Showcase assets must ship, and deep links must execute real guests.
   const gallery = await js("(async()=>{const r=await fetch('/play/showcase/');return r.ok?await r.text():''})()");
   assert.ok(gallery.includes('data-example="preview/lambdas"'));

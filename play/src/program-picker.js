@@ -158,6 +158,16 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
         notify();
         return;
       }
+      if (initialSample === 'custom:new') {
+        ++generation;
+        selector.value = 'custom:new';
+        currentSelection = 'custom:new';
+        controls(true);
+        edit('pub fnc main(): int { return 0; }\n');
+        notify();
+        tell('Custom draft — name it and click Save');
+        return;
+      }
       await choose(initialSample);
     }
   };
