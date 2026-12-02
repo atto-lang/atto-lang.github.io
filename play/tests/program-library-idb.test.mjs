@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {captureOperation,planMutation,encodeLibraryBackup,planLegacyRecovery,createLegacyObservationFence} from '../src/program-library-idb.js';
+import {captureOperation,planMutation,encodeLibraryBackup,encodeLibraryBackupParts,planLegacyRecovery,createLegacyObservationFence} from '../src/program-library-idb.js';
 const names=['A','B','C'], values=['','🚀'];
 const entry=(name,source,updatedAt=1)=>({name,source,updatedAt});
 const backup=programs=>JSON.stringify({format:'atto.playground.programs.v1',programs});
@@ -194,4 +194,39 @@ test('live legacy observation fence refines sticky mismatch semantics',()=>{
   assert.equal(createLegacyObservationFence(null)(),true);
   assert.throws(()=>createLegacyObservationFence(null,'not a reader'),/Invalid program library/);
   console.log(JSON.stringify({liveLegacyObservationHistories:cases,fenced}));
+});
+
+test('complete backup parts preserve exact source order and revision across bounded partitions',()=>{
+  const sources=['','x'.repeat(65536),'\n'.repeat(65536),'🚀'.repeat(16384)];
+  let cases=0,split=0;
+  for(let len=0;len<=7;len++){
+    // Enumerate all four source encodings for up to seven records.
+    // Limit total work by using every length-four pattern, repeated cyclically.
+    for(let mask=0;mask<(len===0?1:4**Math.min(len,4));mask++){
+      const programs=Array.from({length:len},(_,i)=>entry('P'+i,sources[(mask>>((i%4)*2))&3]));
+      const raw=JSON.stringify(programs);
+      if(raw.length>1048576)continue;
+      const record=Object.freeze({revision:17,raw,legacy:'a'.repeat(64)});
+      const result=encodeLibraryBackupParts(record);
+      assert.equal(result.revision,17);
+      assert.ok(result.parts.length>=1);
+      assert.ok(result.parts.every(part=>new TextEncoder().encode(part).length<=524288));
+      const restored=result.parts.flatMap(part=>captureOperation({kind:'import',backup:part}).programs);
+      assert.deepEqual(restored,programs);
+      assert.equal(record.raw,raw);
+      // Every nonfinal part is maximal under the contiguous greedy policy.
+      for(let i=0;i<result.parts.length-1;i++){
+        const first=JSON.parse(result.parts[i]).programs;
+        const following=JSON.parse(result.parts[i+1]).programs;
+        assert.ok(following.length>0);
+        const joined=JSON.stringify({format:'atto.playground.programs.v1',programs:[...first,following[0]]},null,2)+'\n';
+        assert.ok(new TextEncoder().encode(joined).length>524288);
+      }
+      if(result.parts.length>1)split++;
+      cases++;
+    }
+  }
+  assert.equal(cases,1109);
+  assert.ok(split>0);
+  console.log(JSON.stringify({completeBackupPartitions:cases,split}));
 });
