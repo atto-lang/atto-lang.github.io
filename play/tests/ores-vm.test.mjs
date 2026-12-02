@@ -290,3 +290,49 @@ test('a zero-length sleep yields through the reactor without arming a wall timer
   assert.equal(out.value, 7n);
   assert.equal(armed, 0);
 });
+
+test('nearest timer selection matches finite deadline and cancellation reference', () => {
+  let cases = 0;
+  for (const d1 of [1,2,3]) for (const d2 of [1,2,3]) for (const d3 of [1,2,3]) {
+    for (let mask=0; mask<8; mask++) {
+      let now=0, next=0;
+      const alarms=new Map(), retired=[];
+      const clock={
+        now:()=>now,
+        setTimer(callback,delay) {
+          assert.equal(alarms.size,0,'at most one active alarm');
+          const id=++next; alarms.set(id,{callback,deadline:now+delay}); return id;
+        },
+        clearTimer(id) {
+          const alarm=alarms.get(id);
+          if(alarm) retired.push(alarm.callback);
+          alarms.delete(id);
+        }
+      };
+      const reactor=createReactor({clock});
+      const pending=[d1,d2,d3].map((deadline,i)=>({id:reactor.timer(deadline,i),deadline}));
+      for(let i=0;i<3;i++) if(mask&(1<<i)) assert.equal(reactor.cancel(pending[i].id),true);
+      let remaining=pending.filter((_,i)=>!(mask&(1<<i)));
+      for(now=0;now<=3;now++) {
+        for(const callback of retired.splice(0)) callback();
+        const expected=remaining.filter(x=>x.deadline<=now).sort((a,b)=>a.deadline-b.deadline||a.id-b.id);
+        const nextAlarm=alarms.entries().next().value;
+        if(nextAlarm && nextAlarm[1].deadline<=now) {
+          const [id,alarm]=nextAlarm; alarms.delete(id); alarm.callback(); retired.push(alarm.callback);
+        }
+        assert.deepEqual(reactor.poll().map(x=>x.op),expected.map(x=>x.id));
+        remaining=remaining.filter(x=>x.deadline>now);
+        const nearest=Math.min(Infinity,...remaining.map(x=>x.deadline));
+        assert.equal(reactor.nextDeadline(),nearest);
+        assert.equal(alarms.size,remaining.length?1:0);
+        if(remaining.length) assert.equal(alarms.values().next().value.deadline,nearest);
+      }
+      reactor.close();
+      for(const callback of retired) callback();
+      assert.equal(reactor.readyCount,0);
+      assert.equal(reactor.pendingCount,0);
+      cases++;
+    }
+  }
+  assert.equal(cases,216);
+});
