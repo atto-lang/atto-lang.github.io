@@ -3,9 +3,9 @@
   "snapshot_date": "2026-11-25",
   "source": {
     "repository": "atto-lang/atto-lang.github.io",
-    "commit": "a92c2772e4ea23b4cede033b5c28d2de284cb6aa",
-    "tree": "33e9ceb2d635086591a8dbdaf98a35e1aad52547",
-    "profile_blob": "eeb65a562ebe617031e34e29fc11f16142516355"
+    "commit": "ef3ba91fb703ee8a05fbaa801dbe3b04bf5a8944",
+    "tree": "44eda9c1f92dd71324d5c07b63f5a5ef956da31d",
+    "profile_blob": "d08ac70c1321c02d6752e0970a71548b845774bd"
   },
   "browser_compiler": {
     "source_head": "619d450ab10077a85c9123cfb0b3564e2a967603",
