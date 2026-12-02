@@ -8,11 +8,11 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
   onSelectionStart = () => {}, onLoadingChange = () => {}, exportButton = null, importButton = null, importFile = null, librarySession = null }) {
   let currentSelection = 'hello', customMode = false, selectedName = null;
   let cleanSource = '', generation = 0, pending = false, writingSource = false;
-  let loadedRevision = null, storageBusy = false;
+  let loadedRevision = null, storageBusy = false, newestLibrary = null, unsavedDraft = false;
   const tell = message => { status.textContent = message; };
   const notify = () => onSelectionChange(selector.value);
   const storage = () => window.localStorage; // getter may throw: caught at use sites
-  const isDirty = () => customMode && (editor.value !== cleanSource ||
+  const isDirty = () => customMode && (unsavedDraft || editor.value !== cleanSource ||
     (selectedName !== null && nameInput.value.trim() !== selectedName));
   // Warn on program switches, not beforeunload: browser modal unload dialogs
   // blocked real Chromium automation and cannot be reliably customized.
@@ -44,6 +44,7 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
     customMode = enabled;
     selectedName = savedName;
     loadedRevision = null;
+    unsavedDraft = false;
     nameInput.hidden = saveButton.hidden = !enabled;
     deleteButton.hidden = !enabled || savedName === null;
     nameInput.value = savedName || '';
@@ -59,7 +60,12 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
     selector.value = selected;
     notify();
   }
-  const unsubscribe = librarySession?.subscribe(state => renderPrograms(state.programs));
+  function observeLibrary(state, selected = selector.value) {
+    if (newestLibrary === null || state.revision > newestLibrary.revision)
+      newestLibrary = state;
+    renderPrograms(newestLibrary.programs, selected);
+  }
+  const unsubscribe = librarySession?.subscribe(state => observeLibrary(state));
   async function storageAction(action) {
     if (storageBusy) return;
     storageBusy = true;
@@ -190,8 +196,9 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
           selectedName = candidate;
           loadedRevision = state.revision;
           cleanSource = source;
+          unsavedDraft = false;
           currentSelection = 'saved:' + candidate;
-          renderPrograms(state.programs,currentSelection);
+          observeLibrary(state,currentSelection);
           deleteButton.hidden = false;
           if (nameInput.value === originalName) nameInput.value = candidate;
           tell('Saved “' + candidate + '” locally' +
@@ -225,7 +232,8 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
           controls(true);
           // The code remains in the editor, including any concurrent typing.
           cleanSource = editor.value;
-          renderPrograms(state.programs,currentSelection);
+          unsavedDraft = true;
+          observeLibrary(state,currentSelection);
           tell('Saved program deleted; current code remains in the editor');
         } catch (error) { tell('Delete failed: ' + error.message + '; editor contents preserved'); }
       });
@@ -269,7 +277,7 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
             const collisions = incoming.filter(p=>names.has(p.name)).length;
             if (collisions && !window.confirm('Imported names already exist. Overwrite those programs?')) return;
             const state = await librarySession.commit({kind:'import',backup:json,onConflict:collisions?'replace':'reject'},observed.revision);
-            renderPrograms(state.programs);
+            observeLibrary(state);
             tell('Imported ' + incoming.length + ' program(s); ' + collisions + ' name conflict(s)');
           } catch (error) { tell('Import failed: ' + error.message); }
           finally { importFile.value = ''; }
@@ -292,7 +300,7 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
     });
   }
   if (librarySession) {
-    void librarySession.refresh().catch(error=>tell('Program library unavailable: ' + error.message));
+    void librarySession.refresh().then(state=>observeLibrary(state)).catch(error=>tell('Program library unavailable: ' + error.message));
   } else refresh();
   return {
     close() { unsubscribe?.(); },
