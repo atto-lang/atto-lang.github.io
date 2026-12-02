@@ -756,6 +756,34 @@ try {
   assert.equal(reused[0].stdout,'');
   assert.equal(duplicateGuest.find(x=>x.ok)?.value,'42');
   ok('Chromium disposable tenant Worker rejects overlapping second guest without leakage');
+  // The fixture is test-only: read it from the checked-out source tree, not
+  // the staged public site. Pass its bytes through the existing CDP harness.
+  const timerFixture = await readFile(new URL('../fixtures/task-guests/timers-sleep.wasm', import.meta.url));
+  assert.ok(WebAssembly.validate(timerFixture), 'invalid checked-in timer guest fixture');
+  const wasmTimers = await js(`(async()=>{
+    const {CONTROL_STOP_MESSAGE}=await import('/play/src/ores-carrier-channel.js');
+    const wasm=new Uint8Array(${JSON.stringify(Array.from(timerFixture))});
+    async function run(stop) {
+      const worker=new Worker('/play/src/runner-worker.js',{type:'module'});
+      try {
+        return await new Promise((resolve,reject)=>{
+          const timer=setTimeout(()=>reject(new Error('timer guest worker timeout')),3000);
+          worker.onmessage=e=>{clearTimeout(timer);resolve(e.data);};
+          worker.onerror=e=>{clearTimeout(timer);reject(new Error(e.message||'worker error'));};
+          worker.postMessage({wasm});
+          if(stop) worker.postMessage(CONTROL_STOP_MESSAGE);
+        });
+      } finally {worker.terminate();}
+    }
+    return {finished:await run(false), stopped:await run(true)};
+  })()`);
+  assert.equal(wasmTimers.finished.ok,true,wasmTimers.finished.message);
+  assert.equal(wasmTimers.finished.scheduler,'event-loop');
+  assert.equal(wasmTimers.finished.value,'42');
+  assert.equal(wasmTimers.stopped.ok,false);
+  assert.match(wasmTimers.stopped.message,/^E_STOPPED:/);
+  assert.equal(wasmTimers.stopped.stdout,'');
+  ok('Chromium event-loop tenant resumes a compiled timer guest and honors supervisor STOP');
   // Homepage showcase deep links must compile real Atto, then run guest Wasm.
   await navigate(base + '?example=preview/lambdas&run=1');
   // Navigation may resolve while the previous document is still visible.
@@ -828,7 +856,7 @@ try {
   // Fault injection is restricted to this test page. Actually terminate the
   // native Worker, then simulate an unavailable retirement confirmation.
   // This exercises the production DOM path without leaving a guest running.
-  const retirement = await js(`(() => {
+  const retirement = await js(`(async () => {
     const original = Worker.prototype.terminate;
     let calls = 0;
     Worker.prototype.terminate = function() {
@@ -839,6 +867,7 @@ try {
     try {
       document.querySelector('#run').click();
       document.querySelector('#stop').click();
+      await Promise.resolve();
       return {calls, status:document.querySelector('#status').textContent};
     } finally { Worker.prototype.terminate = original; }
   })()`);
