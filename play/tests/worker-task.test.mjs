@@ -189,3 +189,41 @@ test('bounded lifecycle histories agree with first terminal event semantics', as
     for (const c of events) for (const d of events) await check([a,b,c,d]);
   assert.equal(histories,625);
 });
+
+test('retirement fence is observable synchronously after each terminal event', async () => {
+  for (const terminal of ['reply','fail','failDecode','deadline','cancel']) {
+    FakeWorker.instances = [];
+    let deadline;
+    class Unconfirmed extends FakeWorker {
+      terminate() { this.terminated++; throw new Error('unconfirmed'); }
+    }
+    const task = createWorkerTask({WorkerImpl: Unconfirmed,
+      setTimer: cb => { deadline = cb; return 1; }, clearTimer() {}});
+    assert.equal(task.isFenced(),false);
+    const result = task.request('./worker.js', {}, 1000);
+    const rejected = assert.rejects(result,/E_WORKER_TERMINATION/);
+    const worker = FakeWorker.instances[0];
+    const late = worker.onmessage;
+    if (terminal === 'deadline') deadline();
+    else if (terminal === 'cancel') task.cancel();
+    else worker[terminal](42);
+    assert.equal(task.isFenced(),true);
+    await rejected;
+    late({data:42});
+    assert.equal(task.isFenced(),true);
+    assert.equal(worker.terminated,1);
+    assert.throws(()=>task.request('./worker.js', {}, 1000),/already active/);
+  }
+});
+
+test('confirmed retirement does not fence subsequent requests',async () => {
+  const {task,workers}=harness();
+  const first=task.request('./worker.js',{},1000);
+  task.cancel();
+  await assert.rejects(first,/cancelled/);
+  assert.equal(task.isFenced(),false);
+  const next=task.request('./worker.js',{},1000);
+  workers[1].reply(42);
+  assert.equal(await next,42);
+  assert.equal(task.isFenced(),false);
+});
