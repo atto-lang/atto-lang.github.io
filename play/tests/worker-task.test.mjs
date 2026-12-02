@@ -189,3 +189,52 @@ test('cooperative STOP timer registration failure still retires the worker', asy
   FakeWorker.instances[1].reply(42);
   assert.equal(await second, 42);
 });
+
+test('bounded lifecycle histories agree with first terminal event semantics', async () => {
+  const events = ['reply', 'error', 'decode', 'deadline', 'cancel'];
+  let histories = 0;
+  async function check(sequence) {
+    FakeWorker.instances = [];
+    let deadline, clears = 0;
+    const task = createWorkerTask({
+      WorkerImpl: FakeWorker,
+      setTimer: callback => { deadline = callback; return 1; },
+      clearTimer: handle => { assert.equal(handle, 1); clears++; }
+    });
+    const result = task.request('./worker.js', {}, 1000).then(
+      value => ({kind:'reply',value}),
+      error => ({kind:'error',message:error.message})
+    );
+    const w = FakeWorker.instances[0];
+    const callbacks = {
+      reply: () => reply({data:42}),
+      error: () => onerror(),
+      decode: () => decode(),
+      deadline: () => deadline(),
+      cancel: () => task.cancel()
+    };
+    const reply = w.onmessage, onerror = w.onerror, decode = w.onmessageerror;
+    for (const event of sequence) callbacks[event]();
+    const actual = await result;
+    const first = sequence[0];
+    if (first === 'reply') assert.deepEqual(actual,{kind:'reply',value:42});
+    else {
+      assert.equal(actual.kind,'error');
+      assert.match(actual.message,{
+        error:/failed to load/,decode:/decoded/,deadline:/deadline exceeded/,cancel:/cancelled/
+      }[first]);
+    }
+    assert.equal(w.terminated,1);
+    assert.equal(clears,1);
+    assert.equal(task.cancel(),false);
+    const next = task.request('./worker.js', {}, 1000);
+    reply({data:-1});
+    assert.equal(FakeWorker.instances[1].terminated,0);
+    FakeWorker.instances[1].reply(7);
+    assert.equal(await next,7);
+    histories++;
+  }
+  for (const a of events) for (const b of events)
+    for (const c of events) for (const d of events) await check([a,b,c,d]);
+  assert.equal(histories,625);
+});
