@@ -33,6 +33,7 @@ const checkFormatButton = document.querySelector('#check-format');
 const supportLabel = document.querySelector('#example-support');
 let working = false;
 let formatting = false;
+let sampleLoading = false;
 function updateExampleSupport() {
   if (selector.value === 'preview/trap') {
     supportLabel.textContent = 'Legacy pinned-compiler demonstration: trap returns Option here. Canonical AttoLang uses Result; select the trap-to-Result preview for the current language contract.';
@@ -56,7 +57,7 @@ function updateExampleSupport() {
   const preview = PREVIEW_EXAMPLES.has(selector.value);
   // Language previews must be testable through the real compiler, not
   // silently disabled or claimed runnable. Admission is decided by Wasm.
-  const controlsDisabled = working || formatting;
+  const controlsDisabled = working || formatting || sampleLoading;
   runButton.disabled = controlsDisabled;
   compileButton.disabled = controlsDisabled;
   formatButton.disabled = controlsDisabled || preview;
@@ -79,6 +80,7 @@ const picker = installProgramPicker({
   savedGroup: document.querySelector('#saved-programs'), status, loadSample,
   onSelectionChange: updateExampleSupport,
   onSelectionStart: invalidateArtifact,
+  onLoadingChange: loading => { sampleLoading = loading; updateExampleSupport(); },
   exportButton: document.querySelector('#export-custom'), importButton: document.querySelector('#import-custom'),
   importFile: document.querySelector('#import-file')
 });
@@ -195,7 +197,7 @@ function setRunning(value) {
   else if (status.textContent === 'Compiling' || status.textContent === 'Executing') status.textContent = 'Ready';
 }
 async function run({ execute = true } = {}) {
-  if (working || formatting) return;
+  if (working || formatting || sampleLoading) return;
   // All cataloged previews use the same pinned compiler and worker sandbox. A
   // diagnostic means no executable artifact exists; never run old bytes.
   const generation = ++runGeneration;
@@ -258,7 +260,7 @@ async function run({ execute = true } = {}) {
  * Browser undo is preserved with native insertText where supported.
  */
 async function formatCode(checkOnly) {
-  if (working || formatting) return;
+  if (working || formatting || sampleLoading) return;
   if (PREVIEW_EXAMPLES.has(selector.value)) {
     status.textContent = 'Preview only';
     display('Language preview only: the pinned formatter does not support this syntax. Choose Custom + to experiment.');
@@ -399,7 +401,10 @@ status.textContent = 'Loading';
     catch (error) { display(`E_HOST: ${error.message}`, 'error'); }
     return;
   }
-  try { await picker.initialize(shared, shared === null ? (verifiedExample || 'hello') : 'hello'); }
+  try {
+    const loaded = await picker.initialize(shared, shared === null ? (verifiedExample || 'hello') : 'hello');
+    if (loaded === false) return;
+  }
   catch (error) { display(`E_HOST: ${error.message}`, 'error'); }
   status.textContent = 'Ready';
   // The test-only smoke parameter retains precedence. Showcase autorun is

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STORAGE_KEY, MAX_PROGRAMS, MAX_SOURCE_BYTES, readPrograms, saveProgram, deleteProgram, parsePrograms, exportPrograms, decodeBackup, importPrograms, BACKUP_FORMAT, MAX_BACKUP_BYTES } from '../src/saved-programs.js';
+import { STORAGE_KEY, MAX_PROGRAMS, MAX_SOURCE_BYTES, readPrograms, saveProgram, deleteProgram, parsePrograms, exportPrograms, decodeBackup, importPrograms, BACKUP_FORMAT, MAX_BACKUP_BYTES, MAX_STORAGE_CODE_UNITS } from '../src/saved-programs.js';
 function memory() { const m = new Map(); return {getItem:k=>m.get(k)??null, setItem:(k,v)=>m.set(k,v)}; }
 test('save/overwrite/restore/delete custom programs by name', () => {
   const m = memory();
@@ -83,4 +83,90 @@ test('quota errors and corrupted localStorage never erase current records', () =
   assert.equal(m.getItem(STORAGE_KEY),'{oops');
   const quota={getItem:()=>null,setItem:()=>{throw Error('QuotaExceededError')}};
   assert.throws(()=>importPrograms(quota,json),/QuotaExceededError/);
+});
+
+test('aggregate storage admission preserves a readable library on rejected save and import', () => {
+  const m = memory(), code = 'x'.repeat(MAX_SOURCE_BYTES);
+  for (let i = 0; i < 15; i++) saveProgram(m, 'entry'+i, code, i);
+  const before = m.getItem(STORAGE_KEY);
+  assert.ok(before.length < MAX_STORAGE_CODE_UNITS);
+  assert.equal(readPrograms(m).length, 15);
+  assert.throws(() => saveProgram(m, 'overflow', code, 16), /storage limit/);
+  assert.equal(m.getItem(STORAGE_KEY), before);
+  const incoming = memory();
+  saveProgram(incoming, 'imported', code, 17);
+  assert.throws(() => importPrograms(m, exportPrograms(incoming)), /storage limit/);
+  assert.equal(m.getItem(STORAGE_KEY), before);
+  deleteProgram(m, 'entry0');
+  assert.equal(readPrograms(m).length, 14);
+  assert.equal(importPrograms(m, exportPrograms(incoming)).imported, 1);
+  assert.equal(readPrograms(m).length, 15);
+});
+
+test('serialized admission counts JSON escaping and preserves prior records', () => {
+  const m = memory(), code = '\\'.repeat(MAX_SOURCE_BYTES);
+  for (let i = 0; i < 7; i++) saveProgram(m, 'entry'+i, code, i);
+  const before = m.getItem(STORAGE_KEY);
+  assert.throws(() => saveProgram(m, 'overflow', code, 8), /storage limit/);
+  assert.equal(m.getItem(STORAGE_KEY), before);
+  assert.equal(readPrograms(m).length, 7);
+});
+
+test('noncanonical save timestamps never mutate the library', () => {
+  const m = memory();
+  saveProgram(m, 'safe', 'source', 1);
+  const before = m.getItem(STORAGE_KEY);
+  for (const timestamp of [-1, NaN, Infinity, 1.5, Number.MAX_SAFE_INTEGER+1, '1', null]) {
+    assert.throws(() => saveProgram(m, 'safe', 'replacement', timestamp), /timestamp/);
+    assert.equal(m.getItem(STORAGE_KEY), before);
+  }
+});
+
+test('bounded transition model agrees with actual storage mutations', () => {
+  const names=['a','b','c'];
+  const ops=names.flatMap(n=>[{kind:'save',name:n,source:'hello'},{kind:'save',name:n,source:'🚀'},{kind:'delete',name:n}]);
+  let cases=0;
+  function visit(history, depth) {
+    if (depth===0) {
+      const m=memory(); let model=[];
+      for (const [i,o] of history.entries()) {
+        const before=m.getItem(STORAGE_KEY);
+        if(o.kind==='save') {
+          model=[{name:o.name,source:o.source,updatedAt:i},...model.filter(p=>p.name!==o.name)];
+          assert.deepEqual(saveProgram(m,o.name,o.source,i),model);
+        } else if(model.some(p=>p.name===o.name)) {
+          model=model.filter(p=>p.name!==o.name);
+          assert.deepEqual(deleteProgram(m,o.name),model);
+        } else {
+          assert.throws(()=>deleteProgram(m,o.name),/not found/);
+          assert.equal(m.getItem(STORAGE_KEY),before);
+        }
+        assert.deepEqual(readPrograms(m),model);
+      }
+      cases++; return;
+    }
+    for(const op of ops) visit([...history,op],depth-1);
+  }
+  visit([],5);
+  assert.equal(cases,59049);
+});
+
+test('shortening an existing program restores aggregate admission without losing other programs', () => {
+  const m = memory(), code = '\n'.repeat(MAX_SOURCE_BYTES);
+  for (let i = 0; i < 7; i++) saveProgram(m, 'entry-'+i, code, i);
+  const before = m.getItem(STORAGE_KEY);
+  const incoming = memory();
+  saveProgram(incoming, 'new-one', 'a'.repeat(MAX_SOURCE_BYTES), 8);
+  saveProgram(incoming, 'new-two', 'b'.repeat(MAX_SOURCE_BYTES), 9);
+  saveProgram(incoming, 'new-three', 'c'.repeat(MAX_SOURCE_BYTES), 10);
+  const backup = exportPrograms(incoming);
+  assert.throws(() => importPrograms(m, backup), /storage limit/);
+  assert.equal(m.getItem(STORAGE_KEY), before);
+  saveProgram(m, 'entry-0', 'shorter', 11);
+  assert.equal(importPrograms(m, backup).imported, 3);
+  const records = readPrograms(m);
+  assert.equal(records.length, 10);
+  assert.equal(records.find(p => p.name === 'entry-0').source, 'shorter');
+  for (let i = 1; i < 7; i++)
+    assert.equal(records.find(p => p.name === 'entry-'+i).source, code);
 });
