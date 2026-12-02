@@ -124,6 +124,28 @@ export function encodeLibraryBackup(record,selection) {
     throw new Error('Backup exceeds 512 KiB; select fewer or smaller programs');
   return backup;
 }
+// Export every saved program from one snapshot as ordinary portable backups.
+// Contiguous parts preserve source order; no partial result is returned on error.
+// Each part is independently readable by the existing backup importer.
+export function encodeLibraryBackupParts(record) {
+  const {revision,programs}=snapshot(record);
+  const parts=[];
+  let batch=[];
+  const encode=entries=>JSON.stringify({format:'atto.playground.programs.v1',programs:entries},null,2)+'\n';
+  for(const program of programs){
+    const candidate=[...batch,program];
+    if(encoder.encode(encode(candidate)).length<=524288){
+      batch=candidate;
+    } else {
+      if(!batch.length)throw new Error('Program exceeds portable backup limit');
+      parts.push(encode(batch));
+      batch=[program];
+      if(encoder.encode(encode(batch)).length>524288)throw new Error('Program exceeds portable backup limit');
+    }
+  }
+  if(batch.length||!parts.length)parts.push(encode(batch));
+  return {revision,parts};
+}
 // Hash the precise UTF-16 code units (not UTF-8 replacement characters).
 // A missing legacy key is distinct from an explicitly empty library.
 async function legacyFingerprint(raw) {
@@ -218,6 +240,7 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
       resolve({
         close:() => db.close(),
         read:() => transaction('readonly',record => snapshot(record)),
+        exportBackupParts:() => transaction('readonly',record=>encodeLibraryBackupParts(record)),
         async exportBackup(selection) {
           if (selection!==undefined && !Array.isArray(selection)) throw invalid();
           const captured = selection===undefined ? undefined : [...selection];
