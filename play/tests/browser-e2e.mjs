@@ -236,7 +236,19 @@ try {
         await rejects(c.mutate(create('stale-handle')),/explicit recovery required/);
         await rejects(openProgramLibrary({name,legacyRaw:changed,recovery:{...recovery,onConflict:'keep'}}),/fingerprint conflict/);
         check(JSON.stringify(await d.read())===JSON.stringify(merged),'stale handle and replay leave data intact');
-        return {revision:merged.revision,names:merged.programs.map(p=>p.name).sort()};
+        // A legacy fingerprint can recur. It must not revive a stale handle.
+        let again;
+        try {await openProgramLibrary({name,legacyRaw:legacy});throw Error('expected divergence');}
+        catch(e){check(/explicit recovery required/.test(e.message),'legacy reversion divergence');again=e.recovery;}
+        const e=await openProgramLibrary({name,legacyRaw:legacy,recovery:{
+          expectedLegacy:again.expectedLegacy,expectedRevision:again.revision,onConflict:'keep'}});
+        opened.push(e);
+        const restored=await e.read();
+        check(restored.revision===11,'reversion commits once');
+        await rejects(c.mutate(create('stale-after-reversion')),/explicit recovery required/);
+        await rejects(d.mutate(create('stale-second-handle')),/explicit recovery required/);
+        check(JSON.stringify(await e.read())===JSON.stringify(restored),'recurring fingerprint does not revive old handles');
+        return {revision:restored.revision,names:restored.programs.map(p=>p.name).sort()};
       } finally {
         for(const db of opened)db.close();
         await new Promise((resolve,reject)=>{
@@ -245,7 +257,7 @@ try {
         });
       }
     })()`);
-    assert.deepEqual(report,{revision:10,names:['C','from-old-tab','imported','legacy','recovered','renamed']});
+    assert.deepEqual(report,{revision:11,names:['C','from-old-tab','imported','legacy','recovered','renamed']});
     ok('experimental IndexedDB: concurrency, migration, rename, import, late abort, quota injection and explicit legacy recovery');
   }
   if (!process.env.ATTO_STATIC_ROOT) {
