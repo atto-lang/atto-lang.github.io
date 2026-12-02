@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createCompiler} from '../src/compiler.js';
+import {guestImports} from '../src/guest.js';
 import {tokenizeAtto} from '../src/syntax-highlight.js';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
@@ -64,4 +65,23 @@ test('conditional-return scalar cases execute exact return oracles', async t => 
     assert.equal(Object.hasOwn(result, 'wasm'), false);
     assert.ok(result.diagnostics?.[0]?.line >= 1 && result.diagnostics[0].column >= 1);
   });
+});
+
+test('complete conditional-return gallery executes exact tagged and scalar oracles', async () => {
+  const source = await read('examples/preview/conditional-return.atto');
+  const bytes = await readFile(new URL('../public/atto_compiler.wasm', import.meta.url));
+  const compiler = await createCompiler(bytes);
+  const compiled = compiler.compile(source);
+  assert.equal(compiled.ok, true, JSON.stringify(compiled.diagnostics));
+  assert.ok(WebAssembly.validate(compiled.wasm));
+  assert.deepEqual(compiler.compile(source).wasm, compiled.wasm);
+  const module = await WebAssembly.compile(compiled.wasm);
+  const output = {text:'',truncated:false};
+  const {imports,bind} = guestImports(module,output);
+  const instance = await WebAssembly.instantiate(module,imports);
+  bind(instance);
+  assert.equal(instance.exports.main(),42n);
+  assert.equal(output.text,'42\n0\n42\n-1\n0\n0\ntrue\n');
+  assert.equal(output.truncated,false);
+  if(instance.exports.panic_code)assert.equal(instance.exports.panic_code.value,0);
 });
