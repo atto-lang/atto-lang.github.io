@@ -267,7 +267,8 @@ try {
     const literal=JSON.stringify(name);
     const created=await cdp('Target.createTarget',{url:'about:blank'});
     let sessionId;
-    const open=`(async()=>{const {openProgramLibrary}=await import('/play/src/program-library-idb.js');window.__idbTab=await openProgramLibrary({name:${literal}});return true})()`;
+    const key=JSON.stringify(name+'-legacy');
+    const open=`(async()=>{const {openProgramLibrary}=await import('/play/src/program-library-idb.js');window.__idbTab=await openProgramLibrary({name:${literal},readLegacy:()=>localStorage.getItem(${key})});return true})()`;
     const close="(()=>{window.__idbTab?.close();delete window.__idbTab;return true})()";
     const peer=async expression=>{
       const r=await cdp('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true},sessionId);
@@ -297,9 +298,22 @@ try {
       assert.equal(final[0].programs.find(p=>p.name==='A').source,outcomes[0]?'left':'right');
       assert.equal(final[0].programs.find(p=>p.name==='B').source,'x');
       ok('independent Chromium tabs serialize creates and reject stale competing edits');
+      // Use an isolated test key, never the actual editor's legacy key.
+      await peer(`localStorage.setItem(${key},'[]')`);
+      const blocked=source=>`window.__idbTab.mutate({kind:'create',name:'blocked',source:${JSON.stringify(source)},updatedAt:3}).then(()=>false,e=>/Live legacy snapshot changed or unreadable/.test(e.message))`;
+      assert.deepEqual(await Promise.all([js(blocked('left')),peer(blocked('right'))]),[true,true]);
+      await peer(`localStorage.removeItem(${key})`);
+      assert.deepEqual(await Promise.all([js(blocked('left')),peer(blocked('right'))]),[true,true]);
+      assert.deepEqual(await Promise.all([js(read),peer(read)]),[final[0],final[0]]);
+      await js(close);
+      assert.equal(await js(open),true);
+      assert.equal(await js(create('fresh')),4);
+      assert.equal((await peer(read)).revision,4);
+      ok('observed legacy change fences both tabs until fresh open even after key reversion');
     } finally {
       if(sessionId)await peer(close).catch(()=>{});
       await js(close).catch(()=>{});
+      await js(`localStorage.removeItem(${key})`).catch(()=>{});
       await cdp('Target.closeTarget',{targetId:created.targetId}).catch(()=>{});
       await js(`new Promise((resolve,reject)=>{const r=indexedDB.deleteDatabase(${literal});r.onsuccess=()=>resolve(true);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('tab test cleanup blocked'))})`);
     }
