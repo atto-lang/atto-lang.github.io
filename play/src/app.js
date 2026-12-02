@@ -139,6 +139,7 @@ const formatterTask = createWorkerTask();
 const FORMAT_DEADLINE_MS = 6000;
 const COMPILE_DEADLINE_MS = 10000;
 const RUN_DEADLINE_MS = 3000;
+const RUN_STOP_GRACE_MS = 100;
 let runGeneration = 0;
 let lastWasm = null;
 
@@ -248,7 +249,7 @@ async function run({ execute = true } = {}) {
     // A cross-origin isolated page gives the tenant Worker a shared channel:
     // the runner then becomes an OresVM carrier with supervisor CONTROL.
     const payload = carrierSupported() ? { wasm: lastWasm, channel: createCarrierChannel() } : { wasm: lastWasm };
-    const executed = await workerTask.request(new URL('./runner-worker.js', import.meta.url), payload, RUN_DEADLINE_MS, 'Execution');
+    const executed = await workerTask.request(new URL('./runner-worker.js', import.meta.url), payload, RUN_DEADLINE_MS, 'Execution', { cooperativeStopMs: RUN_STOP_GRACE_MS });
     if (generation !== runGeneration) return;
     const printed = executed.stdout ? executed.stdout + (executed.truncated ? '\n[output truncated]\n' : '') + (executed.stdout.endsWith('\n') ? '' : '\n') : '';
     if (!executed.ok) {
@@ -339,11 +340,13 @@ async function formatCode(checkOnly) {
   }
 }
 
-function stop() {
-  if (!working) return;
+async function stop() {
+  if (!working || stopButton.disabled) return;
   // Invalidate the old run before resolving its pending worker request.
   runGeneration++;
-  workerTask.cancel();
+  stopButton.disabled = true;
+  status.textContent = 'Stopping';
+  await workerTask.cancelAndWait();
   setRunning(false);
   if (fenceIfNeeded()) return;
   invalidateArtifact();
