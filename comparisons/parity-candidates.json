@@ -3,8 +3,8 @@
   "snapshot_date": "2026-11-25",
   "source": {
     "repository": "atto-lang/atto-lang.github.io",
-    "commit": "a611db8593e264c72c0561063c7dd42da5eccc68",
-    "tree": "659d8434abbe01018853048daeeae448b434ec5c",
+    "commit": "961fffc28a4eebbd39ea1c15d4d6c2fdbf2c13ce",
+    "tree": "0221e8bebff46dac691ac780d29508aeb5b10def",
     "profile_blob": "5c2580229ae1fd5182c0b863bc1218b098127333"
   },
   "browser_compiler": {
@@ -328,7 +328,7 @@
     {
       "name": "conditional-return",
       "path": "play/examples/preview/conditional-return.atto",
-      "blob": "59dd3cb966000e003642eb31bae90c199029d0df",
+      "blob": "da14a7c4f2a476383bfc2e80f173e391663b440e",
       "return": "42",
       "stdout": "42\n0\n42\n-1\n0\n0\ntrue\n"
     },
