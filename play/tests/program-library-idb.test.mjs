@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {captureOperation,planMutation,encodeLibraryBackup,planLegacyRecovery} from '../src/program-library-idb.js';
+import {captureOperation,planMutation,encodeLibraryBackup,planLegacyRecovery,createLegacyObservationFence} from '../src/program-library-idb.js';
 const names=['A','B','C'], values=['','🚀'];
 const entry=(name,source,updatedAt=1)=>({name,source,updatedAt});
 const backup=programs=>JSON.stringify({format:'atto.playground.programs.v1',programs});
@@ -166,4 +166,32 @@ test('legacy epochs are monotonic even when a previously observed fingerprint re
     assert.throws(()=>planMutation({...reverted,legacyEpoch:epoch},
       captureOperation({kind:'create',name:'D',source:'x',updatedAt:9}),8),/Invalid program library/);
   }
+});
+
+test('live legacy observation fence refines sticky mismatch semantics',()=>{
+  const alphabet=[null,'[]','[ ]',undefined,'throw'];
+  let cases=0,fenced=0;
+  for(const expected of [null,'[]','[ ]'])
+    for(const a of alphabet)for(const b of alphabet)for(const c of alphabet)
+      for(const d of alphabet)for(const e of alphabet){
+        let observed,reads=0,allowed=true;
+        const verify=createLegacyObservationFence(expected,()=>{
+          reads++;
+          if(observed==='throw')throw Error('storage unavailable');
+          return observed;
+        });
+        for(observed of [a,b,c,d,e]){
+          const wasAllowed=allowed,priorReads=reads;
+          allowed=allowed&&observed===expected;
+          assert.equal(verify(),allowed);
+          assert.equal(reads-priorReads,wasAllowed?1:0);
+        }
+        cases++;
+        if(!allowed)fenced++;
+      }
+  assert.equal(cases,9375);
+  assert.equal(fenced,9372);
+  assert.equal(createLegacyObservationFence(null)(),true);
+  assert.throws(()=>createLegacyObservationFence(null,'not a reader'),/Invalid program library/);
+  console.log(JSON.stringify({liveLegacyObservationHistories:cases,fenced}));
 });
