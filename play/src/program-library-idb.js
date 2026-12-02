@@ -39,9 +39,34 @@ function snapshot(record) {
 // Pure planning is intentionally separate from durable commit so its transition
 // relation can be compared to a serial oracle without a browser.
 const conflict = () => new Error('Program library revision conflict');
+// A multipart restore is one ordered batch, never a sequence of commits.
+// Bound all input before parsing and reject duplicate names across files.
+export function decodeLibraryBackupParts(parts) {
+  if (!Array.isArray(parts) || parts.length===0 || parts.length>MAX_PROGRAMS) throw invalid();
+  const programs=[],names=new Set();
+  let totalBytes=0;
+  for(const part of parts) {
+    if(typeof part!=='string' || part.length>524288) throw invalid();
+    const bytes=encoder.encode(part).length;
+    totalBytes+=bytes;
+    if(bytes>524288 || totalBytes>4*MAX_RAW) throw invalid();
+    const decoded=captureOperation({kind:'import',backup:part}).programs;
+    if(parts.length>1 && !decoded.length) throw invalid();
+    for(const program of decoded) {
+      if(names.has(program.name) || programs.length===MAX_PROGRAMS) throw invalid();
+      names.add(program.name);
+      programs.push(program);
+    }
+  }
+  return validate(JSON.stringify(programs));
+}
 export function captureOperation(operation) {
   if (!operation || typeof operation !== 'object') throw invalid();
   const {kind,name,source,updatedAt,newName,backup,onConflict='reject'} = operation;
+  if (kind === 'importParts') {
+    if (!['reject','keep','replace'].includes(onConflict)) throw invalid();
+    return {kind:'import',programs:decodeLibraryBackupParts(operation.parts),onConflict};
+  }
   if (kind === 'import') {
     if (!['reject','keep','replace'].includes(onConflict) ||
         typeof backup !== 'string' || backup.length > 524288 ||
