@@ -25,9 +25,15 @@ function validate(raw) {
   }
   return entries.map(({name,source,updatedAt}) => ({name,source,updatedAt}));
 }
+function migrationEpoch(record) {
+  const epoch = record.legacyEpoch === undefined ? 0 : record.legacyEpoch;
+  if (!Number.isSafeInteger(epoch) || epoch < 0 || epoch > record.revision) throw invalid();
+  return epoch;
+}
 function snapshot(record) {
   if (!record || !Number.isSafeInteger(record.revision) || record.revision < 0 ||
       typeof record.legacy !== 'string' || !/^[a-f0-9]{64}$/.test(record.legacy)) throw invalid();
+  migrationEpoch(record);
   return {revision:record.revision,programs:validate(record.raw)};
 }
 // Pure planning is intentionally separate from durable commit so its transition
@@ -80,7 +86,7 @@ export function planMutation(record,operation,expectedRevision) {
   }
   const raw = JSON.stringify(next);
   validate(raw);
-  return {revision:revision+1,raw,legacy:record.legacy};
+  return {revision:revision+1,raw,legacy:record.legacy,legacyEpoch:migrationEpoch(record)};
 }
 // Recovery merges a newly observed legacy snapshot into the database only
 // after an explicit revision and previous-fingerprint confirmation.
@@ -93,7 +99,7 @@ export function planLegacyRecovery(record,programs,fingerprint,recovery) {
   const incoming=validate(JSON.stringify(programs));
   const next=planMutation(record,{kind:'import',programs:incoming,onConflict:recovery.onConflict},
     recovery.expectedRevision);
-  return {...next,legacy:fingerprint};
+  return {...next,legacy:fingerprint,legacyEpoch:next.revision};
 }
 function legacyDivergence(record) {
   const error=new Error('Legacy program library changed; explicit recovery required');
@@ -172,22 +178,23 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
           };
         });
       }
+      let openedEpoch;
       try {
-        await transaction('readwrite',(record,store) => {
+        openedEpoch = await transaction('readwrite',(record,store) => {
           if (record !== undefined) {
-            const state = snapshot(record);
+            snapshot(record);
             if (confirmed) {
               const next=planLegacyRecovery(record,programs,legacy,confirmed);
               store.put(next,KEY);
-              return snapshot(next);
+              return migrationEpoch(next);
             }
             if (record.legacy !== legacy) throw legacyDivergence(record);
-            return state;
+            return migrationEpoch(record);
           }
           if (confirmed) throw new Error('Legacy recovery requires an existing library');
-          const created = {revision:0,raw:initial,legacy};
+          const created = {revision:0,raw:initial,legacy,legacyEpoch:0};
           store.add(created,KEY);
-          return snapshot(created);
+          return 0;
         });
       } catch (error) { db.close(); reject(error); return; }
       resolve({
@@ -204,7 +211,7 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
           const captured = captureOperation(operation);
           return transaction('readwrite',(record,store) => {
             snapshot(record);
-            if (record.legacy!==legacy) throw legacyDivergence(record);
+            if (record.legacy!==legacy || migrationEpoch(record)!==openedEpoch) throw legacyDivergence(record);
             const committed = planMutation(record,captured,expectedRevision);
             store.put(committed,KEY);
             return snapshot(committed);
