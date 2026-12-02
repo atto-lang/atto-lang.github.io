@@ -92,3 +92,25 @@ test('planner fails closed at revision and entry capacity boundaries',()=>{
   assert.equal(JSON.parse(valid.raw).length,30);
   assert.equal(valid.revision,6);
 });
+
+test('every bounded ordered library and selected subset roundtrips through portable backup',()=>{
+  let checked=0;
+  for(const programs of states()){
+    const record=Object.freeze({revision:5,raw:JSON.stringify(programs),legacy:'d'.repeat(64)});
+    const before=JSON.stringify(record);
+    for(let mask=0;mask<2**programs.length;mask++){
+      const expected=programs.filter((_,i)=>mask & (1<<i));
+      const selection=expected.map(p=>p.name).reverse();
+      const encoded=encodeLibraryBackup(record,selection);
+      assert.deepEqual(JSON.parse(encoded).programs,expected);
+      const imported=planMutation({revision:0,raw:'[]',legacy:'e'.repeat(64)},
+        captureOperation({kind:'import',backup:encoded}),0);
+      assert.deepEqual(JSON.parse(imported.raw),expected);
+      assert.equal(imported.revision,1);
+      assert.equal(JSON.stringify(record),before);
+      checked++;
+    }
+  }
+  assert.equal(checked,493);
+  console.log(JSON.stringify({selectedBackupRoundtrips:checked}));
+});
