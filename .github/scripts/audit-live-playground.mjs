@@ -97,6 +97,7 @@ export const FORBIDDEN = Object.freeze([
   '/play/tests/verified-candidate-profiles.test.mjs',
   '/play/tests/wasm-memory-admission.test.mjs',
   '/play/tests/worker-task.test.mjs',
+  '/play/tests/lifecycle-reference-model.test.mjs',
   '/play/scripts/vendor-compiler.sh',
   '/play/tests/vendor-compiler-entrypoint.test.mjs',
   '/play/tools/verify-actor-pipeline-v3-candidate.mjs',
