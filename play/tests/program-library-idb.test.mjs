@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {captureOperation,planMutation,encodeLibraryBackup,encodeLibraryBackupParts,planLegacyRecovery,createLegacyObservationFence} from '../src/program-library-idb.js';
+import {captureOperation,planMutation,encodeLibraryBackup,encodeLibraryBackupParts,planLegacyRecovery,createLegacyObservationFence,createBackupManifest,verifyBackupManifest} from '../src/program-library-idb.js';
 const names=['A','B','C'], values=['','🚀'];
 const entry=(name,source,updatedAt=1)=>({name,source,updatedAt});
 const backup=programs=>JSON.stringify({format:'atto.playground.programs.v1',programs});
@@ -279,4 +279,44 @@ test('multipart import validates all parts and restores a large snapshot in one 
   const full=Array.from({length:30},(_,i)=>entry('F'+i,'x'));
   assert.throws(()=>captureOperation({kind:'importParts',parts:[backup(full),backup([entry('overflow','x')])]}),/Invalid program library/);
   assert.throws(()=>captureOperation({kind:'importParts',parts:[backup(Array.from({length:5},(_,i)=>entry('A'+i,'\n'.repeat(65536))).slice(0,524289))]}));
+});
+
+test('backup manifest verifies ordered complete parts and rejects mismatches',async()=>{
+  let valid=0,rejected=0;
+  const reject=async(manifest,parts)=>{
+    await assert.rejects(verifyBackupManifest(manifest,parts));
+    rejected++;
+  };
+  for(const programs of states()){
+    const gaps=Math.max(0,programs.length-1);
+    for(let mask=0;mask<2**gaps;mask++){
+      const groups=[[]];
+      for(let i=0;i<programs.length;i++){
+        if(i>0&&(mask&(1<<(i-1))))groups.push([]);
+        groups.at(-1).push(programs[i]);
+      }
+      const parts=groups.map(backup);
+      const manifest=await createBackupManifest(5,parts);
+      assert.equal(manifest.revision,5);
+      assert.equal(manifest.programCount,programs.length);
+      assert.deepEqual(await verifyBackupManifest(manifest,parts),programs);
+      valid++;
+      await reject(manifest,parts.slice(1));
+      await reject(manifest,[...parts,parts[0]]);
+      await reject({...manifest,programCount:programs.length+1},parts);
+      await reject(manifest,[parts[0]+' ',...parts.slice(1)]);
+      const changed=structuredClone(manifest);
+      changed.parts[0].sha256='0'.repeat(64);
+      await reject(changed,parts);
+      if(parts.length>1)await reject(manifest,[...parts].reverse());
+      const copied=structuredClone(manifest),supplied=[...parts];
+      const pending=verifyBackupManifest(copied,supplied);
+      copied.parts[0].sha256='0'.repeat(64);
+      supplied[0]='bad';
+      assert.deepEqual(await pending,programs);
+    }
+  }
+  assert.equal(valid,247);
+  assert.equal(rejected,1404);
+  console.log(JSON.stringify({manifestValidSets:valid,manifestRejectedSets:rejected}));
 });
