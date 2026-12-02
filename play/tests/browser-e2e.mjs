@@ -378,6 +378,40 @@ try {
       // silently change the old draft's revision on list refresh.
       assert.equal(await peer("window.__pickerTest.selector.value"),'saved:A');
       ok('actual picker preserves in-flight typing and stale peer drafts');
+      const nameFence=await js(`(async()=>{
+        const {installProgramPicker}=await import('/play/src/program-picker.js');
+        const make=tag=>document.createElement(tag);
+        const selector=make('select'),savedGroup=make('optgroup'),editor=make('textarea');
+        selector.append(new Option('Hello','hello'),new Option('New','custom:new'),savedGroup);
+        const nameInput=make('input'),saveButton=make('button'),deleteButton=make('button'),status=make('span');
+        let resolveSample,loading=false,prompts=0;
+        const picker=installProgramPicker({selector,savedGroup,editor,nameInput,saveButton,deleteButton,status,
+          loadSample:()=>new Promise(resolve=>{resolveSample=resolve;}),
+          onLoadingChange:value=>{loading=value;},librarySession:window.__idbSession});
+        const confirm=window.confirm;
+        try{
+          await picker.initialize(null,'custom:new');
+          const initial=editor.value;
+          nameInput.value='named draft';
+          nameInput.dispatchEvent(new Event('input'));
+          window.confirm=()=>{prompts++;return false;};
+          selector.value='hello';selector.dispatchEvent(new Event('change'));
+          if(prompts!==1||selector.value!=='custom:new'||nameInput.value!=='named draft'||editor.value!==initial)
+            throw Error('name-only draft lost or no discard confirmation');
+          window.confirm=()=>true;
+          selector.value='hello';selector.dispatchEvent(new Event('change'));
+          if(!loading||typeof resolveSample!=='function')throw Error('expected pending sample');
+          nameInput.value='typed during load';nameInput.dispatchEvent(new Event('input'));
+          resolveSample('late sample');
+          await Promise.resolve();await Promise.resolve();
+          if(loading||selector.value!=='custom:new'||nameInput.value!=='typed during load'||editor.value!==initial)
+            throw Error('name input did not fence late sample');
+          return true;
+        }finally{window.confirm=confirm;picker.close();}
+      })()`);
+      assert.equal(nameFence,true);
+      ok('name-only unsaved drafts and name edits during pending loads are preserved');
+
 
 
     } finally {
