@@ -34,13 +34,34 @@ test('longest marker recognition preserves source and does not split identifiers
   assert.ok(tokens.some(t => t.text === 'myreturn'));
 });
 
-test('independent conditional-return spellings must not silently emit guest code under old pin', async () => {
+// Qualify semantics independently of the gallery admission gate. Emission alone
+// is not execution evidence; the full preview remains blocked by the profile.
+test('conditional-return scalar cases execute exact return oracles', async t => {
   const bytes = await readFile(new URL('../public/atto_compiler.wasm', import.meta.url));
   const compiler = await createCompiler(bytes);
-  for (const statement of ['^? 42;', 'return? 42;', '^?=42 42;', 'return?=[1,42] 42;']) {
-    const compiled = compiler.compile('pub fnc main(): int { ' + statement + ' return -1; }');
-    assert.equal(compiled.ok, false, statement + ': requires qualified profile promotion');
-    assert.equal(Object.hasOwn(compiled, 'wasm'), false, statement);
-    assert.ok(compiled.diagnostics?.[0]?.line >= 1 && compiled.diagnostics[0].column >= 1, statement);
-  }
+  for (const [statement, expected] of [
+    ['^? 42;', 42n], ['return? 42;', 42n],
+    ['^? 0;', -1n], ['return? 0;', -1n],
+    ['^?=0 0;', 0n], ['return?=0 0;', 0n],
+    ['^?=42 7;', -1n], ['return?=42 7;', -1n],
+    ['^?=[1,42] 42;', 42n], ['return?=[1,42] 42;', 42n],
+    ['^?=[1,42] 7;', -1n], ['return?=[1,42] 7;', -1n]
+  ]) await t.test(statement, async () => {
+    const source = 'pub fnc main(): int { ' + statement + ' return -1; }';
+    const result = compiler.compile(source);
+    assert.equal(result.ok, true, JSON.stringify(result.diagnostics));
+    assert.ok(WebAssembly.validate(result.wasm));
+    assert.deepEqual(compiler.compile(source).wasm, result.wasm);
+    const module = await WebAssembly.compile(result.wasm);
+    assert.deepEqual(WebAssembly.Module.imports(module), [], 'scalar fixture should require no host imports');
+    const instance = await WebAssembly.instantiate(module, {});
+    assert.equal(instance.exports.main(), expected);
+    if (instance.exports.panic_code) assert.equal(instance.exports.panic_code.value, 0);
+  });
+  for (const statement of ['^?=[] 42;', 'return?=[true] 42;', '^ ? 42;']) await t.test('reject '+statement, () => {
+    const result = compiler.compile('pub fnc main(): int { ' + statement + ' return -1; }');
+    assert.equal(result.ok, false);
+    assert.equal(Object.hasOwn(result, 'wasm'), false);
+    assert.ok(result.diagnostics?.[0]?.line >= 1 && result.diagnostics[0].column >= 1);
+  });
 });
