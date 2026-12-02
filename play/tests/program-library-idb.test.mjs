@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {captureOperation,planMutation,encodeLibraryBackup,encodeLibraryBackupParts,planLegacyRecovery,createLegacyObservationFence,createBackupManifest,verifyBackupManifest} from '../src/program-library-idb.js';
+import {captureOperation,planMutation,encodeLibraryBackup,encodeLibraryBackupParts,planLegacyRecovery,createLegacyObservationFence,createBackupManifest,verifyBackupManifest,createEditorLibrarySession} from '../src/program-library-idb.js';
 const names=['A','B','C'], values=['','🚀'];
 const entry=(name,source,updatedAt=1)=>({name,source,updatedAt});
 const backup=programs=>JSON.stringify({format:'atto.playground.programs.v1',programs});
@@ -319,4 +319,70 @@ test('backup manifest verifies ordered complete parts and rejects mismatches',as
   assert.equal(valid,247);
   assert.equal(rejected,1403);
   console.log(JSON.stringify({manifestValidSets:valid,manifestRejectedSets:rejected}));
+});
+
+function* permutations(values){
+  if(!values.length){yield [];return;}
+  for(let i=0;i<values.length;i++)for(const tail of permutations(values.filter((_,j)=>i!==j)))yield [values[i],...tail];
+}
+test('editor library session refines monotonic observation under every four-read completion ordering',async()=>{
+  let histories=0;
+  for(const order of permutations([0,1,2,3])){
+    const reads=[],seen=[];
+    const session=createEditorLibrarySession({library:{
+      read:()=>new Promise(resolve=>reads.push(resolve)),close(){}
+    },onChange:s=>{seen.push(s.revision);s.programs.length=0;}});
+    const pending=Array.from({length:4},()=>session.refresh());
+    let highest=-1;
+    const expected=[];
+    for(const i of order){
+      reads[i]({revision:i,programs:[entry('A',String(i))]});
+      if(i>highest){highest=i;expected.push(i);}
+      const state=await pending[i];
+      assert.equal(state.revision,highest);
+      assert.deepEqual(state.programs,[entry('A',String(highest))]);
+      state.programs.length=0;
+    }
+    assert.deepEqual(seen,expected);
+    session.close();
+    await assert.rejects(session.refresh(),/session closed/);
+    histories++;
+  }
+  assert.equal(histories,24);
+});
+test('editor session retains loaded revision across notification and acknowledges durable commits',async()=>{
+  let state={revision:0,programs:[entry('A','first')]},listener,closed=0;
+  const notifications=[],observed=[],errors=[];
+  const library={
+    read:async()=>structuredClone(state),
+    mutate:async(operation,revision)=>{
+      observed.push(revision);
+      if(revision!==state.revision)throw Error('revision conflict');
+      state={revision:state.revision+1,programs:[entry(operation.name,operation.source)]};
+      return structuredClone(state);
+    },
+    close:()=>closed++
+  };
+  const channel={
+    addEventListener:(kind,fn)=>{assert.equal(kind,'message');listener=fn;},
+    removeEventListener:(kind,fn)=>{assert.equal(fn,listener);listener=null;},
+    postMessage:message=>{notifications.push(message);throw Error('advisory channel unavailable');},
+    close:()=>closed++
+  };
+  const session=createEditorLibrarySession({library,channel,onError:e=>errors.push(e.message)});
+  const draft=await session.load('A');
+  state={revision:1,programs:[entry('A','peer edit')]};
+  listener({data:{revision:999,source:'not trusted'}});
+  assert.equal((await session.refresh()).revision,1);
+  await assert.rejects(session.commit({kind:'replace',name:'A',source:'stale'},draft.revision),/revision conflict/);
+  assert.equal(notifications.length,0);
+  const fresh=await session.load('A');
+  assert.equal(fresh.program.source,'peer edit');
+  assert.equal((await session.commit({kind:'replace',name:'A',source:'fresh'},fresh.revision)).revision,2);
+  assert.deepEqual(observed,[0,1]);
+  assert.deepEqual(notifications,[{kind:'program-library-changed'}]);
+  assert.deepEqual(errors,['advisory channel unavailable']);
+  session.close();session.close();
+  assert.equal(closed,2);
+  assert.equal(listener,null);
 });
