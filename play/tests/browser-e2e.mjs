@@ -165,7 +165,23 @@ try {
         await c.mutate({kind:'delete',name:'A'},saved.revision);
         const final=await c.read();
         check(final.revision===saved.revision+1&&!final.programs.some(p=>p.name==='A'),'valid deletion commits once');
-        return {revision:final.revision,names:final.programs.map(p=>p.name).sort()};
+        await rejects(c.mutate({kind:'rename',name:'B',newName:'C',updatedAt:9},final.revision),/revision conflict/);
+        await rejects(c.mutate({kind:'rename',name:'B',newName:'renamed',updatedAt:9},saved.revision),/revision conflict/);
+        await c.mutate({kind:'rename',name:'B',newName:'renamed',updatedAt:9},final.revision);
+        const renamed=await c.read();
+        check(renamed.revision===6&&renamed.programs.find(p=>p.name==='renamed').source==='x','atomic rename preserves source');
+        const backup=JSON.stringify({format:'atto.playground.programs.v1',programs:[
+          {name:'renamed',source:'backup',updatedAt:10},{name:'imported',source:'new',updatedAt:10}]});
+        await rejects(c.mutate({kind:'import',backup},renamed.revision),/revision conflict/);
+        check(JSON.stringify(await c.read())===JSON.stringify(renamed),'reject import is atomic');
+        await c.mutate({kind:'import',backup,onConflict:'keep'},renamed.revision);
+        const kept=await c.read();
+        check(kept.revision===7&&kept.programs.find(p=>p.name==='renamed').source==='x','keep preserves existing');
+        await rejects(c.mutate({kind:'import',backup,onConflict:'replace'},renamed.revision),/revision conflict/);
+        await c.mutate({kind:'import',backup,onConflict:'replace'},kept.revision);
+        const replaced=await c.read();
+        check(replaced.revision===8&&replaced.programs.find(p=>p.name==='renamed').source==='backup','replace updates atomically');
+        return {revision:replaced.revision,names:replaced.programs.map(p=>p.name).sort()};
       } finally {
         for(const db of opened)db.close();
         await new Promise((resolve,reject)=>{
@@ -174,7 +190,7 @@ try {
         });
       }
     })()`);
-    assert.deepEqual(report,{revision:5,names:['B','C','legacy']});
+    assert.deepEqual(report,{revision:8,names:['C','imported','legacy','renamed']});
     ok('experimental IndexedDB: independent connections, migration, conflict, atomic rejection, input snapshot and reopen');
   }
   const createBefore = await js("localStorage.getItem('atto.playground.saved-programs.v1')");
