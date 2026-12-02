@@ -292,7 +292,7 @@ try {
     let sessionId;
     const key=JSON.stringify(name+'-legacy');
     const open=`(async()=>{const {openProgramLibrary}=await import('/play/src/program-library-idb.js');window.__idbTab=await openProgramLibrary({name:${literal},readLegacy:()=>localStorage.getItem(${key})});return true})()`;
-    const close="(()=>{window.__idbSession?.close();delete window.__idbSession;window.__idbTab?.close();delete window.__idbTab;return true})()";
+    const close="(()=>{window.__pickerTest?.picker.close();delete window.__pickerTest;window.__idbSession?.close();delete window.__idbSession;window.__idbTab?.close();delete window.__idbTab;return true})()";
     const peer=async expression=>{
       const r=await cdp('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true},sessionId);
       if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);
@@ -345,6 +345,40 @@ try {
       assert.equal(await peer(commitEdit('stale editor value')),-1);
       assert.equal((await js(read)).programs.find(p=>p.name==='A').source,'new editor value');
       ok('editor sessions refresh from advisory cross-tab notifications without overwriting stale drafts');
+      // Exercise the actual program-picker controls with the experimental
+      // session injected. Detached controls avoid disturbing the live editor.
+      const setupPicker=`(async()=>{
+        const {installProgramPicker}=await import('/play/src/program-picker.js');
+        const make=tag=>document.createElement(tag);
+        const selector=make('select'),savedGroup=make('optgroup'),editor=make('textarea');
+        selector.append(new Option('Hello','hello'),new Option('New','custom:new'),savedGroup);
+        const nameInput=make('input'),saveButton=make('button'),deleteButton=make('button'),status=make('span');
+        const session=window.__idbSession;
+        const picker=installProgramPicker({selector,savedGroup,editor,nameInput,saveButton,deleteButton,status,
+          loadSample:async()=> 'sample',librarySession:session});
+        window.__pickerTest={selector,editor,nameInput,saveButton,deleteButton,status,picker};
+        await picker.initialize(null,'saved:A');
+        return editor.value;
+      })()`;
+      assert.deepEqual(await Promise.all([js(setupPicker),peer(setupPicker)]),['new editor value','new editor value']);
+      const typeSource=source=>`(()=>{const p=window.__pickerTest;p.editor.value=${JSON.stringify(source)};p.editor.dispatchEvent(new Event('input'));return true})()`;
+      const save="window.__pickerTest.saveButton.click()";
+      await js(typeSource('captured save'));
+      await js(`(()=>{window.__pickerTest.saveButton.click();return ${typeSource('newer unsaved typing')};})()`);
+      await poll(()=>js("!window.__pickerTest.saveButton.disabled&&window.__pickerTest.status.textContent.startsWith('Saved')"),'picker save completion');
+      assert.equal(await js("window.__pickerTest.editor.value"),'newer unsaved typing');
+      assert.equal((await js(read)).programs.find(p=>p.name==='A').source,'captured save');
+      await poll(()=>peer("window.__idbObserved===6"),'picker peer observation');
+      await peer(typeSource('stale picker edit'));
+      await peer(save);
+      await poll(()=>peer("window.__pickerTest.status.textContent.includes('revision conflict')"),'picker stale save rejection');
+      assert.equal(await peer("window.__pickerTest.editor.value"),'stale picker edit');
+      assert.equal((await js(read)).revision,6);
+      // The peer may explicitly reload the saved selection, but may not
+      // silently change the old draft's revision on list refresh.
+      assert.equal(await peer("window.__pickerTest.selector.value"),'saved:A');
+      ok('actual picker preserves in-flight typing and stale peer drafts');
+
 
     } finally {
       if(sessionId)await peer(close).catch(()=>{});
