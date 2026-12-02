@@ -12,13 +12,18 @@ test('conditional return example requires an exact pinned guest execution oracle
     read('src/app.js'), read('example-backend-profile.json').then(JSON.parse),
     read('../.github/scripts/package-playground.mjs')
   ]);
-  assert.match(source, /^\/\/ Conditional returns — exact browser guest oracle/);
+  assert.match(source, /^\/\/ LANGUAGE PREVIEW — compiles and runs in this browser playground\./);
+  assert.match(source, /Conditional returns — exact browser guest oracle/);
   assert.deepEqual(profile.preview.find(x => x.name === 'conditional-return'),
     {name:'conditional-return', expect:'exec', return:'42', stdout:"42\n0\n42\n-1\n0\n0\ntrue\n"});
   assert.equal(html.split('value="preview/conditional-return"').length - 1, 1);
   assert.ok(html.split('Language showcase — executable in browser')[1]
     .split('</optgroup>')[0].includes('value="preview/conditional-return"'));
-  assert.equal(app.split('"preview/conditional-return"').length - 1, 1);
+  for (const name of ['PREVIEW_EXAMPLES', 'EXECUTABLE_PREVIEWS']) {
+    const line = app.split('\n').find(x => x.startsWith('const ' + name + ' = new Set('));
+    assert.ok(line, name);
+    assert.equal(line.split('"preview/conditional-return"').length - 1, 1, name);
+  }
   assert.equal(release.split("'examples/preview/conditional-return.atto'").length - 1, 1);
   const tokens = tokenizeAtto(source);
   assert.equal(tokens.map(t => t.text).join(''), source);

@@ -1,3 +1,5 @@
+// LANGUAGE PREVIEW — compiles and runs in this browser playground.
+// Runs on the pinned Rust/Wasm compiler; Java/LLVM parity is not claimed.
 // Conditional returns — exact browser guest oracle in example-backend-profile.json.
 // Language target: atto-spec #330; Rust/Wasm implementation: #850.
 // Success-gated return is NOT postfix failure propagation.
