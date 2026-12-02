@@ -362,7 +362,24 @@ export function createEditorLibrarySession({library,channel,onChange=()=>{},onEr
     adopt(state);
     return structuredClone(latest);
   }
-  const receive=()=>{if(!closed)void refresh().catch(report);};
+  // Coalesce advisory peer notifications. At most one notification-driven
+  // read is in flight and one trailing refresh is requested. Explicit user
+  // reads are independent, and the committed revision remains authoritative.
+  let notificationRead=false,notificationPending=false;
+  async function drainNotifications(){
+    notificationRead=true;
+    try {
+      while(!closed&&notificationPending){
+        notificationPending=false;
+        try{await refresh();}catch(error){if(!closed)report(error);}
+      }
+    } finally {notificationRead=false;}
+  }
+  const receive=()=>{
+    if(closed)return;
+    notificationPending=true;
+    if(!notificationRead)void drainNotifications();
+  };
   channel?.addEventListener('message',receive);
   return {
     refresh,
@@ -396,6 +413,7 @@ export function createEditorLibrarySession({library,channel,onChange=()=>{},onEr
     close(){
       if(closed)return;
       closed=true;
+      notificationPending=false;
       listeners.clear();
       channel?.removeEventListener('message',receive);
       try{channel?.close();}finally{library.close();}
