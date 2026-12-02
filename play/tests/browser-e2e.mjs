@@ -248,6 +248,10 @@ try {
         await rejects(c.mutate(create('stale-after-reversion')),/explicit recovery required/);
         await rejects(d.mutate(create('stale-second-handle')),/explicit recovery required/);
         check(JSON.stringify(await e.read())===JSON.stringify(restored),'recurring fingerprint does not revive old handles');
+        const all=await e.exportBackupParts();
+        check(all.revision===restored.revision,'multipart snapshot revision');
+        check(JSON.stringify(all.parts.flatMap(part=>JSON.parse(part).programs))===JSON.stringify(restored.programs),'multipart preserves exact snapshot');
+        check(JSON.stringify(await e.read())===JSON.stringify(restored),'multipart export does not mutate');
         return {revision:restored.revision,names:restored.programs.map(p=>p.name).sort()};
       } finally {
         for(const db of opened)db.close();
