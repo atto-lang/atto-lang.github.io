@@ -137,8 +137,22 @@ async function legacyFingerprint(raw) {
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),
     b => b.toString(16).padStart(2,'0')).join('');
 }
+// Optional synchronous observation of the live legacy key. This is a
+// fail-closed observation fence, not a transaction spanning two storage APIs.
+// Once a mismatch (or an unreadable key) is observed, this handle must reopen.
+export function createLegacyObservationFence(expected,readLegacy) {
+  if (readLegacy!==undefined && typeof readLegacy!=='function') throw invalid();
+  let fenced=false;
+  return function verify() {
+    if (fenced) return false;
+    if (readLegacy===undefined) return true;
+    try { if (readLegacy()!==expected) fenced=true; }
+    catch { fenced=true; }
+    return !fenced;
+  };
+}
 export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
-    name='atto.playground.program-library.v1',legacyRaw=null,recovery}={}) {
+    name='atto.playground.program-library.v1',legacyRaw=null,recovery,readLegacy}={}) {
   const programs = validate(legacyRaw ?? '[]');
   const initial = JSON.stringify(programs);
   // Capture confirmation before yielding to asynchronous hashing/open.
@@ -150,6 +164,9 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
       !/^[a-f0-9]{64}$/.test(confirmed.expectedLegacy) ||
       !Number.isSafeInteger(confirmed.expectedRevision) || confirmed.expectedRevision<0 ||
       !['reject','keep','replace'].includes(confirmed.onConflict))) throw invalid();
+  const verifyLegacy=createLegacyObservationFence(legacyRaw,readLegacy);
+  const staleLegacy=()=>new Error('Live legacy snapshot changed or unreadable; reopen before writing');
+  if (!verifyLegacy()) throw staleLegacy();
   const legacy = await legacyFingerprint(legacyRaw);
   return new Promise((resolve,reject) => {
     let abandoned = false;
@@ -181,6 +198,7 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
       let openedEpoch;
       try {
         openedEpoch = await transaction('readwrite',(record,store) => {
+          if (!verifyLegacy()) throw staleLegacy();
           if (record !== undefined) {
             snapshot(record);
             if (confirmed) {
@@ -212,6 +230,7 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
           return transaction('readwrite',(record,store) => {
             snapshot(record);
             if (record.legacy!==legacy || migrationEpoch(record)!==openedEpoch) throw legacyDivergence(record);
+            if (!verifyLegacy()) throw staleLegacy();
             const committed = planMutation(record,captured,expectedRevision);
             store.put(committed,KEY);
             return snapshot(committed);
