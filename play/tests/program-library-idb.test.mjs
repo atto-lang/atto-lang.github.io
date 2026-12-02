@@ -136,6 +136,7 @@ test('legacy recovery refines bounded merge and compare-and-swap oracle',()=>{
               assert.deepEqual(JSON.parse(actual.raw),expected);
               assert.equal(actual.revision,6);
               assert.equal(actual.legacy,newHash);
+              assert.equal(actual.legacyEpoch,6);
               assert.throws(()=>planLegacyRecovery(actual,incoming,fingerprint,confirmation),/conflict/);
               accepted++;
             }
@@ -146,4 +147,23 @@ test('legacy recovery refines bounded merge and compare-and-swap oracle',()=>{
   assert.equal(checked,58776);
   assert.equal(accepted+rejected,checked);
   console.log(JSON.stringify({legacyRecoveryCases:checked,accepted,rejected}));
+});
+
+test('legacy epochs are monotonic even when a previously observed fingerprint recurs',()=>{
+  const oldHash='a'.repeat(64),newHash='b'.repeat(64);
+  const initial={revision:5,raw:JSON.stringify([entry('A','original')]),legacy:oldHash,legacyEpoch:0};
+  const changed=planLegacyRecovery(initial,[entry('B','old tab')],newHash,
+    {expectedLegacy:oldHash,expectedRevision:5,onConflict:'keep'});
+  assert.equal(changed.legacyEpoch,6);
+  const ordinary=planMutation(changed,captureOperation({kind:'create',name:'C',source:'x',updatedAt:7}),6);
+  assert.equal(ordinary.legacyEpoch,6);
+  const reverted=planLegacyRecovery(ordinary,[entry('A','original')],oldHash,
+    {expectedLegacy:newHash,expectedRevision:7,onConflict:'keep'});
+  assert.equal(reverted.legacy,initial.legacy);
+  assert.equal(reverted.legacyEpoch,8);
+  assert.notEqual(reverted.legacyEpoch,initial.legacyEpoch);
+  for(const epoch of [-1,1.5,9,Number.NaN]){
+    assert.throws(()=>planMutation({...reverted,legacyEpoch:epoch},
+      captureOperation({kind:'create',name:'D',source:'x',updatedAt:9}),8),/Invalid program library/);
+  }
 });
