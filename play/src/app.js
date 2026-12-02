@@ -33,6 +33,8 @@ const checkFormatButton = document.querySelector('#check-format');
 const supportLabel = document.querySelector('#example-support');
 let working = false;
 let formatting = false;
+let sampleLoading = false;
+let executionFenced = false;
 function updateExampleSupport() {
   if (selector.value === 'preview/trap') {
     supportLabel.textContent = 'Legacy pinned-compiler demonstration: trap returns Option here. Canonical AttoLang uses Result; select the trap-to-Result preview for the current language contract.';
@@ -56,13 +58,17 @@ function updateExampleSupport() {
   const preview = PREVIEW_EXAMPLES.has(selector.value);
   // Language previews must be testable through the real compiler, not
   // silently disabled or claimed runnable. Admission is decided by Wasm.
-  const controlsDisabled = working || formatting;
+  const controlsDisabled = working || formatting || sampleLoading || executionFenced;
   runButton.disabled = controlsDisabled;
   compileButton.disabled = controlsDisabled;
   formatButton.disabled = controlsDisabled || preview;
   checkFormatButton.disabled = controlsDisabled || preview;
   runButton.title = 'Compile then execute with the pinned Rust/Wasm compiler';
   compileButton.title = 'Compile with the pinned Rust/Wasm compiler; show diagnostics on rejection';
+  if (executionFenced) {
+    supportLabel.textContent = 'Worker retirement unconfirmed. Reload the page before running or formatting again.';
+    supportLabel.dataset.support = 'fenced';
+  }
 }
 
 updateExampleSupport();
@@ -79,6 +85,7 @@ const picker = installProgramPicker({
   savedGroup: document.querySelector('#saved-programs'), status, loadSample,
   onSelectionChange: updateExampleSupport,
   onSelectionStart: invalidateArtifact,
+  onLoadingChange: loading => { sampleLoading = loading; updateExampleSupport(); },
   exportButton: document.querySelector('#export-custom'), importButton: document.querySelector('#import-custom'),
   importFile: document.querySelector('#import-file')
 });
@@ -182,20 +189,29 @@ function display(message, kind = 'neutral') {
   summary.textContent = kind === 'error' ? 'Failed' : kind === 'success' ? 'Completed' : 'Ready';
   summary.dataset.kind = kind;
 }
+function fenceIfNeeded() {
+  if (!workerTask.isFenced() && !formatterTask.isFenced()) return false;
+  executionFenced = true;
+  invalidateArtifact();
+  updateExampleSupport();
+  status.textContent = 'Worker termination unconfirmed';
+  display('Worker termination unconfirmed. Reload before running or formatting again.', 'error');
+  return true;
+}
 function setRunning(value) {
   working = value;
-  runButton.disabled = value;
-  compileButton.disabled = value;
+  runButton.disabled = value || executionFenced;
+  compileButton.disabled = value || executionFenced;
   stopButton.disabled = !value;
   editor.readOnly = value;
   selector.disabled = value;
-  formatButton.disabled = value || PREVIEW_EXAMPLES.has(selector.value);
-  checkFormatButton.disabled = value || PREVIEW_EXAMPLES.has(selector.value);
+  formatButton.disabled = value || executionFenced || PREVIEW_EXAMPLES.has(selector.value);
+  checkFormatButton.disabled = value || executionFenced || PREVIEW_EXAMPLES.has(selector.value);
   if (value) status.textContent = 'Compiling';
   else if (status.textContent === 'Compiling' || status.textContent === 'Executing') status.textContent = 'Ready';
 }
 async function run({ execute = true } = {}) {
-  if (working || formatting) return;
+  if (working || formatting || sampleLoading || executionFenced) return;
   // All cataloged previews use the same pinned compiler and worker sandbox. A
   // diagnostic means no executable artifact exists; never run old bytes.
   const generation = ++runGeneration;
@@ -246,7 +262,7 @@ async function run({ execute = true } = {}) {
       : executed.scheduler === 'event-loop' ? ' · OresVM event-loop driver (page not cross-origin isolated)' : '';
     display(`${printed}main() → ${executed.value}\n\nCompiled ${lastWasm.byteLength} bytes of Wasm · ${Math.round(performance.now() - start)} ms${actorNote}${schedulerNote}`, 'success');
   } catch (error) {
-    if (generation === runGeneration) {
+    if (generation === runGeneration && !fenceIfNeeded()) {
       status.textContent = 'Worker error';
       display(`E_HOST: ${error.message}`, 'error');
     }
@@ -258,7 +274,7 @@ async function run({ execute = true } = {}) {
  * Browser undo is preserved with native insertText where supported.
  */
 async function formatCode(checkOnly) {
-  if (working || formatting) return;
+  if (working || formatting || sampleLoading || executionFenced) return;
   if (PREVIEW_EXAMPLES.has(selector.value)) {
     status.textContent = 'Preview only';
     display('Language preview only: the pinned formatter does not support this syntax. Choose Custom + to experiment.');
@@ -311,14 +327,15 @@ async function formatCode(checkOnly) {
     editor.dispatchEvent(new Event('input', {bubbles:true}));
     status.textContent = 'Formatted locally using canonical Rust Wasm';
   } catch(error) {
-    status.textContent = 'Formatter unavailable';
-    display('E_FORMAT: ' + String(error?.message || error), 'error');
+    if (!fenceIfNeeded()) {
+      status.textContent = 'Formatter unavailable';
+      display('E_FORMAT: ' + String(error?.message || error), 'error');
+    }
   } finally {
     formatting = false;
     editor.readOnly = working;
     selector.disabled = working;
-    runButton.disabled = compileButton.disabled = working;
-    formatButton.disabled = checkFormatButton.disabled = working || PREVIEW_EXAMPLES.has(selector.value);
+    updateExampleSupport();
   }
 }
 
@@ -328,6 +345,8 @@ function stop() {
   runGeneration++;
   workerTask.cancel();
   setRunning(false);
+  if (fenceIfNeeded()) return;
+  invalidateArtifact();
   status.textContent = 'Cancelled';
   display('Compilation or execution cancelled.', 'neutral');
 }
@@ -355,7 +374,7 @@ async function share() {
   location.hash = url.hash;
 }
 function download() {
-  if (!lastWasm) return;
+  if (!lastWasm || executionFenced) return;
   const blob = new Blob([lastWasm], { type: 'application/wasm' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -370,7 +389,7 @@ function invalidateArtifact() {
   bytesLabel.textContent = '—';
   diagnostics.textContent = 'No diagnostics.';
   wasmPreview.textContent = 'No compiled artifact yet.';
-  if (!working) {
+  if (!working && !executionFenced) {
     status.textContent = 'Source edited';
     selectTab('console');
     display('Source changed. Run to compile.');
@@ -393,7 +412,16 @@ const verifiedExample = EXECUTABLE_PREVIEWS.has(linkedExample) ? linkedExample :
 status.textContent = 'Loading';
 (async () => {
   const shared = fromHash();
-  try { await picker.initialize(shared, shared === null ? (verifiedExample || 'hello') : 'hello'); }
+  // Creation is an explicit editing action, never an execution request.
+  if (entryParams.get('create') === '1' && shared === null) {
+    try { await picker.initialize(null, 'custom:new'); }
+    catch (error) { display(`E_HOST: ${error.message}`, 'error'); }
+    return;
+  }
+  try {
+    const loaded = await picker.initialize(shared, shared === null ? (verifiedExample || 'hello') : 'hello');
+    if (loaded === false) return;
+  }
   catch (error) { display(`E_HOST: ${error.message}`, 'error'); }
   status.textContent = 'Ready';
   // The test-only smoke parameter retains precedence. Showcase autorun is

@@ -298,7 +298,7 @@ test('preview additions have an enabled compile/execute workflow', async () => {
   assert.match(html, /<optgroup label="Language showcase — executable in browser">/);
   assert.match(html, /Language previews — syntax only \(compiler diagnostics\)/);
   assert.match(app, /runButton\.disabled = controlsDisabled/);
-  assert.match(app, /formatButton\.disabled = value \|\| PREVIEW_EXAMPLES\.has\(selector\.value\)/);
+  assert.match(app, /formatButton\.disabled = value \|\| executionFenced \|\| PREVIEW_EXAMPLES\.has\(selector\.value\)/);
   for (const name of names) {
     assert.equal(html.split('value="preview/' + name + '"').length - 1, 1);
     assert.equal(registeredCount(app, name), 1);
@@ -442,7 +442,7 @@ test('preview inventory is exact, and preview-only source remains fail-closed', 
   assert.match(app, /runButton\.addEventListener\('click'/);
   assert.doesNotMatch(app, /runButton\.disabled = controlsDisabled \|\| preview/);
   assert.match(app, /runButton\.disabled = controlsDisabled/);
-  assert.match(app, /formatButton\.disabled = value \|\| PREVIEW_EXAMPLES\.has\(selector\.value\)/);
+  assert.match(app, /formatButton\.disabled = value \|\| executionFenced \|\| PREVIEW_EXAMPLES\.has\(selector\.value\)/);
   assert.match(app, /onSelectionStart: invalidateArtifact/);
 });
 
@@ -654,7 +654,7 @@ test('explicit ownership preview runs bounded loans in the browser', async () =>
   assert.equal(release.split("'examples/preview/borrow-checking.atto'").length - 1, 1);
   assert.match(app, /runButton\.disabled = controlsDisabled/);
   assert.match(app, /formatButton\.disabled = controlsDisabled \|\| preview/);
-  assert.match(app, /checkFormatButton\.disabled = value \|\| PREVIEW_EXAMPLES\.has\(selector\.value\)/);
+  assert.match(app, /checkFormatButton\.disabled = value \|\| executionFenced \|\| PREVIEW_EXAMPLES\.has\(selector\.value\)/);
 });
 
 test('ownership and concurrency containers are taught without claiming compiler support', async () => {

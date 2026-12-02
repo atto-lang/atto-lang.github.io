@@ -5,10 +5,11 @@ import { carrierProducer, CONTROL_STOP } from './ores-carrier-channel.js';
  *  posts supervisor CONTROL STOP (the carrier sees it before its next DATA
  *  turn, even while parked), then terminates the Worker as the hard fence. */
 export function createWorkerTask({ WorkerImpl = globalThis.Worker, setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
-  let active = null;
+  let active = null, fenced = false;
   function request(url, payload, timeoutMs, label = 'Execution') {
     if (active) throw new Error('A worker request is already active');
-    if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new RangeError('Invalid worker deadline');
+    if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0 || timeoutMs > 0x7fffffff)
+      throw new RangeError('Invalid worker deadline');
     return new Promise((resolve, reject) => {
       let worker;
       try { worker = new WorkerImpl(url, { type: 'module' }); }
@@ -18,7 +19,7 @@ export function createWorkerTask({ WorkerImpl = globalThis.Worker, setTimer = se
       function finish(error, result) {
         if (settled) return;
         settled = true;
-        clearTimer(timer);
+        if (timer !== undefined) clearTimer(timer);
         if (error && typeof SharedArrayBuffer === 'function' && payload?.channel instanceof SharedArrayBuffer) {
           try { carrierProducer(payload.channel).control(CONTROL_STOP); } catch { /* terminate still fences */ }
         }
@@ -32,6 +33,7 @@ export function createWorkerTask({ WorkerImpl = globalThis.Worker, setTimer = se
         catch (cause) {
           terminationFailure = new Error('E_WORKER_TERMINATION: Worker termination unconfirmed');
           terminationFailure.cause = cause;
+          fenced = true;
         }
         if (!terminationFailure && active?.worker === worker) active = null;
         if (terminationFailure) reject(terminationFailure);
@@ -42,9 +44,10 @@ export function createWorkerTask({ WorkerImpl = globalThis.Worker, setTimer = se
       worker.onmessage = event => finish(null, event.data);
       worker.onerror = () => finish(new Error('Worker failed to load or execute'));
       worker.onmessageerror = () => finish(new Error('Worker response could not be decoded'));
-      timer = setTimer(() => finish(new Error(`${label} deadline exceeded`)), timeoutMs);
-      try { worker.postMessage(payload); }
-      catch (error) { finish(error); }
+      try {
+        timer = setTimer(() => finish(new Error(`${label} deadline exceeded`)), timeoutMs);
+        if (!settled) worker.postMessage(payload);
+      } catch (error) { finish(error); }
     });
   }
   function cancel() {
@@ -52,5 +55,5 @@ export function createWorkerTask({ WorkerImpl = globalThis.Worker, setTimer = se
     active.cancel();
     return true;
   }
-  return { request, cancel };
+  return { request, cancel, isFenced: () => fenced };
 }

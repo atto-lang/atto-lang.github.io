@@ -5,9 +5,9 @@ import { readPrograms, saveProgram, deleteProgram, exportPrograms, importProgram
  */
 export function installProgramPicker({ selector, editor, nameInput, saveButton, deleteButton,
   savedGroup, status, loadSample, onSelectionChange = () => {},
-  onSelectionStart = () => {}, exportButton = null, importButton = null, importFile = null }) {
+  onSelectionStart = () => {}, onLoadingChange = () => {}, exportButton = null, importButton = null, importFile = null }) {
   let currentSelection = 'hello', customMode = false, selectedName = null;
-  let cleanSource = '', generation = 0;
+  let cleanSource = '', generation = 0, pending = false, writingSource = false;
   const tell = message => { status.textContent = message; };
   const notify = () => onSelectionChange(selector.value);
   const storage = () => window.localStorage; // getter may throw: caught at use sites
@@ -16,6 +16,8 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
   // Warn on program switches, not beforeunload: browser modal unload dialogs
   // blocked real Chromium automation and cannot be reliably customized.
   const edit = source => {
+    writingSource = true;
+    try {
     editor.value = source;
     // Loading another example must start at line 1, not inherit the previous
     // program's scroll/caret position (which can hide the opening comments).
@@ -24,7 +26,19 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
     editor.scrollLeft = 0;
     editor.dispatchEvent(new Event('input', { bubbles: true }));
     cleanSource = source;
+    } finally { writingSource = false; }
   };
+  function cancelPending() {
+    if (!pending) return;
+    ++generation;
+    pending = false;
+    selector.value = currentSelection;
+    notify();
+    onLoadingChange(false);
+  }
+  editor.addEventListener('input', () => {
+    if (!writingSource) cancelPending();
+  });
   const controls = (enabled, savedName = null) => {
     customMode = enabled;
     selectedName = savedName;
@@ -44,6 +58,7 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
   }
   async function choose(value) {
     const request = ++generation;
+    if (pending) { pending = false; onLoadingChange(false); }
     if (value === 'custom:new') {
       // Keep the current source when creating a custom copy of a sample.
       controls(true);
@@ -63,15 +78,27 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
       tell('Loaded “' + name + '” from this browser');
       return;
     }
-    const sample = await loadSample(value);
-    if (request !== generation) return; // stale fetch must not overwrite user edits
-    // Browser deep links initialize directly without a select change event.
-    selector.value = value;
-    controls(false);
-    edit(sample);
-    currentSelection = value;
-    notify();
-    tell('Ready');
+    pending = true;
+    onLoadingChange(true);
+    try {
+      const sample = await loadSample(value);
+      if (request !== generation) return false;
+      selector.value = value;
+      controls(false);
+      edit(sample);
+      currentSelection = value;
+      notify();
+      tell('Ready');
+      return true;
+    } catch (error) {
+      if (request !== generation) return false;
+      selector.value = currentSelection;
+      notify();
+      tell('Cannot load program: ' + error.message);
+      return false;
+    } finally {
+      if (request === generation) { pending = false; onLoadingChange(false); }
+    }
   }
   selector.addEventListener('change', async () => {
     const requested = selector.value;
@@ -80,6 +107,7 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
     notify();
     if (isDirty() &&
         !window.confirm('This custom program has unsaved changes. Discard them?')) {
+      cancelPending();
       selector.value = currentSelection;
       notify();
       return;
@@ -89,6 +117,7 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
   });
   saveButton.addEventListener('click', () => {
     if (!customMode) return;
+    cancelPending();
     try {
       const candidate = nameInput.value.trim();
       const collision = readPrograms(storage()).some(p => p.name === candidate);
@@ -105,6 +134,7 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
   });
   deleteButton.addEventListener('click', () => {
     if (!selectedName || !window.confirm('Delete local program “' + selectedName + '”?')) return;
+    cancelPending();
     try {
       deleteProgram(storage(), selectedName);
       refresh('custom:new');
@@ -158,7 +188,17 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
         notify();
         return;
       }
-      await choose(initialSample);
+      if (initialSample === 'custom:new') {
+        ++generation;
+        selector.value = 'custom:new';
+        currentSelection = 'custom:new';
+        controls(true);
+        edit('pub fnc main(): int { return 0; }\n');
+        notify();
+        tell('Custom draft — name it and click Save');
+        return;
+      }
+      return await choose(initialSample);
     }
   };
 }

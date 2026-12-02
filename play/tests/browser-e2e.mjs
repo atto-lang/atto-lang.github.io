@@ -121,6 +121,18 @@ try {
   await cdp('Page.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
   await navigate(base);
   ok('static site resolves under /play/');
+  const createBefore = await js("localStorage.getItem('atto.playground.saved-programs.v1')");
+  await navigate(base+'create/');
+  await poll(async()=>await js("location.pathname === '/play/' && document.querySelector('#example')?.value === 'custom:new'"),'Create route opens editor');
+  assert.equal((await view()).source, 'pub fnc main(): int { return 0; }\n');
+  assert.equal((await view()).downloadDisabled, true);
+  assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"), createBefore);
+  await navigate(base+'?create=1');
+  await poll(async()=>await js("document.querySelector('#example')?.value === 'custom:new'"),'Create query selects custom draft');
+  assert.equal((await view()).downloadDisabled,true);
+  assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"), createBefore);
+  ok('create route and query open an unsaved draft without execution or storage writes');
+  await navigate(base);
   // Showcase assets must ship, and deep links must execute real guests.
   const gallery = await js("(async()=>{const r=await fetch('/play/showcase/');return r.ok?await r.text():''})()");
   assert.ok(gallery.includes('data-example="preview/lambdas"'));
@@ -813,6 +825,48 @@ try {
       && state.bytes === '—' && state.downloadDisabled ? state : null;
   }, 'error smoke cannot override non-executable actor preview query');
   ok('test-only error smoke cannot promote a syntax-only actor deep link');
+  // Fault injection is restricted to this test page. Actually terminate the
+  // native Worker, then simulate an unavailable retirement confirmation.
+  // This exercises the production DOM path without leaving a guest running.
+  const retirement = await js(`(() => {
+    const original = Worker.prototype.terminate;
+    let calls = 0;
+    Worker.prototype.terminate = function() {
+      calls++;
+      original.call(this);
+      throw new Error('synthetic retirement confirmation failure');
+    };
+    try {
+      document.querySelector('#run').click();
+      document.querySelector('#stop').click();
+      return {calls, status:document.querySelector('#status').textContent};
+    } finally { Worker.prototype.terminate = original; }
+  })()`);
+  assert.equal(retirement.calls, 1);
+  assert.match(retirement.status, /termination unconfirmed/i);
+  let fenced = await view();
+  assert.equal(fenced.kind, 'error');
+  assert.equal(fenced.runDisabled, true);
+  assert.equal(fenced.compileDisabled, true);
+  assert.equal(fenced.stopDisabled, true);
+  assert.equal(fenced.downloadDisabled, true);
+  assert.equal(fenced.bytes, '—');
+  assert.match(fenced.output, /reload/i);
+  await source('pub fnc main(): int { return 42; }');
+  await js("document.querySelector('#source').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',ctrlKey:true,bubbles:true,cancelable:true}))");
+  await example('fib');
+  fenced = await view();
+  assert.equal(fenced.runDisabled, true);
+  assert.equal(fenced.compileDisabled, true);
+  assert.equal(fenced.downloadDisabled, true);
+  assert.equal(await js("document.querySelector('#format').disabled && document.querySelector('#check-format').disabled"), true);
+  assert.match(await js("document.querySelector('#example-support').textContent"), /retirement unconfirmed/i);
+  ok('unconfirmed worker retirement fences UI across edits, shortcuts and sample changes');
+  await navigate(base + '?create=1');
+  await poll(async()=>await js("document.querySelector('#example')?.value === 'custom:new' && !document.querySelector('#run')?.disabled"), 'reload resets page-local retirement fence');
+  await source('pub fnc main(): int { return 42; }');
+  await run('success','main() → 42');
+  ok('new page resumes actual compiled guest execution after retirement fault');
   console.log('PASS: '+passed+' real-browser E2E scenarios');
 } finally {
   try {socket?.close();}catch{}
