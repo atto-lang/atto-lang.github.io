@@ -60,6 +60,7 @@ export const FORBIDDEN = Object.freeze([
   '/play/tests/rx-interop-preview.test.mjs',
   '/play/tests/saved-programs.test.mjs',
   '/play/src/program-library-idb.js',
+  '/play/tests/program-library-idb.test.mjs',
   '/play/tests/showcase-deep-links.test.mjs',
   '/play/tools/serve.mjs',
   '/play/docs/BACKEND_MAP.md',
