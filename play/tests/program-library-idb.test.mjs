@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {captureOperation,planMutation,encodeLibraryBackup,encodeLibraryBackupParts,planLegacyRecovery,createLegacyObservationFence,createBackupManifest,verifyBackupManifest,createEditorLibrarySession} from '../src/program-library-idb.js';
+import {captureOperation,planMutation,encodeLibraryBackup,encodeLibraryBackupParts,planLegacyRecovery,createLegacyObservationFence,createBackupManifest,verifyBackupManifest,createEditorLibrarySession,readProgramLibraryForRecovery} from '../src/program-library-idb.js';
 const names=['A','B','C'], values=['','🚀'];
 const entry=(name,source,updatedAt=1)=>({name,source,updatedAt});
 const backup=programs=>JSON.stringify({format:'atto.playground.programs.v1',programs});
@@ -439,4 +439,59 @@ test('notification coalescing refines the bounded single-read model',async()=>{
   assert.equal(histories,3125);
   assert.equal(observations,15625);
   console.log(JSON.stringify({notificationHistories:histories,observations}));
+});
+
+test('read-only recovery event refinement rejects invalid and unavailable records',async()=>{
+  // Deterministic event double, not an IndexedDB implementation.
+  function model(record,scenario){
+    const trace=[],request={};
+    let tx,read;
+    const db={close(){trace.push('close');},transaction(store,mode){
+      trace.push([store,mode]);assert.equal(mode,'readonly');
+      if(scenario==='wrong-store')throw Error('no store');
+      tx={objectStore(){return {get(key){
+        assert.equal(key,'current');read={result:structuredClone(record)};
+        queueMicrotask(()=>{
+          if(scenario==='abort'){tx.error=Error('aborted');tx.onabort();return;}
+          read.onsuccess();if(!tx.aborted)queueMicrotask(()=>tx.oncomplete());
+        });
+        return read;
+      }}},abort(){this.aborted=true;queueMicrotask(()=>tx.onabort());}};
+      return tx;
+    }};
+    return {trace,indexedDB:{open(name,version){
+      assert.equal(version,1);
+      queueMicrotask(()=>{
+        if(scenario==='missing'){
+          request.transaction={abort(){trace.push('upgrade aborted');queueMicrotask(()=>request.onerror());}};
+          request.onupgradeneeded();return;
+        }
+        if(scenario==='version'){request.error=Error('version mismatch');request.onerror();return;}
+        if(scenario==='blocked'){request.onblocked();request.result=db;request.onsuccess();return;}
+        request.result=db;request.onsuccess();
+      });
+      return request;
+    }}};
+  }
+  const valid={revision:4,legacyEpoch:2,legacy:'a'.repeat(64),raw:JSON.stringify([entry('A','42')])};
+  const records=[valid,{...valid,legacyEpoch:5},{...valid,raw:'bad'},{...valid,legacy:'bad'},
+    undefined,{...valid,revision:-1},{...valid,raw:'[]'},{...valid,legacyEpoch:undefined}];
+  let accepted=0,rejected=0;
+  for(const scenario of ['normal','missing','wrong-store','version','blocked','abort'])for(const record of records){
+    const m=model(record,scenario),before=structuredClone(record);
+    if(scenario==='normal'&&[records[0],records[6],records[7]].includes(record)){
+      const got=await readProgramLibraryForRecovery({indexedDB:m.indexedDB});
+      assert.equal(got.revision,record.revision);
+      assert.deepEqual(got.programs,JSON.parse(record.raw));
+      assert.deepEqual(await verifyBackupManifest(got.manifest,got.parts),got.programs);
+      accepted++;
+    }else{await assert.rejects(readProgramLibraryForRecovery({indexedDB:m.indexedDB}));rejected++;}
+    assert.deepEqual(record,before);
+    if(scenario==='missing')assert.deepEqual(m.trace,['upgrade aborted']);
+    else if(scenario==='version')assert.deepEqual(m.trace,[]);
+    else if(scenario==='blocked')assert.deepEqual(m.trace,['close']);
+    else assert.deepEqual(m.trace,[['library','readonly'],'close']);
+  }
+  assert.equal(accepted,3);assert.equal(rejected,45);
+  console.log(JSON.stringify({recoveryInspectionCases:accepted+rejected,accepted,rejected}));
 });
