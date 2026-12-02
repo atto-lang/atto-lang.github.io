@@ -82,6 +82,24 @@ export function planMutation(record,operation,expectedRevision) {
   validate(raw);
   return {revision:revision+1,raw,legacy:record.legacy};
 }
+// Portable export is a read-only snapshot. A large valid library may require
+// multiple selected backups; never truncate or silently omit a requested name.
+export function encodeLibraryBackup(record,selection) {
+  const {programs} = snapshot(record);
+  let selected = programs;
+  if (selection !== undefined) {
+    if (!Array.isArray(selection) || selection.length > MAX_PROGRAMS ||
+        selection.some(name=>!validName(name)) || new Set(selection).size!==selection.length)
+      throw invalid();
+    const names = new Set(selection);
+    selected = programs.filter(p=>names.has(p.name));
+    if (selected.length!==names.size) throw new Error('Selected saved program not found');
+  }
+  const backup = JSON.stringify({format:'atto.playground.programs.v1',programs:selected},null,2)+'\n';
+  if (encoder.encode(backup).length>524288)
+    throw new Error('Backup exceeds 512 KiB; select fewer or smaller programs');
+  return backup;
+}
 // Hash the precise UTF-16 code units (not UTF-8 replacement characters).
 // A missing legacy key is distinct from an explicitly empty library.
 async function legacyFingerprint(raw) {
@@ -141,6 +159,11 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
       resolve({
         close:() => db.close(),
         read:() => transaction('readonly',record => snapshot(record)),
+        async exportBackup(selection) {
+          if (selection!==undefined && !Array.isArray(selection)) throw invalid();
+          const captured = selection===undefined ? undefined : [...selection];
+          return transaction('readonly',record=>encodeLibraryBackup(record,captured));
+        },
         // Create-if-absent may proceed despite unrelated revisions. Destructive
         // edits require the exact library revision. Capture input before queuing.
         async mutate(operation,expectedRevision) {
