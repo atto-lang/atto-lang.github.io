@@ -82,10 +82,10 @@ try {
     const pair=pending.get(message.id);pending.delete(message.id);
     if(message.error)pair.reject(new Error(message.error.message));else pair.resolve(message.result);
   });
-  function cdp(method,params={}) {
+  function cdp(method,params={},sessionId) {
     return deadline(new Promise((resolve,reject)=>{
       const next=++id;pending.set(next,{resolve,reject});
-      socket.send(JSON.stringify({id:next,method,params}));
+      socket.send(JSON.stringify({id:next,method,params,...(sessionId?{sessionId}:{})}));
     }),6000);
   }
   async function js(expression) {
@@ -121,6 +121,159 @@ try {
   await cdp('Page.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
   await navigate(base);
   ok('static site resolves under /play/');
+  // Non-shipping IndexedDB prototype: exercise the real browser database in
+  // source-tree CI; staged production must not serve this unreviewed module.
+  if (process.env.ATTO_STATIC_ROOT) {
+    assert.equal(await js("fetch('/play/src/program-library-idb.js').then(r=>r.status)"),404);
+    ok('staged public assets exclude experimental IndexedDB adapter');
+  } else {
+    const report = await js(`(async()=>{
+      const {openProgramLibrary} = await import('/play/src/program-library-idb.js');
+      const name='atto-idb-test-'+crypto.randomUUID();
+      const legacy=JSON.stringify([{name:'legacy',source:'42',updatedAt:1}]);
+      const check=(condition,label)=>{if(!condition)throw Error(label)};
+      const rejects=async(p,pattern)=>{try{await p}catch(e){check(pattern.test(e.message),e.message);return}throw Error('expected rejection')};
+      const opened=[];
+      const open=async(raw)=>{const db=await openProgramLibrary({name,legacyRaw:raw});opened.push(db);return db};
+      try {
+        const [a,b]=await Promise.all([open(legacy),open(legacy)]);
+        check((await b.read()).programs[0].name==='legacy','initial migration');
+        const create=(name)=>({kind:'create',name,source:'x',updatedAt:2});
+        await Promise.all([a.mutate(create('A')),b.mutate(create('B'))]);
+        const s=await a.read();
+        check(s.revision===2&&s.programs.length===3,'independent writes retained');
+        const edit={kind:'replace',name:'A',source:'y',updatedAt:3};
+        const outcomes=await Promise.allSettled([a.mutate(edit,s.revision),b.mutate({...edit,source:'z'},s.revision)]);
+        check(outcomes.filter(x=>x.status==='fulfilled').length===1,'one conflicting edit wins');
+        check(outcomes.filter(x=>x.status==='rejected'&&/revision conflict/.test(x.reason.message)).length===1,'conflicting edit rejected');
+        const after=await a.read();
+        check(after.revision===3,'exactly one revision increment');
+        await rejects(b.mutate({kind:'delete',name:'A'},s.revision),/revision conflict/);
+        await rejects(a.mutate(create('A')),/revision conflict/);
+        await rejects(a.mutate({...create('oversized'),source:'x'.repeat(65537)}),/Invalid program library/);
+        await rejects(openProgramLibrary({name,legacyRaw:'[]'}),/Legacy program library changed/);
+        check(JSON.stringify(await b.read())===JSON.stringify(after),'rejections preserve state');
+        const submitted=create('C');
+        const pending=a.mutate(submitted);
+        submitted.name='changed';
+        await pending;
+        check((await b.read()).programs.some(p=>p.name==='C'),'queued mutation snapshots input');
+        const saved=await b.read();
+        a.close();b.close();
+        const c=await open(legacy);
+        check(JSON.stringify(await c.read())===JSON.stringify(saved),'reopening preserves state');
+        await c.mutate({kind:'delete',name:'A'},saved.revision);
+        const final=await c.read();
+        check(final.revision===saved.revision+1&&!final.programs.some(p=>p.name==='A'),'valid deletion commits once');
+        await rejects(c.mutate({kind:'rename',name:'B',newName:'C',updatedAt:9},final.revision),/revision conflict/);
+        await rejects(c.mutate({kind:'rename',name:'B',newName:'renamed',updatedAt:9},saved.revision),/revision conflict/);
+        await c.mutate({kind:'rename',name:'B',newName:'renamed',updatedAt:9},final.revision);
+        const renamed=await c.read();
+        check(renamed.revision===6&&renamed.programs.find(p=>p.name==='renamed').source==='x','atomic rename preserves source');
+        const backup=JSON.stringify({format:'atto.playground.programs.v1',programs:[
+          {name:'renamed',source:'backup',updatedAt:10},{name:'imported',source:'new',updatedAt:10}]});
+        await rejects(c.mutate({kind:'import',backup},renamed.revision),/revision conflict/);
+        check(JSON.stringify(await c.read())===JSON.stringify(renamed),'reject import is atomic');
+        await c.mutate({kind:'import',backup,onConflict:'keep'},renamed.revision);
+        const kept=await c.read();
+        check(kept.revision===7&&kept.programs.find(p=>p.name==='renamed').source==='x','keep preserves existing');
+        await rejects(c.mutate({kind:'import',backup,onConflict:'replace'},renamed.revision),/revision conflict/);
+        await c.mutate({kind:'import',backup,onConflict:'replace'},kept.revision);
+        const replaced=await c.read();
+        check(replaced.revision===8&&replaced.programs.find(p=>p.name==='renamed').source==='backup','replace updates atomically');
+        // Test-only fault injection against a real browser transaction. Abort
+        // after the write request succeeds, but before transaction completion.
+        const originalPut=IDBObjectStore.prototype.put;
+        let writeSucceeded=false;
+        try {
+          IDBObjectStore.prototype.put=function(...args){
+            const request=originalPut.apply(this,args);
+            if(this.name==='library'&&this.transaction.mode==='readwrite'){
+              const tx=this.transaction;
+              request.addEventListener('success',()=>{writeSucceeded=true;tx.abort();},{once:true});
+            }
+            return request;
+          };
+          await rejects(c.mutate(create('aborted')),/abort/i);
+        } finally { IDBObjectStore.prototype.put=originalPut; }
+        check(writeSucceeded,'write request succeeded before transaction abort');
+        check(JSON.stringify(await c.read())===JSON.stringify(replaced),'late abort preserves committed record');
+        // Synchronous quota error is injected, not an assertion about disk quota.
+        try {
+          IDBObjectStore.prototype.put=function(...args){
+            if(this.name==='library')throw new DOMException('injected quota failure','QuotaExceededError');
+            return originalPut.apply(this,args);
+          };
+          await rejects(c.mutate(create('quota-failed')),/quota failure/);
+        } finally { IDBObjectStore.prototype.put=originalPut; }
+        check(JSON.stringify(await c.read())===JSON.stringify(replaced),'quota rejection preserves record');
+        await c.mutate(create('recovered'));
+        const recovered=await c.read();
+        check(recovered.revision===9&&recovered.programs.some(p=>p.name==='recovered'),'subsequent commit recovers');
+        const selection=['legacy','recovered'];
+        const pendingBackup=c.exportBackup(selection);
+        selection.push('renamed');
+        const portable=JSON.parse(await pendingBackup);
+        check(portable.format==='atto.playground.programs.v1','backup format');
+        check(portable.programs.map(p=>p.name).sort().join(',')==='legacy,recovered','selection captured before read');
+        await rejects(c.exportBackup(['missing']),/Selected saved program not found/);
+        check(JSON.stringify(await c.read())===JSON.stringify(recovered),'backup does not mutate revision or data');
+        return {revision:recovered.revision,names:recovered.programs.map(p=>p.name).sort()};
+      } finally {
+        for(const db of opened)db.close();
+        await new Promise((resolve,reject)=>{
+          const r=indexedDB.deleteDatabase(name);r.onsuccess=resolve;r.onerror=()=>reject(r.error);
+          r.onblocked=()=>reject(Error('test database cleanup blocked'));
+        });
+      }
+    })()`);
+    assert.deepEqual(report,{revision:9,names:['C','imported','legacy','recovered','renamed']});
+    ok('experimental IndexedDB: concurrency, migration, rename, import, late abort, quota injection and recovery');
+  }
+  if (!process.env.ATTO_STATIC_ROOT) {
+    // Separate tabs in the same browser profile and origin share IndexedDB,
+    // but have distinct JS execution environments and database connections.
+    const name=await js("'atto-idb-tabs-'+crypto.randomUUID()");
+    const literal=JSON.stringify(name);
+    const created=await cdp('Target.createTarget',{url:'about:blank'});
+    let sessionId;
+    const open=`(async()=>{const {openProgramLibrary}=await import('/play/src/program-library-idb.js');window.__idbTab=await openProgramLibrary({name:${literal}});return true})()`;
+    const close="(()=>{window.__idbTab?.close();delete window.__idbTab;return true})()";
+    const peer=async expression=>{
+      const r=await cdp('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true},sessionId);
+      if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);
+      return r.result?.value;
+    };
+    try {
+      sessionId=(await cdp('Target.attachToTarget',{targetId:created.targetId,flatten:true})).sessionId;
+      assert.ok(sessionId);
+      const navigation=await cdp('Page.navigate',{url:base},sessionId);
+      assert.ok(!navigation.errorText,navigation.errorText);
+      await poll(()=>peer(`location.origin===${JSON.stringify(new URL(base).origin)}&&document.readyState==='complete'`),'independent storage tab');
+      assert.deepEqual(await Promise.all([js(open),peer(open)]),[true,true]);
+      const create=name=>`window.__idbTab.mutate({kind:'create',name:${JSON.stringify(name)},source:'x',updatedAt:1}).then(s=>s.revision)`;
+      const revisions=await Promise.all([js(create('A')),peer(create('B'))]);
+      assert.deepEqual(revisions.sort((a,b)=>a-b),[1,2]);
+      const read="window.__idbTab.read()";
+      const snapshots=await Promise.all([js(read),peer(read)]);
+      assert.deepEqual(snapshots[0],snapshots[1]);
+      assert.deepEqual(snapshots[0].programs.map(p=>p.name).sort(),['A','B']);
+      const replace=source=>`window.__idbTab.mutate({kind:'replace',name:'A',source:${JSON.stringify(source)},updatedAt:2},2).then(()=>true,e=>{if(!/revision conflict/.test(e.message))throw e;return false})`;
+      const outcomes=await Promise.all([js(replace('left')),peer(replace('right'))]);
+      assert.equal(outcomes.filter(Boolean).length,1);
+      const final=await Promise.all([js(read),peer(read)]);
+      assert.deepEqual(final[0],final[1]);
+      assert.equal(final[0].revision,3);
+      assert.equal(final[0].programs.find(p=>p.name==='A').source,outcomes[0]?'left':'right');
+      assert.equal(final[0].programs.find(p=>p.name==='B').source,'x');
+      ok('independent Chromium tabs serialize creates and reject stale competing edits');
+    } finally {
+      if(sessionId)await peer(close).catch(()=>{});
+      await js(close).catch(()=>{});
+      await cdp('Target.closeTarget',{targetId:created.targetId}).catch(()=>{});
+      await js(`new Promise((resolve,reject)=>{const r=indexedDB.deleteDatabase(${literal});r.onsuccess=()=>resolve(true);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('tab test cleanup blocked'))})`);
+    }
+  }
   const createBefore = await js("localStorage.getItem('atto.playground.saved-programs.v1')");
   await navigate(base+'create/');
   await poll(async()=>await js("location.pathname === '/play/' && document.querySelector('#example')?.value === 'custom:new'"),'Create route opens editor');
