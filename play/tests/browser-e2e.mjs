@@ -218,7 +218,25 @@ try {
         check(portable.programs.map(p=>p.name).sort().join(',')==='legacy,recovered','selection captured before read');
         await rejects(c.exportBackup(['missing']),/Selected saved program not found/);
         check(JSON.stringify(await c.read())===JSON.stringify(recovered),'backup does not mutate revision or data');
-        return {revision:recovered.revision,names:recovered.programs.map(p=>p.name).sort()};
+        // Explicit recovery is based on the exact snapshot observed by the user.
+        const changed=JSON.stringify([{name:'legacy',source:'old-tab-edit',updatedAt:11},
+          {name:'from-old-tab',source:'new',updatedAt:11}]);
+        let confirmation;
+        try {await openProgramLibrary({name,legacyRaw:changed});throw Error('expected divergence');}
+        catch(e){check(/explicit recovery required/.test(e.message),'legacy divergence');confirmation=e.recovery;}
+        check(confirmation.revision===recovered.revision,'recovery observes current revision');
+        const recovery={expectedLegacy:confirmation.expectedLegacy,expectedRevision:confirmation.revision,onConflict:'reject'};
+        await rejects(openProgramLibrary({name,legacyRaw:changed,recovery}),/revision conflict/);
+        check(JSON.stringify(await c.read())===JSON.stringify(recovered),'recovery rejection preserves database');
+        const d=await openProgramLibrary({name,legacyRaw:changed,recovery:{...recovery,onConflict:'keep'}});
+        opened.push(d);
+        const merged=await d.read();
+        check(merged.revision===10&&merged.programs.find(p=>p.name==='legacy').source==='42','explicit keep preserves database value');
+        check(merged.programs.some(p=>p.name==='from-old-tab'),'recovery includes new legacy program');
+        await rejects(c.mutate(create('stale-handle')),/explicit recovery required/);
+        await rejects(openProgramLibrary({name,legacyRaw:changed,recovery:{...recovery,onConflict:'keep'}}),/fingerprint conflict/);
+        check(JSON.stringify(await d.read())===JSON.stringify(merged),'stale handle and replay leave data intact');
+        return {revision:merged.revision,names:merged.programs.map(p=>p.name).sort()};
       } finally {
         for(const db of opened)db.close();
         await new Promise((resolve,reject)=>{
@@ -227,8 +245,8 @@ try {
         });
       }
     })()`);
-    assert.deepEqual(report,{revision:9,names:['C','imported','legacy','recovered','renamed']});
-    ok('experimental IndexedDB: concurrency, migration, rename, import, late abort, quota injection and recovery');
+    assert.deepEqual(report,{revision:10,names:['C','from-old-tab','imported','legacy','recovered','renamed']});
+    ok('experimental IndexedDB: concurrency, migration, rename, import, late abort, quota injection and explicit legacy recovery');
   }
   if (!process.env.ATTO_STATIC_ROOT) {
     // Separate tabs in the same browser profile and origin share IndexedDB,
