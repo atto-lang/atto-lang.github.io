@@ -261,7 +261,17 @@ try {
         const complete=await e.mutate({kind:'importParts',parts,onConflict:'replace'},restored.revision);
         check(complete.revision===restored.revision+1,'multipart restore commits one revision');
         check(JSON.stringify(complete.programs)===JSON.stringify(restored.programs),'multipart restore preserves order');
-        return {revision:complete.revision,names:complete.programs.map(p=>p.name).sort()};
+        const bundle=await e.exportBackupBundle();
+        check(bundle.manifest.revision===complete.revision,'bundle snapshot revision');
+        check(bundle.manifest.programCount===complete.programs.length,'bundle program count');
+        await rejects(e.mutate({kind:'importBundle',manifest:bundle.manifest,parts:[],onConflict:'replace'},complete.revision),/Invalid program library/);
+        await rejects(e.mutate({kind:'importBundle',manifest:bundle.manifest,parts:[bundle.parts[0]+' ',...bundle.parts.slice(1)],onConflict:'replace'},complete.revision),/Backup manifest part mismatch/);
+        await rejects(e.mutate({kind:'importBundle',...bundle,onConflict:'replace'},complete.revision-1),/revision conflict/);
+        check(JSON.stringify(await e.read())===JSON.stringify(complete),'rejected bundle restores preserve snapshot');
+        const final=await e.mutate({kind:'importBundle',...bundle,onConflict:'replace'},complete.revision);
+        check(final.revision===complete.revision+1,'verified bundle commits once');
+        check(JSON.stringify(final.programs)===JSON.stringify(complete.programs),'verified bundle preserves contents');
+        return {revision:final.revision,names:final.programs.map(p=>p.name).sort()};
       } finally {
         for(const db of opened)db.close();
         await new Promise((resolve,reject)=>{
@@ -270,7 +280,7 @@ try {
         });
       }
     })()`);
-    assert.deepEqual(report,{revision:12,names:['C','from-old-tab','imported','legacy','recovered','renamed']});
+    assert.deepEqual(report,{revision:13,names:['C','from-old-tab','imported','legacy','recovered','renamed']});
     ok('experimental IndexedDB: concurrency, migration, rename, import, late abort, quota injection and explicit legacy recovery');
   }
   if (!process.env.ATTO_STATIC_ROOT) {
