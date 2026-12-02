@@ -171,6 +171,44 @@ export function encodeLibraryBackupParts(record) {
   if(batch.length||!parts.length)parts.push(encode(batch));
   return {revision,parts};
 }
+// A manifest binds the exact ordered portable files, not their origin or
+// authorship. Hash before entering the IndexedDB write transaction.
+const BUNDLE_FORMAT='atto.playground.backup-bundle.v1';
+async function backupPartDigest(part) {
+  const bytes=encoder.encode(part);
+  if(new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes)!==part)throw invalid();
+  return {bytes:bytes.length,sha256:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),
+    b=>b.toString(16).padStart(2,'0')).join('')};
+}
+export async function createBackupManifest(revision,parts) {
+  if(!Number.isSafeInteger(revision)||revision<0)throw invalid();
+  if(!Array.isArray(parts)||parts.length>MAX_PROGRAMS)throw invalid();
+  const captured=[...parts];
+  const programs=decodeLibraryBackupParts(captured);
+  const entries=await Promise.all(captured.map(backupPartDigest));
+  return {format:BUNDLE_FORMAT,revision,programCount:programs.length,parts:entries};
+}
+export async function verifyBackupManifest(manifest,parts) {
+  if(!manifest||manifest.format!==BUNDLE_FORMAT||
+      !Number.isSafeInteger(manifest.revision)||manifest.revision<0||
+      !Number.isSafeInteger(manifest.programCount)||manifest.programCount<0||
+      manifest.programCount>MAX_PROGRAMS||
+      !Array.isArray(manifest.parts)||!Array.isArray(parts)||
+      manifest.parts.length!==parts.length||parts.length===0||parts.length>MAX_PROGRAMS)
+    throw invalid();
+  const captured=[...parts],count=manifest.programCount;
+  const expected=manifest.parts.map(entry=>{
+    if(!entry||!Number.isSafeInteger(entry.bytes)||entry.bytes<1||entry.bytes>524288||
+        typeof entry.sha256!=='string'||!/^([a-f0-9]{64})$/.test(entry.sha256))throw invalid();
+    return {bytes:entry.bytes,sha256:entry.sha256};
+  });
+  const programs=decodeLibraryBackupParts(captured);
+  if(programs.length!==count)throw new Error('Backup manifest program count mismatch');
+  const actual=await Promise.all(captured.map(backupPartDigest));
+  if(actual.some((entry,i)=>entry.bytes!==expected[i].bytes||entry.sha256!==expected[i].sha256))
+    throw new Error('Backup manifest part mismatch');
+  return programs;
+}
 // Hash the precise UTF-16 code units (not UTF-8 replacement characters).
 // A missing legacy key is distinct from an explicitly empty library.
 async function legacyFingerprint(raw) {
@@ -266,6 +304,10 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
         close:() => db.close(),
         read:() => transaction('readonly',record => snapshot(record)),
         exportBackupParts:() => transaction('readonly',record=>encodeLibraryBackupParts(record)),
+        async exportBackupBundle() {
+          const {revision,parts}=await transaction('readonly',record=>encodeLibraryBackupParts(record));
+          return {manifest:await createBackupManifest(revision,parts),parts};
+        },
         async exportBackup(selection) {
           if (selection!==undefined && !Array.isArray(selection)) throw invalid();
           const captured = selection===undefined ? undefined : [...selection];
@@ -274,7 +316,13 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
         // Create-if-absent may proceed despite unrelated revisions. Destructive
         // edits require the exact library revision. Capture input before queuing.
         async mutate(operation,expectedRevision) {
-          const captured = captureOperation(operation);
+          let captured;
+          if(operation?.kind==='importBundle'){
+            const onConflict=operation.onConflict??'reject';
+            if(!['reject','keep','replace'].includes(onConflict))throw invalid();
+            const programs=await verifyBackupManifest(operation.manifest,operation.parts);
+            captured={kind:'import',programs,onConflict};
+          } else captured=captureOperation(operation);
           return transaction('readwrite',(record,store) => {
             snapshot(record);
             if (record.legacy!==legacy || migrationEpoch(record)!==openedEpoch) throw legacyDivergence(record);
