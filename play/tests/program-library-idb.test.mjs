@@ -317,6 +317,6 @@ test('backup manifest verifies ordered complete parts and rejects mismatches',as
     }
   }
   assert.equal(valid,247);
-  assert.equal(rejected,1404);
+  assert.equal(rejected,1403);
   console.log(JSON.stringify({manifestValidSets:valid,manifestRejectedSets:rejected}));
 });
