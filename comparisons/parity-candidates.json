@@ -3,9 +3,9 @@
   "snapshot_date": "2026-11-25",
   "source": {
     "repository": "atto-lang/atto-lang.github.io",
-    "commit": "a92c2772e4ea23b4cede033b5c28d2de284cb6aa",
-    "tree": "33e9ceb2d635086591a8dbdaf98a35e1aad52547",
-    "profile_blob": "eeb65a562ebe617031e34e29fc11f16142516355"
+    "commit": "961fffc28a4eebbd39ea1c15d4d6c2fdbf2c13ce",
+    "tree": "0221e8bebff46dac691ac780d29508aeb5b10def",
+    "profile_blob": "5c2580229ae1fd5182c0b863bc1218b098127333"
   },
   "browser_compiler": {
     "source_head": "619d450ab10077a85c9123cfb0b3564e2a967603",
@@ -324,6 +324,13 @@
       "blob": "76b3f91f27711be7c77a6b23ee0a3ef937631d73",
       "return": "0",
       "stdout": "8080\n"
+    },
+    {
+      "name": "conditional-return",
+      "path": "play/examples/preview/conditional-return.atto",
+      "blob": "da14a7c4f2a476383bfc2e80f173e391663b440e",
+      "return": "42",
+      "stdout": "42\n0\n42\n-1\n0\n0\ntrue\n"
     },
     {
       "name": "susp-shorthand",
