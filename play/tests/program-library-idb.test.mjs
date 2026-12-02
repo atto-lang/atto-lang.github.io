@@ -386,3 +386,57 @@ test('editor session retains loaded revision across notification and acknowledge
   assert.equal(closed,2);
   assert.equal(listener,null);
 });
+
+test('notification coalescing refines the bounded single-read model',async()=>{
+  const events=['notify','burst','resolve','reject','close'];
+  let histories=0,observations=0;
+  for(let code=0;code<5**5;code++){
+    let receive,closed=false,active=false,pending=false,started=0,completed=0;
+    const reads=[],seen=[],errors=[],expectedSeen=[],expectedErrors=[];
+    const session=createEditorLibrarySession({library:{
+      read:()=>new Promise((resolve,reject)=>reads.push({resolve,reject})),close(){}
+    },channel:{addEventListener:(_,fn)=>{receive=fn;},removeEventListener(){},close(){}},
+    onChange:state=>seen.push(state.revision),onError:error=>errors.push(error.message)});
+    let number=code;
+    for(let step=0;step<5;step++){
+      const event=events[number%5];number=Math.floor(number/5);
+      if(event==='notify'||event==='burst'){
+        const count=event==='burst'?16:1;
+        for(let i=0;i<count;i++){
+          receive({data:{revision:999}});
+          if(!closed){if(active)pending=true;else{active=true;started++;}}
+        }
+      }else if(event==='close'){
+        session.close();closed=true;pending=false;
+      }else if(active){
+        const read=reads[completed];completed++;
+        const revision=completed;
+        if(event==='resolve'){
+          read.resolve({revision,programs:[]});
+          if(!closed)expectedSeen.push(revision);
+        }else{
+          read.reject(Error('read failed'));
+          if(!closed)expectedErrors.push('read failed');
+        }
+        active=!closed&&pending;pending=false;
+        if(active)started++;
+      }
+      // Flush the finite async continuation chain, not a wall-clock delay.
+      for(let i=0;i<6;i++)await Promise.resolve();
+      assert.equal(reads.length,started,'history '+code+', event '+step);
+      assert.ok(reads.length-completed<=1);
+      assert.deepEqual(seen,expectedSeen);
+      assert.deepEqual(errors,expectedErrors);
+      observations++;
+    }
+    session.close();
+    for(const read of reads.slice(completed))read.resolve({revision:99,programs:[]});
+    for(let i=0;i<6;i++)await Promise.resolve();
+    assert.deepEqual(seen,expectedSeen);
+    assert.deepEqual(errors,expectedErrors);
+    histories++;
+  }
+  assert.equal(histories,3125);
+  assert.equal(observations,15625);
+  console.log(JSON.stringify({notificationHistories:histories,observations}));
+});
