@@ -128,7 +128,7 @@ try {
     ok('staged public assets exclude experimental IndexedDB adapter');
   } else {
     const report = await js(`(async()=>{
-      const {openProgramLibrary} = await import('/play/src/program-library-idb.js');
+      const {openProgramLibrary,readProgramLibraryForRecovery,verifyBackupManifest} = await import('/play/src/program-library-idb.js');
       const name='atto-idb-test-'+crypto.randomUUID();
       const legacy=JSON.stringify([{name:'legacy',source:'42',updatedAt:1}]);
       const check=(condition,label)=>{if(!condition)throw Error(label)};
@@ -271,6 +271,17 @@ try {
         const bundleRestored=await e.mutate({kind:'importBundle',...bundle,onConflict:'replace'},complete.revision);
         check(bundleRestored.revision===complete.revision+1,'verified bundle commits once');
         check(JSON.stringify(bundleRestored.programs)===JSON.stringify(complete.programs),'verified bundle preserves contents');
+        // A malformed legacy snapshot must not prevent read-only recovery.
+        await rejects(openProgramLibrary({name,legacyRaw:'invalid json'}),/JSON|Unexpected/i);
+        const inspected=await readProgramLibraryForRecovery({name});
+        check(inspected.revision===bundleRestored.revision,'recovery revision');
+        check(inspected.legacyEpoch===11,'recovery epoch');
+        check(JSON.stringify(inspected.programs)===JSON.stringify(bundleRestored.programs),'recovery snapshot exact');
+        check(JSON.stringify(await verifyBackupManifest(inspected.manifest,inspected.parts))===JSON.stringify(bundleRestored.programs),'recovery bundle verified');
+        check(JSON.stringify(await e.read())===JSON.stringify(bundleRestored),'recovery never mutates');
+        const absent=name+'-absent';
+        await rejects(readProgramLibraryForRecovery({name:absent}),/not found/);
+        check(!(await indexedDB.databases()).some(db=>db.name===absent),'recovery does not create missing database');
         return {revision:bundleRestored.revision,names:bundleRestored.programs.map(p=>p.name).sort()};
       } finally {
         for(const db of opened)db.close();
