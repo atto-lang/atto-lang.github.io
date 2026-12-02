@@ -236,6 +236,48 @@ export function createLegacyObservationFence(expected,readLegacy) {
     return !fenced;
   };
 }
+// Recovery inspection does not read legacy storage and never creates a
+// database, upgrades its schema, or writes a record. Export comes from the
+// same completed read-only transaction even when the legacy key is invalid.
+export async function readProgramLibraryForRecovery({indexedDB=globalThis.indexedDB,
+    name='atto.playground.program-library.v1'}={}) {
+  const inspected=await new Promise((resolve,reject)=>{
+    let abandoned=false,missing=false;
+    const request=indexedDB.open(name,1);
+    request.onblocked=()=>{
+      abandoned=true;
+      reject(new Error('Program library recovery open blocked'));
+    };
+    request.onupgradeneeded=()=>{
+      missing=true;
+      request.transaction.abort();
+    };
+    request.onerror=()=>reject(missing?new Error('Existing program library not found'):request.error);
+    request.onsuccess=()=>{
+      const db=request.result;
+      if(abandoned){db.close();return;}
+      db.onversionchange=()=>db.close();
+      try{
+        const tx=db.transaction(STORE,'readonly');
+        let result,failure;
+        tx.oncomplete=()=>{db.close();resolve(result);};
+        tx.onabort=()=>{db.close();reject(failure??tx.error??new Error('Program library recovery read aborted'));};
+        const read=tx.objectStore(STORE).get(KEY);
+        read.onsuccess=()=>{
+          try{
+            const record=read.result;
+            if(record===undefined)throw new Error('Existing program library not found');
+            const state=snapshot(record);
+            result={...state,expectedLegacy:record.legacy,legacyEpoch:migrationEpoch(record),
+              parts:encodeLibraryBackupParts(record).parts};
+          }catch(error){failure=error;tx.abort();}
+        };
+      }catch(error){db.close();reject(error);}
+    };
+  });
+  const manifest=await createBackupManifest(inspected.revision,inspected.parts);
+  return {...inspected,manifest};
+}
 export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
     name='atto.playground.program-library.v1',legacyRaw=null,recovery,readLegacy}={}) {
   const programs = validate(legacyRaw ?? '[]');
