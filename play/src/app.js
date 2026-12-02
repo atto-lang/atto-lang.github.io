@@ -393,6 +393,12 @@ const verifiedExample = EXECUTABLE_PREVIEWS.has(linkedExample) ? linkedExample :
 status.textContent = 'Loading';
 (async () => {
   const shared = fromHash();
+  // Creation is an explicit editing action, never an execution request.
+  if (entryParams.get('create') === '1' && shared === null) {
+    try { await picker.initialize(null, 'custom:new'); }
+    catch (error) { display(`E_HOST: ${error.message}`, 'error'); }
+    return;
+  }
   try { await picker.initialize(shared, shared === null ? (verifiedExample || 'hello') : 'hello'); }
   catch (error) { display(`E_HOST: ${error.message}`, 'error'); }
   status.textContent = 'Ready';
