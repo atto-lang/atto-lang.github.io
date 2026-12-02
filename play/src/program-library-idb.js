@@ -1,0 +1,117 @@
+// Issue #257: experimental IndexedDB adapter, not a published asset.
+// One readwrite transaction owns every mutation; success follows oncomplete.
+const MAX_RAW = 1048576, MAX_SOURCE = 65536, MAX_PROGRAMS = 30;
+const STORE = 'library', KEY = 'current';
+const encoder = new TextEncoder();
+const invalid = () => new Error('Invalid program library');
+function validName(name) {
+  return typeof name === 'string' && name.length > 0 && name.length <= 64 &&
+    name === name.trim() && !/[\u0000-\u001f\u007f]/.test(name);
+}
+function validEntry(p) {
+  return p && typeof p === 'object' && !Array.isArray(p) && validName(p.name) &&
+    typeof p.source === 'string' && p.source.length <= MAX_SOURCE &&
+    encoder.encode(p.source).length <= MAX_SOURCE &&
+    Number.isSafeInteger(p.updatedAt) && p.updatedAt >= 0;
+}
+function validate(raw) {
+  if (typeof raw !== 'string' || raw.length > MAX_RAW) throw invalid();
+  const entries = JSON.parse(raw);
+  if (!Array.isArray(entries) || entries.length > MAX_PROGRAMS) throw invalid();
+  const names = new Set();
+  for (const p of entries) {
+    if (!validEntry(p) || names.has(p.name)) throw invalid();
+    names.add(p.name);
+  }
+  return entries.map(({name,source,updatedAt}) => ({name,source,updatedAt}));
+}
+function snapshot(record) {
+  if (!record || !Number.isSafeInteger(record.revision) || record.revision < 0 ||
+      typeof record.legacy !== 'string' || !/^[a-f0-9]{64}$/.test(record.legacy)) throw invalid();
+  return {revision:record.revision,programs:validate(record.raw)};
+}
+// Hash the precise UTF-16 code units (not UTF-8 replacement characters).
+// A missing legacy key is distinct from an explicitly empty library.
+async function legacyFingerprint(raw) {
+  const bytes = new Uint8Array(1 + (raw === null ? 0 : raw.length * 2));
+  bytes[0] = raw === null ? 0 : 1;
+  if (raw !== null) for (let i=0;i<raw.length;i++) {
+    const unit = raw.charCodeAt(i);
+    bytes[1+i*2] = unit & 255;
+    bytes[2+i*2] = unit >>> 8;
+  }
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),
+    b => b.toString(16).padStart(2,'0')).join('');
+}
+export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
+    name='atto.playground.program-library.v1',legacyRaw=null}={}) {
+  const initial = JSON.stringify(validate(legacyRaw ?? '[]'));
+  const legacy = await legacyFingerprint(legacyRaw);
+  return new Promise((resolve,reject) => {
+    let abandoned = false;
+    const request = indexedDB.open(name,1);
+    request.onblocked = () => { abandoned=true; reject(new Error('Program library upgrade blocked')); };
+    request.onerror = () => reject(request.error);
+    request.onupgradeneeded = () => {
+      if (abandoned) { request.transaction.abort(); return; }
+      request.result.createObjectStore(STORE);
+    };
+    request.onsuccess = async () => {
+      const db = request.result;
+      if (abandoned) { db.close(); return; }
+      db.onversionchange = () => db.close();
+      function transaction(mode,operation) {
+        return new Promise((resolve,reject) => {
+          const tx = db.transaction(STORE,mode);
+          let result, failure;
+          tx.oncomplete = () => resolve(result);
+          tx.onabort = () => reject(failure ?? tx.error ?? new Error('Program library transaction aborted'));
+          const store = tx.objectStore(STORE);
+          const read = store.get(KEY);
+          read.onsuccess = () => {
+            try { result = operation(read.result,store); }
+            catch (error) { failure=error; tx.abort(); }
+          };
+        });
+      }
+      try {
+        await transaction('readwrite',(record,store) => {
+          if (record !== undefined) {
+            const state = snapshot(record);
+            if (record.legacy !== legacy) throw new Error('Legacy program library changed; explicit recovery required');
+            return state;
+          }
+          const created = {revision:0,raw:initial,legacy};
+          store.add(created,KEY);
+          return snapshot(created);
+        });
+      } catch (error) { db.close(); reject(error); return; }
+      resolve({
+        close:() => db.close(),
+        read:() => transaction('readonly',record => snapshot(record)),
+        // Create-if-absent may proceed despite unrelated revisions. Destructive
+        // edits require the exact library revision. Capture input before queuing.
+        async mutate(operation,expectedRevision) {
+          if (!operation || typeof operation !== 'object') throw invalid();
+          const {kind,name,source,updatedAt} = operation;
+          if (!['create','replace','delete'].includes(kind) || !validName(name) ||
+              (kind !== 'delete' && !validEntry({name,source,updatedAt}))) throw invalid();
+          return transaction('readwrite',(record,store) => {
+            const {revision,programs} = snapshot(record);
+            if (revision === Number.MAX_SAFE_INTEGER) throw new Error('Program library revision exhausted');
+            const exists = programs.some(p=>p.name===name);
+            if (kind==='create' ? exists : expectedRevision!==revision || !exists)
+              throw new Error('Program library revision conflict');
+            const remaining = programs.filter(p=>p.name!==name);
+            const next = kind==='delete' ? remaining : [{name,source,updatedAt},...remaining];
+            const raw = JSON.stringify(next);
+            validate(raw);
+            const committed = {revision:revision+1,raw,legacy:record.legacy};
+            store.put(committed,KEY);
+            return snapshot(committed);
+          });
+        }
+      });
+    };
+  });
+}
