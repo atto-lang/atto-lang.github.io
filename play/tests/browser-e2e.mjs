@@ -252,7 +252,16 @@ try {
         check(all.revision===restored.revision,'multipart snapshot revision');
         check(JSON.stringify(all.parts.flatMap(part=>JSON.parse(part).programs))===JSON.stringify(restored.programs),'multipart preserves exact snapshot');
         check(JSON.stringify(await e.read())===JSON.stringify(restored),'multipart export does not mutate');
-        return {revision:restored.revision,names:restored.programs.map(p=>p.name).sort()};
+        const splitBackup=programs=>JSON.stringify({format:'atto.playground.programs.v1',programs});
+        const parts=[splitBackup(restored.programs.slice(0,2)),splitBackup(restored.programs.slice(2))];
+        await rejects(e.mutate({kind:'importParts',parts,onConflict:'replace'},restored.revision-1),/revision conflict/);
+        await rejects(e.mutate({kind:'importParts',parts:[parts[0],parts[0]],onConflict:'replace'},restored.revision),/Invalid program library/);
+        await rejects(e.mutate({kind:'importParts',parts,onConflict:'reject'},restored.revision),/revision conflict/);
+        check(JSON.stringify(await e.read())===JSON.stringify(restored),'rejected multipart restore preserves snapshot');
+        const complete=await e.mutate({kind:'importParts',parts,onConflict:'replace'},restored.revision);
+        check(complete.revision===restored.revision+1,'multipart restore commits one revision');
+        check(JSON.stringify(complete.programs)===JSON.stringify(restored.programs),'multipart restore preserves order');
+        return {revision:complete.revision,names:complete.programs.map(p=>p.name).sort()};
       } finally {
         for(const db of opened)db.close();
         await new Promise((resolve,reject)=>{
@@ -261,7 +270,7 @@ try {
         });
       }
     })()`);
-    assert.deepEqual(report,{revision:11,names:['C','from-old-tab','imported','legacy','recovered','renamed']});
+    assert.deepEqual(report,{revision:12,names:['C','from-old-tab','imported','legacy','recovered','renamed']});
     ok('experimental IndexedDB: concurrency, migration, rename, import, late abort, quota injection and explicit legacy recovery');
   }
   if (!process.env.ATTO_STATIC_ROOT) {
