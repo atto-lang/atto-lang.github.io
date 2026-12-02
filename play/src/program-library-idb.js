@@ -30,6 +30,58 @@ function snapshot(record) {
       typeof record.legacy !== 'string' || !/^[a-f0-9]{64}$/.test(record.legacy)) throw invalid();
   return {revision:record.revision,programs:validate(record.raw)};
 }
+// Pure planning is intentionally separate from durable commit so its transition
+// relation can be compared to a serial oracle without a browser.
+const conflict = () => new Error('Program library revision conflict');
+export function captureOperation(operation) {
+  if (!operation || typeof operation !== 'object') throw invalid();
+  const {kind,name,source,updatedAt,newName,backup,onConflict='reject'} = operation;
+  if (kind === 'import') {
+    if (!['reject','keep','replace'].includes(onConflict) ||
+        typeof backup !== 'string' || backup.length > 524288 ||
+        encoder.encode(backup).length > 524288) throw invalid();
+    const data = JSON.parse(backup);
+    if (!data || data.format !== 'atto.playground.programs.v1' ||
+        !Array.isArray(data.programs)) throw invalid();
+    const programs = validate(JSON.stringify(data.programs));
+    return {kind,programs,onConflict};
+  }
+  if (!['create','replace','delete','rename'].includes(kind) || !validName(name))
+    throw invalid();
+  if (kind === 'rename') {
+    if (!validName(newName) || name === newName ||
+        !Number.isSafeInteger(updatedAt) || updatedAt < 0) throw invalid();
+  } else if (kind !== 'delete' && !validEntry({name,source,updatedAt})) throw invalid();
+  return {kind,name,source,updatedAt,newName};
+}
+export function planMutation(record,operation,expectedRevision) {
+  const {revision,programs} = snapshot(record);
+  const {kind,name,source,updatedAt,newName} = operation;
+  if (revision === Number.MAX_SAFE_INTEGER) throw new Error('Program library revision exhausted');
+  if (kind !== 'create' && expectedRevision !== revision) throw conflict();
+  let next;
+  if (kind === 'import') {
+    const existingNames = new Set(programs.map(p=>p.name));
+    const incoming = operation.programs;
+    if (operation.onConflict === 'reject' && incoming.some(p=>existingNames.has(p.name)))
+      throw conflict();
+    const admitted = operation.onConflict === 'keep'
+      ? incoming.filter(p=>!existingNames.has(p.name)) : incoming;
+    const incomingNames = new Set(admitted.map(p=>p.name));
+    next = [...admitted,...programs.filter(p=>!incomingNames.has(p.name))];
+  } else {
+    const old = programs.find(p=>p.name===name);
+    if (kind === 'create' ? old !== undefined : old === undefined) throw conflict();
+    if (kind === 'rename' && programs.some(p=>p.name===newName)) throw conflict();
+    const remaining = programs.filter(p=>p.name!==name);
+    next = kind === 'delete' ? remaining :
+      kind === 'rename' ? [{name:newName,source:old.source,updatedAt},...remaining] :
+      [{name,source,updatedAt},...remaining];
+  }
+  const raw = JSON.stringify(next);
+  validate(raw);
+  return {revision:revision+1,raw,legacy:record.legacy};
+}
 // Hash the precise UTF-16 code units (not UTF-8 replacement characters).
 // A missing legacy key is distinct from an explicitly empty library.
 async function legacyFingerprint(raw) {
@@ -92,21 +144,9 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
         // Create-if-absent may proceed despite unrelated revisions. Destructive
         // edits require the exact library revision. Capture input before queuing.
         async mutate(operation,expectedRevision) {
-          if (!operation || typeof operation !== 'object') throw invalid();
-          const {kind,name,source,updatedAt} = operation;
-          if (!['create','replace','delete'].includes(kind) || !validName(name) ||
-              (kind !== 'delete' && !validEntry({name,source,updatedAt}))) throw invalid();
+          const captured = captureOperation(operation);
           return transaction('readwrite',(record,store) => {
-            const {revision,programs} = snapshot(record);
-            if (revision === Number.MAX_SAFE_INTEGER) throw new Error('Program library revision exhausted');
-            const exists = programs.some(p=>p.name===name);
-            if (kind==='create' ? exists : expectedRevision!==revision || !exists)
-              throw new Error('Program library revision conflict');
-            const remaining = programs.filter(p=>p.name!==name);
-            const next = kind==='delete' ? remaining : [{name,source,updatedAt},...remaining];
-            const raw = JSON.stringify(next);
-            validate(raw);
-            const committed = {revision:revision+1,raw,legacy:record.legacy};
+            const committed = planMutation(record,captured,expectedRevision);
             store.put(committed,KEY);
             return snapshot(committed);
           });
