@@ -268,10 +268,10 @@ try {
         await rejects(e.mutate({kind:'importBundle',manifest:bundle.manifest,parts:[bundle.parts[0]+' ',...bundle.parts.slice(1)],onConflict:'replace'},complete.revision),/Backup manifest part mismatch/);
         await rejects(e.mutate({kind:'importBundle',...bundle,onConflict:'replace'},complete.revision-1),/revision conflict/);
         check(JSON.stringify(await e.read())===JSON.stringify(complete),'rejected bundle restores preserve snapshot');
-        const final=await e.mutate({kind:'importBundle',...bundle,onConflict:'replace'},complete.revision);
-        check(final.revision===complete.revision+1,'verified bundle commits once');
-        check(JSON.stringify(final.programs)===JSON.stringify(complete.programs),'verified bundle preserves contents');
-        return {revision:final.revision,names:final.programs.map(p=>p.name).sort()};
+        const bundleRestored=await e.mutate({kind:'importBundle',...bundle,onConflict:'replace'},complete.revision);
+        check(bundleRestored.revision===complete.revision+1,'verified bundle commits once');
+        check(JSON.stringify(bundleRestored.programs)===JSON.stringify(complete.programs),'verified bundle preserves contents');
+        return {revision:bundleRestored.revision,names:bundleRestored.programs.map(p=>p.name).sort()};
       } finally {
         for(const db of opened)db.close();
         await new Promise((resolve,reject)=>{
