@@ -96,6 +96,8 @@ export const FORBIDDEN = Object.freeze([
   '/play/tests/ores-carrier.test.mjs',
   '/play/tests/ores-vm-guest.test.mjs',
   '/play/tests/ores-vm.test.mjs',
+  '/play/tests/reactor-nearest-timer.smt2',
+  '/play/tests/reactor-timer-induction.smt2',
   '/play/tests/advanced-borrow-previews.test.mjs',
   '/play/tests/ui.test.mjs',
   '/play/tests/verified-candidate-profiles.test.mjs',
