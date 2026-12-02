@@ -5,17 +5,17 @@ import {createCompiler} from '../src/compiler.js';
 import {tokenizeAtto} from '../src/syntax-highlight.js';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
-test('conditional return example stays diagnostic-only until a qualified repin', async () => {
+test('conditional return example requires an exact pinned guest execution oracle', async () => {
   const [source, html, app, profile, release] = await Promise.all([
     read('examples/preview/conditional-return.atto'), read('index.html'),
     read('src/app.js'), read('example-backend-profile.json').then(JSON.parse),
     read('../.github/scripts/package-playground.mjs')
   ]);
-  assert.match(source, /^\/\/ SYNTAX PREVIEW — NOT browser-lowered/);
+  assert.match(source, /^\/\/ Conditional returns — exact browser guest oracle/);
   assert.deepEqual(profile.preview.find(x => x.name === 'conditional-return'),
-    {name:'conditional-return', expect:'preview-only'});
+    {name:'conditional-return', expect:'exec', return:'42', stdout:"42\n0\n42\n-1\n0\n0\ntrue\n"});
   assert.equal(html.split('value="preview/conditional-return"').length - 1, 1);
-  assert.ok(html.split('Language previews — syntax only (compiler diagnostics)')[1]
+  assert.ok(html.split('Language showcase — executable in browser')[1]
     .split('</optgroup>')[0].includes('value="preview/conditional-return"'));
   assert.equal(app.split('"preview/conditional-return"').length - 1, 1);
   assert.equal(release.split("'examples/preview/conditional-return.atto'").length - 1, 1);
@@ -35,7 +35,7 @@ test('longest marker recognition preserves source and does not split identifiers
 });
 
 // Qualify semantics independently of the gallery admission gate. Emission alone
-// is not execution evidence; the full preview remains blocked by the profile.
+// is not execution evidence; the full preview must also match its exact output.
 test('conditional-return scalar cases execute exact return oracles', async t => {
   const bytes = await readFile(new URL('../public/atto_compiler.wasm', import.meta.url));
   const compiler = await createCompiler(bytes);
