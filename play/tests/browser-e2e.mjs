@@ -292,7 +292,7 @@ try {
     let sessionId;
     const key=JSON.stringify(name+'-legacy');
     const open=`(async()=>{const {openProgramLibrary}=await import('/play/src/program-library-idb.js');window.__idbTab=await openProgramLibrary({name:${literal},readLegacy:()=>localStorage.getItem(${key})});return true})()`;
-    const close="(()=>{window.__idbTab?.close();delete window.__idbTab;return true})()";
+    const close="(()=>{window.__idbSession?.close();delete window.__idbSession;window.__idbTab?.close();delete window.__idbTab;return true})()";
     const peer=async expression=>{
       const r=await cdp('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true},sessionId);
       if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);
@@ -333,6 +333,19 @@ try {
       assert.equal(await js(create('fresh')),4);
       assert.equal((await peer(read)).revision,4);
       ok('observed legacy change fences both tabs until fresh open even after key reversion');
+      // Both sessions open fresh after the legacy observation fence.
+      await peer(close);
+      assert.equal(await peer(open),true);
+      const startSession=`(async()=>{const {createEditorLibrarySession}=await import('/play/src/program-library-idb.js');window.__idbObserved=-1;window.__idbSession=createEditorLibrarySession({library:window.__idbTab,channel:new BroadcastChannel(${literal}),onChange:s=>window.__idbObserved=s.revision});window.__idbDraft=await window.__idbSession.load('A');return window.__idbDraft.revision})()`;
+      assert.deepEqual(await Promise.all([js(startSession),peer(startSession)]),[4,4]);
+      const commitEdit=source=>`window.__idbSession.commit({kind:'replace',name:'A',source:${JSON.stringify(source)},updatedAt:4},window.__idbDraft.revision).then(s=>s.revision,e=>{if(!/revision conflict/.test(e.message))throw e;return -1})`;
+      assert.equal(await js(commitEdit('new editor value')),5);
+      await poll(()=>peer("window.__idbObserved===5"),'BroadcastChannel revision observation');
+      assert.equal(await peer("window.__idbDraft.revision"),4);
+      assert.equal(await peer(commitEdit('stale editor value')),-1);
+      assert.equal((await js(read)).programs.find(p=>p.name==='A').source,'new editor value');
+      ok('editor sessions refresh from advisory cross-tab notifications without overwriting stale drafts');
+
     } finally {
       if(sessionId)await peer(close).catch(()=>{});
       await js(close).catch(()=>{});
