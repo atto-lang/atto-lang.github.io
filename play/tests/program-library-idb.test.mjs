@@ -230,3 +230,53 @@ test('complete backup parts preserve exact source order and revision across boun
   assert.ok(split>0);
   console.log(JSON.stringify({completeBackupPartitions:cases,split}));
 });
+
+test('multipart import refines the ordered-map oracle for every bounded partition',()=>{
+  let checked=0,accepted=0,rejected=0;
+  for(const programs of states())for(const incoming of states([],2)){
+    const partitions=incoming.length===2
+      ? [[backup(incoming)],[backup(incoming.slice(0,1)),backup(incoming.slice(1))]]
+      : [[backup(incoming)]];
+    const record=Object.freeze({revision:5,raw:JSON.stringify(programs),legacy:'a'.repeat(64),legacyEpoch:3});
+    const before=JSON.stringify(record);
+    for(const parts of partitions)for(const onConflict of ['reject','keep','replace'])for(const revision of [4,5]){
+      const expected=oracle(programs,{kind:'import',backup:backup(incoming),onConflict},revision);
+      const captured=captureOperation({kind:'importParts',parts,onConflict});
+      if(expected===null){assert.throws(()=>planMutation(record,captured,revision),/revision conflict/);rejected++;}
+      else{
+        const result=planMutation(record,captured,revision);
+        assert.deepEqual(JSON.parse(result.raw),expected);
+        assert.equal(result.revision,6);
+        assert.equal(result.legacyEpoch,3);
+        assert.equal(result.legacy,record.legacy);
+        accepted++;
+      }
+      assert.equal(JSON.stringify(record),before);
+      checked++;
+    }
+  }
+  assert.equal(checked,26070);
+  assert.equal(accepted+rejected,checked);
+  console.log(JSON.stringify({multipartImportCases:checked,accepted,rejected}));
+});
+test('multipart import validates all parts and restores a large snapshot in one revision',()=>{
+  const programs=Array.from({length:7},(_,i)=>entry('P'+i,'\n'.repeat(65536)));
+  const record=Object.freeze({revision:17,raw:JSON.stringify(programs),legacy:'a'.repeat(64)});
+  const {parts}=encodeLibraryBackupParts(record);
+  assert.ok(parts.length>1);
+  const empty=Object.freeze({revision:0,raw:'[]',legacy:'b'.repeat(64)});
+  const copied=[...parts];
+  const captured=captureOperation({kind:'importParts',parts:copied});
+  copied.reverse();
+  const result=planMutation(empty,captured,0);
+  assert.deepEqual(JSON.parse(result.raw),programs);
+  assert.equal(result.revision,1);
+  for(const bad of [[],[parts[0],parts[0]],[parts[0],backup([])],[parts[0],'not json'],Array(31).fill(backup([]))]){
+    assert.throws(()=>captureOperation({kind:'importParts',parts:bad}));
+  }
+  assert.equal(empty.raw,'[]');
+  assert.equal(empty.revision,0);
+  const full=Array.from({length:30},(_,i)=>entry('F'+i,'x'));
+  assert.throws(()=>captureOperation({kind:'importParts',parts:[backup(full),backup([entry('overflow','x')])]}),/Invalid program library/);
+  assert.throws(()=>captureOperation({kind:'importParts',parts:[backup(Array.from({length:5},(_,i)=>entry('A'+i,'\n'.repeat(65536))).slice(0,524289))]}));
+});
