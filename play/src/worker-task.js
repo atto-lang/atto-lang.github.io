@@ -5,7 +5,7 @@ import { carrierProducer, CONTROL_STOP } from './ores-carrier-channel.js';
  *  posts supervisor CONTROL STOP (the carrier sees it before its next DATA
  *  turn, even while parked), then terminates the Worker as the hard fence. */
 export function createWorkerTask({ WorkerImpl = globalThis.Worker, setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
-  let active = null;
+  let active = null, fenced = false;
   function request(url, payload, timeoutMs, label = 'Execution') {
     if (active) throw new Error('A worker request is already active');
     if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0 || timeoutMs > 0x7fffffff)
@@ -33,6 +33,7 @@ export function createWorkerTask({ WorkerImpl = globalThis.Worker, setTimer = se
         catch (cause) {
           terminationFailure = new Error('E_WORKER_TERMINATION: Worker termination unconfirmed');
           terminationFailure.cause = cause;
+          fenced = true;
         }
         if (!terminationFailure && active?.worker === worker) active = null;
         if (terminationFailure) reject(terminationFailure);
@@ -54,5 +55,5 @@ export function createWorkerTask({ WorkerImpl = globalThis.Worker, setTimer = se
     active.cancel();
     return true;
   }
-  return { request, cancel };
+  return { request, cancel, isFenced: () => fenced };
 }
