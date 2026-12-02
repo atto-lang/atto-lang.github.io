@@ -238,3 +238,55 @@ test('bounded lifecycle histories agree with first terminal event semantics', as
     for (const c of events) for (const d of events) await check([a,b,c,d]);
   assert.equal(histories,625);
 });
+
+test('cooperative lifecycle refinement across 1296 histories and two retirement outcomes', async () => {
+  const events = ['reply', 'error', 'decode', 'deadline', 'cancel', 'grace'];
+  const errors = {error:/failed to load/,decode:/decoded/,deadline:/deadline exceeded/,cancel:/cancelled/};
+  let histories = 0;
+  for (const a of events) for (const b of events) for (const c of events) for (const d of events) {
+    for (const uncertain of [false, true]) {
+      FakeWorker.instances = [];
+      class Worker extends FakeWorker {
+        terminate() { super.terminate(); if (uncertain) throw new Error('retirement uncertain'); }
+      }
+      const timers = new Map(), cleared = [];
+      let id = 0;
+      const task = createWorkerTask({WorkerImpl:Worker,
+        setTimer: cb => { timers.set(++id,cb); return id; },
+        clearTimer: n => cleared.push(n)});
+      const result = task.request('./worker.js', {}, 1000, 'Execution', {cooperativeStopMs:100}).then(
+        value => ({kind:'reply',value}), error => ({kind:'error',message:error.message}));
+      const w = FakeWorker.instances[0], reply = w.onmessage, error = w.onerror, decode = w.onmessageerror;
+      const callbacks = {reply:()=>reply({data:42}),error,decode,
+        deadline:()=>timers.get(1)(),cancel:()=>task.cancel(),grace:()=>timers.get(2)?.()};
+      let phase = 'running', outcome = null;
+      for (const event of [a,b,c,d,'deadline']) {
+        if (phase === 'running' && event === 'cancel') phase = 'stopping';
+        else if (phase === 'running' && event !== 'grace') {outcome=event;phase='done';}
+        else if (phase === 'stopping' && event !== 'cancel') {outcome='cancel';phase='done';}
+        callbacks[event]();
+      }
+      const actual = await result;
+      if (uncertain) {
+        assert.equal(actual.kind,'error');
+        assert.match(actual.message,/E_WORKER_TERMINATION/);
+        assert.equal(await task.cancelAndWait(),false);
+        assert.throws(()=>task.request('./worker.js',{},1000),/already active/);
+      } else {
+        if (outcome === 'reply') assert.deepEqual(actual,{kind:'reply',value:42});
+        else {assert.equal(actual.kind,'error');assert.match(actual.message,errors[outcome]);}
+        assert.equal(task.cancel(),false);
+        const oldGrace = timers.get(2);
+        const next = task.request('./worker.js',{},1000);
+        reply({data:-1}); error(); decode(); timers.get(1)(); oldGrace?.();
+        assert.equal(FakeWorker.instances[1].terminated,0);
+        FakeWorker.instances[1].reply(7);
+        assert.equal(await next,7);
+      }
+      assert.equal(w.terminated,1);
+      assert.equal(cleared.filter(n=>n===1).length,1);
+      histories++;
+    }
+  }
+  assert.equal(histories,2592);
+});
