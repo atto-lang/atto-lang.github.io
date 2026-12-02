@@ -1,13 +1,14 @@
-import { readPrograms, saveProgram, deleteProgram, exportPrograms, importPrograms, MAX_BACKUP_BYTES } from './saved-programs.js';
+import { readPrograms, saveProgram, deleteProgram, exportPrograms, importPrograms, decodeBackup, MAX_BACKUP_BYTES } from './saved-programs.js';
 
 /** Keep native editor and built-in samples; user programs are explicitly saved
  * only to this origin's localStorage, never sent to a program service.
  */
 export function installProgramPicker({ selector, editor, nameInput, saveButton, deleteButton,
   savedGroup, status, loadSample, onSelectionChange = () => {},
-  onSelectionStart = () => {}, onLoadingChange = () => {}, exportButton = null, importButton = null, importFile = null }) {
+  onSelectionStart = () => {}, onLoadingChange = () => {}, exportButton = null, importButton = null, importFile = null, librarySession = null }) {
   let currentSelection = 'hello', customMode = false, selectedName = null;
   let cleanSource = '', generation = 0, pending = false, writingSource = false;
+  let loadedRevision = null, storageBusy = false;
   const tell = message => { status.textContent = message; };
   const notify = () => onSelectionChange(selector.value);
   const storage = () => window.localStorage; // getter may throw: caught at use sites
@@ -42,10 +43,35 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
   const controls = (enabled, savedName = null) => {
     customMode = enabled;
     selectedName = savedName;
+    loadedRevision = null;
     nameInput.hidden = saveButton.hidden = !enabled;
     deleteButton.hidden = !enabled || savedName === null;
     nameInput.value = savedName || '';
   };
+  // A peer notification updates only the options, never the editor's source
+  // or its observed edit revision. Keep a deleted selection visible until
+  // the user explicitly switches or resolves the conflict.
+  function renderPrograms(programs, selected = selector.value) {
+    const options = programs.map(({name}) => new Option(name, 'saved:' + name));
+    if (selected.startsWith('saved:') && !options.some(o => o.value === selected))
+      options.push(new Option(selected.slice(6) + ' (no longer saved)', selected));
+    savedGroup.replaceChildren(...options);
+    selector.value = selected;
+    notify();
+  }
+  const unsubscribe = librarySession?.subscribe(state => renderPrograms(state.programs));
+  async function storageAction(action) {
+    if (storageBusy) return;
+    storageBusy = true;
+    const buttons = [selector, saveButton, deleteButton, exportButton, importButton].filter(Boolean);
+    const disabled = buttons.map(button => button.disabled);
+    buttons.forEach(button => { button.disabled = true; });
+    try { return await action(); }
+    finally {
+      storageBusy = false;
+      buttons.forEach((button,i) => { button.disabled = disabled[i]; });
+    }
+  }
   function refresh(selected = currentSelection) {
     let programs = [];
     try { programs = readPrograms(storage()); }
@@ -67,6 +93,31 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
       notify();
       tell('Custom draft — name it and click Save');
       return;
+    }
+    if (value.startsWith('saved:') && librarySession) {
+      pending = true;
+      onLoadingChange(true);
+      try {
+        const {program,revision} = await librarySession.load(value.slice(6));
+        if (request !== generation) return false;
+        controls(true,program.name);
+        loadedRevision = revision;
+        edit(program.source);
+        currentSelection = value;
+        selector.value = value;
+        notify();
+        tell('Loaded “' + program.name + '” from this browser');
+        return true;
+      } catch (error) {
+        if (request === generation) {
+          selector.value = currentSelection;
+          notify();
+          tell('Cannot load program: ' + error.message);
+        }
+        return false;
+      } finally {
+        if (request === generation) { pending = false; onLoadingChange(false); }
+      }
     }
     if (value.startsWith('saved:')) {
       const name = value.slice(6), program = refresh(value).find(p => p.name === name);
@@ -102,6 +153,7 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
   }
   selector.addEventListener('change', async () => {
     const requested = selector.value;
+    if (storageBusy) { selector.value = currentSelection; return; }
     // Revoke stale guest Wasm before a fetch without emitting source-loaded input.
     onSelectionStart();
     notify();
@@ -115,9 +167,38 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
     try { await choose(requested); }
     catch (error) { tell('Cannot load program: ' + error.message); selector.value = currentSelection; notify(); }
   });
-  saveButton.addEventListener('click', () => {
-    if (!customMode) return;
+  saveButton.addEventListener('click', async () => {
+    if (!customMode || storageBusy) return;
     cancelPending();
+    if (librarySession) {
+      const candidate = nameInput.value.trim(), source = editor.value;
+      const baseName = selectedName, baseRevision = loadedRevision;
+      const originalName = nameInput.value;
+      return storageAction(async () => {
+        try {
+          let kind = 'create', revision;
+          if (candidate === baseName) {
+            kind = 'replace'; revision = baseRevision;
+          } else {
+            const observed = await librarySession.refresh();
+            if (observed.programs.some(p => p.name === candidate)) {
+              if (!window.confirm('Overwrite the saved program “' + candidate + '”?')) return;
+              kind = 'replace'; revision = observed.revision;
+            }
+          }
+          const state = await librarySession.commit({kind,name:candidate,source,updatedAt:Date.now()},revision);
+          selectedName = candidate;
+          loadedRevision = state.revision;
+          cleanSource = source;
+          currentSelection = 'saved:' + candidate;
+          renderPrograms(state.programs,currentSelection);
+          deleteButton.hidden = false;
+          if (nameInput.value === originalName) nameInput.value = candidate;
+          tell('Saved “' + candidate + '” locally' +
+            (isDirty() ? '; newer editor changes remain unsaved' : ''));
+        } catch (error) { tell('Save failed: ' + error.message + '; editor contents preserved'); }
+      });
+    }
     try {
       const candidate = nameInput.value.trim();
       const collision = readPrograms(storage()).some(p => p.name === candidate);
@@ -132,9 +213,23 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
       tell('Saved “' + selectedName + '” locally (' + all.length + ' programs)');
     } catch (error) { tell('Save failed: ' + error.message); }
   });
-  deleteButton.addEventListener('click', () => {
-    if (!selectedName || !window.confirm('Delete local program “' + selectedName + '”?')) return;
+  deleteButton.addEventListener('click', async () => {
+    if (storageBusy || !selectedName || !window.confirm('Delete local program “' + selectedName + '”?')) return;
     cancelPending();
+    if (librarySession) {
+      const name = selectedName, revision = loadedRevision;
+      return storageAction(async () => {
+        try {
+          const state = await librarySession.commit({kind:'delete',name},revision);
+          currentSelection = 'custom:new';
+          controls(true);
+          // The code remains in the editor, including any concurrent typing.
+          cleanSource = editor.value;
+          renderPrograms(state.programs,currentSelection);
+          tell('Saved program deleted; current code remains in the editor');
+        } catch (error) { tell('Delete failed: ' + error.message + '; editor contents preserved'); }
+      });
+    }
     try {
       deleteProgram(storage(), selectedName);
       refresh('custom:new');
@@ -144,9 +239,10 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
       tell('Saved program deleted; current code remains in the editor');
     } catch (error) { tell('Delete failed: ' + error.message); }
   });
-  if (exportButton) exportButton.addEventListener('click', () => {
+  if (exportButton) exportButton.addEventListener('click', async () => {
+    if (storageBusy) return;
     try {
-      const blob = new Blob([exportPrograms(storage())], {type: 'application/json'});
+      const blob = new Blob([librarySession ? await librarySession.exportBackup() : exportPrograms(storage())], {type: 'application/json'});
       const url = URL.createObjectURL(blob);
       try {
         const link = document.createElement('a');
@@ -161,7 +257,24 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
     importButton.addEventListener('click', () => importFile.click());
     importFile.addEventListener('change', async () => {
       const file = importFile.files?.[0];
-      if (!file) return;
+      if (!file || storageBusy) return;
+      if (librarySession) {
+        return storageAction(async () => {
+          try {
+            if (file.size > MAX_BACKUP_BYTES) throw new Error('Backup exceeds 512 KiB');
+            const json = await file.text();
+            const incoming = decodeBackup(json);
+            const observed = await librarySession.refresh();
+            const names = new Set(observed.programs.map(p=>p.name));
+            const collisions = incoming.filter(p=>names.has(p.name)).length;
+            if (collisions && !window.confirm('Imported names already exist. Overwrite those programs?')) return;
+            const state = await librarySession.commit({kind:'import',backup:json,onConflict:collisions?'replace':'reject'},observed.revision);
+            renderPrograms(state.programs);
+            tell('Imported ' + incoming.length + ' program(s); ' + collisions + ' name conflict(s)');
+          } catch (error) { tell('Import failed: ' + error.message); }
+          finally { importFile.value = ''; }
+        });
+      }
       try {
         if (file.size > MAX_BACKUP_BYTES) throw new Error('Backup exceeds 512 KiB');
         const json = await file.text();
@@ -178,8 +291,11 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
       finally { importFile.value = ''; }
     });
   }
-  refresh();
+  if (librarySession) {
+    void librarySession.refresh().catch(error=>tell('Program library unavailable: ' + error.message));
+  } else refresh();
   return {
+    close() { unsubscribe?.(); },
     async initialize(sharedCode = null, initialSample = 'hello') {
       if (sharedCode !== null) {
         controls(false);
