@@ -651,7 +651,7 @@ try {
   assert.equal(await js("document.querySelector('#source') === null && Array.from(document.querySelectorAll('.project-actions button')).slice(0,2).every(b=>b.disabled)"),true);
   assert.equal(await js("document.querySelector('meta[http-equiv=refresh]') === null"),true);
   assert.equal(await js("document.querySelector('#project-status-title').textContent"),'Project compiler: not yet available');
-  await js("document.querySelector('[data-path=\\\"config.atto\\\"]').value='edited config'");
+  await js("document.querySelector('#project-file-5').value='edited config'");
   await click('export-project');
   const projectFile = join(downloads,'storefront.atto-project.json');
   const projectExport = await poll(async()=>JSON.parse(await readFile(projectFile,'utf8')),'Project JSON export');
@@ -660,17 +660,17 @@ try {
   assert.equal(projectExport.files.length,6);
   assert.deepEqual(projectExport.files[5],{path:'config.atto',source:'edited config'});
   await rm(projectFile);
-  assert.ok(!requests.slice(projectRequestStart).some(r=>/compiler-worker|runner-worker|atto_compiler\\.wasm/.test(r.url)));
+  assert.ok(!requests.slice(projectRequestStart).some(r=>/compiler-worker|runner-worker|atto_compiler\.wasm/.test(r.url)));
   assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),createBefore);
   ok('project route stays separate, edits and exports six files, never executes or writes the single-file library');
   for (const query of ['?create','?create=1','?create&smoke=1','?create=1&run=1&example=preview/bitwise']) {
     const requestStart=requests.length;
     await navigate(base+query);
     await poll(()=>js("document.querySelector('#example')?.value === 'custom:new'"),'Create query selects custom draft');
-    assert.equal((await view()).source,'pub fnc main(): int { return 0; }\\n');
+    assert.equal((await view()).source,'pub fnc main(): int { return 0; }\n');
     assert.equal((await view()).downloadDisabled,true);
     assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),createBefore);
-    assert.ok(!requests.slice(requestStart).some(r=>/compiler-worker|runner-worker|atto_compiler\\.wasm/.test(r.url)));
+    assert.ok(!requests.slice(requestStart).some(r=>/compiler-worker|runner-worker|atto_compiler\.wasm/.test(r.url)));
   }
   ok('bare and legacy create flags select an unsaved single-file draft and suppress autorun');
   // Exercise the shipped localStorage picker, not only the IndexedDB prototype.
