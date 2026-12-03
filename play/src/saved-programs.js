@@ -1,5 +1,8 @@
 /** Explicit, browser-local saved programs: no server and no automatic writes. */
 export const STORAGE_KEY = 'atto.playground.saved-programs.v1';
+// Reserved for a future coordinated cutover. Any value (including an
+// unrecognized version) blocks legacy writes; reads and exports remain safe.
+export const STORAGE_AUTHORITY_KEY = 'atto.playground.saved-programs.authority.v1';
 export const MAX_PROGRAMS = 30;
 export const MAX_SOURCE_BYTES = 65536;
 export const MAX_BACKUP_BYTES = 512 * 1024;
@@ -60,6 +63,11 @@ function commitPrograms(storage, next) {
   const serialized = JSON.stringify(next);
   if (serialized.length > MAX_STORAGE_CODE_UNITS)
     throw new Error('Saved program library exceeds its storage limit; delete an existing program first');
+  // Read immediately before committing, not when the page initially loads.
+  // This is an observation fence, not an atomic cross-tab mutex. Older
+  // deployed clients do not participate; cutover must account for them.
+  if (storage.getItem(STORAGE_AUTHORITY_KEY) !== null)
+    throw new Error('Legacy saved-program storage is read-only; reload or export a backup');
   storage.setItem(STORAGE_KEY, serialized);
 }
 export function saveProgram(storage, name, source, now = Date.now()) {
