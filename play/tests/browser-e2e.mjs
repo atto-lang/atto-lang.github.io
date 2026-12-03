@@ -646,8 +646,9 @@ try {
   }
   const createBefore = await js("localStorage.getItem('atto.playground.saved-programs.v1')");
   for (const suffix of ['create/', 'create', 'create/?create&smoke=1']) {
-    await navigate(base+suffix);
-    await poll(async()=>await js("document.querySelectorAll('[data-project-file]').length === 5"),'Dedicated project page');
+    const navigation = await cdp('Page.navigate',{url:base+suffix});
+    assert.ok(!navigation.errorText, 'Project navigation failed: '+navigation.errorText);
+    await poll(async()=>await js("['/play/create','/play/create/'].includes(location.pathname) && document.querySelectorAll('[data-project-file]').length === 5"),'Dedicated project page');
     assert.match(await js("location.pathname"), /^\/play\/create\/?$/);
     assert.equal(await js("document.querySelector('#example')"), null);
     assert.equal(await js("document.querySelector('#compile-project').disabled"), true);
