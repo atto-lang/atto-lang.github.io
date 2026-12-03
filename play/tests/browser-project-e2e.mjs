@@ -149,6 +149,36 @@ try {
     await js("document.querySelector('#run-project').click()");
     await until("document.querySelector('#project-status')?.dataset.state==='success'",'recover from dependency diagnostic');
     assert.equal(await js("document.querySelector('#project-output').textContent"),'main() → 43');
+    // A separate exact-candidate qualification opts into the expanded checker
+    // profile; do not infer that capability from the older ordinal export.
+    if (process.env.ATTO_TEST_TYPED_PROJECT_DIAGNOSTICS === '1') {
+      assert.ok(candidate && expectLocations, 'typed diagnostic gate needs isolated candidate');
+      const originalMain = await js("document.querySelector('#file-0').value");
+      await js("(()=>{const f=document.querySelector('#file-0');f.value=f.value.replace('math.double(20)','math.double(true)');f.dispatchEvent(new Event('input'));})()");
+      await js("document.querySelector('#run-project').click()");
+      await until("document.querySelector('#project-status')?.dataset.state==='error'",'caller type diagnostic');
+      assert.match(await js("document.querySelector('#project-output').textContent"),/E_TYPE/);
+      assert.equal(await js("document.querySelectorAll('#project-diagnostics button').length"),1);
+      await js("document.querySelector('#project-diagnostics button').click()");
+      assert.equal(await js("document.activeElement.id"),'file-0');
+      assert.equal(await js("document.activeElement.selectionStart"),await js("document.activeElement.value.indexOf('true')"));
+      await js("(()=>{const f=document.querySelector('#file-0');f.value="+JSON.stringify(originalMain)+";f.dispatchEvent(new Event('input'));})()");
+      assert.equal(await js("document.querySelectorAll('#project-diagnostics button').length"),0);
+      await js("(()=>{const f=document.querySelector('#file-1');f.value='pub fnc double(int x): int { return /* 😀 */ true; }';f.dispatchEvent(new Event('input'));})()");
+      await js("document.querySelector('#run-project').click()");
+      await until("document.querySelector('#project-status')?.dataset.state==='error'",'callee return type diagnostic');
+      assert.match(await js("document.querySelector('#project-output').textContent"),/E_TYPE/);
+      assert.equal(await js("document.querySelectorAll('#project-diagnostics button').length"),1);
+      await js("document.querySelector('#project-diagnostics button').click()");
+      assert.equal(await js("document.activeElement.id"),'file-1');
+      assert.equal(await js("document.activeElement.selectionStart"),await js("document.activeElement.value.indexOf('true')"));
+      await js("(()=>{const f=document.querySelector('#file-1');f.value="+JSON.stringify(originalMath)+";f.dispatchEvent(new Event('input'));})()");
+      assert.equal(await js("document.querySelectorAll('#project-diagnostics button').length"),0);
+      await js("document.querySelector('#run-project').click()");
+      await until("document.querySelector('#project-status')?.dataset.state==='success'",'recover from typed diagnostics');
+      assert.equal(await js("document.querySelector('#project-output').textContent"),'main() → 43');
+      console.log('PASS: typed caller/callee diagnostics select exact original Unicode-aware offsets and retire stale navigation');
+    }
     console.log('PASS: actual browser workers compile five edited files, reject private/missing imports and recover; diagnostic navigation capability checked');
   }
 } finally {
