@@ -143,6 +143,7 @@ try {
   await poll(async()=> (await view()).source==='pub fnc main(): int { return 17; }\n','explicit restore');
   assert.equal((await view()).downloadDisabled,true);
   assert.equal(await js("document.querySelector('#draft-list').options.length"),1);
+  await poll(async()=>await js("!document.querySelector('#discard-draft').disabled"),'restore completed');
   await click('discard-draft');
   await poll(async()=>await js("document.querySelector('#draft-list').options.length===0"),'discard checkpoint');
   await js("window.confirm=window.__restoreConfirm;delete window.__restoreConfirm");
@@ -150,11 +151,11 @@ try {
   assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),recoveryLegacy);
   ok('public explicit recovery preserves legacy saves, restores without execution, and discards only the checkpoint');
   await navigate(base);
-  // IndexedDB implementation: exercise the real browser database in
-  // source-tree CI; staged production must not serve this unreviewed module.
+  // Deep adapter fault injection runs in source CI; staged CI also exercises
+  // the explicitly enabled public recovery controls above.
   if (process.env.ATTO_STATIC_ROOT) {
     assert.equal(await js("fetch('/play/src/program-library-idb.js').then(r=>r.status)"),200);
-    ok('staged public assets exclude experimental IndexedDB adapter');
+    ok('staged public assets include explicitly admitted recovery adapter');
   } else {
     const report = await js(`(async()=>{
       const {openProgramLibrary,readProgramLibraryForRecovery,readDraftsForRecovery,verifyBackupManifest} = await import('/play/src/program-library-idb.js');
