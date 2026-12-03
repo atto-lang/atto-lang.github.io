@@ -223,12 +223,6 @@ test('PL Survey contains accessible feature attribution and consistent eleven-sl
       "https://kotlinlang.org/docs/coroutines-basics.html"
     ],
     [
-      "Durable actor state",
-      "Typed snapshots, recovery and generation fencing",
-      "Cloudflare Durable Objects",
-      "https://developers.cloudflare.com/durable-objects/concepts/what-are-durable-objects/"
-    ],
-    [
       "Safe message transfer",
       "Sendable data and checked ownership transfer",
       "Rust Send / Sync (parallel)",
@@ -237,6 +231,9 @@ test('PL Survey contains accessible feature attribution and consistent eleven-sl
   ]) {
     assert.ok(survey.includes(`<tr><th scope="row">${feature}</th><td>${concept}</td><td><a href="${url}">${source}</a></td></tr>`), feature);
   }
+  assert.ok(survey.includes('<tr><th scope="row">Durable actors &amp; execution</th><td>Typed snapshots, recovery, generation fencing; replay, durable timers and retries as design goals</td><td><a href="https://developers.cloudflare.com/durable-objects/concepts/what-are-durable-objects/">Cloudflare Durable Objects</a> · <a href="https://docs.temporal.io/durable-execution">Temporal</a> (platforms)</td></tr>'), 'Durable actors must credit both platforms and distinguish durable execution goals');
+  assert.match(survey, /Temporal-style durable execution are explicit influences/);
+  assert.match(survey, /runtime platforms rather than only languages/);
   assert.match(survey, /not claims of backend availability/);
   assert.match(survey, /actor hot-loading/);
   assert.match(survey, /set a &lt;- b;/);
