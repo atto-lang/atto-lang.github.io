@@ -10,6 +10,7 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
   let cleanSource = '', generation = 0, editorIntent = 0, pending = false, writingSource = false;
   let loadedRevision = null, storageBusy = false, newestLibrary = null, unsavedDraft = false;
   let loadedLocalRecord = null;
+  let queueAutoCheckpoint=()=>{},resetAutoCheckpoint=()=>{};
   // A localStorage record observation is a stale-edit guard, not a cross-tab transaction.
   const localRecord = name => readPrograms(storage()).find(p => p.name === name) ?? null;
   const sameRecord = (a,b) => a === null || b === null ? a === b :
@@ -47,10 +48,10 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
     onLoadingChange(false);
   }
   editor.addEventListener('input', () => {
-    if (!writingSource) { ++editorIntent; cancelPending(); }
+    if (!writingSource) { ++editorIntent; cancelPending(); queueAutoCheckpoint(); }
   });
   nameInput.addEventListener('input', () => {
-    if (!writingSource) { ++editorIntent; cancelPending(); }
+    if (!writingSource) { ++editorIntent; cancelPending(); queueAutoCheckpoint(); }
   });
   const controls = (enabled, savedName = null) => {
     customMode = enabled;
@@ -99,6 +100,7 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
     return programs;
   }
   async function choose(value) {
+    resetAutoCheckpoint();
     const request = ++generation;
     if (pending) { pending = false; onLoadingChange(false); }
     if (value === 'custom:new') {
@@ -322,13 +324,19 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
       finally { importFile.value = ''; }
     });
   }
-  // Experimental, opt-in UI. No checkpoint is created by opening the picker,
-  // typing, restoring, or switching programs. The caller owns the database.
+  // Experimental recovery UI. Automatic writes require a separate session opt-in;
+  // opening, restoring and switching never create checkpoints by themselves.
   let closeRecovery=()=>{};
   if (draftRecovery) {
     const {library,list,checkpointButton,restoreButton,discardButton,refreshButton,recoveryStatus,
-      makeId=()=>crypto.randomUUID(),now=()=>Date.now()}=draftRecovery;
+      makeId=()=>crypto.randomUUID(),now=()=>Date.now(),autoCheckbox=null,
+      autoDelayMs=1000,autoMaxWaitMs=5000,clock=()=>performance.now(),
+      setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id)}=draftRecovery;
     let observed=null,busy=false,closed=false;
+    let timer=null,firstInput=null,autoEpoch=0,owned=null,queued=false;
+    const cadenceValid=Number.isInteger(autoDelayMs)&&autoDelayMs>=250&&autoDelayMs<=5000&&
+      Number.isInteger(autoMaxWaitMs)&&autoMaxWaitMs>=autoDelayMs&&autoMaxWaitMs<=15000;
+    if(autoCheckbox){autoCheckbox.checked=false;autoCheckbox.disabled=!cadenceValid;}
     const tellRecovery=message=>{if(!closed)recoveryStatus.textContent=message;};
     const updateControls=()=>{
       const selected=observed?.drafts.some(d=>d.id===list.value);
@@ -350,7 +358,7 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
       busy=true;updateControls();
       try{await action();}
       catch(error){tellRecovery('Draft recovery: '+error.message);}
-      finally{busy=false;updateControls();}
+      finally{busy=false;updateControls();if(queued)armAuto();}
     };
     const editable=()=>!storageBusy&&!pending&&!editor.readOnly&&!selector.disabled;
     const selectedDraft=()=>{
@@ -392,6 +400,7 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
       if(!editable()||before.source!==editor.value||before.name!==nameInput.value||
           before.generation!==generation||before.intent!==editorIntent||before.selection!==currentSelection)
         throw Error('Editor changed during recovery; current contents preserved');
+      resetAutoCheckpoint();
       onSelectionStart();
       ++generation;
       controls(true);
@@ -409,11 +418,78 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
       render(await library.discardDraft(draft.id,revision));
       tellRecovery('Stored checkpoint discarded; editor contents preserved');
     });
+    // Auto checkpoints are a per-editor opt-in, with one owned slot per
+    // selection epoch. Never adopt a recovered/peer slot or evict records.
+    const enabled=()=>Boolean(autoCheckbox?.checked)&&cadenceValid&&!closed;
+    const dirty=()=>customMode&&(isDirty()||nameInput.value!==(selectedName??''));
+    const cancelTimer=()=>{if(timer!==null){clearTimer(timer);timer=null;}};
+    resetAutoCheckpoint=()=>{
+      ++autoEpoch;cancelTimer();firstInput=null;queued=false;owned=null;
+    };
+    const pauseAuto=message=>{
+      if(autoCheckbox)autoCheckbox.checked=false;
+      resetAutoCheckpoint();tellRecovery(message);
+    };
+    function armAuto(){
+      cancelTimer();
+      if(!enabled()||!queued||busy)return;
+      const elapsed=Math.max(0,clock()-firstInput);
+      timer=setTimer(()=>{timer=null;void flushAuto();},
+        Math.max(0,Math.min(autoDelayMs,autoMaxWaitMs-elapsed)));
+    }
+    queueAutoCheckpoint=()=>{
+      if(!enabled()||!customMode)return;
+      if(!queued)firstInput=clock();
+      queued=true;armAuto();
+    };
+    async function flushAuto(){
+      if(!enabled()||!queued||busy)return;
+      queued=false;firstInput=null;
+      if(!dirty())return;
+      if(!editable()){
+        tellRecovery('Automatic checkpoint deferred; edit again or checkpoint manually when ready');
+        return;
+      }
+      const epoch=autoEpoch,intent=editorIntent,previous=owned;
+      const draft={id:previous?.id??makeId(),name:nameInput.value,source:editor.value,updatedAt:now()};
+      await attempt(async()=>{
+        try{
+          const snapshot=await library.readDrafts();
+          if(!enabled()||epoch!==autoEpoch)return;
+          const existing=snapshot.drafts.find(d=>d.id===draft.id);
+          if(previous ? !existing||existing.source!==previous.source||existing.name!==previous.name||
+              existing.updatedAt!==previous.updatedAt : Boolean(existing))
+            throw Error('Automatic checkpoint slot changed or disappeared');
+          // A transition or opt-out during the read cannot submit a write.
+          const next=await library.checkpointDraft(draft,snapshot.revision);
+          if(closed)return;
+          render(next);
+          if(!enabled()||epoch!==autoEpoch)return;
+          owned=draft;
+          tellRecovery(editorIntent===intent&&editor.value===draft.source&&nameInput.value===draft.name
+            ? 'Automatic draft checkpoint saved locally'
+            : 'Automatic checkpoint saved; newer edits remain uncheckpointed');
+        }catch(error){
+          if(enabled()&&epoch===autoEpoch)
+            pauseAuto('Automatic checkpoints paused: '+error.message+'; editor contents preserved');
+        }
+      });
+    }
+    const toggleAuto=()=>{
+      resetAutoCheckpoint();
+      if(enabled()){
+        tellRecovery('Automatic checkpoints enabled for this editor session');
+        if(dirty())queueAutoCheckpoint();
+      }else tellRecovery('Automatic checkpoints disabled; existing checkpoints retained');
+    };
     const handlers=[[list,'change',updateControls],[refreshButton,'click',refresh],
       [checkpointButton,'click',checkpoint],[restoreButton,'click',restore],[discardButton,'click',discard]];
+    if(autoCheckbox)handlers.push([autoCheckbox,'change',toggleAuto]);
     handlers.forEach(([element,event,handler])=>element.addEventListener(event,handler));
     closeRecovery=()=>{
       closed=true;
+      resetAutoCheckpoint();
+      if(autoCheckbox){autoCheckbox.checked=false;autoCheckbox.disabled=true;}
       handlers.forEach(([element,event,handler])=>element.removeEventListener(event,handler));
       updateControls();
     };
@@ -426,6 +502,7 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
   return {
     close() { closeRecovery(); unsubscribe?.(); },
     async initialize(sharedCode = null, initialSample = 'hello') {
+      resetAutoCheckpoint();
       if (sharedCode !== null) {
         cancelPending();
         ++generation;
