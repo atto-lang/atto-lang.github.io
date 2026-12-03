@@ -670,6 +670,11 @@ try {
     let resolveSample,prompts=0,loading=false;
     const check=(condition,message)=>{if(!condition)throw Error(message)};
     const switchTo=value=>{selector.value=value;selector.dispatchEvent(new Event('change'));};
+    const mutate=async button=>{
+      button.click();
+      for(let i=0;i<200&&button.disabled;i++)await new Promise(r=>setTimeout(r,10));
+      check(!button.disabled,'storage operation completed');
+    };
     try {
       localStorage.removeItem(STORAGE_KEY);
       const picker=installProgramPicker({selector,savedGroup,editor,nameInput,saveButton,deleteButton,status,
@@ -690,15 +695,15 @@ try {
       resolveSample('late sample');
       await Promise.resolve();await Promise.resolve();
       check(!loading&&selector.value==='custom:new'&&editor.value===initial&&nameInput.value==='late name','name edit cancels pending load');
-      saveButton.click();
+      await mutate(saveButton);
       check(selector.value==='saved:late name','saved selection');
-      deleteButton.click();
+      await mutate(deleteButton);
       check(selector.value==='custom:new'&&editor.value===initial,'deleted source retained');
       window.confirm=()=>{prompts++;return false};
       switchTo('hello');
       check(prompts===2&&selector.value==='custom:new'&&editor.value===initial,'deleted program must remain dirty');
       nameInput.value='second';
-      saveButton.click();
+      await mutate(saveButton);
       switchTo('custom:new');
       const option=new Option('Missing','saved:missing');
       savedGroup.append(option);
@@ -711,20 +716,20 @@ try {
       editor.value='local draft';
       editor.dispatchEvent(new Event('input'));
       const peer=localStorage.getItem(STORAGE_KEY);
-      saveButton.click();
+      await mutate(saveButton);
       check(localStorage.getItem(STORAGE_KEY)===peer&&editor.value==='local draft'&&status.textContent.includes('changed in another tab'),'stale save must preserve both versions');
       window.confirm=()=>true;
-      deleteButton.click();
+      await mutate(deleteButton);
       check(localStorage.getItem(STORAGE_KEY)===peer&&editor.value==='local draft'&&status.textContent.includes('changed in another tab'),'stale delete must preserve both versions');
       nameInput.value='recovered copy';
-      saveButton.click();
+      await mutate(saveButton);
       check(readPrograms(localStorage).some(p=>p.name==='second'&&p.source==='peer source')&&readPrograms(localStorage).some(p=>p.name==='recovered copy'&&p.source==='local draft'),'save as preserves both versions');
       deleteProgram(localStorage,'recovered copy');
-      saveButton.click();
+      await mutate(saveButton);
       check(!readPrograms(localStorage).some(p=>p.name==='recovered copy')&&editor.value==='local draft'&&status.textContent.includes('changed in another tab'),'peer deletion must not silently resurrect a record');
       nameInput.value='second';
       window.confirm=()=>{saveProgram(localStorage,'second','newer peer source',124);return true;};
-      saveButton.click();
+      await mutate(saveButton);
       check(readPrograms(localStorage).find(p=>p.name==='second').source==='newer peer source'&&editor.value==='local draft','collision confirmation must not overwrite a newer observed record');
       picker.close();
       return true;
