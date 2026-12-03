@@ -79,3 +79,35 @@ test('shared sources, including empty source, initialize as saveable custom draf
   assert.equal(fetches,0);
   assert.equal(writes,0);
 });
+
+test('pending sample cannot discard a newer name-only edit',async t=>{
+  const d=deferred(), h=setup(t,()=>d.promise);
+  await h.picker.initialize(null,'custom:new');
+  const source=h.editor.value;
+  h.select('fib');
+  assert.deepEqual(h.states,[true]);
+  h.nameInput.value='Newer name';
+  h.nameInput.dispatchEvent(new Event('input'));
+  assert.equal(h.selector.value,'custom:new');
+  d.resolve('// obsolete sample');await tick();
+  assert.deepEqual(h.states,[true,false]);
+  assert.equal(h.editor.value,source);
+  assert.equal(h.nameInput.value,'Newer name');
+});
+test('missing saved program restores selection without altering draft',async t=>{
+  const h=setup(t,()=>{throw Error('unexpected sample fetch');});
+  await h.picker.initialize('source');
+  h.select('saved:missing');await tick();
+  assert.equal(h.selector.value,'custom:new');
+  assert.equal(h.editor.value,'source');
+  assert.match(h.status.textContent,/not found/);
+});
+test('new shared initialization clears an in-flight sample gate',async t=>{
+  const d=deferred(), h=setup(t,()=>d.promise);
+  const old=h.picker.initialize();
+  await h.picker.initialize('');
+  d.resolve('// obsolete');assert.equal(await old,false);
+  assert.deepEqual(h.states,[true,false]);
+  assert.equal(h.selector.value,'custom:new');
+  assert.equal(h.editor.value,'');
+});
