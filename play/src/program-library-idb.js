@@ -251,6 +251,25 @@ export async function verifyBackupManifest(manifest,parts) {
     throw new Error('Backup manifest part mismatch');
   return programs;
 }
+// The outer JSON envelope may escape already serialized backup parts.
+// Bound the file before parsing or encoding. Manifest verification checks
+// internal consistency, not authenticity or the identity of its creator.
+export const MAX_RECOVERY_BUNDLE_BYTES=9*1024*1024;
+export function decodeRecoveryBundle(text) {
+  if(typeof text!=='string'||text.length>MAX_RECOVERY_BUNDLE_BYTES||
+      encoder.encode(text).length>MAX_RECOVERY_BUNDLE_BYTES)throw invalid();
+  const bundle=JSON.parse(text);
+  if(!bundle||Array.isArray(bundle)||Object.keys(bundle).sort().join(',')!=='manifest,parts')throw invalid();
+  return bundle;
+}
+export async function previewRecoveryBundle(text,session) {
+  const {manifest,parts}=decodeRecoveryBundle(text);
+  const programs=await verifyBackupManifest(manifest,parts);
+  const observed=await session.refresh();
+  const names=new Set(observed.programs.map(p=>p.name));
+  const collisions=programs.filter(p=>names.has(p.name)).map(p=>p.name);
+  return {revision:observed.revision,programCount:programs.length,collisions};
+}
 // Hash the precise UTF-16 code units (not UTF-8 replacement characters).
 // A missing legacy key is distinct from an explicitly empty library.
 async function legacyFingerprint(raw) {
@@ -767,7 +786,17 @@ export async function openActiveProgramSession({storage=globalThis.localStorage,
           guard();
           // The picker uses single-program operations and portable JSON
           // imports. Copy primitive fields before waiting for the lock.
-          const {kind,name,source,updatedAt,newName,backup,onConflict}=operation??{};
+          const {kind,name,source,updatedAt,newName,backup,onConflict,bundleText}=operation??{};
+          if(kind==='restoreBundle'){
+            if(!['reject','keep','replace'].includes(onConflict)||
+                !Number.isSafeInteger(revision)||revision<0)throw invalid();
+            const {manifest,parts}=decodeRecoveryBundle(bundleText);
+            await verifyBackupManifest(manifest,parts);
+            return withProgramStorageLock(()=>{
+              guard();
+              return library.mutate({kind:'importBundle',manifest,parts,onConflict},revision);
+            },{locks,requireLock:true});
+          }
           if(!['create','replace','delete','rename','import'].includes(kind))throw invalid();
           const captured={kind,name,source,updatedAt,newName,backup,onConflict};
           captureOperation(captured);
