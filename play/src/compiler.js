@@ -49,6 +49,15 @@ export function encodeProjectV1(files, entry, capacity = 65536) {
   return bytes;
 }
 
+// Optional ATP1 diagnostic extension: 0 means unknown, otherwise a
+// one-based ordinal in the exact serialized request (not sorted paths).
+export function decodeProjectErrorFileV1(ordinal, count) {
+  if (!Number.isInteger(count) || count < 1 || count > 16 ||
+      !Number.isInteger(ordinal) || ordinal < 0 || ordinal > count)
+    throw new Error('Compiler project diagnostic ordinal out of bounds');
+  return ordinal === 0 ? null : ordinal - 1;
+}
+
 export function readCompilerError(memory, address) {
   const bytes = new Uint8Array(memory.buffer);
   if (!Number.isSafeInteger(address) || address < 0 || address >= bytes.length) {
@@ -86,7 +95,7 @@ export async function createCompiler(compilerBytes) {
   function diagnostic(message) {
     return { ok: false, diagnostics: [{ line: 1, column: 1, message }] };
   }
-  function compileBytes(bytes, invoke) {
+  function compileBytes(bytes, invoke, projectCount = null) {
     assertHealthy();
       // Any internal ABI/memory fault invalidates this compiler instance.
       // Ordinary positioned source diagnostics do not poison it.
@@ -104,6 +113,10 @@ export async function createCompiler(compilerBytes) {
             message: readCompilerError(api.memory, api.error_ptr()) || 'E_COMPILER: unspecified compilation error'
           };
           if (api.result_length() !== 0) throw new Error('Compiler published artifact on error');
+          if (projectCount !== null && typeof api.project_error_file_v1 === 'function') {
+            const index = decodeProjectErrorFileV1(api.project_error_file_v1(), projectCount);
+            if (index !== null) diagnostic.fileIndex = index;
+          }
           return { ok: false, diagnostics: [diagnostic] };
         }
         const length = api.result_length();
@@ -135,7 +148,7 @@ export async function createCompiler(compilerBytes) {
       let bytes;
       try { bytes = encodeProjectV1(files, entry, capacity); }
       catch (error) { return diagnostic(error.message); }
-      return compileBytes(bytes, length => api.compile_project_v1(length));
+      return compileBytes(bytes, length => api.compile_project_v1(length), bytes[4] | (bytes[5] << 8));
     }
   };
 }

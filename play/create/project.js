@@ -11,6 +11,7 @@ const status = document.querySelector('#project-status');
 const exportButton = document.querySelector('#export-project');
 const exportStatus = document.querySelector('#export-status');
 const output = document.querySelector('#project-output');
+const locations = document.querySelector('#project-diagnostics');
 const task = createWorkerTask();
 const compilerURL = new URL('../src/compiler-worker.js', import.meta.url);
 const runnerURL = new URL('../src/runner-worker.js', import.meta.url);
@@ -25,6 +26,7 @@ function message(state, title, detail = '') {
   status.dataset.state = state;
   status.textContent = title;
   output.textContent = detail;
+  locations.replaceChildren();
 }
 function snapshot() {
   return editors.map(e => [e.dataset.projectFile, e.value]);
@@ -35,6 +37,26 @@ function same(files) {
 }
 function diagnostic(result) {
   return result?.diagnostics?.map(d => String(d.message)).join('\n') || 'Unknown compiler error';
+}
+function showLocations(result, files, token) {
+  for (const d of result?.diagnostics ?? []) {
+    const i = d.fileIndex;
+    if (!Number.isInteger(i) || i < 0 || i >= files.length ||
+        !Number.isInteger(d.line) || d.line < 1 ||
+        !Number.isInteger(d.column) || d.column < 1) continue;
+    const [path, source] = files[i];
+    // Do not manufacture a position when it cannot be checked against the
+    // exact source snapshot. Focus the file, not a guessed UTF-16 column.
+    if (d.line > source.split('\n').length) continue;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = path + ':' + d.line + ':' + d.column;
+    button.addEventListener('click', () => {
+      if (token !== generation || !same(files)) return;
+      editors[i].focus();
+    });
+    locations.append(button);
+  }
 }
 async function act(kind) {
   if (busy || task.isFenced() || (kind !== 'check' && !supported)) return;
@@ -61,6 +83,7 @@ async function act(kind) {
     if (!current() || !same(files)) return;
     if (!compiled?.ok) {
       message('error','Project compilation rejected.',diagnostic(compiled));
+      showLocations(compiled, files, token);
       return;
     }
     if (!(compiled.wasm instanceof Uint8Array) || !WebAssembly.validate(compiled.wasm))
