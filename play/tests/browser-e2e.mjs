@@ -128,7 +128,7 @@ try {
     ok('staged public assets exclude experimental IndexedDB adapter');
   } else {
     const report = await js(`(async()=>{
-      const {openProgramLibrary,readProgramLibraryForRecovery,readDraftsForRecovery,verifyBackupManifest} = await import('/play/src/program-library-idb.js');
+      const {openProgramLibrary,readProgramLibraryForRecovery,readDraftsForRecovery,verifyBackupManifest,inspectProgramLibraryActivation} = await import('/play/src/program-library-idb.js');
       const name='atto-idb-test-'+crypto.randomUUID();
       const legacy=JSON.stringify([{name:'legacy',source:'42',updatedAt:1}]);
       const check=(condition,label)=>{if(!condition)throw Error(label)};
@@ -136,7 +136,20 @@ try {
       const opened=[];
       const open=async(raw)=>{const db=await openProgramLibrary({name,legacyRaw:raw});opened.push(db);return db};
       try {
+        const preflight=raw=>inspectProgramLibraryActivation({name,legacyRaw:raw,readLegacy:()=>raw});
+        const missing=await preflight(legacy);
+        check(missing.kind==='migration-required'&&missing.legacyProgramCount===1,'fresh migration requires consent');
+        check(!(await indexedDB.databases()).some(db=>db.name===name),'preflight does not create database');
+        check((await preflight('invalid json')).kind==='invalid-legacy','malformed legacy prevents activation');
         const [a,b]=await Promise.all([open(legacy),open(legacy)]);
+        const ready=await preflight(legacy);
+        check(ready.kind==='ready'&&ready.revision===0&&ready.programCount===1,'existing migrated library recognized');
+        check((await preflight('[]')).kind==='legacy-diverged','divergence requires recovery');
+        check((await preflight('invalid json')).kind==='invalid-legacy','invalid legacy leaves existing data recoverable');
+        check((await a.read()).revision===0,'preflight never mutates existing data');
+        let observed=0;
+        await rejects(inspectProgramLibraryActivation({name,legacyRaw:legacy,
+          readLegacy:()=>observed++===0?legacy:'[]'}),/inspect again/);
         check((await b.read()).programs[0].name==='legacy','initial migration');
         const create=(name)=>({kind:'create',name,source:'x',updatedAt:2});
         await Promise.all([a.mutate(create('A')),b.mutate(create('B'))]);
