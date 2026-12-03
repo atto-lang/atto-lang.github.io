@@ -14,7 +14,7 @@
     <nav aria-label="Playground navigation"><a href="/play/">Single-file playground</a> · <a href="/play/?create">Custom panel</a></nav>
     <h1>Multi-file project playground</h1>
     <p>Five editable files from one project. Explore relative imports, file-root namespaces, qualified calls, and public and private file exports.</p>
-    <p class="notice">The public compiler must advertise the project-file-map ABI before Build or Run is enabled. Check support explicitly; no source is compiled or saved on page load. The initial profile supports direct relative function imports, not transitive or package linking.</p>
+    <p class="notice">The public compiler must advertise the project-file-map ABI before Build or Run is enabled. Check support explicitly; no source is compiled or saved on page load. Direct relative function imports are the default. A separate transitive profile is available only when the verified compiler advertises its optional ABI. Package linking is not supported.</p>
   </header>
   <main>
     <section aria-label="Project files" class="project">
@@ -53,6 +53,10 @@ pub fnc amount(): int {
       <article class="panel"><h2>Project compilation</h2>
         <p>All four imported files are resolved by the compiler from the in-memory project; namespace aliases keep identical export names distinct.</p>
         <p>Expected return for the original example: <code>42</code> (not a compiler result).</p>
+        <label for="project-profile">Compiler profile</label>
+        <select id="project-profile" disabled><option value="direct">Direct imports</option><option value="transitive" disabled>Transitive imports</option></select>
+        <button id="load-transitive" type="button" disabled>Replace files with transitive example</button>
+        <p id="profile-note">The direct example is loaded initially. Loading the transitive example replaces all five editors; export your edits first.</p>
         <button id="check-project" type="button" disabled>Check compiler support</button>
         <button id="compile-project" type="button" disabled>Compile project</button>
         <button id="run-project" type="button" disabled>Run project</button>

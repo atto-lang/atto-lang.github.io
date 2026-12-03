@@ -157,6 +157,7 @@ export async function createCompiler(compilerBytes) {
   }
   return {
     supportsProjectV1: typeof api.compile_project_v1 === 'function',
+    supportsProjectTransitiveV1: typeof api.compile_project_v1 === 'function' && typeof api.compile_project_transitive_v1 === 'function',
     compile(source) {
       assertHealthy();
       if (typeof source !== 'string') throw new TypeError('source must be a string');
@@ -172,6 +173,15 @@ export async function createCompiler(compilerBytes) {
       try { bytes = encodeProjectV1(files, entry, capacity); }
       catch (error) { return diagnostic(error.message); }
       return compileBytes(bytes, length => api.compile_project_v1(length), bytes[4] | (bytes[5] << 8));
+    },
+    compileProjectTransitive(files, entry = 0) {
+      assertHealthy();
+      if (typeof api.compile_project_v1 !== 'function' || typeof api.compile_project_transitive_v1 !== 'function')
+        return diagnostic('E_PROJECT_UNSUPPORTED: pinned compiler has no transitive project ABI');
+      let bytes;
+      try { bytes = encodeProjectV1(files, entry, capacity); }
+      catch (error) { return diagnostic(error.message); }
+      return compileBytes(bytes, length => api.compile_project_transitive_v1(length), bytes[4] | (bytes[5] << 8));
     }
   };
 }
