@@ -670,6 +670,11 @@ try {
     let resolveSample,prompts=0,loading=false;
     const check=(condition,message)=>{if(!condition)throw Error(message)};
     const switchTo=value=>{selector.value=value;selector.dispatchEvent(new Event('change'));};
+    const mutate=async button=>{
+      button.click();
+      for(let i=0;i<200&&button.disabled;i++)await new Promise(r=>setTimeout(r,10));
+      check(!button.disabled,'storage operation completed');
+    };
     try {
       localStorage.removeItem(STORAGE_KEY);
       const picker=installProgramPicker({selector,savedGroup,editor,nameInput,saveButton,deleteButton,status,
@@ -690,15 +695,15 @@ try {
       resolveSample('late sample');
       await Promise.resolve();await Promise.resolve();
       check(!loading&&selector.value==='custom:new'&&editor.value===initial&&nameInput.value==='late name','name edit cancels pending load');
-      saveButton.click();
+      await mutate(saveButton);
       check(selector.value==='saved:late name','saved selection');
-      deleteButton.click();
+      await mutate(deleteButton);
       check(selector.value==='custom:new'&&editor.value===initial,'deleted source retained');
       window.confirm=()=>{prompts++;return false};
       switchTo('hello');
       check(prompts===2&&selector.value==='custom:new'&&editor.value===initial,'deleted program must remain dirty');
       nameInput.value='second';
-      saveButton.click();
+      await mutate(saveButton);
       switchTo('custom:new');
       const option=new Option('Missing','saved:missing');
       savedGroup.append(option);
@@ -711,21 +716,54 @@ try {
       editor.value='local draft';
       editor.dispatchEvent(new Event('input'));
       const peer=localStorage.getItem(STORAGE_KEY);
-      saveButton.click();
+      await mutate(saveButton);
       check(localStorage.getItem(STORAGE_KEY)===peer&&editor.value==='local draft'&&status.textContent.includes('changed in another tab'),'stale save must preserve both versions');
       window.confirm=()=>true;
-      deleteButton.click();
+      await mutate(deleteButton);
       check(localStorage.getItem(STORAGE_KEY)===peer&&editor.value==='local draft'&&status.textContent.includes('changed in another tab'),'stale delete must preserve both versions');
       nameInput.value='recovered copy';
-      saveButton.click();
+      await mutate(saveButton);
       check(readPrograms(localStorage).some(p=>p.name==='second'&&p.source==='peer source')&&readPrograms(localStorage).some(p=>p.name==='recovered copy'&&p.source==='local draft'),'save as preserves both versions');
       deleteProgram(localStorage,'recovered copy');
-      saveButton.click();
+      await mutate(saveButton);
       check(!readPrograms(localStorage).some(p=>p.name==='recovered copy')&&editor.value==='local draft'&&status.textContent.includes('changed in another tab'),'peer deletion must not silently resurrect a record');
       nameInput.value='second';
       window.confirm=()=>{saveProgram(localStorage,'second','newer peer source',124);return true;};
-      saveButton.click();
+      await mutate(saveButton);
       check(readPrograms(localStorage).find(p=>p.name==='second').source==='newer peer source'&&editor.value==='local draft','collision confirmation must not overwrite a newer observed record');
+      const {STORAGE_WRITE_LOCK,STORAGE_AUTHORITY_KEY}=await import('/play/src/saved-programs.js');
+      const wait=async predicate=>{for(let i=0;i<200&&!predicate();i++)await new Promise(r=>setTimeout(r,10));check(predicate(),'lock test timed out');};
+      let unlock,entered=false;
+      const holding=navigator.locks.request(STORAGE_WRITE_LOCK,()=>{entered=true;return new Promise(r=>{unlock=r;});});
+      await wait(()=>entered);
+      window.confirm=()=>true;
+      nameInput.value='queued save';
+      editor.value='captured source';
+      saveButton.click();
+      check(saveButton.disabled,'queued save blocks duplicate action');
+      nameInput.value='newer name';nameInput.dispatchEvent(new Event('input'));
+      editor.value='newer source';editor.dispatchEvent(new Event('input'));
+      try {
+        check(!readPrograms(localStorage).some(p=>p.name==='queued save'),'queued save cannot write before lock acquisition');
+      } finally {unlock();await holding;}
+      await wait(()=>!saveButton.disabled);
+      check(readPrograms(localStorage).find(p=>p.name==='queued save')?.source==='captured source','queued save snapshots requested data');
+      check(nameInput.value==='newer name'&&editor.value==='newer source','newer input remains unsaved');
+      entered=false;
+      const secondHold=navigator.locks.request(STORAGE_WRITE_LOCK,()=>{entered=true;return new Promise(r=>{unlock=r;});});
+      await wait(()=>entered);
+      const oldMarker=localStorage.getItem(STORAGE_AUTHORITY_KEY),beforeFence=localStorage.getItem(STORAGE_KEY);
+      try {
+        saveButton.click();
+        localStorage.setItem(STORAGE_AUTHORITY_KEY,'migration-pending');
+        unlock();await secondHold;
+        await wait(()=>!saveButton.disabled);
+        check(status.textContent.includes('read-only')&&localStorage.getItem(STORAGE_KEY)===beforeFence,'late marker fences queued mutation');
+        check(nameInput.value==='newer name'&&editor.value==='newer source','fenced mutation preserves draft');
+      } finally {
+        unlock();
+        if(oldMarker===null)localStorage.removeItem(STORAGE_AUTHORITY_KEY);else localStorage.setItem(STORAGE_AUTHORITY_KEY,oldMarker);
+      }
       picker.close();
       return true;
     } finally {
@@ -1114,6 +1152,7 @@ try {
   await js("(()=>{const e=document.querySelector('#example');e.value='custom:new';e.dispatchEvent(new Event('change',{bubbles:true}));})()");
   await source(customSource);
   await js("(()=>{document.querySelector('#program-name').value='Demo 42';document.querySelector('#save-custom').click()})()");
+  await poll(()=>js("!document.querySelector('#save-custom').disabled && document.querySelector('#example').value==='saved:Demo 42'"),'coordinated public save');
   const saved=await js("(()=>{const x=JSON.parse(localStorage.getItem('atto.playground.saved-programs.v1'));return {name:x?.[0]?.name,source:x?.[0]?.source,selected:document.querySelector('#example').value}})()");
   assert.deepEqual(saved,{name:'Demo 42',source:customSource,selected:'saved:Demo 42'});
   assert.equal(await js("document.querySelector('#syntax-layer .tok-keyword')?.textContent"),'fnc');
