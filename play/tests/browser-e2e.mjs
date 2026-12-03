@@ -390,6 +390,7 @@ try {
           window.confirm=()=>true;discardButton.click();await waitFor(()=>!refreshButton.disabled);
           const afterDiscard=await reopened.readDrafts();
           check(!afterDiscard.drafts.some(d=>d.id===checkpointId)&&editor.value===stored.source,'explicit discard never changes editor');
+          check(list.value===''&&restoreButton.disabled&&discardButton.disabled,'removed checkpoint must not select another recovery target');
           check(JSON.stringify(await reopened.read())===JSON.stringify(bundleRestored),'recovery controls never mutate saved library');
         }finally{window.confirm=originalConfirm;picker.close();}
         check(refreshButton.disabled&&checkpointButton.disabled,'closed recovery controls disabled');
