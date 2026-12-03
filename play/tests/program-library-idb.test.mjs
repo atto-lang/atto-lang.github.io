@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {captureOperation,planMutation,encodeLibraryBackup,encodeLibraryBackupParts,planLegacyRecovery,createLegacyObservationFence,createBackupManifest,verifyBackupManifest,createEditorLibrarySession,readProgramLibraryForRecovery} from '../src/program-library-idb.js';
+import {captureOperation,planMutation,encodeLibraryBackup,encodeLibraryBackupParts,planLegacyRecovery,createLegacyObservationFence,createBackupManifest,verifyBackupManifest,createEditorLibrarySession,readProgramLibraryForRecovery,readDraftSnapshot,planDraftMutation} from '../src/program-library-idb.js';
 const names=['A','B','C'], values=['','🚀'];
 const entry=(name,source,updatedAt=1)=>({name,source,updatedAt});
 const backup=programs=>JSON.stringify({format:'atto.playground.programs.v1',programs});
@@ -494,4 +494,45 @@ test('read-only recovery event refinement rejects invalid and unavailable record
   }
   assert.equal(accepted,3);assert.equal(rejected,45);
   console.log(JSON.stringify({recoveryInspectionCases:accepted+rejected,accepted,rejected}));
+});
+
+
+test('draft checkpoint state machine preserves snapshots and rejects stale revisions',()=>{
+  const ids=Array.from({length:9},(_,i)=>'00000000-0000-0000-0000-'+String(i).padStart(12,'0'));
+  const draft=(id,source='',name='  ')=>({id,source,name,updatedAt:1});
+  const put=(record,value,rev=record?.revision??0)=>planDraftMutation(record,{kind:'checkpoint',draft:value},rev);
+  let checked=0;
+  // Every subset of three drafts, both mutation kinds, both revision choices.
+  for(let mask=0;mask<8;mask++){
+    const drafts=ids.slice(0,3).filter((_,i)=>mask&(1<<i)).map(id=>draft(id));
+    const state={revision:7,drafts};
+    const before=JSON.stringify(state);
+    for(const id of ids.slice(0,4))for(const kind of ['checkpoint','discard'])for(const revision of [6,7]){
+      const op=kind==='checkpoint'?{kind,draft:draft(id,'🚀',' pending ')}:{kind,id};
+      const remaining=drafts.filter(d=>d.id!==id);
+      if(revision!==7||(kind==='discard'&&remaining.length===drafts.length))
+        assert.throws(()=>planDraftMutation(state,op,revision));
+      else assert.deepEqual(planDraftMutation(state,op,revision),{revision:8,drafts:kind==='discard'?remaining:[op.draft,...remaining]});
+      assert.equal(JSON.stringify(state),before);
+      checked++;
+    }
+  }
+  assert.equal(checked,128);
+  assert.deepEqual(readDraftSnapshot(undefined),{revision:0,drafts:[]});
+  let state;
+  for(const id of ids.slice(0,8))state=put(state,draft(id));
+  assert.equal(state.revision,8);
+  assert.throws(()=>put(state,draft(ids[8])),/capacity reached/);
+  assert.throws(()=>put(state,draft(ids[0],'🚀'.repeat(16385))),/Invalid program library/);
+  assert.throws(()=>put(state,draft(ids[0],'','x'.repeat(129))),/Invalid program library/);
+  assert.throws(()=>put({...state,revision:Number.MAX_SAFE_INTEGER},draft(ids[0])),/revision exhausted/);
+  assert.throws(()=>readDraftSnapshot({revision:0,drafts:[draft(ids[0]),draft(ids[0])]}),/Invalid program library/);
+  assert.throws(()=>readDraftSnapshot({revision:0,drafts:new Array(1)}),/Invalid program library/);
+  const updated=put(state,draft(ids[0],'🚀'.repeat(16384),''));
+  assert.equal(updated.drafts.length,8);
+  assert.equal(updated.drafts[0].name,'');
+  const removed=planDraftMutation(updated,{kind:'discard',id:ids[0]},updated.revision);
+  assert.throws(()=>put(removed,draft(ids[0]),updated.revision),/revision conflict/);
+  assert.equal(put(removed,draft(ids[8])).drafts.length,8);
+  console.log(JSON.stringify({draftCheckpointTransitions:checked}));
 });
