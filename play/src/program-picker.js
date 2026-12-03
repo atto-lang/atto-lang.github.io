@@ -12,7 +12,7 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
   const notify = () => onSelectionChange(selector.value);
   const storage = () => window.localStorage; // getter may throw: caught at use sites
   const isDirty = () => customMode && (editor.value !== cleanSource ||
-    (selectedName !== null && nameInput.value.trim() !== selectedName));
+    nameInput.value.trim() !== (selectedName ?? ''));
   // Warn on program switches, not beforeunload: browser modal unload dialogs
   // blocked real Chromium automation and cannot be reliably customized.
   const edit = source => {
@@ -38,6 +38,10 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
   }
   editor.addEventListener('input', () => {
     if (!writingSource) cancelPending();
+  });
+  // Name edits are newer editor intent too, even while a sample fetch is pending.
+  nameInput.addEventListener('input', () => {
+    if (customMode) cancelPending();
   });
   const controls = (enabled, savedName = null) => {
     customMode = enabled;
@@ -70,7 +74,12 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
     }
     if (value.startsWith('saved:')) {
       const name = value.slice(6), program = refresh(value).find(p => p.name === name);
-      if (!program) { tell('Saved program not found in this browser'); return; }
+      if (!program) {
+        selector.value = currentSelection;
+        notify();
+        tell('Saved program not found in this browser');
+        return false;
+      }
       controls(true, name);
       edit(program.source);
       currentSelection = value;
@@ -182,13 +191,17 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
   return {
     async initialize(sharedCode = null, initialSample = 'hello') {
       if (sharedCode !== null) {
-        controls(false);
+        cancelPending();
+        ++generation;
+        selector.value = 'custom:new';
+        currentSelection = 'custom:new';
+        controls(true);
         edit(sharedCode);
-        currentSelection = 'hello';
         notify();
         return;
       }
       if (initialSample === 'custom:new') {
+        cancelPending();
         ++generation;
         selector.value = 'custom:new';
         currentSelection = 'custom:new';

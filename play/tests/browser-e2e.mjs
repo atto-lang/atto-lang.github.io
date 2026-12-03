@@ -132,6 +132,57 @@ try {
   assert.equal((await view()).downloadDisabled,true);
   assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"), createBefore);
   ok('create route and query open an unsaved draft without execution or storage writes');
+  // A name alone is user input: cancelling a program switch must retain it.
+  const namedDraft = await js("(()=>{const n=document.querySelector('#program-name'),s=document.querySelector('#example');n.value='Not yet saved';const original=window.confirm;let calls=0;try{window.confirm=()=>{calls++;return false};s.value='hello';s.dispatchEvent(new Event('change',{bubbles:true}));return {calls,selected:s.value,name:n.value}}finally{window.confirm=original}})()");
+  assert.deepEqual(namedDraft,{calls:1,selected:'custom:new',name:'Not yet saved'});
+  assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),createBefore);
+  await click('share');
+  await poll(async()=>await js("location.hash.startsWith('#code=') && location.search === ''"),'share URL drops entry query');
+  assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),createBefore);
+  ok('name-only edits survive a cancelled selection and sharing drops entry flags without saving');
+  // Invalid source links must not fall through to smoke or showcase execution.
+  const badShares = ['%', 'Zh', '_w', Buffer.alloc(4097,97).toString('base64url')];
+  for (const [i, bad] of badShares.entries()) {
+    const query = i % 2 ? '?example=preview%2Flambdas&run=1' : '?smoke=1';
+    await navigate(base+query+'&case=bad'+i+'#code='+bad);
+    await poll(async()=>await js("document.querySelector('#status')?.textContent === 'Invalid share link'"),'invalid share rejected');
+    const state=await view();
+    assert.equal(state.downloadDisabled,true);
+    assert.equal(state.bytes,'—');
+    assert.equal(state.runDisabled,false);
+    assert.match(state.output,/Nothing was executed/);
+    assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),createBefore);
+  }
+  // Preserve empty sources, exact byte boundaries, and an initial UTF-8 BOM.
+  const emptyNav=await cdp('Page.navigate',{url:base+'?smoke=1&case=empty#code='});
+  assert.ok(!emptyNav.errorText);
+  // The initial HTML also has an empty textarea and Ready status. Wait for
+  // the initialized custom controls, not merely the parser-created DOM.
+  await poll(async()=>await js("location.hash === '#code=' && document.querySelector('#status')?.textContent === 'Ready' && document.querySelector('#source')?.value === '' && document.querySelector('#example')?.value === 'custom:new' && document.querySelector('#save-custom')?.hidden === false"),'initialized empty shared draft');
+  assert.equal((await view()).downloadDisabled,true);
+  assert.equal(await js("document.querySelector('#example').value"),'custom:new');
+  assert.equal(await js("document.querySelector('#program-name').hidden"),false);
+  const prefix='\uFEFFpub fnc main(): int { return 0; }\n// ';
+  const full=prefix+'a'.repeat(4096-Buffer.byteLength(prefix));
+  await navigate(base+'?smoke=1&case=boundary#code='+Buffer.from(full).toString('base64url'));
+  await poll(async()=> (await view()).source===full,'byte-boundary BOM share');
+  assert.equal((await view()).downloadDisabled,true);
+  assert.equal(await js("document.querySelector('#example').value"),'custom:new');
+  assert.equal(await js("document.querySelector('#save-custom').hidden"),false);
+  const sharedEdit = await js(`(()=>{
+    const s=document.querySelector('#example'), e=document.querySelector('#source');
+    const n=document.querySelector('#program-name'), original=window.confirm;
+    let calls=0;
+    try {
+      n.value='Shared draft name';n.dispatchEvent(new Event('input',{bubbles:true}));
+      window.confirm=()=>{calls++;return false};
+      s.value='hello';s.dispatchEvent(new Event('change',{bubbles:true}));
+      return {calls,selected:s.value,name:n.value,source:e.value};
+    } finally {window.confirm=original}
+  })()`);
+  assert.deepEqual(sharedEdit,{calls:1,selected:'custom:new',name:'Shared draft name',source:full});
+  assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),createBefore);
+  ok('shared sources open as saveable drafts and preserve name edits without implicit saves');
   await navigate(base);
   // Showcase assets must ship, and deep links must execute real guests.
   const gallery = await js("(async()=>{const r=await fetch('/play/showcase/');return r.ok?await r.text():''})()");
@@ -216,6 +267,9 @@ try {
   await poll(async()=> (await js("document.querySelector('#status').textContent"))?.includes('Formatter rejected source'),'formatter failure');
   assert.equal((await view()).source,malformed);
   ok('formatter rejects invalid syntax without overwriting edited source');
+  // This sequence began with a shared custom draft and then edited it.
+  // Navigate explicitly to a fresh workbench instead of triggering a discard modal.
+  await navigate(base);
   await example('hello');
 
   // Regression: switching from a scrolled example must display the Rx bridge
