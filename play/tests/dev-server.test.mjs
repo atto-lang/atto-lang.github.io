@@ -48,7 +48,7 @@ test('project and custom-editor routes never resolve to the same shell', async (
     const html = await response.text();
     assert.equal((html.match(/data-project-file=/g) || []).length, 5);
     assert.doesNotMatch(html, /http-equiv=["']refresh/i);
-    assert.match(html, /id="compile-project" disabled/);
+    assert.match(html, /<button\b(?=[^>]*\bid="compile-project")(?=[^>]*\bdisabled\b)[^>]*>/);
   }
   for (const path of ['/play?create', '/play/?create', '/play/?create=1']) {
     const response = await fetch(origin + path);
