@@ -175,6 +175,41 @@ try {
   assert.equal((await view()).source,'pub fnc main(): int { return 17; }\n');
   assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),recoveryLegacy);
   ok('public explicit recovery preserves legacy saves, restores without execution, and discards only the checkpoint');
+  // Automatic checkpoints require separate consent and use one rolling slot.
+  assert.equal(await js("document.querySelector('#auto-checkpoint').checked"),false);
+  await js("(()=>{const c=document.querySelector('#checkpoint-interval');c.value='2';c.dispatchEvent(new Event('change'));document.querySelector('#auto-checkpoint').click()})()");
+  await source('pub fnc main(): int { return 18; }\n');
+  await poll(async()=>await js("document.querySelector('#draft-list').options.length===1 && !document.querySelector('#checkpoint-draft').disabled"),'automatic checkpoint');
+  const autoRead="(async()=>{const {openProgramLibrary}=await import('/play/src/program-library-idb.js');const db=await openProgramLibrary({name:'atto.playground.draft-recovery.v1'});try{return await db.readDrafts()}finally{db.close()}})()";
+  const autoFirst=await js(autoRead);
+  assert.equal(autoFirst.drafts[0].source,'pub fnc main(): int { return 18; }\n');
+  await source('pub fnc main(): int { return 19; }\n');
+  await poll(async()=>{const state=await js(autoRead);return state.drafts[0]?.source.includes('return 19;')&&state;},'rolling checkpoint');
+  const autoSecond=await js(autoRead);
+  assert.equal(autoSecond.drafts.length,1);
+  assert.equal(autoSecond.drafts[0].id,autoFirst.drafts[0].id);
+  // A peer can change a rolling slot; this page must pause, not overwrite it.
+  const peerWrite=await js("(async()=>{const {openProgramLibrary}=await import('/play/src/program-library-idb.js');const db=await openProgramLibrary({name:'atto.playground.draft-recovery.v1'});try{const s=await db.readDrafts();return await db.checkpointDraft({...s.drafts[0],source:'peer edit',updatedAt:s.drafts[0].updatedAt+1},s.revision)}finally{db.close()}})()");
+  await source('pub fnc main(): int { return 20; }\n');
+  await poll(async()=>await js("!document.querySelector('#auto-checkpoint').checked && document.querySelector('#recovery-status').textContent.includes('paused')"),'peer conflict pauses automatic checkpoints');
+  assert.deepEqual(await js(autoRead),peerWrite);
+  // Refresh then explicitly enable again; a fresh slot is allocated.
+  await click('refresh-drafts');
+  await poll(async()=>await js("!document.querySelector('#checkpoint-draft').disabled"),'peer refresh');
+  await js("document.querySelector('#auto-checkpoint').click()");
+  await poll(async()=>await js("document.querySelector('#draft-list').options.length===2 && !document.querySelector('#checkpoint-draft').disabled"),'new automatic slot');
+  await js("document.querySelector('#auto-checkpoint').click()");
+  const disabledState=await js(autoRead);
+  await source('pub fnc main(): int { return 21; }\n');
+  await sleep(2200);
+  assert.deepEqual(await js(autoRead),disabledState);
+  assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),recoveryLegacy);
+  await js("(()=>{const l=document.querySelector('#draft-list');l.selectedIndex=0;l.dispatchEvent(new Event('change'));window.__autoOriginalConfirm=window.confirm;window.confirm=()=>true;document.querySelector('#discard-draft').click()})()");
+  await poll(async()=>await js("document.querySelector('#draft-list').options.length===1 && !document.querySelector('#checkpoint-draft').disabled"),'automatic slot discard');
+  await js("(()=>{const l=document.querySelector('#draft-list');l.selectedIndex=0;l.dispatchEvent(new Event('change'));document.querySelector('#discard-draft').click()})()");
+  await poll(async()=>await js("document.querySelector('#draft-list').options.length===0"),'peer slot discard');
+  await js("window.confirm=window.__autoOriginalConfirm;delete window.__autoOriginalConfirm");
+  ok('automatic checkpoints are opt-in, update one slot, and stop without touching saved programs');
   await navigate(base);
   // Dedicated database and in-memory authority journal, using real Web Locks
   // and IndexedDB. Never touch the user's actual saved-program authority key.
