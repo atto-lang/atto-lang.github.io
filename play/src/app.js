@@ -79,6 +79,22 @@ const diagnostics = document.querySelector('#diagnostics');
 const status = document.querySelector('#status');
 const bytesLabel = document.querySelector('#bytes');
 const wasmPreview = document.querySelector('#wasm-preview');
+// Recovery is explicitly enabled and isolated from the saved-program library.
+// No database is opened, and no source is written, on ordinary entry.
+let draftLibraryPromise;
+function recoveryLibrary() {
+  if (!draftLibraryPromise) {
+    draftLibraryPromise = import('./program-library-idb.js')
+      .then(({openProgramLibrary}) => openProgramLibrary({name:'atto.playground.draft-recovery.v1'}))
+      .catch(error => { draftLibraryPromise = undefined; throw error; });
+  }
+  return draftLibraryPromise;
+}
+const recovery = {
+  readDrafts: async () => (await recoveryLibrary()).readDrafts(),
+  checkpointDraft: async (draft,revision) => (await recoveryLibrary()).checkpointDraft(draft,revision),
+  discardDraft: async (id,revision) => (await recoveryLibrary()).discardDraft(id,revision)
+};
 const picker = installProgramPicker({
   selector, editor, nameInput: document.querySelector('#program-name'),
   saveButton: document.querySelector('#save-custom'), deleteButton: document.querySelector('#delete-custom'),
@@ -87,7 +103,11 @@ const picker = installProgramPicker({
   onSelectionStart: invalidateArtifact,
   onLoadingChange: loading => { sampleLoading = loading; updateExampleSupport(); },
   exportButton: document.querySelector('#export-custom'), importButton: document.querySelector('#import-custom'),
-  importFile: document.querySelector('#import-file')
+  importFile: document.querySelector('#import-file'),
+  draftRecovery: {library: recovery, activateButton: document.querySelector('#enable-recovery'),
+    list: document.querySelector('#draft-list'), checkpointButton: document.querySelector('#checkpoint-draft'),
+    restoreButton: document.querySelector('#restore-draft'), discardButton: document.querySelector('#discard-draft'),
+    refreshButton: document.querySelector('#refresh-drafts'), recoveryStatus: document.querySelector('#recovery-status')}
 });
 const tabNames = ['console', 'diagnostics', 'wasm'];
 const tabButtons = tabNames.map(name => document.querySelector('#tab-' + name));

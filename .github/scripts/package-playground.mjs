@@ -25,6 +25,7 @@ export const ASSETS = Object.freeze([
   'src/editor.js',
   'src/ui.js',
   'src/program-picker.js',
+  'src/program-library-idb.js',
   'src/saved-programs.js',
   'src/syntax-highlight.js',
   'src/formatter-worker.js',
