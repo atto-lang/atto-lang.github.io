@@ -3,67 +3,61 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <title>AttoLang · Multi-file project playground</title>
   <link rel="stylesheet" href="/play/create/styles.css">
+  <script type="module" src="/play/create/project.js"></script>
 </head>
 <body>
   <header>
     <nav aria-label="Playground navigation"><a href="/play/">Single-file playground</a> · <a href="/play/?create">Custom panel</a></nav>
     <h1>Multi-file project playground</h1>
-    <p>Five editable files from one project. Explore relative imports, file-root namespaces, qualified calls, and public and private module members.</p>
-    <p class="notice"><strong>Syntax preview only.</strong> The pinned browser compiler accepts one source buffer, not a project file map. Project compilation and execution are unavailable until the multi-file resolver and compiler interface are admitted. No code is run or saved here.</p>
+    <p>Five editable files from one project. Explore relative imports, file-root namespaces, qualified calls, and public and private file exports.</p>
+    <p class="notice">The public compiler must advertise the project-file-map ABI before Build or Run is enabled. Check support explicitly; no source is compiled or saved on page load. The initial profile supports direct relative function imports, not transitive or package linking.</p>
   </header>
   <main>
     <section aria-label="Project files" class="project">
-      <article class="panel"><label for="file-0">main.atto</label><p>Entry point; qualified calls</p><textarea id="file-0" data-project-file="main.atto" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">use namespace storefront;
-import * as pricing from "./pricing.atto";
-import * as display from "./display.atto";
+      <article class="panel"><label for="file-0">main.atto</label><p>Entry point · four explicit imports</p><textarea id="file-0" data-project-file="main.atto" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">use namespace demo;
+import * as math from "./math.atto";
+import * as fee from "./fee.atto";
+import * as tax from "./tax.atto";
+import * as discount from "./discount.atto";
 
 pub fnc main(): int {
-  display.show(pricing.total(20));
-  return 0;
+  return math.double(20) + fee.amount() + tax.amount() - discount.amount();
 }</textarea></article>
-      <article class="panel"><label for="file-1">pricing.atto</label><p>Imports two sibling files</p><textarea id="file-1" data-project-file="pricing.atto" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">use namespace pricing;
-import * as math from "./math.atto";
-import * as constants from "./constants.atto";
+      <article class="panel"><label for="file-1">math.atto</label><p>Namespace · public function and private helper</p><textarea id="file-1" data-project-file="math.atto" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">use namespace math;
 
-define module pricing as
-  pub fnc total(int amount): int {
-    return math.double(amount) + constants.fee();
-  }
-end</textarea></article>
-      <article class="panel"><label for="file-2">math.atto</label><p>Public export; private helper</p><textarea id="file-2" data-project-file="math.atto" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">use namespace math;
+fnc twice(int x): int {
+  return x+x;
+}
+pub fnc double(int x): int {
+  return twice(x);
+}</textarea></article>
+      <article class="panel"><label for="file-2">fee.atto</label><p>Separate file · public export</p><textarea id="file-2" data-project-file="fee.atto" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">use namespace fee;
 
-define module math as
-  fnc twice(int value): int {
-    return value * 2;
-  }
-  pub fnc double(int value): int {
-    return twice(value);
-  }
-end</textarea></article>
-      <article class="panel"><label for="file-3">constants.atto</label><p>Shared project declarations</p><textarea id="file-3" data-project-file="constants.atto" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">use namespace constants;
+pub fnc amount(): int {
+  return 3;
+}</textarea></article>
+      <article class="panel"><label for="file-3">tax.atto</label><p>Same export name · distinct import binding</p><textarea id="file-3" data-project-file="tax.atto" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">use namespace tax;
 
-define module constants as
-  pub fnc fee(): int {
-    return 2;
-  }
-end</textarea></article>
-      <article class="panel"><label for="file-4">display.atto</label><p>Output boundary</p><textarea id="file-4" data-project-file="display.atto" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">use namespace display;
+pub fnc amount(): int {
+  return 1;
+}</textarea></article>
+      <article class="panel"><label for="file-4">discount.atto</label><p>Qualified call · no implicit imports</p><textarea id="file-4" data-project-file="discount.atto" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">use namespace discount;
 
-define module display as
-  pub fnc show(int value): int {
-    stdio.println(value);
-    return 0;
-  }
-end</textarea></article>
+pub fnc amount(): int {
+  return 2;
+}</textarea></article>
       <article class="panel"><h2>Project compilation</h2>
-        <p>Illustrative dependency order: math + constants → pricing; display + pricing → main.</p>
-        <p>Expected output for the original example: <code>42</code> (not a compiler result).</p>
-        <button id="compile-project" disabled>Compile project</button>
-        <button disabled>Run project</button>
+        <p>All four imported files are resolved by the compiler from the in-memory project; namespace aliases keep identical export names distinct.</p>
+        <p>Expected return for the original example: <code>42</code> (not a compiler result).</p>
+        <button id="check-project" type="button">Check compiler support</button>
+        <button id="compile-project" type="button" disabled>Compile project</button>
+        <button id="run-project" type="button" disabled>Run project</button>
+        <p id="project-status" role="status" data-state="unchecked">Compiler support not checked.</p>
+        <pre id="project-output" aria-label="Project output" aria-live="polite"></pre>
         <p>Edits are temporary. Reload to restore the example. For actual single-file compilation, <a href="/play/?create">open a custom panel</a>.</p>
       </article>
     </section>

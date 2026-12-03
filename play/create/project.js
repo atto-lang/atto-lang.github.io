@@ -1,0 +1,99 @@
+import { createWorkerTask } from '../src/worker-task.js';
+import { encodeProjectV1 } from '../src/compiler.js';
+
+// Project source never enters the single-file picker, storage, or network.
+// Each build/run captures the entire current file map and uses fresh workers.
+const editors = [...document.querySelectorAll('textarea[data-project-file]')];
+const check = document.querySelector('#check-project');
+const compile = document.querySelector('#compile-project');
+const run = document.querySelector('#run-project');
+const status = document.querySelector('#project-status');
+const output = document.querySelector('#project-output');
+const task = createWorkerTask();
+const compilerURL = new URL('../src/compiler-worker.js', import.meta.url);
+const runnerURL = new URL('../src/runner-worker.js', import.meta.url);
+let supported = false, busy = false, generation = 0;
+function controls() {
+  const fenced = task.isFenced();
+  check.disabled = busy || fenced;
+  compile.disabled = busy || fenced || !supported;
+  run.disabled = compile.disabled;
+}
+function message(state, title, detail = '') {
+  status.dataset.state = state;
+  status.textContent = title;
+  output.textContent = detail;
+}
+function snapshot() {
+  return editors.map(e => [e.dataset.projectFile, e.value]);
+}
+function same(files) {
+  return files.length === editors.length && files.every(([name, value],i) =>
+    editors[i].dataset.projectFile === name && editors[i].value === value);
+}
+function diagnostic(result) {
+  return result?.diagnostics?.map(d => String(d.message)).join('\n') || 'Unknown compiler error';
+}
+async function act(kind) {
+  if (busy || task.isFenced() || (kind !== 'check' && !supported)) return;
+  const token = ++generation;
+  busy = true;
+  controls();
+  const current = () => token === generation;
+  let files;
+  try {
+    if (kind === 'check') {
+      supported = false;
+      message('checking', 'Checking verified compiler capability…');
+      const result = await task.request(compilerURL, {kind:'project-capability-v1'}, 10000, 'Compiler check');
+      if (!current()) return;
+      if (!result?.ok) throw new Error(diagnostic(result));
+      supported = result.supportsProjectV1 === true;
+      message(supported ? 'ready' : 'unsupported', supported ? 'Project compiler ready.' : 'Pinned compiler has no project-file-map ABI. Syntax preview only.');
+      return;
+    }
+    files = snapshot();
+    encodeProjectV1(files, 0); // bounded validation before structured clone
+    message('compiling', 'Compiling project…');
+    const compiled = await task.request(compilerURL,{kind:'project-v1',files,entry:0},10000,'Project compilation');
+    if (!current() || !same(files)) return;
+    if (!compiled?.ok) {
+      message('error','Project compilation rejected.',diagnostic(compiled));
+      return;
+    }
+    if (!(compiled.wasm instanceof Uint8Array) || !WebAssembly.validate(compiled.wasm))
+      throw new Error('Invalid compiled artifact');
+    if (kind === 'compile') {
+      message('compiled','Project compiled.',String(compiled.wasm.byteLength)+' bytes of Wasm');
+      return;
+    }
+    message('running','Executing project…');
+    const result = await task.request(runnerURL,{wasm:compiled.wasm},3000,'Project execution');
+    if (!current() || !same(files)) return;
+    if (!result?.ok) {
+      message('error','Project execution rejected.',String(result?.message ?? 'Unknown execution error'));
+      return;
+    }
+    const printed = String(result.stdout ?? '') + (result.truncated ? '\n[output truncated]\n' : '');
+    message('success','Project executed.',printed+'main() → '+String(result.value));
+  } catch (error) {
+    if (current()) message('error','Project operation failed.',String(error?.message ?? error));
+  } finally {
+    if (current()) {
+      if (files && !same(files)) message('changed','Project changed; build again.');
+      busy = false;
+      controls();
+    }
+  }
+}
+for (const editor of editors) editor.addEventListener('input', () => {
+  ++generation;
+  task.cancel();
+  busy = false;
+  message('changed','Project changed; build again.');
+  controls();
+});
+check.addEventListener('click', () => act('check'));
+compile.addEventListener('click', () => act('compile'));
+run.addEventListener('click', () => act('run'));
+controls();
