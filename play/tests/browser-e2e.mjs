@@ -543,6 +543,17 @@ try {
       })()`);
       assert.equal(nameFence,true);
       ok('name-only unsaved drafts and name edits during pending loads are preserved');
+      // The delete transaction is asynchronous; edits made before its
+      // completion must remain in the custom draft, including the name.
+      await js("(()=>{const p=window.__pickerTest,confirm=window.confirm;try{window.confirm=()=>true;p.deleteButton.click();p.editor.value='replacement source during delete';p.editor.dispatchEvent(new Event('input'));p.nameInput.value='replacement name during delete';p.nameInput.dispatchEvent(new Event('input'));return true;}finally{window.confirm=confirm;}})()");
+      await poll(()=>js("!window.__pickerTest.saveButton.disabled&&window.__pickerTest.status.textContent.startsWith('Saved program deleted')"),'picker delete completion');
+      assert.equal(await js("window.__pickerTest.selector.value"),'custom:new');
+      assert.equal(await js("window.__pickerTest.editor.value"),'replacement source during delete');
+      assert.equal(await js("window.__pickerTest.nameInput.value"),'replacement name during delete');
+      assert.equal((await js(read)).revision,7);
+      assert.equal((await js(read)).programs.some(p=>p.name==='A'),false);
+      assert.equal((await js(read)).programs.some(p=>p.name==='replacement name during delete'),false);
+      ok('asynchronous deletion preserves newer source and name as an unsaved custom draft');
 
 
 
