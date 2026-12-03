@@ -17,9 +17,10 @@ function setup(t, loadSample) {
   globalThis.window={localStorage:{getItem:()=>null,setItem(){}},confirm:()=>true};
   t.after(()=>{if(previous===undefined)delete globalThis.window;else globalThis.window=previous;});
   const selector=element('hello'), editor=element(), status=element(), states=[];
-  const picker=installProgramPicker({selector,editor,status,loadSample,nameInput:element(),
-    saveButton:element(),deleteButton:element(),savedGroup:element(),onLoadingChange:v=>states.push(v)});
-  return {picker,selector,editor,status,states,
+  const nameInput=element(), saveButton=element(), deleteButton=element();
+  const picker=installProgramPicker({selector,editor,status,loadSample,nameInput,
+    saveButton,deleteButton,savedGroup:element(),onLoadingChange:v=>states.push(v)});
+  return {picker,selector,editor,status,states,nameInput,saveButton,deleteButton,
     select(value){selector.value=value;selector.dispatchEvent(new Event('change'));},
     type(value){editor.value=value;editor.dispatchEvent(new Event('input'));}};
 }
@@ -53,4 +54,60 @@ test('interrupted bootstrap reports no loaded source for autorun',async t=>{
   h.type('// user draft');d.resolve('// initial source');
   assert.equal(await init,false);assert.equal(h.editor.value,'// user draft');
   assert.deepEqual(h.states,[true,false]);
+});
+
+test('shared sources, including empty source, initialize as saveable custom drafts', async t=>{
+  let fetches=0,writes=0,confirmations=0;
+  const h=setup(t,async()=>{fetches++;return '// unwanted sample';});
+  window.localStorage.setItem=()=>{writes++;};
+  window.confirm=()=>{confirmations++;return false;};
+  for(const value of ['', '\uFEFFpub fnc main(): int { return 0; }\n']){
+    await h.picker.initialize(value,'hello');
+    assert.equal(h.selector.value,'custom:new');
+    assert.equal(h.editor.value,value);
+    assert.equal(h.nameInput.hidden,false);
+    assert.equal(h.saveButton.hidden,false);
+    assert.equal(h.deleteButton.hidden,true);
+    h.nameInput.value='Unsaved name';
+    h.select('hello');
+    await tick();
+    assert.equal(h.selector.value,'custom:new');
+    assert.equal(h.nameInput.value,'Unsaved name');
+    assert.equal(h.editor.value,value);
+  }
+  assert.equal(confirmations,2);
+  assert.equal(fetches,0);
+  assert.equal(writes,0);
+});
+
+test('pending sample cannot discard a newer name-only edit',async t=>{
+  const d=deferred(), h=setup(t,()=>d.promise);
+  await h.picker.initialize(null,'custom:new');
+  const source=h.editor.value;
+  h.select('fib');
+  assert.deepEqual(h.states,[true]);
+  h.nameInput.value='Newer name';
+  h.nameInput.dispatchEvent(new Event('input'));
+  assert.equal(h.selector.value,'custom:new');
+  d.resolve('// obsolete sample');await tick();
+  assert.deepEqual(h.states,[true,false]);
+  assert.equal(h.editor.value,source);
+  assert.equal(h.nameInput.value,'Newer name');
+});
+test('missing saved program restores selection without altering draft',async t=>{
+  const h=setup(t,()=>{throw Error('unexpected sample fetch');});
+  await h.picker.initialize('source');
+  h.select('saved:missing');await tick();
+  assert.equal(h.selector.value,'custom:new');
+  assert.equal(h.editor.value,'source');
+  assert.match(h.status.textContent,/not found/);
+});
+test('new shared initialization clears an in-flight sample gate',async t=>{
+  const d=deferred(), h=setup(t,()=>d.promise);
+  const old=h.picker.initialize();
+  await h.picker.initialize('');
+  d.resolve('// obsolete');assert.equal(await old,false);
+  assert.deepEqual(h.states,[true,false]);
+  assert.equal(h.selector.value,'custom:new');
+  assert.equal(h.editor.value,'');
 });
