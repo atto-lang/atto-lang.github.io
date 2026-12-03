@@ -121,6 +121,26 @@ try {
   await cdp('Page.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
   await navigate(base);
   ok('static site resolves under /play/');
+  // The readiness panel works on the staged release as well as the source
+  // tree. Neither inspecting valid legacy data nor inspecting corrupted
+  // legacy data may initialize the authoritative IndexedDB library.
+  const readiness=await js("(async()=>({raw:localStorage.getItem('atto.playground.saved-programs.v1'),exists:(await indexedDB.databases()).some(d=>d.name==='atto.playground.program-library.v1')}))()");
+  assert.equal(readiness.exists,false);
+  await poll(()=>js("!document.querySelector('#inspect-program-storage').disabled"),'storage readiness control');
+  await js("document.querySelector('#inspect-program-storage').click()");
+  await poll(()=>js("document.querySelector('#program-storage-status').textContent.startsWith('Migration requires consent.')"),'read-only migration readiness');
+  assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),readiness.raw);
+  assert.equal(await js("(async()=>!(await indexedDB.databases()).some(d=>d.name==='atto.playground.program-library.v1'))()"),true);
+  try {
+    await js("localStorage.setItem('atto.playground.saved-programs.v1','{malformed')");
+    await js("document.querySelector('#inspect-program-storage').click()");
+    await poll(()=>js("document.querySelector('#program-storage-status').textContent.includes('malformed')"),'invalid legacy storage readiness');
+    assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),'{malformed');
+    assert.equal(await js("(async()=>!(await indexedDB.databases()).some(d=>d.name==='atto.playground.program-library.v1'))()"),true);
+  } finally {
+    await js(readiness.raw===null?"localStorage.removeItem('atto.playground.saved-programs.v1')":"localStorage.setItem('atto.playground.saved-programs.v1',"+JSON.stringify(readiness.raw)+")");
+  }
+  ok('public readiness inspection is read-only and rejects malformed legacy storage without initializing a database');
   // Run against both the source and staged public site; explicit activation
   // must not change the legacy saved-program library or execute a draft.
   const recoveryLegacy=await js("localStorage.getItem('atto.playground.saved-programs.v1')");
