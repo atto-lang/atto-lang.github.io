@@ -1,0 +1,11 @@
+.project-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:22px 0}
+.project-file textarea{width:100%;min-height:260px;resize:vertical;flex:1;padding:16px;border:0;border-radius:0;font:14px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}
+.project-file textarea:focus-visible{outline:2px solid #a59aff;outline-offset:-3px}
+.project-status{padding:20px;gap:8px}
+.project-status h2,.project-status p{margin:0}
+.project-status p,.project-role{color:#aeb9d3;line-height:1.6}
+.project-actions{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}
+.project-role{font-size:12px}
+.intro a,.footnote a{text-decoration:underline}
+@media(min-width:1100px){.project-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:720px){.project-grid{grid-template-columns:minmax(0,1fr)}.topbar .tag{display:none}.project-file textarea{min-height:230px}}
