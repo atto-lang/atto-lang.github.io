@@ -9,6 +9,15 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
   let currentSelection = 'hello', customMode = false, selectedName = null;
   let cleanSource = '', generation = 0, pending = false, writingSource = false;
   let loadedRevision = null, storageBusy = false, newestLibrary = null, unsavedDraft = false;
+  let loadedLocalRecord = null;
+  // A localStorage record observation is a stale-edit guard, not a cross-tab transaction.
+  const localRecord = name => readPrograms(storage()).find(p => p.name === name) ?? null;
+  const sameRecord = (a,b) => a === null || b === null ? a === b :
+    a.name === b.name && a.source === b.source && a.updatedAt === b.updatedAt;
+  const requireLocalRecord = (name, expected) => {
+    if (!sameRecord(localRecord(name), expected))
+      throw new Error('Saved program changed in another tab; reload it or save under a new name');
+  };
   const tell = message => { status.textContent = message; };
   const notify = () => onSelectionChange(selector.value);
   const storage = () => window.localStorage; // getter may throw: caught at use sites
@@ -47,6 +56,7 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
     customMode = enabled;
     selectedName = savedName;
     loadedRevision = null;
+    loadedLocalRecord = null;
     unsavedDraft = false;
     nameInput.hidden = saveButton.hidden = !enabled;
     deleteButton.hidden = !enabled || savedName === null;
@@ -133,6 +143,7 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
       }
       selector.value = value;
       controls(true, name);
+      loadedLocalRecord = program;
       edit(program.source);
       currentSelection = value;
       notify();
@@ -212,15 +223,17 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
     }
     try {
       const candidate = nameInput.value.trim();
-      const collision = readPrograms(storage()).some(p => p.name === candidate);
-      if (collision && selectedName !== candidate &&
-          !window.confirm('Overwrite the saved program “' + candidate + '”?')) return;
+      const observed = localRecord(candidate);
+      if (selectedName === candidate) requireLocalRecord(candidate, loadedLocalRecord);
+      else if (observed && !window.confirm('Overwrite the saved program “' + candidate + '”?')) return;
+      requireLocalRecord(candidate, observed);
       const all = saveProgram(storage(), nameInput.value, editor.value);
       selectedName = nameInput.value.trim();
       cleanSource = editor.value;
       currentSelection = 'saved:' + selectedName;
       refresh(currentSelection);
       controls(true, selectedName);
+      loadedLocalRecord = all.find(p => p.name === selectedName) ?? null;
       tell('Saved “' + selectedName + '” locally (' + all.length + ' programs)');
     } catch (error) { tell('Save failed: ' + error.message); }
   });
@@ -243,6 +256,7 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
       });
     }
     try {
+      requireLocalRecord(selectedName, loadedLocalRecord);
       deleteProgram(storage(), selectedName);
       refresh('custom:new');
       controls(true);
