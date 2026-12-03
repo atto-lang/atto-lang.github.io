@@ -279,6 +279,41 @@ try {
         check(JSON.stringify(inspected.programs)===JSON.stringify(bundleRestored.programs),'recovery snapshot exact');
         check(JSON.stringify(await verifyBackupManifest(inspected.manifest,inspected.parts))===JSON.stringify(bundleRestored.programs),'recovery bundle verified');
         check(JSON.stringify(await e.read())===JSON.stringify(bundleRestored),'recovery never mutates');
+        // Drafts use a distinct transaction record and revision, so a draft
+        // never becomes a saved program or advances its library revision.
+        const draftId=crypto.randomUUID(), otherId=crypto.randomUUID();
+        const draft={id:draftId,name:'  unfinished  ',source:'// 🚀',updatedAt:1};
+        const d0=await e.readDrafts();
+        check(d0.revision===0&&d0.drafts.length===0,'initial draft state');
+        const savedDraft=await e.checkpointDraft(draft,d0.revision);
+        check(savedDraft.revision===1&&savedDraft.drafts[0].name===draft.name,'checkpoint preserves raw name');
+        const another=await open(legacy);
+        const competing=await Promise.allSettled([
+          e.checkpointDraft({...draft,source:'left'},1),
+          another.checkpointDraft({id:otherId,name:'',source:'right',updatedAt:2},1)
+        ]);
+        check(competing.filter(v=>v.status==='fulfilled').length===1,'one checkpoint revision winner');
+        check(competing.filter(v=>v.status==='rejected'&&/Draft checkpoint revision conflict/.test(v.reason.message)).length===1,'stale checkpoint rejected');
+        const d2=await e.readDrafts();
+        check(d2.revision===2,'one checkpoint revision increment');
+        await rejects(another.discardDraft(draftId,1),/Draft checkpoint revision conflict/);
+        another.close();
+        const reopened=await open(legacy);
+        check(JSON.stringify(await reopened.readDrafts())===JSON.stringify(d2),'checkpoint survives reopening');
+        check(JSON.stringify(await reopened.read())===JSON.stringify(bundleRestored),'checkpoint never changes saved programs');
+        const originalDraftPut=IDBObjectStore.prototype.put;
+        try{
+          IDBObjectStore.prototype.put=function(...args){
+            const request=originalDraftPut.apply(this,args);
+            if(args[1]==='draft-checkpoints')request.addEventListener('success',()=>this.transaction.abort());
+            return request;
+          };
+          await rejects(reopened.checkpointDraft({...draft,source:'aborted'},d2.revision),/abort/i);
+        }finally{IDBObjectStore.prototype.put=originalDraftPut;}
+        check(JSON.stringify(await reopened.readDrafts())===JSON.stringify(d2),'aborted checkpoint preserves durable state');
+        const discarded=await reopened.discardDraft(draftId,d2.revision);
+        check(discarded.revision===3&&!discarded.drafts.some(d=>d.id===draftId),'explicit discard advances revision');
+        check(JSON.stringify(await reopened.read())===JSON.stringify(bundleRestored),'discard never changes saved programs');
         const absent=name+'-absent';
         await rejects(readProgramLibraryForRecovery({name:absent}),/not found/);
         check(!(await indexedDB.databases()).some(db=>db.name===absent),'recovery does not create missing database');
