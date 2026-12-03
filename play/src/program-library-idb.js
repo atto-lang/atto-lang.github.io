@@ -1,7 +1,7 @@
 // Issue #257: experimental IndexedDB adapter, not a published asset.
 // One readwrite transaction owns every mutation; success follows oncomplete.
 const MAX_RAW = 1048576, MAX_SOURCE = 65536, MAX_PROGRAMS = 30;
-const STORE = 'library', KEY = 'current';
+const STORE = 'library', KEY = 'current', DRAFT_KEY = 'draft-checkpoints';
 const encoder = new TextEncoder();
 const invalid = () => new Error('Invalid program library');
 function validName(name) {
@@ -35,6 +35,45 @@ function snapshot(record) {
       typeof record.legacy !== 'string' || !/^[a-f0-9]{64}$/.test(record.legacy)) throw invalid();
   migrationEpoch(record);
   return {revision:record.revision,programs:validate(record.raw)};
+}
+// Draft checkpoints are independent of saved-program revisions. Recovery never
+// changes the library, and there is no implicit eviction or automatic restore.
+const MAX_DRAFTS = 8;
+function validDraftId(id) {
+  return typeof id === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(id);
+}
+function captureDraft(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw invalid();
+  const {id,name,source,updatedAt} = value;
+  // Preserve intermediate names, including empty and whitespace-only values.
+  if (!validDraftId(id) || typeof name !== 'string' || name.length > 128 ||
+      typeof source !== 'string' || source.length > MAX_SOURCE ||
+      encoder.encode(source).length > MAX_SOURCE ||
+      !Number.isSafeInteger(updatedAt) || updatedAt < 0) throw invalid();
+  return {id,name,source,updatedAt};
+}
+export function readDraftSnapshot(record) {
+  if (record === undefined) return {revision:0,drafts:[]};
+  if (!record || !Number.isSafeInteger(record.revision) || record.revision < 0 ||
+      !Array.isArray(record.drafts) || record.drafts.length > MAX_DRAFTS) throw invalid();
+  const drafts=record.drafts.map(captureDraft), ids=new Set(drafts.map(d=>d.id));
+  if (ids.size !== drafts.length) throw invalid();
+  return {revision:record.revision,drafts};
+}
+export function planDraftMutation(record,operation,expectedRevision) {
+  const state=readDraftSnapshot(record);
+  if (expectedRevision !== state.revision) throw new Error('Draft checkpoint revision conflict');
+  if (state.revision === Number.MAX_SAFE_INTEGER) throw new Error('Draft checkpoint revision exhausted');
+  if (!operation || !['checkpoint','discard'].includes(operation.kind)) throw invalid();
+  const draft=operation.kind==='checkpoint'?captureDraft(operation.draft):null;
+  const id=draft?.id ?? operation.id;
+  if (!validDraftId(id)) throw invalid();
+  const exists=state.drafts.some(d=>d.id===id);
+  if (draft===null && !exists) throw new Error('Draft checkpoint not found');
+  if (draft!==null && !exists && state.drafts.length===MAX_DRAFTS)
+    throw new Error('Draft checkpoint capacity reached; explicitly discard one first');
+  const remaining=state.drafts.filter(d=>d.id!==id);
+  return {revision:state.revision+1,drafts:draft===null?remaining:[draft,...remaining]};
 }
 // Pure planning is intentionally separate from durable commit so its transition
 // relation can be compared to a serial oracle without a browser.
@@ -308,14 +347,14 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
       const db = request.result;
       if (abandoned) { db.close(); return; }
       db.onversionchange = () => db.close();
-      function transaction(mode,operation) {
+      function transaction(mode,operation,key=KEY) {
         return new Promise((resolve,reject) => {
           const tx = db.transaction(STORE,mode);
           let result, failure;
           tx.oncomplete = () => resolve(result);
           tx.onabort = () => reject(failure ?? tx.error ?? new Error('Program library transaction aborted'));
           const store = tx.objectStore(STORE);
-          const read = store.get(KEY);
+          const read = store.get(key);
           read.onsuccess = () => {
             try { result = operation(read.result,store); }
             catch (error) { failure=error; tx.abort(); }
@@ -345,6 +384,23 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
       resolve({
         close:() => db.close(),
         read:() => transaction('readonly',record => snapshot(record)),
+        readDrafts:() => transaction('readonly',readDraftSnapshot,DRAFT_KEY),
+        async checkpointDraft(draft,expectedRevision) {
+          const captured=captureDraft(draft);
+          return transaction('readwrite',(record,store)=>{
+            const next=planDraftMutation(record,{kind:'checkpoint',draft:captured},expectedRevision);
+            store.put(next,DRAFT_KEY);
+            return next;
+          },DRAFT_KEY);
+        },
+        async discardDraft(id,expectedRevision) {
+          if (!validDraftId(id)) throw invalid();
+          return transaction('readwrite',(record,store)=>{
+            const next=planDraftMutation(record,{kind:'discard',id},expectedRevision);
+            store.put(next,DRAFT_KEY);
+            return next;
+          },DRAFT_KEY);
+        },
         exportBackupParts:() => transaction('readonly',record=>encodeLibraryBackupParts(record)),
         async exportBackupBundle() {
           const {revision,parts}=await transaction('readonly',record=>encodeLibraryBackupParts(record));
