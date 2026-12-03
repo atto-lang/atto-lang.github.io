@@ -7,7 +7,7 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
   savedGroup, status, loadSample, onSelectionChange = () => {},
   onSelectionStart = () => {}, onLoadingChange = () => {}, exportButton = null, importButton = null, importFile = null, librarySession = null, draftRecovery = null }) {
   let currentSelection = 'hello', customMode = false, selectedName = null;
-  let cleanSource = '', generation = 0, pending = false, writingSource = false;
+  let cleanSource = '', generation = 0, editorIntent = 0, pending = false, writingSource = false;
   let loadedRevision = null, storageBusy = false, newestLibrary = null, unsavedDraft = false;
   let loadedLocalRecord = null;
   // A localStorage record observation is a stale-edit guard, not a cross-tab transaction.
@@ -47,10 +47,10 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
     onLoadingChange(false);
   }
   editor.addEventListener('input', () => {
-    if (!writingSource) cancelPending();
+    if (!writingSource) { ++editorIntent; cancelPending(); }
   });
   nameInput.addEventListener('input', () => {
-    if (!writingSource) cancelPending();
+    if (!writingSource) { ++editorIntent; cancelPending(); }
   });
   const controls = (enabled, savedName = null) => {
     customMode = enabled;
@@ -325,7 +325,7 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
     const {library,list,checkpointButton,restoreButton,discardButton,refreshButton,recoveryStatus,
       makeId=()=>crypto.randomUUID(),now=()=>Date.now()}=draftRecovery;
     let observed=null,busy=false,closed=false;
-        const tellRecovery=message=>{if(!closed)recoveryStatus.textContent=message;};
+    const tellRecovery=message=>{if(!closed)recoveryStatus.textContent=message;};
     const updateControls=()=>{
       const selected=observed?.drafts.some(d=>d.id===list.value);
       list.disabled=refreshButton.disabled=checkpointButton.disabled=busy||closed;
@@ -361,27 +361,32 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
     const checkpoint=()=>attempt(async()=>{
       if(!editable())throw Error('Wait for the current editor operation');
       const draft={id:makeId(),name:customMode?nameInput.value:'',source:editor.value,updatedAt:now()};
+      const intent=editorIntent,selection=currentSelection,request=generation;
+      // Each explicit checkpoint is a fresh copy, never an overwrite of a peer.
       // Read current revision once; never retry a rejected mutation implicitly.
       const snapshot=await library.readDrafts();
       if(closed)return;
+      if(snapshot.drafts.some(d=>d.id===draft.id))throw Error('Checkpoint identifier already exists; try again');
       render(await library.checkpointDraft(draft,snapshot.revision));
-      tellRecovery(editor.value===draft.source&&(!customMode||nameInput.value===draft.name)
+      tellRecovery(editorIntent===intent&&currentSelection===selection&&generation===request&&
+        editor.value===draft.source&&(customMode?nameInput.value:'')===draft.name
         ? 'Draft checkpoint saved locally'
         : 'Draft checkpoint saved; newer editor changes remain uncheckpointed');
     });
     const restore=()=>attempt(async()=>{
       if(!editable())throw Error('Wait for the current editor operation');
       const {draft,revision}=selectedDraft();
-      const before={source:editor.value,name:nameInput.value,generation,selection:currentSelection};
+      const before={source:editor.value,name:nameInput.value,generation,intent:editorIntent,selection:currentSelection};
       if(!window.confirm('Restore this checkpoint into the editor? Current editor contents will be replaced.'))return;
       const fresh=await library.readDrafts();
       if(closed)return;
-      if(fresh.revision!==revision){
+      const current=fresh.drafts.find(d=>d.id===draft.id);
+      if(fresh.revision!==revision||!current||current.name!==draft.name||current.source!==draft.source||current.updatedAt!==draft.updatedAt){
         render(fresh);
         throw Error('Checkpoint list changed; select and confirm again');
       }
       if(!editable()||before.source!==editor.value||before.name!==nameInput.value||
-          before.generation!==generation||before.selection!==currentSelection)
+          before.generation!==generation||before.intent!==editorIntent||before.selection!==currentSelection)
         throw Error('Editor changed during recovery; current contents preserved');
       onSelectionStart();
       ++generation;
