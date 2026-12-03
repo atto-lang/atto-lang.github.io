@@ -326,8 +326,10 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
   }
   // Experimental recovery UI. Automatic writes require a separate session opt-in;
   // opening, restoring and switching never create checkpoints by themselves.
-  let closeRecovery=()=>{};
-  if (draftRecovery) {
+  let closeRecovery=()=>{}, recoveryAttached=false;
+  function attachDraftRecovery(draftRecovery) {
+    if(recoveryAttached)throw Error('Draft recovery is already attached');
+    recoveryAttached=true;
     const {library,list,checkpointButton,restoreButton,discardButton,refreshButton,recoveryStatus,
       makeId=()=>crypto.randomUUID(),now=()=>Date.now(),autoCheckbox=null,
       autoDelayMs=1000,autoMaxWaitMs=5000,clock=()=>performance.now(),
@@ -496,10 +498,12 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
     updateControls();
     void refresh();
   }
+  if(draftRecovery)attachDraftRecovery(draftRecovery);
   if (librarySession) {
     void librarySession.refresh().then(state=>observeLibrary(state)).catch(error=>tell('Program library unavailable: ' + error.message));
   } else refresh();
   return {
+    attachDraftRecovery,
     close() { closeRecovery(); unsubscribe?.(); },
     async initialize(sharedCode = null, initialSample = 'hello') {
       resetAutoCheckpoint();
