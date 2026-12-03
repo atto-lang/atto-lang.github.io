@@ -9,9 +9,14 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 
-const root = resolve(new URL('..', import.meta.url).pathname);
+const root = resolve(process.env.ATTO_STATIC_ROOT || new URL('..', import.meta.url).pathname);
+// Publication tests read the exact staged receipt, not an inferred ABI.
+const receipt = JSON.parse(await readFile(resolve(root,'public/atto_compiler.receipt.json'),'utf8'));
+assert.ok(receipt.project_abi === undefined || receipt.project_abi === 1, 'unrecognized project ABI in release receipt');
 const candidatePath = process.env.ATTO_RUST_WASM_COMPILER;
+assert.ok(!(candidatePath && process.env.ATTO_STATIC_ROOT), 'candidate injection cannot qualify staged public bytes');
 const candidate = candidatePath ? await readFile(candidatePath) : null;
+const expectProject = Boolean(candidate) || receipt.project_abi === 1;
 const pin = candidate ? "export const COMPILER_SHA256 = '"+createHash('sha256').update(candidate).digest('hex')+"';\nexport const COMPILER_BYTES = "+candidate.length+";\n" : null;
 const mime = { '.js': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.wasm': 'application/wasm', '.md': 'text/plain; charset=utf-8' };
 const server = createServer(async (req, res) => {
@@ -95,10 +100,10 @@ try {
   assert.equal(await js("document.querySelector('#compile-project').disabled"),true);
   await js("document.querySelector('#check-project').click()");
   await until("['ready','unsupported','error'].includes(document.querySelector('#project-status')?.dataset.state)",'verified capability');
-  if (!candidate) {
+  if (!expectProject) {
     assert.equal(await js("document.querySelector('#project-status').dataset.state"),'unsupported');
     assert.equal(await js("document.querySelector('#run-project').disabled"),true);
-    console.log('PASS: old pin fails closed without project compilation');
+    console.log('PASS: pinned compiler without project ABI fails closed');
   } else {
     assert.equal(await js("document.querySelector('#project-status').dataset.state"),'ready');
     await js("document.querySelector('#compile-project').click()");
@@ -116,7 +121,15 @@ try {
     await js("document.querySelector('#run-project').click()");
     await until("document.querySelector('#project-status')?.dataset.state==='error'",'private export rejection');
     assert.match(await js("document.querySelector('#project-output').textContent"),/E_PRIVATE/);
-    console.log('PASS: actual browser workers compile five edited files and reject private export');
+    await js("(()=>{const f=document.querySelector('[data-project-file=\\\"main.atto\\\"]');f.value=f.value.replace('math.twice','math.double').replace('math.atto','missing.atto');f.dispatchEvent(new Event('input'));})()");
+    await js("document.querySelector('#run-project').click()");
+    await until("document.querySelector('#project-status')?.dataset.state==='error'",'missing file rejection');
+    assert.doesNotMatch(await js("document.querySelector('#project-output').textContent"),/main\(\) →/);
+    await js("(()=>{const f=document.querySelector('[data-project-file=\\\"main.atto\\\"]');f.value=f.value.replace('missing.atto','math.atto');f.dispatchEvent(new Event('input'));})()");
+    await js("document.querySelector('#run-project').click()");
+    await until("['success','error'].includes(document.querySelector('#project-status')?.dataset.state)",'recovery after rejection');
+    assert.equal(await js("document.querySelector('#project-output').textContent"),'main() → 43');
+    console.log('PASS: actual browser workers compile five edited files, reject private/missing imports and recover');
   }
 } finally {
   try{ws?.close();}catch{}
