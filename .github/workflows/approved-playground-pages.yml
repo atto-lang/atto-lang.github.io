@@ -35,6 +35,7 @@ jobs:
           npm --prefix play test
           npm --prefix play run test:browser
           npm --prefix play run test:e2e
+          npm --prefix play run test:project
       - name: Validate the eleven-paper publication source
         run: node scripts/check-whitepapers.mjs
       - name: Build reviewed documentation with GitHub Pages Jekyll
@@ -56,6 +57,7 @@ jobs:
           export APPROVED_COMPILER_SHA256="$(jq -r .compiler_sha256 play/public/atto_compiler.receipt.json)"
           node .github/scripts/package-playground.mjs
           ATTO_STATIC_ROOT="$PWD/_site/play" npm --prefix play run test:e2e
+          ATTO_STATIC_ROOT="$PWD/_site/play" npm --prefix play run test:project
           cmp play/public/atto_compiler.wasm _site/play/public/atto_compiler.wasm
           test -s _site/whitepapers/index.html
           test -s _site/whitepapers/11-async-programming-and-structured-concurrency.html
