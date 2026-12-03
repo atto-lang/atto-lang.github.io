@@ -176,7 +176,7 @@ test('PL Survey contains accessible feature attribution and consistent eleven-sl
   assert.match(survey, /PL <span class="gradient-text">Survey<\/span>/);
   assert.match(survey, /<table class="pl-survey-table" aria-labelledby="slide-11-title">/);
   assert.equal([...survey.matchAll(/scope="col"/g)].length, 3);
-  assert.equal([...survey.matchAll(/scope="row"/g)].length, 18);
+  assert.equal([...survey.matchAll(/scope="row"/g)].length, 44);
   assert.match(survey, /<th scope="row">Return shorthand<\/th><td><code>\^ value;<\/code><\/td><td><a href="https:\/\/[^"]+">Smalltalk<\/a><\/td>/);
   assert.match(survey, /Erlang \/ OTP/);
   assert.match(survey, /Rust/);
@@ -184,9 +184,154 @@ test('PL Survey contains accessible feature attribution and consistent eleven-sl
   for (const feature of ['Symbols', 'Lexical shadowing', 'Early-exit guards', 'Design by contract', 'Structural record types', 'Units of measure', 'Type-first declarations', 'Explicit host permissions', 'Freestanding library layers']) {
     assert.ok(survey.includes('<th scope="row">' + feature + '</th>'), 'Missing feature: ' + feature);
   }
+  // Require each new concept to retain its specific primary-source attribution.
+  for (const [feature, concept, source, url] of [
+    [
+      "Virtual actors",
+      "Stable logical actor IDs; activation lifecycle",
+      "Microsoft Orleans",
+      "https://learn.microsoft.com/en-us/dotnet/orleans/overview"
+    ],
+    [
+      "Actor-local heaps &amp; stacks",
+      "Per-actor memory and execution frames",
+      "Erlang / BEAM",
+      "https://www.erlang.org/docs/26/efficiency_guide/processes.html"
+    ],
+    [
+      "Compile-time borrow checking",
+      "Shared / exclusive loans; lifetime and escape checks",
+      "Rust",
+      "https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html"
+    ],
+    [
+      "Budgeted actor scheduling",
+      "Reduction and time budgets; cooperative checkpoints",
+      "Erlang / BEAM",
+      "https://www.erlang.org/docs/26/man/erlang.html"
+    ],
+    [
+      "Compressed references",
+      "32-bit actor-arena offsets on supported targets",
+      "Java / HotSpot compressed oops",
+      "https://docs.oracle.com/en/java/javase/15/vm/java-hotspot-virtual-machine-performance-enhancements.html"
+    ],
+    [
+      "Structured concurrency",
+      "Owned child tasks; cancellation and cleanup scopes",
+      "Kotlin coroutines",
+      "https://kotlinlang.org/docs/coroutines-basics.html"
+    ],
+    [
+      "Safe message transfer",
+      "Sendable data and checked ownership transfer",
+      "Rust Send / Sync (parallel)",
+      "https://doc.rust-lang.org/book/ch16-04-extensible-concurrency-sync-and-send.html"
+    ]
+  ]) {
+    assert.ok(survey.includes(`<tr><th scope="row">${feature}</th><td>${concept}</td><td><a href="${url}">${source}</a></td></tr>`), feature);
+  }
+  assert.ok(survey.includes('<tr><th scope="row">Durable actors &amp; execution</th><td>Typed snapshots, recovery, generation fencing; replay, durable timers and retries as design goals</td><td><a href="https://developers.cloudflare.com/durable-objects/concepts/what-are-durable-objects/">Cloudflare Durable Objects</a> · <a href="https://docs.temporal.io/durable-execution">Temporal</a> (platforms)</td></tr>'), 'Durable actors must credit both platforms and distinguish durable execution goals');
+  assert.match(survey, /Temporal-style durable execution are explicit influences/);
+  assert.match(survey, /runtime platforms rather than only languages/);
+  for (const row of [
+  "<tr><th scope=\"row\">Live code upgrades</th><td>Actor hot-loading; quiescence, migration and rollback targets</td><td><a href=\"https://www.erlang.org/doc/system/release_handling.html\">Erlang / OTP</a> · <a href=\"https://docs.oracle.com/en/java/javase/26/docs/specs/jvmti.html\">JVM HotSwap (limited)</a></td></tr>",
+  "<tr><th scope=\"row\">Actor behavior hot-swapping</th><td>Replace message handling at safe actor-turn boundaries (design precedent)</td><td><a href=\"https://doc.akka.io/libraries/akka-core/current/actors.html\">Akka</a></td></tr>",
+  "<tr><th scope=\"row\">Versioned hot deployments</th><td>Coexisting generations and compatible routing; distinct from in-place code replacement</td><td><a href=\"https://learn.microsoft.com/en-us/dotnet/orleans/grains/grain-versioning/deploying-new-versions-of-grains\">Orleans</a> · <a href=\"https://docs.temporal.io/best-practices/worker\">Temporal</a></td></tr>",
+  "<tr><th scope=\"row\">TenantVMs</th><td>In-process guest VM isolation, separate memory domains and per-tenant resource budgets (design targets)</td><td><a href=\"https://www.graalvm.org/dev/security-guide/sandboxing/\">GraalVM isolates</a> · <a href=\"https://developers.cloudflare.com/workers/reference/security-model/\">V8 / Cloudflare Workers</a> · <a href=\"https://docs.wasmtime.dev/security.html\">WebAssembly / Wasmtime</a></td></tr>",
+  "<tr><th scope=\"row\">Isolated guest capabilities</th><td>Explicit host grants and message-mediated domains; isolation is not a security certification</td><td><a href=\"https://github.com/WebAssembly/WASI/blob/main/docs/Capabilities.md\">WASI</a> · <a href=\"https://api.dart.dev/dart-isolate/\">Dart isolates (memory model)</a></td></tr>"
+]) assert.ok(survey.includes(row), 'Missing exact upgrade or TenantVM attribution');
+  for (const [feature, concept, source, url] of [
+    [
+      "Generic lifetime parameters",
+      "Explicit lifetime relations, outlives constraints and higher-ranked callbacks (target)",
+      "Rust",
+      "https://doc.rust-lang.org/reference/items/generics.html"
+    ],
+    [
+      "Reference capabilities",
+      "Statically restricted aliases and actor-owned memory; separate from tenant sandboxing",
+      "Pony",
+      "https://tutorial.ponylang.org/capabilities/reference-capabilities.html"
+    ],
+    [
+      "AOT escape analysis",
+      "Analyze classes, structs and closures; eliminate allocations when safe (target)",
+      "Java / HotSpot (optimization precedent)",
+      "https://docs.oracle.com/en/java/javase/15/vm/java-hotspot-virtual-machine-performance-enhancements.html"
+    ],
+    [
+      "Copy elision",
+      "Construct results in their final storage where semantics permit (target)",
+      "C++",
+      "https://en.cppreference.com/cpp/language/copy_elision"
+    ],
+    [
+      "Closure capture and escape",
+      "Non-escaping versus retained captures; stack, inline, continuation or actor heap placement (target)",
+      "Swift (escape distinction)",
+      "https://docs.swift.org/latest/documentation/the-swift-programming-language/closures/"
+    ],
+    [
+      "First-class pattern descriptors",
+      "Typed Pattern values and reusable match arms (target)",
+      "F# active patterns (related precedent)",
+      "https://learn.microsoft.com/en-us/dotnet/fsharp/language-reference/active-patterns"
+    ],
+    [
+      "Comparison protocols",
+      "Nominal Ord / PartialOrd; checked ordering without general operator overloading (proposal)",
+      "Rust",
+      "https://doc.rust-lang.org/std/cmp/"
+    ],
+    [
+      "Expression debug macro",
+      "Ownership-aware, once-evaluated dbg expression and source location (proposal)",
+      "Rust dbg!",
+      "https://doc.rust-lang.org/std/macro.dbg.html"
+    ],
+    [
+      "Compile-time evaluation",
+      "Resolve comptime, macros and generic specialization before native lowering (target)",
+      "Zig (comptime precedent)",
+      "https://ziglang.org/documentation/0.12.1/#comptime"
+    ],
+    [
+      "Transactional state",
+      "Ref / TRef and retryable STM with checked effects (target)",
+      "Scala / ZIO",
+      "https://zio.dev/reference/stm/tref/"
+    ],
+    [
+      "Reactive streams",
+      "Observable, Stream, Channel and Task interoperation; cancellation and backpressure targets",
+      "ReactiveX",
+      "https://reactivex.io/documentation/observable.html"
+    ],
+    [
+      "Typed AI functions",
+      "Typed LLM inputs and structured output contracts (research target)",
+      "BAML",
+      "https://docs.boundaryml.com/"
+    ],
+    [
+      "Machine-checked contracts",
+      "Proof obligations and refinement checks; no blanket program-correctness claim",
+      "Dafny (verification precedent)",
+      "https://dafny.org/dafny/DafnyRef/DafnyRef.html"
+    ]
+  ]) {
+    assert.ok(survey.includes(`<tr><th scope="row">${feature}</th><td>${concept}</td><td><a href="${url}">${source}</a></td></tr>`), feature);
+  }
+  assert.match(survey, /all 44 features/);
+  assert.match(css, /\.deck-shell\[data-index="11"\] \.slide-stage \{ aspect-ratio: auto; \}/);
+  assert.match(css, /\.pl-survey-table thead \{ display: table-header-group; \}/);
+  assert.match(css, /\.pl-survey-table tr \{ break-inside: avoid; \}/);
+  assert.match(survey, /not a certified sandbox/);
+  assert.match(survey, /not claims of backend availability/);
   assert.match(survey, /actor hot-loading/);
   assert.match(survey, /set a &lt;- b;/);
-  assert.equal(new Set([...survey.matchAll(/<th scope="row">([^<]+)<\/th>/g)].map(x => x[1])).size, 18);
+  assert.equal(new Set([...survey.matchAll(/<th scope="row">([^<]+)<\/th>/g)].map(x => x[1])).size, 44);
   assert.match(survey, /https:\/\/github\.com\/atto-lang\/atto-spec/);
   assert.match(html, /aria-valuemax="11"/);
   assert.match(html, /01 <span>\/ 11<\/span>/);
