@@ -128,7 +128,7 @@ try {
     ok('staged public assets exclude experimental IndexedDB adapter');
   } else {
     const report = await js(`(async()=>{
-      const {openProgramLibrary,readProgramLibraryForRecovery,verifyBackupManifest} = await import('/play/src/program-library-idb.js');
+      const {openProgramLibrary,readProgramLibraryForRecovery,readDraftsForRecovery,verifyBackupManifest} = await import('/play/src/program-library-idb.js');
       const name='atto-idb-test-'+crypto.randomUUID();
       const legacy=JSON.stringify([{name:'legacy',source:'42',updatedAt:1}]);
       const check=(condition,label)=>{if(!condition)throw Error(label)};
@@ -300,6 +300,9 @@ try {
         another.close();
         const reopened=await open(legacy);
         check(JSON.stringify(await reopened.readDrafts())===JSON.stringify(d2),'checkpoint survives reopening');
+        await rejects(openProgramLibrary({name,legacyRaw:'invalid json'}),/JSON|Unexpected/i);
+        check(JSON.stringify(await readDraftsForRecovery({name}))===JSON.stringify(d2),'draft recovery bypasses malformed legacy');
+        check(JSON.stringify(await reopened.readDrafts())===JSON.stringify(d2),'read-only draft recovery does not mutate');
         check(JSON.stringify(await reopened.read())===JSON.stringify(bundleRestored),'checkpoint never changes saved programs');
         const originalDraftPut=IDBObjectStore.prototype.put;
         try{
@@ -316,6 +319,7 @@ try {
         check(JSON.stringify(await reopened.read())===JSON.stringify(bundleRestored),'discard never changes saved programs');
         const absent=name+'-absent';
         await rejects(readProgramLibraryForRecovery({name:absent}),/not found/);
+        await rejects(readDraftsForRecovery({name:absent}),/not found/);
         check(!(await indexedDB.databases()).some(db=>db.name===absent),'recovery does not create missing database');
         return {revision:bundleRestored.revision,names:bundleRestored.programs.map(p=>p.name).sort()};
       } finally {
