@@ -163,13 +163,26 @@ try {
   const autoSecond=await js(autoRead);
   assert.equal(autoSecond.drafts.length,1);
   assert.equal(autoSecond.drafts[0].id,autoFirst.drafts[0].id);
-  await js("document.querySelector('#auto-checkpoint').click()");
+  // A peer can change a rolling slot; this page must pause, not overwrite it.
+  const peerWrite=await js("(async()=>{const {openProgramLibrary}=await import('/play/src/program-library-idb.js');const db=await openProgramLibrary({name:'atto.playground.draft-recovery.v1'});try{const s=await db.readDrafts();return await db.checkpointDraft({...s.drafts[0],source:'peer edit',updatedAt:s.drafts[0].updatedAt+1},s.revision)}finally{db.close()}})()");
   await source('pub fnc main(): int { return 20; }\n');
+  await poll(async()=>await js("!document.querySelector('#auto-checkpoint').checked && document.querySelector('#recovery-status').textContent.includes('paused')"),'peer conflict pauses automatic checkpoints');
+  assert.deepEqual(await js(autoRead),peerWrite);
+  // Refresh then explicitly enable again; a fresh slot is allocated.
+  await click('refresh-drafts');
+  await poll(async()=>await js("!document.querySelector('#checkpoint-draft').disabled"),'peer refresh');
+  await js("document.querySelector('#auto-checkpoint').click()");
+  await poll(async()=>await js("document.querySelector('#draft-list').options.length===2 && !document.querySelector('#checkpoint-draft').disabled"),'new automatic slot');
+  await js("document.querySelector('#auto-checkpoint').click()");
+  const disabledState=await js(autoRead);
+  await source('pub fnc main(): int { return 21; }\n');
   await sleep(2200);
-  assert.deepEqual(await js(autoRead),autoSecond);
+  assert.deepEqual(await js(autoRead),disabledState);
   assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),recoveryLegacy);
   await js("(()=>{const l=document.querySelector('#draft-list');l.selectedIndex=0;l.dispatchEvent(new Event('change'));window.confirm=()=>true;document.querySelector('#discard-draft').click()})()");
-  await poll(async()=>await js("document.querySelector('#draft-list').options.length===0"),'automatic slot discard');
+  await poll(async()=>await js("document.querySelector('#draft-list').options.length===1 && !document.querySelector('#checkpoint-draft').disabled"),'automatic slot discard');
+  await js("(()=>{const l=document.querySelector('#draft-list');l.selectedIndex=0;l.dispatchEvent(new Event('change'));document.querySelector('#discard-draft').click()})()");
+  await poll(async()=>await js("document.querySelector('#draft-list').options.length===0"),'peer slot discard');
   ok('automatic checkpoints are opt-in, update one slot, and stop without touching saved programs');
   await navigate(base);
   // Deep adapter fault injection runs in source CI; staged CI also exercises
