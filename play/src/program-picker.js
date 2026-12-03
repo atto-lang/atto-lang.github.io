@@ -1,4 +1,4 @@
-import { readPrograms, saveProgram, deleteProgram, exportPrograms, importPrograms, decodeBackup, MAX_BACKUP_BYTES } from './saved-programs.js';
+import { readPrograms, saveProgram, deleteProgram, exportPrograms, importPrograms, decodeBackup, MAX_BACKUP_BYTES, STORAGE_KEY, withProgramStorageLock } from './saved-programs.js';
 
 /** Keep native editor and built-in samples; user programs are explicitly saved
  * only to this origin's localStorage, never sent to a program service.
@@ -221,21 +221,29 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
         } catch (error) { tell('Save failed: ' + error.message + '; editor contents preserved'); }
       });
     }
-    try {
-      const candidate = nameInput.value.trim();
-      const observed = localRecord(candidate);
-      if (selectedName === candidate) requireLocalRecord(candidate, loadedLocalRecord);
-      else if (observed && !window.confirm('Overwrite the saved program “' + candidate + '”?')) return;
-      requireLocalRecord(candidate, observed);
-      const all = saveProgram(storage(), nameInput.value, editor.value);
-      selectedName = nameInput.value.trim();
-      cleanSource = editor.value;
-      currentSelection = 'saved:' + selectedName;
-      refresh(currentSelection);
-      controls(true, selectedName);
-      loadedLocalRecord = all.find(p => p.name === selectedName) ?? null;
-      tell('Saved “' + selectedName + '” locally (' + all.length + ' programs)');
-    } catch (error) { tell('Save failed: ' + error.message); }
+    const candidate = nameInput.value.trim(), source = editor.value, originalName = nameInput.value;
+    const baseName = selectedName, baseRecord = loadedLocalRecord;
+    return storageAction(async () => {
+      try {
+        const all = await withProgramStorageLock(() => {
+          const observed = localRecord(candidate);
+          if (baseName === candidate) requireLocalRecord(candidate, baseRecord);
+          else if (observed && !window.confirm('Overwrite the saved program “' + candidate + '”?')) return null;
+          requireLocalRecord(candidate, observed);
+          return saveProgram(storage(), candidate, source);
+        });
+        if (all === null) return;
+        const newerName = nameInput.value;
+        currentSelection = 'saved:' + candidate;
+        refresh(currentSelection);
+        controls(true, candidate);
+        if (newerName !== originalName) nameInput.value = newerName;
+        cleanSource = source;
+        loadedLocalRecord = all.find(p => p.name === candidate) ?? null;
+        tell('Saved “' + candidate + '” locally (' + all.length + ' programs)' +
+          (isDirty() ? '; newer editor changes remain unsaved' : ''));
+      } catch (error) { tell('Save failed: ' + error.message + '; editor contents preserved'); }
+    });
   });
   deleteButton.addEventListener('click', async () => {
     if (storageBusy || !selectedName || !window.confirm('Delete local program “' + selectedName + '”?')) return;
@@ -259,16 +267,23 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
         } catch (error) { tell('Delete failed: ' + error.message + '; editor contents preserved'); }
       });
     }
-    try {
-      requireLocalRecord(selectedName, loadedLocalRecord);
-      deleteProgram(storage(), selectedName);
-      refresh('custom:new');
-      controls(true);
-      currentSelection = 'custom:new';
-      cleanSource = editor.value;
-      unsavedDraft = true; // deleting the last saved copy must not mark the draft clean
-      tell('Saved program deleted; current code remains in the editor');
-    } catch (error) { tell('Delete failed: ' + error.message); }
+    const name = selectedName, record = loadedLocalRecord;
+    return storageAction(async () => {
+      try {
+        await withProgramStorageLock(() => {
+          requireLocalRecord(name, record);
+          deleteProgram(storage(), name);
+        });
+        const draftName = nameInput.value !== name ? nameInput.value : '';
+        refresh('custom:new');
+        controls(true);
+        nameInput.value = draftName;
+        currentSelection = 'custom:new';
+        cleanSource = editor.value;
+        unsavedDraft = true;
+        tell('Saved program deleted; current code remains in the editor');
+      } catch (error) { tell('Delete failed: ' + error.message + '; editor contents preserved'); }
+    });
   });
   if (exportButton) exportButton.addEventListener('click', async () => {
     if (storageBusy) return;
@@ -306,20 +321,26 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
           finally { importFile.value = ''; }
         });
       }
-      try {
-        if (file.size > MAX_BACKUP_BYTES) throw new Error('Backup exceeds 512 KiB');
-        const json = await file.text();
-        let result;
-        try { result = importPrograms(storage(), json); }
-        catch (error) {
-          if (!String(error.message).startsWith('Import conflict:') ||
-              !window.confirm('Imported names already exist. Overwrite those programs?')) throw error;
-          result = importPrograms(storage(), json, {onConflict: 'replace'});
-        }
-        refresh();
-        tell('Imported ' + result.imported + ' program(s); ' + result.conflicts + ' name conflict(s)');
-      } catch (error) { tell('Import failed: ' + error.message); }
-      finally { importFile.value = ''; }
+      return storageAction(async () => {
+        try {
+          if (file.size > MAX_BACKUP_BYTES) throw new Error('Backup exceeds 512 KiB');
+          const json = await file.text();
+          const result = await withProgramStorageLock(() => {
+            const before = storage().getItem(STORAGE_KEY);
+            try { return importPrograms(storage(), json); }
+            catch (error) {
+              if (!String(error.message).startsWith('Import conflict:') ||
+                  !window.confirm('Imported names already exist. Overwrite those programs?')) throw error;
+              if (storage().getItem(STORAGE_KEY) !== before)
+                throw new Error('Saved programs changed during confirmation; retry import');
+              return importPrograms(storage(), json, {onConflict: 'replace'});
+            }
+          });
+          refresh();
+          tell('Imported ' + result.imported + ' program(s); ' + result.conflicts + ' name conflict(s)');
+        } catch (error) { tell('Import failed: ' + error.message); }
+        finally { importFile.value = ''; }
+      });
     });
   }
   // Experimental, opt-in UI. No checkpoint is created by opening the picker,
