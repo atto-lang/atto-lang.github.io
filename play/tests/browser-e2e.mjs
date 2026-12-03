@@ -317,6 +317,82 @@ try {
         const discarded=await reopened.discardDraft(draftId,d2.revision);
         check(discarded.revision===3&&!discarded.drafts.some(d=>d.id===draftId),'explicit discard advances revision');
         check(JSON.stringify(await reopened.read())===JSON.stringify(bundleRestored),'discard never changes saved programs');
+        // Opt-in recovery controls exercise the actual picker against IndexedDB.
+        const {installProgramPicker}=await import('/play/src/program-picker.js');
+        const element=tag=>document.createElement(tag);
+        const selector=element('select'),savedGroup=element('optgroup'),editor=element('textarea');
+        selector.append(new Option('Hello','hello'),new Option('New','custom:new'),savedGroup);
+        const nameInput=element('input'),saveButton=element('button'),deleteButton=element('button'),status=element('span');
+        const list=element('select'),checkpointButton=element('button'),restoreButton=element('button'),
+          discardButton=element('button'),refreshButton=element('button'),recoveryStatus=element('span');
+        const originalConfirm=window.confirm;
+        let pauseRead=null,signalRead=null,invalidations=0,checkpointId=crypto.randomUUID();
+        const recoveryLibrary={
+          readDrafts:async()=>{
+            const captured=await reopened.readDrafts();
+            if(pauseRead){const wait=pauseRead;signalRead();await wait;}
+            return captured;
+          },
+          checkpointDraft:(...args)=>reopened.checkpointDraft(...args),
+          discardDraft:(...args)=>reopened.discardDraft(...args)
+        };
+        const waitFor=async(condition)=>{
+          const end=performance.now()+3000;
+          while(!condition()){
+            if(performance.now()>end)throw Error('draft recovery UI timeout: '+recoveryStatus.textContent);
+            await new Promise(resolve=>setTimeout(resolve,5));
+          }
+        };
+        const picker=installProgramPicker({selector,editor,nameInput,saveButton,deleteButton,savedGroup,status,
+          loadSample:async()=> 'sample',onSelectionStart:()=>{invalidations++;},
+          draftRecovery:{library:recoveryLibrary,list,checkpointButton,restoreButton,discardButton,refreshButton,
+            recoveryStatus,makeId:()=>checkpointId,now:()=>99}});
+        try{
+          await picker.initialize('initial shared source');
+          await waitFor(()=>!refreshButton.disabled);
+          const initialDrafts=await reopened.readDrafts();
+          editor.value='checkpoint source';editor.dispatchEvent(new Event('input'));
+          nameInput.value='  unfinished name  ';nameInput.dispatchEvent(new Event('input'));
+          check(JSON.stringify(await reopened.readDrafts())===JSON.stringify(initialDrafts),'typing never implicitly checkpoints');
+          let resume;const started=new Promise(resolve=>{signalRead=resolve;});
+          pauseRead=new Promise(resolve=>{resume=resolve;});
+          checkpointButton.click();await started;
+          editor.value='newer edit';editor.dispatchEvent(new Event('input'));
+          nameInput.value='newer name';nameInput.dispatchEvent(new Event('input'));
+          resume();pauseRead=null;
+          await waitFor(()=>!checkpointButton.disabled);
+          const checkpointed=await reopened.readDrafts();
+          const stored=checkpointed.drafts.find(d=>d.id===checkpointId);
+          check(stored?.source==='checkpoint source'&&stored.name==='  unfinished name  ','checkpoint captures input before awaiting storage');
+          check(editor.value==='newer edit'&&nameInput.value==='newer name'&&recoveryStatus.textContent.includes('newer editor changes'),'checkpoint never clobbers newer edits');
+          checkpointButton.click();await waitFor(()=>!checkpointButton.disabled);
+          check(recoveryStatus.textContent.includes('identifier already exists')&&JSON.stringify(await reopened.readDrafts())===JSON.stringify(checkpointed),'ID collision never overwrites a checkpoint');
+          list.value=checkpointId;list.dispatchEvent(new Event('change'));
+          window.confirm=()=>false;restoreButton.click();await waitFor(()=>!restoreButton.disabled);
+          check(editor.value==='newer edit','cancelled restore preserves editor');
+          window.confirm=()=>true;
+          const startedRestore=new Promise(resolve=>{signalRead=resolve;});
+          pauseRead=new Promise(resolve=>{resume=resolve;});
+          restoreButton.click();await startedRestore;
+          editor.value='edited during restore';editor.dispatchEvent(new Event('input'));
+          resume();pauseRead=null;await waitFor(()=>!restoreButton.disabled);
+          check(editor.value==='edited during restore'&&recoveryStatus.textContent.includes('Editor changed'),'late restore cannot overwrite newer typing');
+          // A peer commits a new checkpoint while the list retains its old revision.
+          const peerId=crypto.randomUUID();
+          const peer=await reopened.checkpointDraft({id:peerId,name:'peer',source:'peer source',updatedAt:100},checkpointed.revision);
+          restoreButton.click();await waitFor(()=>!restoreButton.disabled);
+          check(editor.value==='edited during restore'&&recoveryStatus.textContent.includes('Checkpoint list changed'),'stale restore requires new confirmation');
+          restoreButton.click();await waitFor(()=>!restoreButton.disabled);
+          check(editor.value===stored.source&&nameInput.value===stored.name&&selector.value==='custom:new'&&!saveButton.hidden&&deleteButton.hidden,'explicit restore is an unsaved custom copy');
+          check(invalidations===1&&JSON.stringify(await reopened.readDrafts())===JSON.stringify(peer),'restore invalidates artifacts but retains checkpoint');
+          window.confirm=()=>false;discardButton.click();await waitFor(()=>!discardButton.disabled);
+          check(JSON.stringify(await reopened.readDrafts())===JSON.stringify(peer),'cancelled discard preserves checkpoint');
+          window.confirm=()=>true;discardButton.click();await waitFor(()=>!refreshButton.disabled);
+          const afterDiscard=await reopened.readDrafts();
+          check(!afterDiscard.drafts.some(d=>d.id===checkpointId)&&editor.value===stored.source,'explicit discard never changes editor');
+          check(JSON.stringify(await reopened.read())===JSON.stringify(bundleRestored),'recovery controls never mutate saved library');
+        }finally{window.confirm=originalConfirm;picker.close();}
+        check(refreshButton.disabled&&checkpointButton.disabled,'closed recovery controls disabled');
         const absent=name+'-absent';
         await rejects(readProgramLibraryForRecovery({name:absent}),/not found/);
         await rejects(readDraftsForRecovery({name:absent}),/not found/);
