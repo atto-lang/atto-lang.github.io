@@ -175,6 +175,85 @@ try {
   assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),recoveryLegacy);
   ok('public explicit recovery preserves legacy saves, restores without execution, and discards only the checkpoint');
   await navigate(base);
+  // Dedicated database and in-memory authority journal, using real Web Locks
+  // and IndexedDB. Never touch the user's actual saved-program authority key.
+  const cutoverResult=await js(`(async()=>{
+    const {inspectStorageCutover,executeStorageCutover}=await import('/play/src/program-library-idb.js');
+    const {STORAGE_KEY,STORAGE_AUTHORITY_KEY,STORAGE_WRITE_LOCK,saveProgram}=await import('/play/src/saved-programs.js');
+    const name='atto-cutover-test-'+crypto.randomUUID();
+    const raw=JSON.stringify([{name:'A',source:'42',updatedAt:1}]);
+    const values=new Map([[STORAGE_KEY,raw]]);
+    let failPhase=null,writes=0;
+    const storage={getItem:k=>values.get(k)??null,setItem(k,v){
+      if(k===STORAGE_AUTHORITY_KEY&&JSON.parse(v).phase===failPhase)throw Error('injected marker failure');
+      writes++;values.set(k,v);
+    }};
+    const opts={storage,name};
+    const inspect=()=>inspectStorageCutover(opts);
+    const run=consent=>executeStorageCutover({...opts,consent});
+    const check=(condition,label)=>{if(!condition)throw Error(label);};
+    const reject=async(p,pattern)=>{try{await p;}catch(error){check(pattern.test(error.message),error.message);return;}throw Error('expected rejection');};
+    const absent=async()=>!(await indexedDB.databases()).some(d=>d.name===name);
+    try{
+      const first=await inspect();
+      check(first.plan.kind==='begin'&&await absent(),'read-only initial inspection');
+      await reject(executeStorageCutover({...opts,consent:first,locks:null}),/requires Web Locks/);
+      check(writes===0&&await absent(),'missing lock leaves storage untouched');
+      failPhase='pending';
+      await reject(run(first),/injected marker failure/);
+      check(writes===0&&await absent(),'failed journal write cannot create database');
+      failPhase=null;
+      const add=IDBObjectStore.prototype.add;
+      let inserted=false;
+      try{
+        IDBObjectStore.prototype.add=function(...args){
+          const req=add.apply(this,args);
+          if(this.transaction.mode==='versionchange'){
+            const tx=this.transaction;
+            req.addEventListener('success',()=>{inserted=true;tx.abort();},{once:true});
+          }
+          return req;
+        };
+        await reject(run(first),/abort/i);
+      }finally{IDBObjectStore.prototype.add=add;}
+      check(inserted&&await absent(),'schema and initial record roll back together');
+      const pending=await inspect();
+      check(pending.plan.kind==='resume-create'&&writes===1,'pending journal survives interrupted creation');
+      await reject(run(first),/inspect and confirm again/);
+      try{saveProgram(storage,'stale','no',2);throw Error('expected legacy fence');}
+      catch(error){check(/read-only/.test(error.message),'legacy writes fenced while pending');}
+      failPhase='active';
+      await reject(run(pending),/injected marker failure/);
+      const initialized=await inspect();
+      check(initialized.plan.kind==='finalize'&&initialized.inspection.revision===0&&writes===1,
+        'initial record committed but journal remains pending after failed finalization');
+      check(initialized.inspection.cutoverId===pending.plan.journal.id,'same journal identity survives resume');
+      failPhase=null;
+      values.set(STORAGE_KEY,'[]');
+      await reject(run(initialized),/inspect and confirm again/);
+      check((await inspect()).plan.kind==='blocked','diverged legacy blocks finalization');
+      values.set(STORAGE_KEY,raw);
+      const consent=await inspect();
+      let release,held=false;
+      const lock=navigator.locks.request(STORAGE_WRITE_LOCK,()=>{held=true;return new Promise(r=>{release=r;});});
+      while(!held)await new Promise(r=>setTimeout(r,5));
+      const queued=run(consent);
+      try{check(writes===1,'queued cutover cannot publish authority while lock held');}
+      finally{release();await lock;}
+      const result=await queued;
+      check(result.kind==='active'&&result.revision===0&&result.programCount===1,'explicit finalize succeeds');
+      check(values.get(STORAGE_KEY)===raw&&writes===2,'legacy bytes retained and exactly two journal writes');
+      const active=await inspect();
+      check(active.plan.kind==='open-active','active state independently verified');
+      await reject(run(active),/cutover blocked/);
+      return {writes,programCount:result.programCount,phase:result.journal.phase};
+    }finally{
+      await new Promise((resolve,reject)=>{const req=indexedDB.deleteDatabase(name);
+        req.onsuccess=resolve;req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('cutover cleanup blocked'));});
+    }
+  })()`);
+  assert.deepEqual(cutoverResult,{writes:2,programCount:1,phase:'active'});
+  ok('cutover executor: lock admission, atomic schema rollback, pending resume, finalization failure and legacy preservation');
   // Deep adapter fault injection runs in source CI; staged CI also exercises
   // the explicitly enabled public recovery controls above.
   if (process.env.ATTO_STATIC_ROOT) {
