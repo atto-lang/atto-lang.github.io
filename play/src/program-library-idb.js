@@ -358,16 +358,16 @@ export async function inspectProgramLibraryActivation({indexedDB=globalThis.inde
     if(!(error instanceof MissingLibraryError))throw error;
     ensureLegacy();
     return {kind:legacyPrograms===null?'invalid-legacy':'migration-required',
-      legacyProgramCount:legacyPrograms?.length??null};
+      legacyProgramCount:legacyPrograms?.length??null,legacyFingerprint:fingerprint};
   }
   ensureLegacy();
   if(existing===null)return {kind:'incomplete-library',legacyProgramCount:legacyPrograms?.length??null};
-  return {...existing,legacyProgramCount:legacyPrograms?.length??null,
+  return {...existing,legacyProgramCount:legacyPrograms?.length??null,legacyFingerprint:fingerprint,
     kind:legacyPrograms===null?'invalid-legacy':existing.expectedLegacy===fingerprint?'ready':'legacy-diverged'};
 }
 
 export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
-    name='atto.playground.program-library.v1',legacyRaw=null,recovery,readLegacy}={}) {
+    name='atto.playground.program-library.v1',legacyRaw=null,recovery,readLegacy,activation}={}) {
   const programs = validate(legacyRaw ?? '[]');
   const initial = JSON.stringify(programs);
   // Capture confirmation before yielding to asynchronous hashing/open.
@@ -379,18 +379,35 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
       !/^[a-f0-9]{64}$/.test(confirmed.expectedLegacy) ||
       !Number.isSafeInteger(confirmed.expectedRevision) || confirmed.expectedRevision<0 ||
       !['reject','keep','replace'].includes(confirmed.onConflict))) throw invalid();
+  // Bind explicit activation consent to the exact preflight fingerprint and
+  // (for an existing library) revision and migration epoch. Copy before await.
+  const admission=activation===undefined?undefined:{
+    kind:activation?.kind,legacyFingerprint:activation?.legacyFingerprint,
+    revision:activation?.revision,legacyEpoch:activation?.legacyEpoch
+  };
+  if(admission&&(confirmed||typeof readLegacy!=='function'||
+      !['migration-required','ready'].includes(admission.kind)||
+      typeof admission.legacyFingerprint!=='string'||!/^[a-f0-9]{64}$/.test(admission.legacyFingerprint)||
+      (admission.kind==='ready'&&(!Number.isSafeInteger(admission.revision)||admission.revision<0||
+        !Number.isSafeInteger(admission.legacyEpoch)||admission.legacyEpoch<0||admission.legacyEpoch>admission.revision))))
+    throw invalid();
+  const staleActivation=()=>new Error('Activation snapshot changed; inspect and confirm again');
   const verifyLegacy=createLegacyObservationFence(legacyRaw,readLegacy);
   const staleLegacy=()=>new Error('Live legacy snapshot changed or unreadable; reopen before writing');
   if (!verifyLegacy()) throw staleLegacy();
   const legacy = await legacyFingerprint(legacyRaw);
+  if(admission&&admission.legacyFingerprint!==legacy)throw staleActivation();
   return new Promise((resolve,reject) => {
-    let abandoned = false;
+    let abandoned = false, createdSchema = false;
     const request = indexedDB.open(name,1);
     request.onblocked = () => { abandoned=true; reject(new Error('Program library upgrade blocked')); };
-    request.onerror = () => reject(request.error);
+    request.onerror = () => reject(admission?.kind==='ready'&&abandoned?staleActivation():request.error);
     request.onupgradeneeded = () => {
-      if (abandoned) { request.transaction.abort(); return; }
+      if (abandoned || admission?.kind==='ready') {
+        abandoned=true;request.transaction.abort();return;
+      }
       request.result.createObjectStore(STORE);
+      createdSchema=true;
     };
     request.onsuccess = async () => {
       const db = request.result;
@@ -414,6 +431,14 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
       try {
         openedEpoch = await transaction('readwrite',(record,store) => {
           if (!verifyLegacy()) throw staleLegacy();
+          if(admission){
+            if(admission.kind==='migration-required'){
+              if(record!==undefined||!createdSchema)throw staleActivation();
+            }else{
+              if(record===undefined||record.revision!==admission.revision||
+                  migrationEpoch(record)!==admission.legacyEpoch||record.legacy!==legacy)throw staleActivation();
+            }
+          }
           if (record !== undefined) {
             snapshot(record);
             if (confirmed) {
