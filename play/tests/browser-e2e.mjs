@@ -495,6 +495,28 @@ try {
       savedGroup.append(option);
       switchTo('saved:missing');
       check(selector.value==='custom:new'&&editor.value===initial&&status.textContent.includes('not found'),'missing program preserves selection and source');
+      // Simulate a peer's committed change while this editor holds an older record.
+      switchTo('saved:second');
+      const {saveProgram,readPrograms,deleteProgram}=await import('/play/src/saved-programs.js');
+      saveProgram(localStorage,'second','peer source',123);
+      editor.value='local draft';
+      editor.dispatchEvent(new Event('input'));
+      const peer=localStorage.getItem(STORAGE_KEY);
+      saveButton.click();
+      check(localStorage.getItem(STORAGE_KEY)===peer&&editor.value==='local draft'&&status.textContent.includes('changed in another tab'),'stale save must preserve both versions');
+      window.confirm=()=>true;
+      deleteButton.click();
+      check(localStorage.getItem(STORAGE_KEY)===peer&&editor.value==='local draft'&&status.textContent.includes('changed in another tab'),'stale delete must preserve both versions');
+      nameInput.value='recovered copy';
+      saveButton.click();
+      check(readPrograms(localStorage).some(p=>p.name==='second'&&p.source==='peer source')&&readPrograms(localStorage).some(p=>p.name==='recovered copy'&&p.source==='local draft'),'save as preserves both versions');
+      deleteProgram(localStorage,'recovered copy');
+      saveButton.click();
+      check(!readPrograms(localStorage).some(p=>p.name==='recovered copy')&&editor.value==='local draft'&&status.textContent.includes('changed in another tab'),'peer deletion must not silently resurrect a record');
+      nameInput.value='second';
+      window.confirm=()=>{saveProgram(localStorage,'second','newer peer source',124);return true;};
+      saveButton.click();
+      check(readPrograms(localStorage).find(p=>p.name==='second').source==='newer peer source'&&editor.value==='local draft','collision confirmation must not overwrite a newer observed record');
       picker.close();
       return true;
     } finally {
