@@ -40,6 +40,7 @@ jobs:
           npm --prefix play test
           npm --prefix play run test:browser
           npm --prefix play run test:e2e
+          npm --prefix play run test:project
       - name: Validate the eleven-paper publication source
         run: node scripts/check-whitepapers.mjs
       - name: Build reviewed documentation with GitHub Pages Jekyll
@@ -60,6 +61,7 @@ jobs:
           export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
           node .github/scripts/package-playground.mjs
           ATTO_STATIC_ROOT="$PWD/_site/play" npm --prefix play run test:e2e
+          ATTO_STATIC_ROOT="$PWD/_site/play" npm --prefix play run test:project
           cmp play/public/atto_compiler.wasm _site/play/public/atto_compiler.wasm
           test -s _site/whitepapers/index.html
           test -s _site/whitepapers/11-async-programming-and-structured-concurrency.html
@@ -120,9 +122,11 @@ jobs:
           export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
           npm --prefix play run test:browser
           npm --prefix play run test:e2e
+          npm --prefix play run test:project
           node scripts/check-whitepapers-build.mjs
           node .github/scripts/package-playground.mjs
           ATTO_STATIC_ROOT="$PWD/_site/play" npm --prefix play run test:e2e
+          ATTO_STATIC_ROOT="$PWD/_site/play" npm --prefix play run test:project
           node .github/scripts/verify-staged-release.mjs
   # Compatibility check: the active no-bypass main ruleset still requires
   # "verify-public-artifact". Until an administrator migrates that required
