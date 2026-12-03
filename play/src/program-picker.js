@@ -246,8 +246,12 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
         try {
           const state = await librarySession.commit({kind:'delete',name},revision);
           currentSelection = 'custom:new';
+          // Preserve a replacement name typed while deletion was pending.
+          // The deleted record's original name may be cleared, but a new
+          // name is unsaved editor input, just like newly typed source.
+          const draftName = nameInput.value !== name ? nameInput.value : '';
           controls(true);
-          // The code remains in the editor, including any concurrent typing.
+          nameInput.value = draftName;
           cleanSource = editor.value;
           unsavedDraft = true;
           observeLibrary(state,currentSelection);
