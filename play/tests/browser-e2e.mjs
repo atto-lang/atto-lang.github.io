@@ -158,13 +158,29 @@ try {
   assert.ok(!emptyNav.errorText);
   await poll(async()=>await js("location.hash === '#code=' && document.querySelector('#status')?.textContent === 'Ready' && document.querySelector('#source')?.value === ''"),'empty share');
   assert.equal((await view()).downloadDisabled,true);
+  assert.equal(await js("document.querySelector('#example').value"),'custom:new');
+  assert.equal(await js("document.querySelector('#program-name').hidden"),false);
   const prefix='\uFEFFpub fnc main(): int { return 0; }\n// ';
   const full=prefix+'a'.repeat(4096-Buffer.byteLength(prefix));
   await navigate(base+'?smoke=1&case=boundary#code='+Buffer.from(full).toString('base64url'));
   await poll(async()=> (await view()).source===full,'byte-boundary BOM share');
   assert.equal((await view()).downloadDisabled,true);
+  assert.equal(await js("document.querySelector('#example').value"),'custom:new');
+  assert.equal(await js("document.querySelector('#save-custom').hidden"),false);
+  const sharedEdit = await js(`(()=>{
+    const s=document.querySelector('#example'), e=document.querySelector('#source');
+    const n=document.querySelector('#program-name'), original=window.confirm;
+    let calls=0;
+    try {
+      n.value='Shared draft name';n.dispatchEvent(new Event('input',{bubbles:true}));
+      window.confirm=()=>{calls++;return false};
+      s.value='hello';s.dispatchEvent(new Event('change',{bubbles:true}));
+      return {calls,selected:s.value,name:n.value,source:e.value};
+    } finally {window.confirm=original}
+  })()`);
+  assert.deepEqual(sharedEdit,{calls:1,selected:'custom:new',name:'Shared draft name',source:full});
   assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),createBefore);
-  ok('malformed, oversized, empty and exact-boundary shares cannot silently execute or save');
+  ok('shared sources open as saveable drafts and preserve name edits without implicit saves');
   await navigate(base);
   // Showcase assets must ship, and deep links must execute real guests.
   const gallery = await js("(async()=>{const r=await fetch('/play/showcase/');return r.ok?await r.text():''})()");
@@ -249,6 +265,9 @@ try {
   await poll(async()=> (await js("document.querySelector('#status').textContent"))?.includes('Formatter rejected source'),'formatter failure');
   assert.equal((await view()).source,malformed);
   ok('formatter rejects invalid syntax without overwriting edited source');
+  // This sequence began with a shared custom draft and then edited it.
+  // Navigate explicitly to a fresh workbench instead of triggering a discard modal.
+  await navigate(base);
   await example('hello');
 
   // Regression: switching from a scrolled example must display the Rx bridge
