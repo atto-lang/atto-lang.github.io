@@ -7,6 +7,7 @@ import { spawn } from 'node:child_process';
 import { readFile, readdir, mkdtemp, rm, stat } from 'node:fs/promises';
 import { join, resolve, sep, extname } from 'node:path';
 import { tmpdir } from 'node:os';
+import { renderRecoveryLab } from './recovery-lab-server.mjs';
 
 const previewOracle = new Map(JSON.parse(await readFile(new URL('../example-backend-profile.json', import.meta.url), 'utf8'))
   .preview.filter(x => x.expect === 'exec').map(x => [x.name, x]));
@@ -30,7 +31,9 @@ const server = createServer(async (req, res) => {
     const file = resolve(root, name);
     if (!file.startsWith(root + sep) || !(await stat(file)).isFile()) throw new Error('non-file');
     res.writeHead(200, {'Content-Type':mime[extname(file)]||'application/octet-stream','X-Content-Type-Options':'nosniff','Cache-Control':'no-store'});
-    res.end(await readFile(file));
+    const bytes=await readFile(file);
+    res.end(!process.env.ATTO_STATIC_ROOT&&name==='index.html'&&parsed.searchParams.get('recovery-lab')==='1'
+      ?renderRecoveryLab(bytes.toString('utf8')):bytes);
   } catch {res.writeHead(404);res.end('Not found');}
 });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -121,6 +124,53 @@ try {
   await cdp('Page.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
   await navigate(base);
   ok('static site resolves under /play/');
+  const labUrl=base+'?create=1&recovery-lab=1';
+  if(process.env.ATTO_STATIC_ROOT){
+    await navigate(labUrl);
+    assert.equal(await js("Boolean(document.querySelector('#draft-recovery-lab'))"),false);
+    assert.equal(await js("fetch('/play/src/recovery-lab.js').then(r=>r.status)"),404);
+    assert.equal(await js("fetch('/play/tests/recovery-lab-server.mjs').then(r=>r.status)"),404);
+    ok('public staged release cannot expose the source-only recovery lab');
+  }else{
+    const key='atto.playground.saved-programs.v1',dbName='atto.playground.recovery-lab.v1';
+    const savedBefore=await js("localStorage.getItem("+JSON.stringify(key)+")");
+    await navigate(labUrl);
+    await poll(()=>js("Boolean(document.querySelector('#recovery-enable')) && document.querySelector('#example').value==='custom:new'"),'lab opens actual custom editor');
+    assert.equal(await js("document.querySelector('#recovery-controls').hidden"),true);
+    assert.equal(await js("(async()=> (await indexedDB.databases()).some(d=>d.name==="+JSON.stringify(dbName)+"))()"),false);
+    await click('recovery-enable');
+    await poll(()=>js("!document.querySelector('#recovery-controls').hidden && !document.querySelector('#recovery-checkpoint').disabled"),'explicit recovery consent');
+    assert.equal(await js("document.querySelector('#recovery-auto').checked"),false);
+    const recoveredSource='pub fnc main(): int { return 73; }';
+    await source(recoveredSource);
+    await js("document.querySelector('#program-name').value='lab recovery';document.querySelector('#program-name').dispatchEvent(new Event('input'))");
+    await click('recovery-checkpoint');
+    await poll(()=>js("document.querySelector('#recovery-list').options.length===1 && !document.querySelector('#recovery-refresh').disabled"),'durable checkpoint');
+    await navigate(labUrl+'&reopen=1');
+    assert.equal(await js("document.querySelector('#recovery-controls').hidden"),true);
+    assert.notEqual((await view()).source,recoveredSource);
+    await click('recovery-enable');
+    await poll(()=>js("document.querySelector('#recovery-list').options.length===1 && !document.querySelector('#recovery-refresh').disabled"),'reopened checkpoint listing');
+    assert.equal(await js("document.querySelector('#recovery-auto').checked"),false);
+    assert.equal(await js("document.querySelector('#recovery-restore').disabled"),true);
+    await js("document.querySelector('#recovery-list').selectedIndex=0;document.querySelector('#recovery-list').dispatchEvent(new Event('change'))");
+    await js("(()=>{const original=window.confirm;try{window.confirm=()=>true;document.querySelector('#recovery-restore').click();}finally{window.confirm=original;}})()");
+    await poll(async()=> (await view()).source===recoveredSource,'explicit restore into real editor');
+    assert.equal(await js("document.querySelector('#program-name').value"),'lab recovery');
+    assert.equal(await js("document.querySelector('#example').value"),'custom:new');
+    assert.equal((await view()).downloadDisabled,true);
+    assert.equal((await view()).bytes,'—');
+    assert.equal(await js("document.querySelector('#recovery-list').options.length"),1);
+    await run('success','main() → 73');
+    await js("document.querySelector('#recovery-auto').click()");
+    await source('pub fnc main(): int { return 74; }');
+    await poll(()=>js("document.querySelector('#recovery-list').options.length===2 && !document.querySelector('#recovery-refresh').disabled"),'automatic checkpoint on real editor');
+    assert.equal(await js("localStorage.getItem("+JSON.stringify(key)+")"),savedBefore);
+    await navigate(base);
+    await js("(async()=>{await new Promise((resolve,reject)=>{const r=indexedDB.deleteDatabase("+JSON.stringify(dbName)+");r.onsuccess=resolve;r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('lab cleanup blocked'))});return true})()");
+    ok('source-only lab: consent, real editor checkpoint, reload, restore, execute and automatic checkpoint');
+  }
+  await navigate(base);
   // Non-shipping IndexedDB prototype: exercise the real browser database in
   // source-tree CI; staged production must not serve this unreviewed module.
   if (process.env.ATTO_STATIC_ROOT) {
