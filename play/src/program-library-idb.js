@@ -366,6 +366,44 @@ export async function inspectProgramLibraryActivation({indexedDB=globalThis.inde
     kind:legacyPrograms===null?'invalid-legacy':existing.expectedLegacy===fingerprint?'ready':'legacy-diverged'};
 }
 
+// Pure cutover journal planner. No storage writes, automatic recovery, or
+// fallback are performed here. All transitions require a shared Web Lock in
+// the eventual executor. A journal ID binds the new DB to this migration,
+// not merely to a coincidentally identical legacy snapshot.
+const validFingerprint=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
+const validCutoverId=validDraftId;
+export function decodeStorageAuthority(raw) {
+  if(raw===null)return null;
+  if(typeof raw!=='string'||raw.length>512)throw invalid();
+  const value=JSON.parse(raw);
+  if(!value||Array.isArray(value)||value.version!==1||
+      !['pending','active'].includes(value.phase)||!validCutoverId(value.id)||
+      !validFingerprint(value.legacyFingerprint)||
+      Object.keys(value).sort().join(',')!=='id,legacyFingerprint,phase,version')throw invalid();
+  return {version:1,phase:value.phase,id:value.id,legacyFingerprint:value.legacyFingerprint};
+}
+export function planStorageCutover(authorityRaw,inspection) {
+  let journal;
+  try { journal=decodeStorageAuthority(authorityRaw); }
+  catch { return {kind:'blocked',reason:'invalid-authority'}; }
+  const block=reason=>({kind:'blocked',reason});
+  if(!inspection||!['ready','migration-required'].includes(inspection.kind)||
+      !validFingerprint(inspection.legacyFingerprint))return block('recovery-required');
+  if(inspection.kind==='ready'&&(!Number.isSafeInteger(inspection.revision)||inspection.revision<0||
+      !Number.isSafeInteger(inspection.legacyEpoch)||inspection.legacyEpoch<0||
+      inspection.legacyEpoch>inspection.revision))return block('invalid-inspection');
+  if(journal===null)return inspection.kind==='migration-required'
+    ? {kind:'begin',legacyFingerprint:inspection.legacyFingerprint}
+    : block('unowned-database');
+  if(journal.legacyFingerprint!==inspection.legacyFingerprint)return block('legacy-diverged');
+  if(inspection.kind==='migration-required')return journal.phase==='pending'
+    ? {kind:'resume-create',journal} : block('active-database-missing');
+  if(inspection.cutoverId!==journal.id)return block('database-identity-mismatch');
+  if(journal.phase==='pending')return inspection.revision===0&&inspection.legacyEpoch===0
+    ? {kind:'finalize',journal:{...journal,phase:'active'}} : block('pending-database-mutated');
+  return inspection.legacyEpoch===0?{kind:'open-active',journal}:block('migration-epoch-changed');
+}
+
 export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
     name='atto.playground.program-library.v1',legacyRaw=null,recovery,readLegacy,activation}={}) {
   const programs = validate(legacyRaw ?? '[]');
