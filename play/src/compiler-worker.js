@@ -16,7 +16,9 @@ self.onmessage = async ({ data }) => {
         });
     }
     const compiler = await compilerPromise;
-    const compiled = compiler.compile(data.source);
+    const compiled = data?.kind === 'project-v1'
+      ? compiler.compileProject(data.files, data.entry)
+      : compiler.compile(data.source);
     if (compiled.ok) {
       self.postMessage({ ok: true, wasm: compiled.wasm }, [compiled.wasm.buffer]);
     } else {
