@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {captureOperation,planMutation,encodeLibraryBackup,encodeLibraryBackupParts,planLegacyRecovery,createLegacyObservationFence,createBackupManifest,verifyBackupManifest,createEditorLibrarySession,readProgramLibraryForRecovery,readDraftSnapshot,planDraftMutation,inspectProgramLibraryActivation,decodeStorageAuthority,planStorageCutover} from '../src/program-library-idb.js';
+import {captureOperation,planMutation,encodeLibraryBackup,encodeLibraryBackupParts,planLegacyRecovery,createLegacyObservationFence,createBackupManifest,verifyBackupManifest,createEditorLibrarySession,readProgramLibraryForRecovery,readDraftSnapshot,planDraftMutation,inspectProgramLibraryActivation,decodeStorageAuthority,planStorageCutover,decodeRecoveryBundle,previewRecoveryBundle,MAX_RECOVERY_BUNDLE_BYTES} from '../src/program-library-idb.js';
 const names=['A','B','C'], values=['','🚀'];
 const entry=(name,source,updatedAt=1)=>({name,source,updatedAt});
 const backup=programs=>JSON.stringify({format:'atto.playground.programs.v1',programs});
@@ -636,4 +636,21 @@ test('cutover planner exhaustively blocks ambiguous or interrupted authority sta
   assert.equal(next.cutoverId,id);
   assert.equal(next.revision,1);
   assert.throws(()=>planMutation({...record,cutoverId:'bad'},{kind:'create',name:'A',source:'x',updatedAt:1}));
+});
+
+test('recovery bundle preview verifies integrity before reading target revision',async()=>{
+  const parts=[backup([entry('A','🚀'),entry('B','text')])];
+  const manifest=await createBackupManifest(99,parts);
+  const text=JSON.stringify({manifest,parts});
+  let reads=0;
+  const session={async refresh(){reads++;return {revision:7,programs:[entry('B','existing')]};}};
+  assert.deepEqual(await previewRecoveryBundle(text,session),{revision:7,programCount:2,collisions:['B']});
+  for(const bad of ['null','[]','{}',JSON.stringify({manifest,parts,extra:true}),
+    'x'.repeat(MAX_RECOVERY_BUNDLE_BYTES+1),
+    JSON.stringify({manifest:{...manifest,programCount:1},parts}),
+    JSON.stringify({manifest,parts:[backup([entry('A','modified'),entry('B','text')]) ]})]){
+    await assert.rejects(previewRecoveryBundle(bad,session));
+  }
+  assert.equal(reads,1);
+  assert.deepEqual(decodeRecoveryBundle(text),{manifest,parts});
 });

@@ -3,7 +3,7 @@ import { carrierSupported, createCarrierChannel } from './ores-carrier-channel.j
 import { installEditor } from './editor.js';
 import { formatDiagnostic, formatWasm, compilerDiagnosticGuidance } from './ui.js';
 import { installProgramPicker, deferredEditorLibrarySession } from './program-picker.js';
-import { STORAGE_AUTHORITY_KEY } from './saved-programs.js';
+import { STORAGE_AUTHORITY_KEY, STORAGE_KEY, MAX_STORAGE_CODE_UNITS } from './saved-programs.js';
 import { mapFormatCaret } from './formatter-runtime.js';
 // Verified language examples appear in the regular Examples picker group.
 // Their preview/ source paths remain stable for the pinned compiler/source oracle.
@@ -83,6 +83,25 @@ const wasmPreview = document.querySelector('#wasm-preview');
 // Readiness inspection is deliberately separate from migration consent.
 const inspectStorageButton = document.querySelector('#inspect-program-storage');
 const storageStatus = document.querySelector('#program-storage-status');
+const migrateButton=document.querySelector('#confirm-program-migration');
+const exportLegacyRecovery=document.querySelector('#export-legacy-recovery');
+const exportTransactionalRecovery=document.querySelector('#export-transactional-recovery');
+let migrationConsent=null,storageInspectionGeneration=0,storageControlBusy=false;
+function clearMigrationConsent(){
+  migrationConsent=null;
+  ++storageInspectionGeneration;
+  migrateButton.disabled=true;
+}
+function storageControlsBusy(value){
+  storageControlBusy=value;
+  inspectStorageButton.disabled=exportLegacyRecovery.disabled=exportTransactionalRecovery.disabled=value;
+  migrateButton.disabled=value||migrationConsent===null;
+}
+function downloadRecoveryFile(name,text){
+  const url=URL.createObjectURL(new Blob([text],{type:'application/json'}));
+  try{const link=document.createElement('a');link.href=url;link.download=name;link.click();}
+  finally{setTimeout(()=>URL.revokeObjectURL(url),5000);}
+}
 // Select once per page. A present or unreadable marker must never permit a
 // writable legacy fallback, even if opening the transactional session fails.
 let authorityPresent=true;
@@ -105,16 +124,24 @@ const librarySession=authorityPresent?deferredEditorLibrarySession(async()=>{
 }):null;
 if(authorityPresent)storageStatus.textContent='Checking existing transactional authority…';
 window.addEventListener('storage',event=>{
-  if(event.key===STORAGE_AUTHORITY_KEY||event.key===null)
-    storageStatus.textContent='Storage authority may have changed. Reload before saving; preserve unsaved code first.';
+  if(event.key===STORAGE_AUTHORITY_KEY||event.key===STORAGE_KEY||event.key===null){
+    clearMigrationConsent();
+    storageStatus.textContent='Storage may have changed. Check readiness again; preserve unsaved code before reloading.';
+  }
 });
 inspectStorageButton.addEventListener('click', async () => {
-  if (inspectStorageButton.disabled) return;
-  inspectStorageButton.disabled = true;
+  if (storageControlBusy) return;
+  clearMigrationConsent();
+  const request=storageInspectionGeneration;
+  storageControlsBusy(true);
   storageStatus.textContent = 'Checking saved-program storage…';
   try {
     const {inspectStorageCutover}=await import('./program-library-idb.js');
-    const {inspection:state,plan}=await inspectStorageCutover();
+    const inspected=await inspectStorageCutover();
+    if(request!==storageInspectionGeneration)return;
+    const {inspection:state,plan}=inspected;
+    if(['begin','resume-create','finalize'].includes(plan.kind)&&typeof navigator.locks?.request==='function')
+      migrationConsent=inspected;
     if(plan.kind==='open-active'){
       storageStatus.textContent=authorityPresent?'Transactional library verified. Reload if this session is fenced.':'Transactional library verified. Reload to open it.';
       return;
@@ -130,11 +157,114 @@ inspectStorageButton.addEventListener('click', async () => {
       'invalid-legacy': 'Legacy storage is malformed. Do not overwrite it; recovery is required.',
       'incomplete-library': 'Transactional initialization is incomplete. Recovery is required.'
     };
-    storageStatus.textContent = messages[state.kind] ?? 'Storage state unavailable; no migration performed.';
+    storageStatus.textContent = (plan.kind==='blocked'?'Recovery required: '+plan.reason+'. ': '') +
+      (messages[state.kind] ?? 'Storage state unavailable; no migration performed.');
   } catch {
     storageStatus.textContent = 'Storage check failed or changed during inspection. Retry; no migration performed.';
-  } finally { inspectStorageButton.disabled = false; }
+  } finally { storageControlsBusy(false); }
 });
+migrateButton.addEventListener('click',async()=>{
+  if(storageControlBusy||migrationConsent===null)return;
+  const consent=migrationConsent;
+  // A browser cannot prove that older, nonparticipating tabs have closed.
+  // Require explicit acknowledgement and never reload or overwrite the editor.
+  if(!window.confirm('Experimental migration: have you exported backups, preserved unsaved code, and closed all other playground tabs? Original legacy data is retained. Continue?'))return;
+  if(consent!==migrationConsent)return;
+  clearMigrationConsent();
+  storageControlsBusy(true);
+  storageStatus.textContent='Migrating saved-program storage…';
+  try{
+    const {executeStorageCutover}=await import('./program-library-idb.js');
+    await executeStorageCutover({consent});
+    storageStatus.textContent='Migration verified. Preserve unsaved code, then reload manually to open transactional storage.';
+  }catch{
+    storageStatus.textContent='Migration did not complete. Check readiness again and export recovery data; do not reset storage.';
+  }finally{storageControlsBusy(false);}
+});
+exportLegacyRecovery.addEventListener('click',()=>{
+  if(storageControlBusy)return;
+  try{
+    const raw=window.localStorage.getItem(STORAGE_KEY);
+    if(raw!==null&&(typeof raw!=='string'||raw.length>MAX_STORAGE_CODE_UNITS))
+      throw new Error('Legacy export exceeds limit');
+    // JSON string envelope preserves exact UTF-16 code units, even malformed
+    // JSON or lone surrogates. This is recovery evidence, not an import file.
+    downloadRecoveryFile('atto-legacy-recovery.json',JSON.stringify({format:'atto.playground.legacy-recovery.v1',raw}));
+    storageStatus.textContent='Original legacy recovery data exported.';
+  }catch{storageStatus.textContent='Legacy recovery export unavailable; no data changed.';}
+});
+exportTransactionalRecovery.addEventListener('click',async()=>{
+  if(storageControlBusy)return;
+  storageControlsBusy(true);
+  try{
+    const {readProgramLibraryForRecovery}=await import('./program-library-idb.js');
+    const {manifest,parts}=await readProgramLibraryForRecovery();
+    downloadRecoveryFile('atto-transactional-recovery.json',JSON.stringify({manifest,parts}));
+    storageStatus.textContent='Transactional recovery bundle exported.';
+  }catch{storageStatus.textContent='Transactional recovery export unavailable; no data changed.';}
+  finally{storageControlsBusy(false);}
+});
+// Restoration is an import into a verified active library, not an authority
+// repair or a rollback of its revision. Never discard unrelated records.
+const restoreFile=document.querySelector('#restore-recovery-file');
+const restorePolicy=document.querySelector('#restore-recovery-policy');
+const previewBundleButton=document.querySelector('#preview-recovery-bundle');
+const applyBundleButton=document.querySelector('#apply-recovery-bundle');
+const restoreStatus=document.querySelector('#restore-recovery-status');
+let bundleConsent=null,bundleGeneration=0,bundleBusy=false;
+function clearBundleConsent(){
+  bundleConsent=null;++bundleGeneration;applyBundleButton.disabled=true;
+}
+function bundleControls(value){
+  bundleBusy=value;
+  restoreFile.disabled=restorePolicy.disabled=previewBundleButton.disabled=value||!librarySession;
+  applyBundleButton.disabled=value||!bundleConsent||!librarySession;
+}
+restoreFile.addEventListener('change',()=>{
+  clearBundleConsent();restoreStatus.textContent='Verify the selected bundle before restoring.';
+});
+restorePolicy.addEventListener('change',()=>{
+  clearBundleConsent();restoreStatus.textContent='Conflict policy changed; verify the bundle again.';
+});
+window.addEventListener('storage',event=>{
+  if(event.key===STORAGE_AUTHORITY_KEY||event.key===STORAGE_KEY||event.key===null)clearBundleConsent();
+});
+previewBundleButton.addEventListener('click',async()=>{
+  if(bundleBusy||!librarySession)return;
+  clearBundleConsent();const generation=bundleGeneration;
+  const file=restoreFile.files?.[0],policy=restorePolicy.value;
+  if(!file){restoreStatus.textContent='Choose a recovery bundle first.';return;}
+  bundleControls(true);
+  try{
+    const {MAX_RECOVERY_BUNDLE_BYTES,previewRecoveryBundle}=await import('./program-library-idb.js');
+    if(file.size>MAX_RECOVERY_BUNDLE_BYTES)throw new Error('Bundle exceeds size limit');
+    const text=await file.text();
+    const preview=await previewRecoveryBundle(text,librarySession);
+    if(generation!==bundleGeneration)return;
+    if(policy==='reject'&&preview.collisions.length){
+      restoreStatus.textContent='Bundle verified, but names conflict. Choose an explicit conflict policy and preview again.';
+      return;
+    }
+    bundleConsent={text,policy,revision:preview.revision,programCount:preview.programCount,collisions:preview.collisions.length};
+    restoreStatus.textContent='Verified '+preview.programCount+' program(s); '+preview.collisions.length+' name conflict(s); target revision '+preview.revision+'.';
+  }catch{restoreStatus.textContent='Bundle verification failed or active storage unavailable. No records changed.';}
+  finally{bundleControls(false);}
+});
+applyBundleButton.addEventListener('click',async()=>{
+  if(bundleBusy||!bundleConsent||!librarySession)return;
+  const consent=bundleConsent;
+  if(!window.confirm('Restore '+consent.programCount+' program(s) using policy '+consent.policy+'? Unrelated programs and editor source will be preserved.'))return;
+  if(bundleConsent!==consent)return;
+  clearBundleConsent();bundleControls(true);
+  try{
+    const result=await librarySession.commit({kind:'restoreBundle',bundleText:consent.text,onConflict:consent.policy},consent.revision);
+    restoreStatus.textContent='Recovery bundle restored at revision '+result.revision+'. Current editor contents unchanged.';
+    restoreFile.value='';
+  }catch{restoreStatus.textContent='Restore rejected. Verify the bundle and current revision again; no records overwritten.';}
+  finally{bundleControls(false);}
+});
+bundleControls(false);
+if(!librarySession)restoreStatus.textContent='Restore requires a verified active transactional library. Migration or recovery may be needed first.';
 // Recovery is explicitly enabled and isolated from the saved-program library.
 // No database is opened, and no source is written, on ordinary entry.
 let draftLibraryPromise;
