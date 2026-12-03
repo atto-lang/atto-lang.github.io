@@ -142,6 +142,10 @@ try {
     await js(readiness.raw===null?"localStorage.removeItem('atto.playground.saved-programs.v1')":"localStorage.setItem('atto.playground.saved-programs.v1',"+JSON.stringify(readiness.raw)+")");
   }
   ok('public readiness inspection is read-only and rejects malformed legacy storage without initializing a database');
+  // Simulate a marker published by a peer after this tab initialized.
+  const fenceResult=await js("(async()=>{const m=await import('/play/src/saved-programs.js'),s=localStorage,before=s.getItem(m.STORAGE_KEY),old=s.getItem(m.STORAGE_AUTHORITY_KEY);let blocked=0;try{s.setItem(m.STORAGE_AUTHORITY_KEY,'migration-pending');for(const action of [()=>m.saveProgram(s,'fence-probe','source',1),()=>m.importPrograms(s,JSON.stringify({format:m.BACKUP_FORMAT,programs:[{name:'fence-probe',source:'source',updatedAt:1}]}))]){try{action()}catch(e){if(/read-only/.test(e.message))blocked++;else throw e;}}return {blocked,unchanged:s.getItem(m.STORAGE_KEY)===before,exportable:typeof m.exportPrograms(s)==='string'};}finally{if(old===null)s.removeItem(m.STORAGE_AUTHORITY_KEY);else s.setItem(m.STORAGE_AUTHORITY_KEY,old);}})()");
+  assert.deepEqual(fenceResult,{blocked:2,unchanged:true,exportable:true});
+  ok('legacy storage authority fence blocks writes after page initialization and preserves backup access');
   // Run against both the source and staged public site; explicit activation
   // must not change the legacy saved-program library or execute a draft.
   const recoveryLegacy=await js("localStorage.getItem('atto.playground.saved-programs.v1')");
