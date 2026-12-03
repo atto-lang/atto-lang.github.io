@@ -327,6 +327,22 @@ try {
           discardButton=element('button'),refreshButton=element('button'),recoveryStatus=element('span');
         const originalConfirm=window.confirm;
         let pauseRead=null,signalRead=null,invalidations=0,checkpointId=crypto.randomUUID();
+        const autoCheckbox=element('input');autoCheckbox.type='checkbox';
+        let logicalTime=0,timerId=0;
+        const timers=new Map();
+        const setTimer=(fn,ms)=>{const id=++timerId;timers.set(id,{fn,at:logicalTime+ms});return id;};
+        const clearTimer=id=>timers.delete(id);
+        const advance=ms=>{
+          const end=logicalTime+ms;
+          for(;;){
+            const next=[...timers].filter(([,t])=>t.at<=end).sort((a,b)=>a[1].at-b[1].at)[0];
+            if(!next)break;
+            logicalTime=next[1].at;timers.delete(next[0]);next[1].fn();
+          }
+          logicalTime=end;
+        };
+        const toggleAuto=value=>{autoCheckbox.checked=value;autoCheckbox.dispatchEvent(new Event('change'));};
+        const typeSource=value=>{editor.value=value;editor.dispatchEvent(new Event('input'));};
         const recoveryLibrary={
           readDrafts:async()=>{
             const captured=await reopened.readDrafts();
@@ -346,7 +362,8 @@ try {
         const picker=installProgramPicker({selector,editor,nameInput,saveButton,deleteButton,savedGroup,status,
           loadSample:async()=> 'sample',onSelectionStart:()=>{invalidations++;},
           draftRecovery:{library:recoveryLibrary,list,checkpointButton,restoreButton,discardButton,refreshButton,
-            recoveryStatus,makeId:()=>checkpointId,now:()=>99}});
+            recoveryStatus,makeId:()=>checkpointId,now:()=>99+logicalTime,autoCheckbox,
+            autoDelayMs:1000,autoMaxWaitMs:5000,clock:()=>logicalTime,setTimer,clearTimer}});
         try{
           await picker.initialize('initial shared source');
           await waitFor(()=>!refreshButton.disabled);
@@ -392,8 +409,49 @@ try {
           check(!afterDiscard.drafts.some(d=>d.id===checkpointId)&&editor.value===stored.source,'explicit discard never changes editor');
           check(list.value===''&&restoreButton.disabled&&discardButton.disabled,'removed checkpoint must not select another recovery target');
           check(JSON.stringify(await reopened.read())===JSON.stringify(bundleRestored),'recovery controls never mutate saved library');
+          check(!autoCheckbox.checked,'automatic persistence defaults off');
+          typeSource('not consented');advance(10000);
+          check(timers.size===0&&JSON.stringify(await reopened.readDrafts())===JSON.stringify(afterDiscard),'no write before opt-in');
+          checkpointId=crypto.randomUUID();
+          toggleAuto(true);advance(600);typeSource('coalesced');advance(999);
+          check(timers.size===1&&JSON.stringify(await reopened.readDrafts())===JSON.stringify(afterDiscard),'debounce coalesces edits');
+          advance(1);await waitFor(()=>!checkpointButton.disabled);
+          const auto1=await reopened.readDrafts();
+          check(auto1.revision===afterDiscard.revision+1&&auto1.drafts.find(d=>d.id===checkpointId)?.source==='coalesced','one automatic durable checkpoint');
+          const startedAuto=new Promise(resolve=>{signalRead=resolve;});
+          pauseRead=new Promise(resolve=>{resume=resolve;});
+          typeSource('first in flight');advance(1000);await startedAuto;
+          typeSource('newer during commit');advance(5000);
+          check(timers.size===0&&checkpointButton.disabled,'at most one write in flight');
+          resume();pauseRead=null;await waitFor(()=>!checkpointButton.disabled);
+          const auto2=await reopened.readDrafts();
+          check(auto2.revision===auto1.revision+1&&auto2.drafts.find(d=>d.id===checkpointId)?.source==='first in flight','in-flight snapshot committed');
+          advance(0);await waitFor(()=>!checkpointButton.disabled);
+          const auto3=await reopened.readDrafts();
+          check(auto3.revision===auto2.revision+1&&auto3.drafts.find(d=>d.id===checkpointId)?.source==='newer during commit'&&auto3.drafts.length===auto1.drafts.length,'trailing write updates only owned slot');
+          typeSource('continuous 0');
+          for(let i=1;i<=6;i++){advance(800);typeSource('continuous '+i);}
+          advance(199);check(!checkpointButton.disabled,'before max wait');
+          advance(1);await waitFor(()=>!checkpointButton.disabled);
+          const auto4=await reopened.readDrafts();
+          check(auto4.revision===auto3.revision+1&&auto4.drafts.find(d=>d.id===checkpointId)?.source==='continuous 6','maximum wait caps continuous typing');
+          const peerChanged=await reopened.checkpointDraft({id:checkpointId,name:'peer change',source:'peer owns this version',updatedAt:777},auto4.revision);
+          typeSource('local after peer edit');advance(1000);await waitFor(()=>!checkpointButton.disabled);
+          check(!autoCheckbox.checked&&recoveryStatus.textContent.includes('paused')&&JSON.stringify(await reopened.readDrafts())===JSON.stringify(peerChanged),'peer edit pauses automatic persistence without overwrite');
+          checkpointId=crypto.randomUUID();toggleAuto(true);
+          const startedOptOut=new Promise(resolve=>{signalRead=resolve;});
+          pauseRead=new Promise(resolve=>{resume=resolve;});
+          advance(1000);await startedOptOut;toggleAuto(false);
+          resume();pauseRead=null;await waitFor(()=>!checkpointButton.disabled);
+          check(JSON.stringify(await reopened.readDrafts())===JSON.stringify(peerChanged),'opt-out before submission prevents write');
+          toggleAuto(true);typeSource('pending selection');await picker.initialize('different shared program');
+          advance(10000);
+          check(timers.size===0&&JSON.stringify(await reopened.readDrafts())===JSON.stringify(peerChanged),'selection invalidates queued checkpoint');
+          typeSource('pending close');
+          check(timers.size===1,'one scheduled timer');
+          check(JSON.stringify(await reopened.read())===JSON.stringify(bundleRestored),'automatic checkpoints do not mutate saved library');
         }finally{window.confirm=originalConfirm;picker.close();}
-        check(refreshButton.disabled&&checkpointButton.disabled,'closed recovery controls disabled');
+        check(refreshButton.disabled&&checkpointButton.disabled&&autoCheckbox.disabled&&timers.size===0,'closed recovery controls and timers disabled');
         const absent=name+'-absent';
         await rejects(readProgramLibraryForRecovery({name:absent}),/not found/);
         await rejects(readDraftsForRecovery({name:absent}),/not found/);
