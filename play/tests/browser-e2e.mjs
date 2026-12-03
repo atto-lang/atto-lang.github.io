@@ -171,7 +171,15 @@ try {
         check(missing.kind==='migration-required'&&missing.legacyProgramCount===1,'fresh migration requires consent');
         check(!(await indexedDB.databases()).some(db=>db.name===name),'preflight does not create database');
         check((await preflight('invalid json')).kind==='invalid-legacy','malformed legacy prevents activation');
-        const [a,b]=await Promise.all([open(legacy),open(legacy)]);
+        const activate=async(snapshot,raw=legacy,target=name)=>{
+          const db=await openProgramLibrary({name:target,legacyRaw:raw,readLegacy:()=>raw,activation:snapshot});
+          opened.push(db);return db;
+        };
+        await rejects(activate(missing,'[]'),/Activation snapshot changed/);
+        check(!(await indexedDB.databases()).some(db=>db.name===name),'changed legacy consent creates no database');
+        const a=await activate(missing),b=await open(legacy);
+        await rejects(activate(missing),/Activation snapshot changed/);
+        check((await a.read()).revision===0,'fresh consent commits exactly once');
         const ready=await preflight(legacy);
         check(ready.kind==='ready'&&ready.revision===0&&ready.programCount===1,'existing migrated library recognized');
         check((await preflight('[]')).kind==='legacy-diverged','divergence requires recovery');
@@ -185,6 +193,13 @@ try {
         await Promise.all([a.mutate(create('A')),b.mutate(create('B'))]);
         const s=await a.read();
         check(s.revision===2&&s.programs.length===3,'independent writes retained');
+        await rejects(activate(ready),/Activation snapshot changed/);
+        const current=await preflight(legacy);
+        const authorized=await activate(current);
+        check((await authorized.read()).revision===2,'current consent opens existing library without mutation');
+        const absentActivation=name+'-activation-absent';
+        await rejects(activate(current,legacy,absentActivation),/Activation snapshot changed/);
+        check(!(await indexedDB.databases()).some(db=>db.name===absentActivation),'existing consent cannot create missing database');
         const edit={kind:'replace',name:'A',source:'y',updatedAt:3};
         const outcomes=await Promise.allSettled([a.mutate(edit,s.revision),b.mutate({...edit,source:'z'},s.revision)]);
         check(outcomes.filter(x=>x.status==='fulfilled').length===1,'one conflicting edit wins');
