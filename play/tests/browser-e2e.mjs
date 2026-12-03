@@ -1152,6 +1152,7 @@ try {
   await js("(()=>{const e=document.querySelector('#example');e.value='custom:new';e.dispatchEvent(new Event('change',{bubbles:true}));})()");
   await source(customSource);
   await js("(()=>{document.querySelector('#program-name').value='Demo 42';document.querySelector('#save-custom').click()})()");
+  await poll(()=>js("!document.querySelector('#save-custom').disabled && document.querySelector('#example').value==='saved:Demo 42'"),'coordinated public save');
   const saved=await js("(()=>{const x=JSON.parse(localStorage.getItem('atto.playground.saved-programs.v1'));return {name:x?.[0]?.name,source:x?.[0]?.source,selected:document.querySelector('#example').value}})()");
   assert.deepEqual(saved,{name:'Demo 42',source:customSource,selected:'saved:Demo 42'});
   assert.equal(await js("document.querySelector('#syntax-layer .tok-keyword')?.textContent"),'fnc');
