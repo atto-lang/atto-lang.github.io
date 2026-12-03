@@ -16,7 +16,10 @@ function normalizedName(name) {
   return value;
 }
 function validSource(source) {
-  if (typeof source !== 'string' || encoder.encode(source).length > MAX_SOURCE_BYTES)
+  // UTF-8 never uses fewer bytes than the number of UTF-16 code units.
+  // Reject provably oversized strings before allocating the encoded buffer.
+  if (typeof source !== 'string' || source.length > MAX_SOURCE_BYTES ||
+      encoder.encode(source).length > MAX_SOURCE_BYTES)
     throw new Error('Program must be text no larger than 64 KiB');
   return source;
 }
@@ -88,7 +91,8 @@ export function exportPrograms(storage) {
 
 /** Validate an entire import before making exactly one localStorage write. */
 export function decodeBackup(json) {
-  if (typeof json !== 'string' || encoder.encode(json).length > MAX_BACKUP_BYTES)
+  if (typeof json !== 'string' || json.length > MAX_BACKUP_BYTES ||
+      encoder.encode(json).length > MAX_BACKUP_BYTES)
     throw new Error('Backup exceeds 512 KiB or is not text');
   let data;
   try { data = JSON.parse(json); } catch { throw new Error('Backup is not valid JSON'); }

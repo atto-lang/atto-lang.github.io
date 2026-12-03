@@ -353,28 +353,43 @@ async function stop() {
   status.textContent = 'Cancelled';
   display('Compilation or execution cancelled.', 'neutral');
 }
+// Share admission is byte-based in both directions; an empty draft is valid.
+const MAX_SHARE_BYTES = 4096;
+function encodeShareBytes(bytes) {
+  let text = '';
+  for (const byte of bytes) text += String.fromCharCode(byte);
+  return btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
 function fromHash() {
-  const match = /^#code=([A-Za-z0-9_-]{1,5500})$/.exec(location.hash);
+  const match = /^#code=([A-Za-z0-9_-]{0,5462})$/.exec(location.hash);
   if (!match) return null;
   try {
     const b64 = match[1].replace(/-/g, '+').replace(/_/g, '/');
     const bytes = Uint8Array.from(atob(b64), char => char.charCodeAt(0));
-    const value = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-    return value.length <= 4096 ? value : null;
+    if (bytes.length > MAX_SHARE_BYTES || encodeShareBytes(bytes) !== match[1]) return null;
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
   } catch { return null; }
 }
 async function share() {
-  const bytes = new TextEncoder().encode(editor.value);
-  if (bytes.length > 4096) { display('Source too large to share in a URL.', 'error'); return; }
-  let text = '';
-  for (const byte of bytes) text += String.fromCharCode(byte);
-  const slug = btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  const url = new URL(location.href); url.hash = `code=${slug}`;
+  const source = editor.value;
+  // Avoid allocating an unbounded encoded buffer for oversized editor input.
+  if (source.length > MAX_SHARE_BYTES) { display('Source too large to share in a URL.', 'error'); return; }
+  const bytes = new TextEncoder().encode(source);
+  if (bytes.length > MAX_SHARE_BYTES) { display('Source too large to share in a URL.', 'error'); return; }
+  if (new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes) !== source) {
+    display('Source contains invalid Unicode and cannot be shared losslessly.', 'error'); return;
+  }
+  const url = new URL(location.href);
+  // A copied source link must not carry showcase/smoke autorun or create flags.
+  url.search = '';
+  url.hash = 'code=' + encodeShareBytes(bytes);
+  history.replaceState(history.state, '', url);
   try {
     await navigator.clipboard.writeText(url.toString());
-    status.textContent = 'Share link copied';
-  } catch { status.textContent = 'Copy URL from address bar'; }
-  location.hash = url.hash;
+    if (editor.value === source && location.href === url.href) status.textContent = 'Share link copied';
+  } catch {
+    if (editor.value === source && location.href === url.href) status.textContent = 'Copy URL from address bar';
+  }
 }
 function download() {
   if (!lastWasm || executionFenced) return;
@@ -415,6 +430,15 @@ const verifiedExample = EXECUTABLE_PREVIEWS.has(linkedExample) ? linkedExample :
 status.textContent = 'Loading';
 (async () => {
   const shared = fromHash();
+  // A malformed source link is an editing request too, never permission to
+  // fall back to a runnable example or the internal smoke flags.
+  if (location.hash.startsWith('#code=') && shared === null) {
+    try { await picker.initialize(null, 'custom:new'); }
+    catch (error) { display('E_HOST: ' + error.message, 'error'); return; }
+    status.textContent = 'Invalid share link';
+    display('Invalid or oversized shared source. Nothing was executed.', 'error');
+    return;
+  }
   // Creation is an explicit editing action, never an execution request.
   if (entryParams.get('create') === '1' && shared === null) {
     try { await picker.initialize(null, 'custom:new'); }
@@ -425,7 +449,7 @@ status.textContent = 'Loading';
     const loaded = await picker.initialize(shared, shared === null ? (verifiedExample || 'hello') : 'hello');
     if (loaded === false) return;
   }
-  catch (error) { display(`E_HOST: ${error.message}`, 'error'); }
+  catch (error) { display(`E_HOST: ${error.message}`, 'error'); return; }
   status.textContent = 'Ready';
   // The test-only smoke parameter retains precedence. Showcase autorun is
   // restricted to approved examples, not custom programs or source fragments.
