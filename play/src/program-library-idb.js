@@ -151,7 +151,8 @@ export function planMutation(record,operation,expectedRevision) {
   }
   const raw = JSON.stringify(next);
   validate(raw);
-  return {revision:revision+1,raw,legacy:record.legacy,legacyEpoch:migrationEpoch(record)};
+  return {revision:revision+1,raw,legacy:record.legacy,legacyEpoch:migrationEpoch(record),
+    ...(record.cutoverId?{cutoverId:record.cutoverId}:{})};
 }
 // Recovery merges a newly observed legacy snapshot into the database only
 // after an explicit revision and previous-fingerprint confirmation.
