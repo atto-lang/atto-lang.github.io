@@ -334,9 +334,14 @@ try {
       ok('independent Chromium tabs serialize creates and reject stale competing edits');
       // Use an isolated test key, never the actual editor's legacy key.
       await peer(`localStorage.setItem(${key},'[]')`);
+      // localStorage propagation across renderer processes is asynchronous.
+      // The fence promises rejection after observation, not a transaction
+      // spanning localStorage and IndexedDB. Require both tabs to see it.
+      await poll(async()=> (await js(`localStorage.getItem(${key})`))==='[]' && (await peer(`localStorage.getItem(${key})`))==='[]','legacy change visible in both tabs');
       const blocked=source=>`window.__idbTab.mutate({kind:'create',name:'blocked',source:${JSON.stringify(source)},updatedAt:3}).then(()=>false,e=>/Live legacy snapshot changed or unreadable/.test(e.message))`;
       assert.deepEqual(await Promise.all([js(blocked('left')),peer(blocked('right'))]),[true,true]);
       await peer(`localStorage.removeItem(${key})`);
+      await poll(async()=> (await js(`localStorage.getItem(${key})===null`)) && (await peer(`localStorage.getItem(${key})===null`)),'legacy reversion visible in both tabs');
       assert.deepEqual(await Promise.all([js(blocked('left')),peer(blocked('right'))]),[true,true]);
       assert.deepEqual(await Promise.all([js(read),peer(read)]),[final[0],final[0]]);
       await js(close);
