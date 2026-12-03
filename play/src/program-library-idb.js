@@ -278,9 +278,8 @@ export function createLegacyObservationFence(expected,readLegacy) {
 // Recovery inspection does not read legacy storage and never creates a
 // database, upgrades its schema, or writes a record. Export comes from the
 // same completed read-only transaction even when the legacy key is invalid.
-export async function readProgramLibraryForRecovery({indexedDB=globalThis.indexedDB,
-    name='atto.playground.program-library.v1'}={}) {
-  const inspected=await new Promise((resolve,reject)=>{
+function readExistingRecord(indexedDB,name,key,decode) {
+  return new Promise((resolve,reject)=>{
     let abandoned=false,missing=false;
     const request=indexedDB.open(name,1);
     request.onblocked=()=>{
@@ -301,18 +300,29 @@ export async function readProgramLibraryForRecovery({indexedDB=globalThis.indexe
         let result,failure;
         tx.oncomplete=()=>{db.close();resolve(result);};
         tx.onabort=()=>{db.close();reject(failure??tx.error??new Error('Program library recovery read aborted'));};
-        const read=tx.objectStore(STORE).get(KEY);
+        const read=tx.objectStore(STORE).get(key);
         read.onsuccess=()=>{
           try{
-            const record=read.result;
-            if(record===undefined)throw new Error('Existing program library not found');
-            const state=snapshot(record);
-            result={...state,expectedLegacy:record.legacy,legacyEpoch:migrationEpoch(record),
-              parts:encodeLibraryBackupParts(record).parts};
+            result=decode(read.result);
           }catch(error){failure=error;tx.abort();}
         };
       }catch(error){db.close();reject(error);}
     };
+  });
+}
+// Draft recovery remains readable even if legacy storage diverges or the
+// saved-program record is malformed. A missing database is never created.
+export function readDraftsForRecovery({indexedDB=globalThis.indexedDB,
+    name='atto.playground.program-library.v1'}={}) {
+  return readExistingRecord(indexedDB,name,DRAFT_KEY,readDraftSnapshot);
+}
+export async function readProgramLibraryForRecovery({indexedDB=globalThis.indexedDB,
+    name='atto.playground.program-library.v1'}={}) {
+  const inspected=await readExistingRecord(indexedDB,name,KEY,record=>{
+    if(record===undefined)throw new Error('Existing program library not found');
+    const state=snapshot(record);
+    return {...state,expectedLegacy:record.legacy,legacyEpoch:migrationEpoch(record),
+      parts:encodeLibraryBackupParts(record).parts};
   });
   const manifest=await createBackupManifest(inspected.revision,inspected.parts);
   return {...inspected,manifest};
