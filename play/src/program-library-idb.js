@@ -343,8 +343,9 @@ export async function inspectProgramLibraryActivation({indexedDB=globalThis.inde
   try {
     if(legacyRaw!==null&&typeof legacyRaw!=='string')throw invalid();
     legacyPrograms=validate(legacyRaw??'[]');
-    fingerprint=await legacyFingerprint(legacyRaw);
   } catch { /* malformed legacy is a recovery condition, never permission to write */ }
+  // Hashing failure is an unavailable capability, not malformed user data.
+  if(legacyPrograms!==null)fingerprint=await legacyFingerprint(legacyRaw);
   let existing;
   try {
     existing=await readExistingRecord(indexedDB,name,KEY,record=>{
