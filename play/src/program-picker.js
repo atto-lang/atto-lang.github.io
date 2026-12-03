@@ -182,9 +182,11 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
   return {
     async initialize(sharedCode = null, initialSample = 'hello') {
       if (sharedCode !== null) {
-        controls(false);
+        ++generation;
+        selector.value = 'custom:new';
+        currentSelection = 'custom:new';
+        controls(true);
         edit(sharedCode);
-        currentSelection = 'hello';
         notify();
         return;
       }
