@@ -644,16 +644,35 @@ try {
     }
   }
   const createBefore = await js("localStorage.getItem('atto.playground.saved-programs.v1')");
-  await navigate(base+'create/');
-  await poll(async()=>await js("location.pathname === '/play/' && document.querySelector('#example')?.value === 'custom:new'"),'Create route opens editor');
-  assert.equal((await view()).source, 'pub fnc main(): int { return 0; }\n');
-  assert.equal((await view()).downloadDisabled, true);
-  assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"), createBefore);
-  await navigate(base+'?create=1');
-  await poll(async()=>await js("document.querySelector('#example')?.value === 'custom:new'"),'Create query selects custom draft');
-  assert.equal((await view()).downloadDisabled,true);
-  assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"), createBefore);
-  ok('create route and query open an unsaved draft without execution or storage writes');
+  const projectRequestStart = requests.length;
+  await cdp('Page.navigate',{url:base+'create/'});
+  await poll(()=>js("location.pathname === '/play/create/' && document.querySelector('#export-project')?.disabled === false"),'Dedicated project workspace');
+  assert.deepEqual(await js("Array.from(document.querySelectorAll('textarea[data-path]'),e=>e.dataset.path)"),['main.atto','report.atto','totals.atto','arithmetic.atto','pricing.atto','config.atto']);
+  assert.equal(await js("document.querySelector('#source') === null && Array.from(document.querySelectorAll('.project-actions button')).slice(0,2).every(b=>b.disabled)"),true);
+  assert.equal(await js("document.querySelector('meta[http-equiv=refresh]') === null"),true);
+  assert.equal(await js("document.querySelector('#project-status-title').textContent"),'Project compiler: not yet available');
+  await js("document.querySelector('[data-path=\\\"config.atto\\\"]').value='edited config'");
+  await click('export-project');
+  const projectFile = join(downloads,'storefront.atto-project.json');
+  const projectExport = await poll(async()=>JSON.parse(await readFile(projectFile,'utf8')),'Project JSON export');
+  assert.equal(projectExport.format,'atto.project.v1');
+  assert.equal(projectExport.entry,'main.atto');
+  assert.equal(projectExport.files.length,6);
+  assert.deepEqual(projectExport.files[5],{path:'config.atto',source:'edited config'});
+  await rm(projectFile);
+  assert.ok(!requests.slice(projectRequestStart).some(r=>/compiler-worker|runner-worker|atto_compiler\\.wasm/.test(r.url)));
+  assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),createBefore);
+  ok('project route stays separate, edits and exports six files, never executes or writes the single-file library');
+  for (const query of ['?create','?create=1','?create&smoke=1','?create=1&run=1&example=preview/bitwise']) {
+    const requestStart=requests.length;
+    await navigate(base+query);
+    await poll(()=>js("document.querySelector('#example')?.value === 'custom:new'"),'Create query selects custom draft');
+    assert.equal((await view()).source,'pub fnc main(): int { return 0; }\\n');
+    assert.equal((await view()).downloadDisabled,true);
+    assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),createBefore);
+    assert.ok(!requests.slice(requestStart).some(r=>/compiler-worker|runner-worker|atto_compiler\\.wasm/.test(r.url)));
+  }
+  ok('bare and legacy create flags select an unsaved single-file draft and suppress autorun');
   // Exercise the shipped localStorage picker, not only the IndexedDB prototype.
   const localDrafts = await js(`(async()=>{
     const {installProgramPicker}=await import('/play/src/program-picker.js');
