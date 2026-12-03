@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {captureOperation,planMutation,encodeLibraryBackup,encodeLibraryBackupParts,planLegacyRecovery,createLegacyObservationFence,createBackupManifest,verifyBackupManifest,createEditorLibrarySession,readProgramLibraryForRecovery,readDraftSnapshot,planDraftMutation} from '../src/program-library-idb.js';
+import {captureOperation,planMutation,encodeLibraryBackup,encodeLibraryBackupParts,planLegacyRecovery,createLegacyObservationFence,createBackupManifest,verifyBackupManifest,createEditorLibrarySession,readProgramLibraryForRecovery,readDraftSnapshot,planDraftMutation,inspectProgramLibraryActivation} from '../src/program-library-idb.js';
 const names=['A','B','C'], values=['','🚀'];
 const entry=(name,source,updatedAt=1)=>({name,source,updatedAt});
 const backup=programs=>JSON.stringify({format:'atto.playground.programs.v1',programs});
@@ -535,4 +535,67 @@ test('draft checkpoint state machine preserves snapshots and rejects stale revis
   assert.throws(()=>put(removed,draft(ids[0]),updated.revision),/revision conflict/);
   assert.equal(put(removed,draft(ids[8])).drafts.length,8);
   console.log(JSON.stringify({draftCheckpointTransitions:checked}));
+});
+
+test('activation preflight classifies legacy, missing and existing stores without mutation',async()=>{
+  const raw=JSON.stringify([entry('A','🚀')]);
+  const hash=async raw=>{
+    const units=raw===null?[]:Array.from({length:raw.length},(_,i)=>raw.charCodeAt(i));
+    const bytes=Uint8Array.of(raw===null?0:1,...units.flatMap(u=>[u&255,u>>>8]));
+    return Buffer.from(await crypto.subtle.digest('SHA-256',bytes)).toString('hex');
+  };
+  const record={revision:4,legacy:await hash(raw),legacyEpoch:1,raw};
+  function fake(scenario,value){
+    const trace=[],request={};
+    const db={close(){trace.push('close');},transaction(store,mode){
+      trace.push([store,mode]);assert.equal(mode,'readonly');
+      const tx={objectStore(){return {get(key){
+        assert.equal(key,'current');
+        const read={result:structuredClone(value)};
+        queueMicrotask(()=>{read.onsuccess();if(!tx.aborted)tx.oncomplete();});
+        return read;
+      }}},abort(){tx.aborted=true;queueMicrotask(()=>tx.onabort());}};
+      return tx;
+    }};
+    return {trace,indexedDB:{open(){queueMicrotask(()=>{
+      if(scenario==='missing'){
+        request.transaction={abort(){trace.push('abort upgrade');queueMicrotask(()=>request.onerror());}};
+        request.onupgradeneeded();return;
+      }
+      if(scenario==='blocked'){request.onblocked();request.result=db;request.onsuccess();return;}
+      if(scenario==='unavailable'){request.error=Error('unavailable');request.onerror();return;}
+      request.result=db;request.onsuccess();
+    });return request;}}};
+  }
+  let checked=0;
+  for(const scenario of ['missing','existing','incomplete','corrupt','blocked','unavailable'])
+    for(const legacyRaw of [raw,null,'[]','{bad']){
+      const value=scenario==='incomplete'?undefined:scenario==='corrupt'?{...record,raw:'bad'}:record;
+      const m=fake(scenario,value),before=structuredClone(value);
+      const options={indexedDB:m.indexedDB,legacyRaw,readLegacy:()=>legacyRaw};
+      if(['corrupt','blocked','unavailable'].includes(scenario))
+        await assert.rejects(inspectProgramLibraryActivation(options));
+      else {
+        const got=await inspectProgramLibraryActivation(options);
+        assert.equal(got.kind,scenario==='incomplete'?'incomplete-library':legacyRaw==='{bad'?'invalid-legacy':
+          scenario==='missing'?'migration-required':legacyRaw===raw?'ready':'legacy-diverged');
+        assert.equal(got.legacyProgramCount,legacyRaw==='{bad'?null:legacyRaw===raw?1:0);
+        assert.equal('programs' in got,false);
+        assert.equal('source' in got,false);
+        if(scenario==='existing'){assert.equal(got.revision,4);assert.equal(got.programCount,1);}
+      }
+      assert.deepEqual(value,before);
+      if(scenario==='missing')assert.deepEqual(m.trace,['abort upgrade']);
+      else if(scenario==='blocked')assert.deepEqual(m.trace,['close']);
+      else if(scenario==='unavailable')assert.deepEqual(m.trace,[]);
+      else assert.deepEqual(m.trace,[['library','readonly'],'close']);
+      checked++;
+    }
+  assert.equal(checked,24);
+  for(const scenario of ['missing','existing']){
+    const m=fake(scenario,record);
+    let reads=0;
+    await assert.rejects(inspectProgramLibraryActivation({indexedDB:m.indexedDB,legacyRaw:raw,
+      readLegacy:()=>reads++===0?raw:'changed'}),/inspect again/);
+  }
 });

@@ -278,6 +278,9 @@ export function createLegacyObservationFence(expected,readLegacy) {
 // Recovery inspection does not read legacy storage and never creates a
 // database, upgrades its schema, or writes a record. Export comes from the
 // same completed read-only transaction even when the legacy key is invalid.
+class MissingLibraryError extends Error {
+  constructor() { super('Existing program library not found'); }
+}
 function readExistingRecord(indexedDB,name,key,decode) {
   return new Promise((resolve,reject)=>{
     let abandoned=false,missing=false;
@@ -290,7 +293,7 @@ function readExistingRecord(indexedDB,name,key,decode) {
       missing=true;
       request.transaction.abort();
     };
-    request.onerror=()=>reject(missing?new Error('Existing program library not found'):request.error);
+    request.onerror=()=>reject(missing?new MissingLibraryError():request.error);
     request.onsuccess=()=>{
       const db=request.result;
       if(abandoned){db.close();return;}
@@ -327,6 +330,42 @@ export async function readProgramLibraryForRecovery({indexedDB=globalThis.indexe
   const manifest=await createBackupManifest(inspected.revision,inspected.parts);
   return {...inspected,manifest};
 }
+// Read-only activation preflight. Missing, incomplete and divergent stores
+// are distinct: an unavailable or incomplete database is never permission
+// to silently fall back to a writable legacy library. No source is returned.
+// This is an advisory snapshot, not authorization for a later mutation.
+export async function inspectProgramLibraryActivation({indexedDB=globalThis.indexedDB,
+    name='atto.playground.program-library.v1',legacyRaw=null,readLegacy}={}) {
+  const verifyLegacy=createLegacyObservationFence(legacyRaw,readLegacy);
+  const ensureLegacy=()=>{if(!verifyLegacy())throw new Error('Live legacy snapshot changed or unreadable; inspect again');};
+  ensureLegacy();
+  let legacyPrograms=null, fingerprint=null;
+  try {
+    if(legacyRaw!==null&&typeof legacyRaw!=='string')throw invalid();
+    legacyPrograms=validate(legacyRaw??'[]');
+  } catch { /* malformed legacy is a recovery condition, never permission to write */ }
+  // Hashing failure is an unavailable capability, not malformed user data.
+  if(legacyPrograms!==null)fingerprint=await legacyFingerprint(legacyRaw);
+  let existing;
+  try {
+    existing=await readExistingRecord(indexedDB,name,KEY,record=>{
+      if(record===undefined)return null;
+      const state=snapshot(record);
+      return {revision:state.revision,programCount:state.programs.length,
+        expectedLegacy:record.legacy,legacyEpoch:migrationEpoch(record)};
+    });
+  } catch(error) {
+    if(!(error instanceof MissingLibraryError))throw error;
+    ensureLegacy();
+    return {kind:legacyPrograms===null?'invalid-legacy':'migration-required',
+      legacyProgramCount:legacyPrograms?.length??null};
+  }
+  ensureLegacy();
+  if(existing===null)return {kind:'incomplete-library',legacyProgramCount:legacyPrograms?.length??null};
+  return {...existing,legacyProgramCount:legacyPrograms?.length??null,
+    kind:legacyPrograms===null?'invalid-legacy':existing.expectedLegacy===fingerprint?'ready':'legacy-diverged'};
+}
+
 export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
     name='atto.playground.program-library.v1',legacyRaw=null,recovery,readLegacy}={}) {
   const programs = validate(legacyRaw ?? '[]');
