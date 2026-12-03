@@ -58,6 +58,29 @@ export function decodeProjectErrorFileV1(ordinal, count) {
   return ordinal === 0 ? null : ordinal - 1;
 }
 
+// Rust lexer columns count Unicode scalar values, including tab and CR,
+// with LF as the sole line separator. DOM selection offsets count UTF-16.
+// Return null rather than clamping invalid coordinates to a different token.
+export function projectDiagnosticOffset(source, line, column) {
+  if (typeof source !== 'string' || !Number.isInteger(line) || line < 1 ||
+      !Number.isInteger(column) || column < 1) return null;
+  let start = 0;
+  for (let n = 1; n < line; n++) {
+    const end = source.indexOf('\n', start);
+    if (end === -1) return null;
+    start = end + 1;
+  }
+  const end = source.indexOf('\n', start);
+  const text = source.slice(start, end === -1 ? source.length : end);
+  let offset = start, remaining = column - 1;
+  for (const scalar of text) {
+    if (remaining === 0) return offset;
+    offset += scalar.length;
+    remaining--;
+  }
+  return remaining === 0 ? offset : null;
+}
+
 export function readCompilerError(memory, address) {
   const bytes = new Uint8Array(memory.buffer);
   if (!Number.isSafeInteger(address) || address < 0 || address >= bytes.length) {

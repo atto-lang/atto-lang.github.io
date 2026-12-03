@@ -1,5 +1,5 @@
 import { createWorkerTask } from '../src/worker-task.js';
-import { encodeProjectV1 } from '../src/compiler.js';
+import { encodeProjectV1, projectDiagnosticOffset } from '../src/compiler.js';
 
 // Project source never enters the single-file picker, storage, or network.
 // Each build/run captures the entire current file map and uses fresh workers.
@@ -45,15 +45,15 @@ function showLocations(result, files, token) {
         !Number.isInteger(d.line) || d.line < 1 ||
         !Number.isInteger(d.column) || d.column < 1) continue;
     const [path, source] = files[i];
-    // Do not manufacture a position when it cannot be checked against the
-    // exact source snapshot. Focus the file, not a guessed UTF-16 column.
-    if (d.line > source.split('\n').length) continue;
+    const offset = projectDiagnosticOffset(source, d.line, d.column);
+    if (offset === null) continue;
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = path + ':' + d.line + ':' + d.column;
     button.addEventListener('click', () => {
       if (token !== generation || !same(files)) return;
       editors[i].focus();
+      editors[i].setSelectionRange(offset, offset);
     });
     locations.append(button);
   }

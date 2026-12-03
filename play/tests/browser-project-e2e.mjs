@@ -132,7 +132,7 @@ try {
     await until("['success','error'].includes(document.querySelector('#project-status')?.dataset.state)",'recovery after rejection');
     assert.equal(await js("document.querySelector('#project-output').textContent"),'main() → 43');
     const originalMath = await js("document.querySelector('#file-1').value");
-    await js("(()=>{const f=document.querySelector('#file-1');f.value='pub fnc double(int x): int { return @; }';f.dispatchEvent(new Event('input'));})()");
+    await js("(()=>{const f=document.querySelector('#file-1');f.value='pub fnc double(int x): int { return /* 😀 */ @; }';f.dispatchEvent(new Event('input'));})()");
     await js("document.querySelector('#run-project').click()");
     await until("document.querySelector('#project-status')?.dataset.state==='error'",'dependency diagnostic');
     const buttons = await js("Array.from(document.querySelectorAll('#project-diagnostics button'),b=>b.textContent)");
@@ -141,6 +141,8 @@ try {
       assert.match(buttons[0],/^math\.atto:1:[1-9][0-9]*$/);
       await js("document.querySelector('#project-diagnostics button').click()");
       assert.equal(await js("document.activeElement.id"),'file-1');
+      assert.equal(await js("document.activeElement.selectionStart"),await js("document.activeElement.value.indexOf('@')"));
+      assert.equal(await js("document.activeElement.selectionEnd"),await js("document.activeElement.selectionStart"));
     } else assert.deepEqual(buttons,[]);
     await js("(()=>{const f=document.querySelector('#file-1');f.value="+JSON.stringify(originalMath)+";f.dispatchEvent(new Event('input'));})()");
     assert.equal(await js("document.querySelectorAll('#project-diagnostics button').length"),0);
