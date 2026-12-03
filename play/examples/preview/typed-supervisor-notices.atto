@@ -86,10 +86,12 @@ pub susp fnc main(): int {
 }
 
 // INVALID: child.send("wrong payload type").
-// INVALID: sending WorkerMsg.Ready (wrong nominal enum family).
+// INVALID: child.send(WorkerEvent.Ready) (wrong nominal enum family).
 // INVALID: omitting CheckStatus or Ready from a closed-sum match.
 // INVALID: forging CONTROL notice in a user actor mailbox.
 // INVALID: actor intercepting its own panic or replaying old generation notice.
+// The reply_to ActorRef is a local capability, not raw serializable bytes.
+// Remote transport requires separate authenticated capability negotiation.
 // Wire target: versioned MessagePack DATA with stable family/variant IDs,
 // typed fields and size/depth limits; validate before mailbox admission.
 // Wire bytes alone never authenticate CONTROL. Codec/guest parity is unverified.

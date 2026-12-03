@@ -34,5 +34,7 @@ test('supervisor ADT preview remains visible and diagnostic-only', async () => {
   assert.match(source, /on_child_failure\(ChildFailureNotice notice\)/);
   assert.match(source, /never application-constructible/);
   assert.doesNotMatch(source, /^(?!\s*\/\/).*new ChildFailureNotice/m);
+  assert.match(source, /child\.send\(WorkerEvent\.Ready\) \(wrong nominal enum family\)/);
+  assert.match(source, /local capability, not raw serializable bytes/);
   assert.match(source, /Wire bytes alone never authenticate CONTROL/);
 });
