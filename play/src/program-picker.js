@@ -327,13 +327,14 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
   let closeRecovery=()=>{};
   if (draftRecovery) {
     const {library,list,checkpointButton,restoreButton,discardButton,refreshButton,recoveryStatus,
-      makeId=()=>crypto.randomUUID(),now=()=>Date.now()}=draftRecovery;
-    let observed=null,busy=false,closed=false;
+      makeId=()=>crypto.randomUUID(),now=()=>Date.now(),activateButton=null}=draftRecovery;
+    let observed=null,busy=false,closed=false,activated=!activateButton;
     const tellRecovery=message=>{if(!closed)recoveryStatus.textContent=message;};
     const updateControls=()=>{
       const selected=observed?.drafts.some(d=>d.id===list.value);
-      list.disabled=refreshButton.disabled=checkpointButton.disabled=busy||closed;
-      restoreButton.disabled=discardButton.disabled=busy||closed||!selected;
+      list.disabled=refreshButton.disabled=checkpointButton.disabled=busy||closed||!activated;
+      if(activateButton)activateButton.disabled=busy||closed||activated;
+      restoreButton.disabled=discardButton.disabled=busy||closed||!activated||!selected;
     };
     const render=state=>{
       if(closed)return;
@@ -346,7 +347,7 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
       updateControls();
     };
     const attempt=async action=>{
-      if(busy||closed)return;
+      if(busy||closed||!activated)return;
       busy=true;updateControls();
       try{await action();}
       catch(error){tellRecovery('Draft recovery: '+error.message);}
@@ -409,8 +410,19 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
       render(await library.discardDraft(draft.id,revision));
       tellRecovery('Stored checkpoint discarded; editor contents preserved');
     });
+    const activate=async()=>{
+      if(activated||busy||closed)return;
+      activated=true;
+      await attempt(async()=>{
+        try{
+          render(await library.readDrafts());
+          tellRecovery(observed.drafts.length+' recoverable draft(s)');
+        }catch(error){activated=false;throw error;}
+      });
+    };
     const handlers=[[list,'change',updateControls],[refreshButton,'click',refresh],
       [checkpointButton,'click',checkpoint],[restoreButton,'click',restore],[discardButton,'click',discard]];
+    if(activateButton)handlers.push([activateButton,'click',activate]);
     handlers.forEach(([element,event,handler])=>element.addEventListener(event,handler));
     closeRecovery=()=>{
       closed=true;
@@ -418,7 +430,7 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
       updateControls();
     };
     updateControls();
-    void refresh();
+    if(activated)void refresh();
   }
   if (librarySession) {
     void librarySession.refresh().then(state=>observeLibrary(state)).catch(error=>tell('Program library unavailable: ' + error.message));
