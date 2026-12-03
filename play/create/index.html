@@ -56,9 +56,11 @@ pub fnc amount(): int {
         <button id="check-project" type="button" disabled>Check compiler support</button>
         <button id="compile-project" type="button" disabled>Compile project</button>
         <button id="run-project" type="button" disabled>Run project</button>
+        <button id="export-project" type="button" disabled>Export project JSON</button>
+        <p id="export-status" role="status">Export stays local to this browser.</p>
         <p id="project-status" role="status" data-state="unchecked">Compiler support not checked.</p>
         <pre id="project-output" aria-label="Project output" aria-live="polite"></pre>
-        <p>Edits are temporary. Reload to restore the example. For actual single-file compilation, <a href="/play/?create">open a custom panel</a>.</p>
+        <p>Edits are temporary unless exported. Reload to restore the example. For actual single-file compilation, <a href="/play/?create">open a custom panel</a>.</p>
       </article>
     </section>
   </main>
