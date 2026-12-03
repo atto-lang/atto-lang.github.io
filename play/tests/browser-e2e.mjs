@@ -178,7 +178,7 @@ try {
   // Dedicated database and in-memory authority journal, using real Web Locks
   // and IndexedDB. Never touch the user's actual saved-program authority key.
   const cutoverResult=await js(`(async()=>{
-    const {inspectStorageCutover,executeStorageCutover}=await import('/play/src/program-library-idb.js');
+    const {inspectStorageCutover,executeStorageCutover,openActiveProgramSession,readProgramLibraryForRecovery}=await import('/play/src/program-library-idb.js');
     const {STORAGE_KEY,STORAGE_AUTHORITY_KEY,STORAGE_WRITE_LOCK,saveProgram}=await import('/play/src/saved-programs.js');
     const name='atto-cutover-test-'+crypto.randomUUID();
     const raw=JSON.stringify([{name:'A',source:'42',updatedAt:1}]);
@@ -191,12 +191,16 @@ try {
     const opts={storage,name};
     const inspect=()=>inspectStorageCutover(opts);
     const run=consent=>executeStorageCutover({...opts,consent});
+    const sessions=[];
+    const openSession=async()=>{const session=await openActiveProgramSession(opts);sessions.push(session);return session;};
     const check=(condition,label)=>{if(!condition)throw Error(label);};
     const reject=async(p,pattern)=>{try{await p;}catch(error){check(pattern.test(error.message),error.message);return;}throw Error('expected rejection');};
     const absent=async()=>!(await indexedDB.databases()).some(d=>d.name===name);
     try{
       const first=await inspect();
       check(first.plan.kind==='begin'&&await absent(),'read-only initial inspection');
+      await reject(openSession(),/session blocked/);
+      check(await absent(),'session cannot initialize absent database');
       await reject(executeStorageCutover({...opts,consent:first,locks:null}),/requires Web Locks/);
       check(writes===0&&await absent(),'missing lock leaves storage untouched');
       failPhase='pending';
@@ -219,6 +223,7 @@ try {
       check(inserted&&await absent(),'schema and initial record roll back together');
       const pending=await inspect();
       check(pending.plan.kind==='resume-create'&&writes===1,'pending journal survives interrupted creation');
+      await reject(openSession(),/session blocked/);
       await reject(run(first),/inspect and confirm again/);
       try{saveProgram(storage,'stale','no',2);throw Error('expected legacy fence');}
       catch(error){check(/read-only/.test(error.message),'legacy writes fenced while pending');}
@@ -246,8 +251,43 @@ try {
       const active=await inspect();
       check(active.plan.kind==='open-active','active state independently verified');
       await reject(run(active),/cutover blocked/);
+      await reject(openActiveProgramSession({...opts,locks:null}),/requires Web Locks/);
+      const one=await openSession(),two=await openSession();
+      const a=await one.load('A'),b=await two.load('A');
+      check(a.revision===0&&b.program.source==='42','active sessions load migrated data');
+      const changed=await one.commit({kind:'replace',name:'A',source:'43',updatedAt:2},a.revision);
+      check(changed.revision===1,'first active edit commits once');
+      await reject(two.commit({kind:'replace',name:'A',source:'stale',updatedAt:3},b.revision),/revision conflict/i);
+      held=false;
+      const holding=navigator.locks.request(STORAGE_WRITE_LOCK,()=>{held=true;return new Promise(r=>{release=r;});});
+      while(!held)await new Promise(r=>setTimeout(r,5));
+      const input={kind:'create',name:'B',source:'captured',updatedAt:4};
+      const saving=one.commit(input);
+      input.source='changed after submission';
+      release();await holding;
+      check((await saving).revision===2&&(await two.load('B')).program.source==='captured','queued mutation snapshots input');
+      held=false;
+      const barrier=navigator.locks.request(STORAGE_WRITE_LOCK,()=>{held=true;return new Promise(r=>{release=r;});});
+      while(!held)await new Promise(r=>setTimeout(r,5));
+      const waiting=reject(two.commit({kind:'create',name:'C',source:'blocked',updatedAt:5}),/authority changed/);
+      const activeMarker=values.get(STORAGE_AUTHORITY_KEY);
+      values.set(STORAGE_AUTHORITY_KEY,'unknown-marker');
+      release();await barrier;await waiting;
+      values.set(STORAGE_AUTHORITY_KEY,activeMarker);
+      await reject(two.refresh(),/reopen required/);
+      await reject(two.commit({kind:'create',name:'C',source:'blocked',updatedAt:5}),/reopen required/);
+      const recovered=await openSession();
+      check((await recovered.refresh()).revision===2,'fresh session can reopen after verified repair');
+      values.set(STORAGE_KEY,'[]');
+      await reject(recovered.commit({kind:'create',name:'C',source:'blocked',updatedAt:5}),/authority changed/);
+      values.set(STORAGE_KEY,raw);
+      await reject(recovered.refresh(),/reopen required/);
+      const final=await readProgramLibraryForRecovery({name});
+      check(final.revision===2&&final.programs.length===2,'rejected writes preserve committed records');
+      check(values.get(STORAGE_KEY)===raw&&writes===2,'active writes never modify legacy data or authority marker');
       return {writes,programCount:result.programCount,phase:result.journal.phase};
     }finally{
+      for(const session of sessions)session.close();
       await new Promise((resolve,reject)=>{const req=indexedDB.deleteDatabase(name);
         req.onsuccess=resolve;req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('cutover cleanup blocked'));});
     }
