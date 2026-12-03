@@ -170,3 +170,54 @@ test('shortening an existing program restores aggregate admission without losing
   for (let i = 1; i < 7; i++)
     assert.equal(records.find(p => p.name === 'entry-'+i).source, code);
 });
+
+test('obviously oversized input is rejected before UTF-8 allocation', () => {
+  const original=TextEncoder.prototype.encode;
+  let calls=0;
+  const m=memory();
+  saveProgram(m,'existing','safe',1);
+  const before=m.getItem(STORAGE_KEY);
+  try {
+    TextEncoder.prototype.encode=function(value){calls++;return original.call(this,value);};
+    assert.throws(()=>saveProgram(m,'huge','x'.repeat(MAX_SOURCE_BYTES+1),2),/64 KiB/);
+    assert.throws(()=>decodeBackup(' '.repeat(MAX_BACKUP_BYTES+1)),/512 KiB/);
+    assert.equal(calls,0);
+    // A smaller number of code units may still exceed the UTF-8 byte limit.
+    assert.throws(()=>saveProgram(m,'huge','🚀'.repeat(MAX_SOURCE_BYTES/4+1),2),/64 KiB/);
+    assert.equal(calls,1);
+    assert.equal(m.getItem(STORAGE_KEY),before);
+  } finally { TextEncoder.prototype.encode=original; }
+});
+
+test('seeded malformed backup mutations never write or alter a valid library', () => {
+  const m=memory();
+  saveProgram(m,'existing','preserve me',1);
+  const before=m.getItem(STORAGE_KEY);
+  const set=m.setItem;
+  let writes=0;
+  m.setItem=(key,value)=>{writes++;return set(key,value);};
+  let seed=0x51a7e,checked=0;
+  function next(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed;}
+  for(let i=0;i<2048;i++){
+    const entry={name:'new-'+next().toString(16),source:'🚀\n'+next(),updatedAt:next()};
+    const valid={format:BACKUP_FORMAT,programs:[entry]};
+    const malformed=[
+      ()=>JSON.stringify({...valid,format:'unknown-'+next()}),
+      ()=>JSON.stringify({...valid,programs:[entry,{...entry,source:'duplicate'}]}),
+      ()=>JSON.stringify({...valid,programs:[{...entry,updatedAt:-1-next()}]}),
+      ()=>JSON.stringify({...valid,programs:[{...entry,name:' '+entry.name}]}),
+      ()=>JSON.stringify({...valid,programs:[{...entry,source:{value:entry.source}}]}),
+      ()=>JSON.stringify({...valid,programs:[null,entry]}),
+      ()=>JSON.stringify(valid).slice(0,-1),
+      ()=>JSON.stringify({...valid,programs:{0:entry}})
+    ];
+    const input=malformed[i%malformed.length]();
+    for(const onConflict of ['reject','keep','replace']){
+      assert.throws(()=>importPrograms(m,input,{onConflict}));
+      assert.equal(m.getItem(STORAGE_KEY),before);
+      assert.equal(writes,0);
+      checked++;
+    }
+  }
+  assert.equal(checked,6144);
+});
