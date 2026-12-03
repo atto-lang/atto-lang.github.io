@@ -3,13 +3,104 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="refresh" content="0; url=/play/?create=1">
-  <title>Create an AttoLang program</title>
+  <meta name="description" content="Explore an editable multi-file AttoLang project, including imports, namespaces and visibility.">
+  <title>Multi-file project playground · AttoLang</title>
+  <link rel="icon" href="/assets/atto-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/play/styles.css">
+  <link rel="stylesheet" href="/play/create/styles.css">
+  <script type="module" src="/play/create/project.js"></script>
 </head>
 <body>
-  <h1>Create an AttoLang program</h1>
-  <p><a href="/play/?create=1">Open a new unsaved draft in the playground</a>.</p>
+  <header class="topbar">
+    <a class="brand" href="/"><img class="logo" src="/assets/atto-mark.svg" alt="" width="36" height="36"><span>Atto<span class="brand-muted">Lang</span></span></a>
+    <span class="tag">Project playground</span>
+    <a class="github" href="/play/">Single-file playground ↗</a>
+  </header>
+  <main>
+    <div class="intro">
+      <div class="eyebrow">MULTI-FILE · PROJECT WORKSPACE</div>
+      <h1>One project. <em>Six files.</em></h1>
+      <p>Edit the files of a single storefront project to explore relative imports, file namespaces, qualified calls and public/private members.</p>
+      <p><a href="/play/?create">Create a custom single-file program instead ↗</a></p>
+    </div>
+    <section class="pane project-status" aria-labelledby="project-status-title">
+      <h2 id="project-status-title">Project compiler: not yet available</h2>
+      <p>The current pinned browser compiler accepts one source string, not a file graph. This example is an editable syntax preview; no compilation or execution has been performed. The intended result is 42, not verified output.</p>
+      <div class="project-actions"><button type="button" disabled>Build project</button><button type="button" disabled>Run project</button><button type="button" id="export-project" disabled>Export project JSON</button></div>
+      <p id="project-message" role="status">Changes stay in memory until you export; reload discards edits.</p>
+    </section>
+    <section class="project-grid" aria-label="Project source files">
+      <div class="pane project-file">
+        <div class="pane-header"><label class="filename" for="project-file-0"><span class="file-dot"></span>main.atto</label><span class="project-role">Entry point</span></div>
+        <textarea id="project-file-0" data-path="main.atto" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="main.atto source">use namespace storefront;
+import * as report from "./report.atto";
+
+pub fnc main(): int {
+  stdio.println(report.total(6, 7));
+  return 0;
+}</textarea>
+      </div>
+      <div class="pane project-file">
+        <div class="pane-header"><label class="filename" for="project-file-1"><span class="file-dot"></span>report.atto</label><span class="project-role">Module</span></div>
+        <textarea id="project-file-1" data-path="report.atto" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="report.atto source">use namespace reporting;
+import * as totals from "./totals.atto";
+
+define module report as
+  pub fnc total(int quantity, int price): int {
+    return totals.subtotal(quantity, price);
+  }
+end</textarea>
+      </div>
+      <div class="pane project-file">
+        <div class="pane-header"><label class="filename" for="project-file-2"><span class="file-dot"></span>totals.atto</label><span class="project-role">Module</span></div>
+        <textarea id="project-file-2" data-path="totals.atto" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="totals.atto source">use namespace billing;
+import * as arithmetic from "./arithmetic.atto";
+import * as pricing from "./pricing.atto";
+
+define module totals as
+  pub fnc subtotal(int quantity, int price): int {
+    return arithmetic.multiply(quantity, pricing.unit_price(price));
+  }
+end</textarea>
+      </div>
+      <div class="pane project-file">
+        <div class="pane-header"><label class="filename" for="project-file-3"><span class="file-dot"></span>arithmetic.atto</label><span class="project-role">Module</span></div>
+        <textarea id="project-file-3" data-path="arithmetic.atto" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="arithmetic.atto source">use namespace mathematics;
+
+define module arithmetic as
+  pub fnc multiply(int a, int b): int {
+    return a * b;
+  }
+  fnc private_increment(int n): int {
+    return n + 1;
+  }
+end</textarea>
+      </div>
+      <div class="pane project-file">
+        <div class="pane-header"><label class="filename" for="project-file-4"><span class="file-dot"></span>pricing.atto</label><span class="project-role">Module</span></div>
+        <textarea id="project-file-4" data-path="pricing.atto" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="pricing.atto source">use namespace catalog;
+import * as config from "./config.atto";
+
+define module pricing as
+  pub fnc unit_price(int price): int {
+    return price * config.multiplier();
+  }
+end</textarea>
+      </div>
+      <div class="pane project-file">
+        <div class="pane-header"><label class="filename" for="project-file-5"><span class="file-dot"></span>config.atto</label><span class="project-role">Module</span></div>
+        <textarea id="project-file-5" data-path="config.atto" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="config.atto source">use namespace settings;
+
+define module config as
+  pub fnc multiplier(): int {
+    return 1;
+  }
+end</textarea>
+      </div>
+    </section>
+    <section class="footnote"><h2>Project structure</h2><p>main → report → totals → arithmetic and pricing → config. All imports are relative to this project; each editor represents a distinct file. No JavaScript source evaluator, source concatenation or independent per-file execution is used.</p><p><a href="/play/docs/COMPILER_CONTRACT.md">Pinned browser compiler contract ↗</a></p></section>
+  </main>
 </body>
 </html>
