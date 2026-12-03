@@ -176,7 +176,7 @@ test('PL Survey contains accessible feature attribution and consistent eleven-sl
   assert.match(survey, /PL <span class="gradient-text">Survey<\/span>/);
   assert.match(survey, /<table class="pl-survey-table" aria-labelledby="slide-11-title">/);
   assert.equal([...survey.matchAll(/scope="col"/g)].length, 3);
-  assert.equal([...survey.matchAll(/scope="row"/g)].length, 26);
+  assert.equal([...survey.matchAll(/scope="row"/g)].length, 31);
   assert.match(survey, /<th scope="row">Return shorthand<\/th><td><code>\^ value;<\/code><\/td><td><a href="https:\/\/[^"]+">Smalltalk<\/a><\/td>/);
   assert.match(survey, /Erlang \/ OTP/);
   assert.match(survey, /Rust/);
@@ -234,10 +234,18 @@ test('PL Survey contains accessible feature attribution and consistent eleven-sl
   assert.ok(survey.includes('<tr><th scope="row">Durable actors &amp; execution</th><td>Typed snapshots, recovery, generation fencing; replay, durable timers and retries as design goals</td><td><a href="https://developers.cloudflare.com/durable-objects/concepts/what-are-durable-objects/">Cloudflare Durable Objects</a> · <a href="https://docs.temporal.io/durable-execution">Temporal</a> (platforms)</td></tr>'), 'Durable actors must credit both platforms and distinguish durable execution goals');
   assert.match(survey, /Temporal-style durable execution are explicit influences/);
   assert.match(survey, /runtime platforms rather than only languages/);
+  for (const row of [
+  "<tr><th scope=\"row\">Live code upgrades</th><td>Actor hot-loading; quiescence, migration and rollback targets</td><td><a href=\"https://www.erlang.org/doc/system/release_handling.html\">Erlang / OTP</a> · <a href=\"https://docs.oracle.com/en/java/javase/26/docs/specs/jvmti.html\">JVM HotSwap (limited)</a></td></tr>",
+  "<tr><th scope=\"row\">Actor behavior hot-swapping</th><td>Replace message handling at safe actor-turn boundaries (design precedent)</td><td><a href=\"https://doc.akka.io/libraries/akka-core/current/actors.html\">Akka</a></td></tr>",
+  "<tr><th scope=\"row\">Versioned hot deployments</th><td>Coexisting generations and compatible routing; distinct from in-place code replacement</td><td><a href=\"https://learn.microsoft.com/en-us/dotnet/orleans/grains/grain-versioning/deploying-new-versions-of-grains\">Orleans</a> · <a href=\"https://docs.temporal.io/best-practices/worker\">Temporal</a></td></tr>",
+  "<tr><th scope=\"row\">TenantVMs</th><td>In-process guest VM isolation, separate memory domains and per-tenant resource budgets (design targets)</td><td><a href=\"https://www.graalvm.org/dev/security-guide/sandboxing/\">GraalVM isolates</a> · <a href=\"https://developers.cloudflare.com/workers/reference/security-model/\">V8 / Cloudflare Workers</a> · <a href=\"https://docs.wasmtime.dev/security.html\">WebAssembly / Wasmtime</a></td></tr>",
+  "<tr><th scope=\"row\">Isolated guest capabilities</th><td>Explicit host grants and message-mediated domains; isolation is not a security certification</td><td><a href=\"https://github.com/WebAssembly/WASI/blob/main/docs/Capabilities.md\">WASI</a> · <a href=\"https://api.dart.dev/dart-isolate/\">Dart isolates (memory model)</a></td></tr>"
+]) assert.ok(survey.includes(row), 'Missing exact upgrade or TenantVM attribution');
+  assert.match(survey, /not a certified sandbox/);
   assert.match(survey, /not claims of backend availability/);
   assert.match(survey, /actor hot-loading/);
   assert.match(survey, /set a &lt;- b;/);
-  assert.equal(new Set([...survey.matchAll(/<th scope="row">([^<]+)<\/th>/g)].map(x => x[1])).size, 26);
+  assert.equal(new Set([...survey.matchAll(/<th scope="row">([^<]+)<\/th>/g)].map(x => x[1])).size, 31);
   assert.match(survey, /https:\/\/github\.com\/atto-lang\/atto-spec/);
   assert.match(html, /aria-valuemax="11"/);
   assert.match(html, /01 <span>\/ 11<\/span>/);
