@@ -731,6 +731,39 @@ try {
       window.confirm=()=>{saveProgram(localStorage,'second','newer peer source',124);return true;};
       await mutate(saveButton);
       check(readPrograms(localStorage).find(p=>p.name==='second').source==='newer peer source'&&editor.value==='local draft','collision confirmation must not overwrite a newer observed record');
+      const {STORAGE_WRITE_LOCK,STORAGE_AUTHORITY_KEY}=await import('/play/src/saved-programs.js');
+      const wait=async predicate=>{for(let i=0;i<200&&!predicate();i++)await new Promise(r=>setTimeout(r,10));check(predicate(),'lock test timed out');};
+      let unlock,entered=false;
+      const holding=navigator.locks.request(STORAGE_WRITE_LOCK,()=>{entered=true;return new Promise(r=>{unlock=r;});});
+      await wait(()=>entered);
+      window.confirm=()=>true;
+      nameInput.value='queued save';
+      editor.value='captured source';
+      saveButton.click();
+      check(saveButton.disabled,'queued save blocks duplicate action');
+      nameInput.value='newer name';nameInput.dispatchEvent(new Event('input'));
+      editor.value='newer source';editor.dispatchEvent(new Event('input'));
+      try {
+        check(!readPrograms(localStorage).some(p=>p.name==='queued save'),'queued save cannot write before lock acquisition');
+      } finally {unlock();await holding;}
+      await wait(()=>!saveButton.disabled);
+      check(readPrograms(localStorage).find(p=>p.name==='queued save')?.source==='captured source','queued save snapshots requested data');
+      check(nameInput.value==='newer name'&&editor.value==='newer source','newer input remains unsaved');
+      entered=false;
+      const secondHold=navigator.locks.request(STORAGE_WRITE_LOCK,()=>{entered=true;return new Promise(r=>{unlock=r;});});
+      await wait(()=>entered);
+      const oldMarker=localStorage.getItem(STORAGE_AUTHORITY_KEY),beforeFence=localStorage.getItem(STORAGE_KEY);
+      try {
+        saveButton.click();
+        localStorage.setItem(STORAGE_AUTHORITY_KEY,'migration-pending');
+        unlock();await secondHold;
+        await wait(()=>!saveButton.disabled);
+        check(status.textContent.includes('read-only')&&localStorage.getItem(STORAGE_KEY)===beforeFence,'late marker fences queued mutation');
+        check(nameInput.value==='newer name'&&editor.value==='newer source','fenced mutation preserves draft');
+      } finally {
+        unlock();
+        if(oldMarker===null)localStorage.removeItem(STORAGE_AUTHORITY_KEY);else localStorage.setItem(STORAGE_AUTHORITY_KEY,oldMarker);
+      }
       picker.close();
       return true;
     } finally {
