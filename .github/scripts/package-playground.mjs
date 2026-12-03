@@ -20,6 +20,7 @@ export const ASSETS = Object.freeze([
   'styles.css',
   'showcase/index.html',
   'create/index.html',
+  'create/styles.css',
   'showcase/styles.css',
   'src/app.js',
   'src/editor.js',

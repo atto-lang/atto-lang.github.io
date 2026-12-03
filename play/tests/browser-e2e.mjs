@@ -24,6 +24,7 @@ const server = createServer(async (req, res) => {
       return;
     }
     let name = decodeURIComponent(parsed.pathname);
+    if (name === '/play' || name === '/play/create') name += '/';
     if (!name.startsWith('/play/')) throw new Error('outside playground');
     name = name.slice('/play/'.length) || 'index.html';
     if (name.endsWith('/')) name += 'index.html';
@@ -624,16 +625,24 @@ try {
     }
   }
   const createBefore = await js("localStorage.getItem('atto.playground.saved-programs.v1')");
-  await navigate(base+'create/');
-  await poll(async()=>await js("location.pathname === '/play/' && document.querySelector('#example')?.value === 'custom:new'"),'Create route opens editor');
-  assert.equal((await view()).source, 'pub fnc main(): int { return 0; }\n');
-  assert.equal((await view()).downloadDisabled, true);
-  assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"), createBefore);
-  await navigate(base+'?create=1');
-  await poll(async()=>await js("document.querySelector('#example')?.value === 'custom:new'"),'Create query selects custom draft');
-  assert.equal((await view()).downloadDisabled,true);
-  assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"), createBefore);
-  ok('create route and query open an unsaved draft without execution or storage writes');
+  for (const suffix of ['create/', 'create', 'create/?create&smoke=1']) {
+    await navigate(base+suffix);
+    await poll(async()=>await js("document.querySelectorAll('[data-project-file]').length === 5"),'Dedicated project page');
+    assert.match(await js("location.pathname"), /^\/play\/create\/?$/);
+    assert.equal(await js("document.querySelector('#example')"), null);
+    assert.equal(await js("document.querySelector('#compile-project').disabled"), true);
+    assert.equal(await js("document.querySelector('meta[http-equiv=refresh]')"), null);
+    assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"), createBefore);
+  }
+  for (const url of [base+'?create',base.slice(0,-1)+'?create',base+'?create=1',base+'?create&smoke=1']) {
+    await navigate(url);
+    await poll(async()=>await js("document.querySelector('#example')?.value === 'custom:new'"),'Create query selects custom draft');
+    assert.equal((await view()).source, 'pub fnc main(): int { return 0; }\n');
+    assert.equal((await view()).downloadDisabled,true);
+    assert.equal(await js("document.querySelectorAll('[data-project-file]').length"),0);
+    assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),createBefore);
+  }
+  ok('dedicated project route remains distinct; bare and legacy create query open an unsaved draft');
   // Exercise the shipped localStorage picker, not only the IndexedDB prototype.
   const localDrafts = await js(`(async()=>{
     const {installProgramPicker}=await import('/play/src/program-picker.js');

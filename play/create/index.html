@@ -3,13 +3,70 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="refresh" content="0; url=/play/?create=1">
-  <title>Create an AttoLang program</title>
+  <title>AttoLang · Multi-file project playground</title>
+  <link rel="stylesheet" href="/play/create/styles.css">
 </head>
 <body>
-  <h1>Create an AttoLang program</h1>
-  <p><a href="/play/?create=1">Open a new unsaved draft in the playground</a>.</p>
+  <header>
+    <nav aria-label="Playground navigation"><a href="/play/">Single-file playground</a> · <a href="/play/?create">Custom panel</a></nav>
+    <h1>Multi-file project playground</h1>
+    <p>Five editable files from one project. Explore relative imports, file-root namespaces, qualified calls, and public and private module members.</p>
+    <p class="notice"><strong>Syntax preview only.</strong> The pinned browser compiler accepts one source buffer, not a project file map. Project compilation and execution are unavailable until the multi-file resolver and compiler interface are admitted. No code is run or saved here.</p>
+  </header>
+  <main>
+    <section aria-label="Project files" class="project">
+      <article class="panel"><label for="file-0">main.atto</label><p>Entry point; qualified calls</p><textarea id="file-0" data-project-file="main.atto" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">use namespace storefront;
+import * as pricing from "./pricing.atto";
+import * as display from "./display.atto";
+
+pub fnc main(): int {
+  display.show(pricing.total(20));
+  return 0;
+}</textarea></article>
+      <article class="panel"><label for="file-1">pricing.atto</label><p>Imports two sibling files</p><textarea id="file-1" data-project-file="pricing.atto" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">use namespace pricing;
+import * as math from "./math.atto";
+import * as constants from "./constants.atto";
+
+define module pricing as
+  pub fnc total(int amount): int {
+    return math.double(amount) + constants.fee();
+  }
+end</textarea></article>
+      <article class="panel"><label for="file-2">math.atto</label><p>Public export; private helper</p><textarea id="file-2" data-project-file="math.atto" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">use namespace math;
+
+define module math as
+  fnc twice(int value): int {
+    return value * 2;
+  }
+  pub fnc double(int value): int {
+    return twice(value);
+  }
+end</textarea></article>
+      <article class="panel"><label for="file-3">constants.atto</label><p>Shared project declarations</p><textarea id="file-3" data-project-file="constants.atto" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">use namespace constants;
+
+define module constants as
+  pub fnc fee(): int {
+    return 2;
+  }
+end</textarea></article>
+      <article class="panel"><label for="file-4">display.atto</label><p>Output boundary</p><textarea id="file-4" data-project-file="display.atto" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">use namespace display;
+
+define module display as
+  pub fnc show(int value): int {
+    stdio.println(value);
+    return 0;
+  }
+end</textarea></article>
+      <article class="panel"><h2>Project compilation</h2>
+        <p>Illustrative dependency order: math + constants → pricing; display + pricing → main.</p>
+        <p>Expected output for the original example: <code>42</code> (not a compiler result).</p>
+        <button id="compile-project" disabled>Compile project</button>
+        <button disabled>Run project</button>
+        <p>Edits are temporary. Reload to restore the example. For actual single-file compilation, <a href="/play/?create">open a custom panel</a>.</p>
+      </article>
+    </section>
+  </main>
 </body>
 </html>
