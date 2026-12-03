@@ -204,6 +204,67 @@ exportTransactionalRecovery.addEventListener('click',async()=>{
   }catch{storageStatus.textContent='Transactional recovery export unavailable; no data changed.';}
   finally{storageControlsBusy(false);}
 });
+// Restoration is an import into a verified active library, not an authority
+// repair or a rollback of its revision. Never discard unrelated records.
+const restoreFile=document.querySelector('#restore-recovery-file');
+const restorePolicy=document.querySelector('#restore-recovery-policy');
+const previewBundleButton=document.querySelector('#preview-recovery-bundle');
+const applyBundleButton=document.querySelector('#apply-recovery-bundle');
+const restoreStatus=document.querySelector('#restore-recovery-status');
+let bundleConsent=null,bundleGeneration=0,bundleBusy=false;
+function clearBundleConsent(){
+  bundleConsent=null;++bundleGeneration;applyBundleButton.disabled=true;
+}
+function bundleControls(value){
+  bundleBusy=value;
+  restoreFile.disabled=restorePolicy.disabled=previewBundleButton.disabled=value||!librarySession;
+  applyBundleButton.disabled=value||!bundleConsent||!librarySession;
+}
+restoreFile.addEventListener('change',()=>{
+  clearBundleConsent();restoreStatus.textContent='Verify the selected bundle before restoring.';
+});
+restorePolicy.addEventListener('change',()=>{
+  clearBundleConsent();restoreStatus.textContent='Conflict policy changed; verify the bundle again.';
+});
+window.addEventListener('storage',event=>{
+  if(event.key===STORAGE_AUTHORITY_KEY||event.key===STORAGE_KEY||event.key===null)clearBundleConsent();
+});
+previewBundleButton.addEventListener('click',async()=>{
+  if(bundleBusy||!librarySession)return;
+  clearBundleConsent();const generation=bundleGeneration;
+  const file=restoreFile.files?.[0],policy=restorePolicy.value;
+  if(!file){restoreStatus.textContent='Choose a recovery bundle first.';return;}
+  bundleControls(true);
+  try{
+    const {MAX_RECOVERY_BUNDLE_BYTES,previewRecoveryBundle}=await import('./program-library-idb.js');
+    if(file.size>MAX_RECOVERY_BUNDLE_BYTES)throw new Error('Bundle exceeds size limit');
+    const text=await file.text();
+    const preview=await previewRecoveryBundle(text,librarySession);
+    if(generation!==bundleGeneration)return;
+    if(policy==='reject'&&preview.collisions.length){
+      restoreStatus.textContent='Bundle verified, but names conflict. Choose an explicit conflict policy and preview again.';
+      return;
+    }
+    bundleConsent={text,policy,revision:preview.revision,programCount:preview.programCount,collisions:preview.collisions.length};
+    restoreStatus.textContent='Verified '+preview.programCount+' program(s); '+preview.collisions.length+' name conflict(s); target revision '+preview.revision+'.';
+  }catch{restoreStatus.textContent='Bundle verification failed or active storage unavailable. No records changed.';}
+  finally{bundleControls(false);}
+});
+applyBundleButton.addEventListener('click',async()=>{
+  if(bundleBusy||!bundleConsent||!librarySession)return;
+  const consent=bundleConsent;
+  if(!window.confirm('Restore '+consent.programCount+' program(s) using policy '+consent.policy+'? Unrelated programs and editor source will be preserved.'))return;
+  if(bundleConsent!==consent)return;
+  clearBundleConsent();bundleControls(true);
+  try{
+    const result=await librarySession.commit({kind:'restoreBundle',bundleText:consent.text,onConflict:consent.policy},consent.revision);
+    restoreStatus.textContent='Recovery bundle restored at revision '+result.revision+'. Current editor contents unchanged.';
+    restoreFile.value='';
+  }catch{restoreStatus.textContent='Restore rejected. Verify the bundle and current revision again; no records overwritten.';}
+  finally{bundleControls(false);}
+});
+bundleControls(false);
+if(!librarySession)restoreStatus.textContent='Restore requires a verified active transactional library. Migration or recovery may be needed first.';
 // Recovery is explicitly enabled and isolated from the saved-program library.
 // No database is opened, and no source is written, on ordinary entry.
 let draftLibraryPromise;
