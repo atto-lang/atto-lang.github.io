@@ -581,9 +581,14 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
           return 0;
         });
       } catch (error) { db.close(); reject(error); return; }
+      const assertBoundRecord=record=>{
+        if(admission?.cutoverId&&(record?.cutoverId!==admission.cutoverId||
+            record.legacy!==legacy||migrationEpoch(record)!==openedEpoch))
+          throw new Error('Storage database identity changed; reopen required');
+      };
       resolve({
         close:() => db.close(),
-        read:() => transaction('readonly',record => snapshot(record)),
+        read:() => transaction('readonly',record => {assertBoundRecord(record);return snapshot(record);}),
         readDrafts:() => transaction('readonly',readDraftSnapshot,DRAFT_KEY),
         async checkpointDraft(draft,expectedRevision) {
           const captured=captureDraft(draft);
@@ -609,7 +614,7 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
         async exportBackup(selection) {
           if (selection!==undefined && !Array.isArray(selection)) throw invalid();
           const captured = selection===undefined ? undefined : [...selection];
-          return transaction('readonly',record=>encodeLibraryBackup(record,captured));
+          return transaction('readonly',record=>{assertBoundRecord(record);return encodeLibraryBackup(record,captured);});
         },
         // Create-if-absent may proceed despite unrelated revisions. Destructive
         // edits require the exact library revision. Capture input before queuing.
@@ -623,6 +628,7 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
           } else captured=captureOperation(operation);
           return transaction('readwrite',(record,store) => {
             snapshot(record);
+            assertBoundRecord(record);
             if (record.legacy!==legacy || migrationEpoch(record)!==openedEpoch) throw legacyDivergence(record);
             if (!verifyLegacy()) throw staleLegacy();
             const committed = planMutation(record,captured,expectedRevision);
@@ -717,4 +723,63 @@ export function createEditorLibrarySession({library,channel,onChange=()=>{},onEr
       try{channel?.close();}finally{library.close();}
     }
   };
+}
+
+// Public-editor boundary, not yet wired to the public picker. A session
+// exists only for a matching active journal, and never initializes storage.
+// Once any authority or legacy mismatch is observed the handle is fenced
+// for its remaining lifetime, even if the old marker is later restored.
+export async function openActiveProgramSession({storage=globalThis.localStorage,
+    indexedDB=globalThis.indexedDB,name='atto.playground.program-library.v1',
+    locks=globalThis.navigator?.locks,channel,onChange,onError}={}) {
+  return withProgramStorageLock(async()=>{
+    const state=await inspectStorageCutover({storage,indexedDB,name});
+    if(state.plan.kind!=='open-active')
+      throw new Error('Transactional session blocked: '+(state.plan.reason??state.plan.kind));
+    const marker=state.authorityRaw,legacyRaw=storage.getItem(STORAGE_KEY);
+    let fenced=false,closed=false;
+    const guard=()=>{
+      if(closed)throw new Error('Program library session closed');
+      if(!fenced){
+        try{fenced=storage.getItem(STORAGE_AUTHORITY_KEY)!==marker||
+          storage.getItem(STORAGE_KEY)!==legacyRaw;}
+        catch{fenced=true;}
+      }
+      if(fenced)throw new Error('Storage authority changed or unreadable; reopen required');
+      return legacyRaw;
+    };
+    if(await legacyFingerprint(legacyRaw)!==state.inspection.legacyFingerprint)
+      throw new Error('Storage changed; inspect again');
+    guard();
+    const library=await openProgramLibrary({indexedDB,name,legacyRaw,readLegacy:guard,activation:state.inspection});
+    try{
+      guard();
+      const read=async action=>{
+        guard();
+        const result=await action();
+        guard();
+        return result;
+      };
+      return createEditorLibrarySession({channel,onChange,onError,library:{
+        read:()=>read(()=>library.read()),
+        exportBackup:()=>read(()=>library.exportBackup()),
+        mutate:async(operation,revision)=>{
+          guard();
+          // The picker uses single-program operations and portable JSON
+          // imports. Copy primitive fields before waiting for the lock.
+          const {kind,name,source,updatedAt,newName,backup,onConflict}=operation??{};
+          if(!['create','replace','delete','rename','import'].includes(kind))throw invalid();
+          const captured={kind,name,source,updatedAt,newName,backup,onConflict};
+          captureOperation(captured);
+          return withProgramStorageLock(()=>{
+            guard();
+            // The underlying IndexedDB transaction rechecks the guard and
+            // record identity immediately before the actual mutation.
+            return library.mutate(captured,revision);
+          },{locks,requireLock:true});
+        },
+        close(){closed=true;library.close();}
+      }});
+    }catch(error){library.close();throw error;}
+  },{locks,requireLock:true});
 }
