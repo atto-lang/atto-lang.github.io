@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {createCompiler, encodeProjectV1} from '../src/compiler.js';
+import {createCompiler, encodeProjectV1, decodeProjectErrorFileV1, projectDiagnosticOffset} from '../src/compiler.js';
 
 test('ATP1 encodes byte lengths, exact file paths and sources',()=>{
   const files=[['src/main.atto','\ufeff// café 😀\npub fnc main(): int {return 42;}'],['src/math.atto','']];
@@ -43,4 +43,23 @@ test('pinned compiler never silently falls back to single-source evaluation',asy
     assert.equal(instance.exports.main(),42n);
   }
   assert.equal(c.compile('pub fnc main(): int {return 0;}').ok,true);
+});
+
+test('project diagnostic ordinals are bounded and unknown is not the entry file',()=>{
+  for (let n=1;n<=16;n++) {
+    assert.equal(decodeProjectErrorFileV1(0,n),null);
+    for(let i=1;i<=n;i++) assert.equal(decodeProjectErrorFileV1(i,n),i-1);
+    for(const bad of [-1,n+1,NaN,1.5,'1',null]) assert.throws(()=>decodeProjectErrorFileV1(bad,n),/ordinal/);
+  }
+  for(const bad of [0,17,NaN,1.5]) assert.throws(()=>decodeProjectErrorFileV1(0,bad),/ordinal/);
+});
+
+test('diagnostic scalar coordinates map exactly to UTF-16 cursor offsets',()=>{
+  const source='a😀é\t\r\nβ𐐀z\n';
+  for(const [line,column,offset] of [[1,1,0],[1,2,1],[1,3,3],[1,4,4],[1,5,5],[1,6,6],[2,1,7],[2,2,8],[2,3,10],[2,4,11],[3,1,12]])
+    assert.equal(projectDiagnosticOffset(source,line,column),offset);
+  for(const [line,column] of [[0,1],[4,1],[1,0],[1,7],[2,5],[3,2],[1,1.5],[NaN,1]])
+    assert.equal(projectDiagnosticOffset(source,line,column),null);
+  assert.equal(projectDiagnosticOffset('',1,1),0);
+  assert.equal(projectDiagnosticOffset('e\u0301',1,3),2);
 });

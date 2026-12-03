@@ -17,6 +17,8 @@ const candidatePath = process.env.ATTO_RUST_WASM_COMPILER;
 assert.ok(!(candidatePath && process.env.ATTO_STATIC_ROOT), 'candidate injection cannot qualify staged public bytes');
 const candidate = candidatePath ? await readFile(candidatePath) : null;
 const expectProject = Boolean(candidate) || receipt.project_abi === 1;
+const compilerModule = await WebAssembly.compile(candidate ?? await readFile(resolve(root,'public/atto_compiler.wasm')));
+const expectLocations = WebAssembly.Module.exports(compilerModule).some(e=>e.name==='project_error_file_v1' && e.kind==='function');
 const pin = candidate ? "export const COMPILER_SHA256 = '"+createHash('sha256').update(candidate).digest('hex')+"';\nexport const COMPILER_BYTES = "+candidate.length+";\n" : null;
 const mime = { '.js': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.wasm': 'application/wasm', '.md': 'text/plain; charset=utf-8' };
 const server = createServer(async (req, res) => {
@@ -129,7 +131,55 @@ try {
     await js("document.querySelector('#run-project').click()");
     await until("['success','error'].includes(document.querySelector('#project-status')?.dataset.state)",'recovery after rejection');
     assert.equal(await js("document.querySelector('#project-output').textContent"),'main() → 43');
-    console.log('PASS: actual browser workers compile five edited files, reject private/missing imports and recover');
+    const originalMath = await js("document.querySelector('#file-1').value");
+    await js("(()=>{const f=document.querySelector('#file-1');f.value='pub fnc double(int x): int { return /* 😀 */ @; }';f.dispatchEvent(new Event('input'));})()");
+    await js("document.querySelector('#run-project').click()");
+    await until("document.querySelector('#project-status')?.dataset.state==='error'",'dependency diagnostic');
+    const buttons = await js("Array.from(document.querySelectorAll('#project-diagnostics button'),b=>b.textContent)");
+    if (expectLocations) {
+      assert.equal(buttons.length,1);
+      assert.match(buttons[0],/^math\.atto:1:[1-9][0-9]*$/);
+      await js("document.querySelector('#project-diagnostics button').click()");
+      assert.equal(await js("document.activeElement.id"),'file-1');
+      assert.equal(await js("document.activeElement.selectionStart"),await js("document.activeElement.value.indexOf('@')"));
+      assert.equal(await js("document.activeElement.selectionEnd"),await js("document.activeElement.selectionStart"));
+    } else assert.deepEqual(buttons,[]);
+    await js("(()=>{const f=document.querySelector('#file-1');f.value="+JSON.stringify(originalMath)+";f.dispatchEvent(new Event('input'));})()");
+    assert.equal(await js("document.querySelectorAll('#project-diagnostics button').length"),0);
+    await js("document.querySelector('#run-project').click()");
+    await until("document.querySelector('#project-status')?.dataset.state==='success'",'recover from dependency diagnostic');
+    assert.equal(await js("document.querySelector('#project-output').textContent"),'main() → 43');
+    // A separate exact-candidate qualification opts into the expanded checker
+    // profile; do not infer that capability from the older ordinal export.
+    if (process.env.ATTO_TEST_TYPED_PROJECT_DIAGNOSTICS === '1') {
+      assert.ok(candidate && expectLocations, 'typed diagnostic gate needs isolated candidate');
+      const originalMain = await js("document.querySelector('#file-0').value");
+      await js("(()=>{const f=document.querySelector('#file-0');f.value=f.value.replace('math.double(20)','math.double(true)');f.dispatchEvent(new Event('input'));})()");
+      await js("document.querySelector('#run-project').click()");
+      await until("document.querySelector('#project-status')?.dataset.state==='error'",'caller type diagnostic');
+      assert.match(await js("document.querySelector('#project-output').textContent"),/E_TYPE/);
+      assert.equal(await js("document.querySelectorAll('#project-diagnostics button').length"),1);
+      await js("document.querySelector('#project-diagnostics button').click()");
+      assert.equal(await js("document.activeElement.id"),'file-0');
+      assert.equal(await js("document.activeElement.selectionStart"),await js("document.activeElement.value.indexOf('true')"));
+      await js("(()=>{const f=document.querySelector('#file-0');f.value="+JSON.stringify(originalMain)+";f.dispatchEvent(new Event('input'));})()");
+      assert.equal(await js("document.querySelectorAll('#project-diagnostics button').length"),0);
+      await js("(()=>{const f=document.querySelector('#file-1');f.value='pub fnc double(int x): int { return /* 😀 */ true; }';f.dispatchEvent(new Event('input'));})()");
+      await js("document.querySelector('#run-project').click()");
+      await until("document.querySelector('#project-status')?.dataset.state==='error'",'callee return type diagnostic');
+      assert.match(await js("document.querySelector('#project-output').textContent"),/E_TYPE/);
+      assert.equal(await js("document.querySelectorAll('#project-diagnostics button').length"),1);
+      await js("document.querySelector('#project-diagnostics button').click()");
+      assert.equal(await js("document.activeElement.id"),'file-1');
+      assert.equal(await js("document.activeElement.selectionStart"),await js("document.activeElement.value.indexOf('true')"));
+      await js("(()=>{const f=document.querySelector('#file-1');f.value="+JSON.stringify(originalMath)+";f.dispatchEvent(new Event('input'));})()");
+      assert.equal(await js("document.querySelectorAll('#project-diagnostics button').length"),0);
+      await js("document.querySelector('#run-project').click()");
+      await until("document.querySelector('#project-status')?.dataset.state==='success'",'recover from typed diagnostics');
+      assert.equal(await js("document.querySelector('#project-output').textContent"),'main() → 43');
+      console.log('PASS: typed caller/callee diagnostics select exact original Unicode-aware offsets and retire stale navigation');
+    }
+    console.log('PASS: actual browser workers compile five edited files, reject private/missing imports and recover; diagnostic navigation capability checked');
   }
 } finally {
   try{ws?.close();}catch{}
