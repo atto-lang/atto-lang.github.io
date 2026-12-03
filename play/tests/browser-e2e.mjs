@@ -121,11 +121,41 @@ try {
   await cdp('Page.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
   await navigate(base);
   ok('static site resolves under /play/');
-  // Non-shipping IndexedDB prototype: exercise the real browser database in
-  // source-tree CI; staged production must not serve this unreviewed module.
+  // Run against both the source and staged public site; explicit activation
+  // must not change the legacy saved-program library or execute a draft.
+  const recoveryLegacy=await js("localStorage.getItem('atto.playground.saved-programs.v1')");
+  await poll(async()=>await js("document.querySelector('#enable-recovery') && !document.querySelector('#enable-recovery').disabled"),'recovery controls');
+  assert.equal(await js("document.querySelector('#checkpoint-draft').disabled"),true);
+  assert.equal(await js("(async()=>typeof indexedDB.databases!=='function'||!(await indexedDB.databases()).some(d=>d.name==='atto.playground.draft-recovery.v1'))()"),true);
+  await navigate(base+'?create=1&case=public-recovery');
+  await poll(async()=>await js("document.querySelector('#example')?.value==='custom:new'"),'recovery draft');
+  await source('pub fnc main(): int { return 17; }\n');
+  await click('enable-recovery');
+  await poll(async()=>await js("!document.querySelector('#checkpoint-draft').disabled"),'enabled recovery');
+  await click('checkpoint-draft');
+  await poll(async()=>await js("document.querySelector('#draft-list').options.length===1 && !document.querySelector('#checkpoint-draft').disabled"),'checkpoint commit');
+  await navigate(base+'?create=1&case=reopen-recovery');
+  await poll(async()=>await js("document.querySelector('#example')?.value==='custom:new'"),'reopen draft');
+  assert.equal(await js("document.querySelector('#checkpoint-draft').disabled"),true);
+  await click('enable-recovery');
+  await poll(async()=>await js("document.querySelector('#draft-list').options.length===1 && !document.querySelector('#checkpoint-draft').disabled"),'reopened checkpoint');
+  await js("(()=>{const list=document.querySelector('#draft-list');list.selectedIndex=0;list.dispatchEvent(new Event('change'));const old=window.confirm;window.confirm=()=>true;window.__restoreConfirm=old;document.querySelector('#restore-draft').click()})()");
+  await poll(async()=> (await view()).source==='pub fnc main(): int { return 17; }\n','explicit restore');
+  assert.equal((await view()).downloadDisabled,true);
+  assert.equal(await js("document.querySelector('#draft-list').options.length"),1);
+  await poll(async()=>await js("!document.querySelector('#discard-draft').disabled"),'restore completed');
+  await click('discard-draft');
+  await poll(async()=>await js("document.querySelector('#draft-list').options.length===0"),'discard checkpoint');
+  await js("window.confirm=window.__restoreConfirm;delete window.__restoreConfirm");
+  assert.equal((await view()).source,'pub fnc main(): int { return 17; }\n');
+  assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),recoveryLegacy);
+  ok('public explicit recovery preserves legacy saves, restores without execution, and discards only the checkpoint');
+  await navigate(base);
+  // Deep adapter fault injection runs in source CI; staged CI also exercises
+  // the explicitly enabled public recovery controls above.
   if (process.env.ATTO_STATIC_ROOT) {
-    assert.equal(await js("fetch('/play/src/program-library-idb.js').then(r=>r.status)"),404);
-    ok('staged public assets exclude experimental IndexedDB adapter');
+    assert.equal(await js("fetch('/play/src/program-library-idb.js').then(r=>r.status)"),200);
+    ok('staged public assets include explicitly admitted recovery adapter');
   } else {
     const report = await js(`(async()=>{
       const {openProgramLibrary,readProgramLibraryForRecovery,readDraftsForRecovery,verifyBackupManifest,inspectProgramLibraryActivation} = await import('/play/src/program-library-idb.js');
