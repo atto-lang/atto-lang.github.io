@@ -56,7 +56,7 @@ export function readDraftSnapshot(record) {
   if (record === undefined) return {revision:0,drafts:[]};
   if (!record || !Number.isSafeInteger(record.revision) || record.revision < 0 ||
       !Array.isArray(record.drafts) || record.drafts.length > MAX_DRAFTS) throw invalid();
-  const drafts=record.drafts.map(captureDraft), ids=new Set(drafts.map(d=>d.id));
+  const drafts=Array.from(record.drafts,captureDraft), ids=new Set(drafts.map(d=>d.id));
   if (ids.size !== drafts.length) throw invalid();
   return {revision:record.revision,drafts};
 }
