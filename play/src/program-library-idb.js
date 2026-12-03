@@ -34,6 +34,7 @@ function snapshot(record) {
   if (!record || !Number.isSafeInteger(record.revision) || record.revision < 0 ||
       typeof record.legacy !== 'string' || !/^[a-f0-9]{64}$/.test(record.legacy)) throw invalid();
   migrationEpoch(record);
+  if(record.cutoverId!==undefined&&!validDraftId(record.cutoverId))throw invalid();
   return {revision:record.revision,programs:validate(record.raw)};
 }
 // Draft checkpoints are independent of saved-program revisions. Recovery never
@@ -352,7 +353,7 @@ export async function inspectProgramLibraryActivation({indexedDB=globalThis.inde
       if(record===undefined)return null;
       const state=snapshot(record);
       return {revision:state.revision,programCount:state.programs.length,
-        expectedLegacy:record.legacy,legacyEpoch:migrationEpoch(record)};
+        expectedLegacy:record.legacy,legacyEpoch:migrationEpoch(record),cutoverId:record.cutoverId??null};
     });
   } catch(error) {
     if(!(error instanceof MissingLibraryError))throw error;
@@ -421,11 +422,12 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
   // (for an existing library) revision and migration epoch. Copy before await.
   const admission=activation===undefined?undefined:{
     kind:activation?.kind,legacyFingerprint:activation?.legacyFingerprint,
-    revision:activation?.revision,legacyEpoch:activation?.legacyEpoch
+    revision:activation?.revision,legacyEpoch:activation?.legacyEpoch,cutoverId:activation?.cutoverId
   };
   if(admission&&(confirmed||typeof readLegacy!=='function'||
       !['migration-required','ready'].includes(admission.kind)||
       typeof admission.legacyFingerprint!=='string'||!/^[a-f0-9]{64}$/.test(admission.legacyFingerprint)||
+      (admission.cutoverId!==undefined&&admission.cutoverId!==null&&!validCutoverId(admission.cutoverId))||
       (admission.kind==='ready'&&(!Number.isSafeInteger(admission.revision)||admission.revision<0||
         !Number.isSafeInteger(admission.legacyEpoch)||admission.legacyEpoch<0||admission.legacyEpoch>admission.revision))))
     throw invalid();
@@ -474,7 +476,8 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
               if(record!==undefined||!createdSchema)throw staleActivation();
             }else{
               if(record===undefined||record.revision!==admission.revision||
-                  migrationEpoch(record)!==admission.legacyEpoch||record.legacy!==legacy)throw staleActivation();
+                  migrationEpoch(record)!==admission.legacyEpoch||record.legacy!==legacy||
+                  (record.cutoverId??null)!==(admission.cutoverId??null))throw staleActivation();
             }
           }
           if (record !== undefined) {
@@ -488,7 +491,8 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
             return migrationEpoch(record);
           }
           if (confirmed) throw new Error('Legacy recovery requires an existing library');
-          const created = {revision:0,raw:initial,legacy,legacyEpoch:0};
+          const created = {revision:0,raw:initial,legacy,legacyEpoch:0,
+            ...(admission?.cutoverId?{cutoverId:admission.cutoverId}:{})};
           store.add(created,KEY);
           return 0;
         });
