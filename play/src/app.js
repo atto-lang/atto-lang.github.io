@@ -89,6 +89,12 @@ const picker = installProgramPicker({
   exportButton: document.querySelector('#export-custom'), importButton: document.querySelector('#import-custom'),
   importFile: document.querySelector('#import-file')
 });
+// An explicitly loaded source-only lab may attach recovery to this existing
+// picker. The normal playground never imports or opens IndexedDB.
+export function attachDraftRecovery(options) {
+  picker.attachDraftRecovery(options);
+  return () => picker.close();
+}
 const tabNames = ['console', 'diagnostics', 'wasm'];
 const tabButtons = tabNames.map(name => document.querySelector('#tab-' + name));
 function selectTab(name, focus = false) {
