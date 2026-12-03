@@ -182,7 +182,7 @@ try {
     ok('staged public assets include explicitly admitted recovery adapter');
   } else {
     const report = await js(`(async()=>{
-      const {openProgramLibrary,readProgramLibraryForRecovery,readDraftsForRecovery,verifyBackupManifest,inspectProgramLibraryActivation} = await import('/play/src/program-library-idb.js');
+      const {openProgramLibrary,readProgramLibraryForRecovery,readDraftsForRecovery,verifyBackupManifest,inspectProgramLibraryActivation,planStorageCutover} = await import('/play/src/program-library-idb.js');
       const name='atto-idb-test-'+crypto.randomUUID();
       const legacy=JSON.stringify([{name:'legacy',source:'42',updatedAt:1}]);
       const check=(condition,label)=>{if(!condition)throw Error(label)};
@@ -201,11 +201,22 @@ try {
         };
         await rejects(activate(missing,'[]'),/Activation snapshot changed/);
         check(!(await indexedDB.databases()).some(db=>db.name===name),'changed legacy consent creates no database');
-        const a=await activate(missing),b=await open(legacy);
+        const migrationId=crypto.randomUUID();
+        const pendingJournal=JSON.stringify({version:1,phase:'pending',id:migrationId,legacyFingerprint:missing.legacyFingerprint});
+        check(planStorageCutover(null,missing).kind==='begin','fresh database requires explicit migration');
+        check(planStorageCutover(pendingJournal,missing).kind==='resume-create','interrupted migration before DB creation can resume');
+        const a=await activate({...missing,cutoverId:migrationId}),b=await open(legacy);
         await rejects(activate(missing),/Activation snapshot changed/);
         check((await a.read()).revision===0,'fresh consent commits exactly once');
         const ready=await preflight(legacy);
         check(ready.kind==='ready'&&ready.revision===0&&ready.programCount===1,'existing migrated library recognized');
+        check(ready.cutoverId===migrationId,'migration identity persisted in real database');
+        const finalized=planStorageCutover(pendingJournal,ready);
+        check(finalized.kind==='finalize'&&finalized.journal.phase==='active','interrupted migration after DB creation can finalize');
+        const activeJournal=JSON.stringify(finalized.journal);
+        check(planStorageCutover(activeJournal,ready).kind==='open-active','active authority matches database identity');
+        check(planStorageCutover(null,ready).kind==='blocked','unowned database cannot be adopted implicitly');
+        check(planStorageCutover(pendingJournal,{...ready,cutoverId:crypto.randomUUID()}).kind==='blocked','different database identity rejected');
         check((await preflight('[]')).kind==='legacy-diverged','divergence requires recovery');
         check((await preflight('invalid json')).kind==='invalid-legacy','invalid legacy leaves existing data recoverable');
         check((await a.read()).revision===0,'preflight never mutates existing data');
@@ -219,6 +230,9 @@ try {
         check(s.revision===2&&s.programs.length===3,'independent writes retained');
         await rejects(activate(ready),/Activation snapshot changed/);
         const current=await preflight(legacy);
+        check(current.cutoverId===migrationId,'library writes retain migration identity');
+        check(planStorageCutover(pendingJournal,current).kind==='blocked','pending journal cannot finalize mutated database');
+        check(planStorageCutover(activeJournal,current).kind==='open-active','active journal recognizes later revisions');
         const authorized=await activate(current);
         check((await authorized.read()).revision===2,'current consent opens existing library without mutation');
         const absentActivation=name+'-activation-absent';
