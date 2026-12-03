@@ -176,7 +176,7 @@ test('PL Survey contains accessible feature attribution and consistent eleven-sl
   assert.match(survey, /PL <span class="gradient-text">Survey<\/span>/);
   assert.match(survey, /<table class="pl-survey-table" aria-labelledby="slide-11-title">/);
   assert.equal([...survey.matchAll(/scope="col"/g)].length, 3);
-  assert.equal([...survey.matchAll(/scope="row"/g)].length, 18);
+  assert.equal([...survey.matchAll(/scope="row"/g)].length, 26);
   assert.match(survey, /<th scope="row">Return shorthand<\/th><td><code>\^ value;<\/code><\/td><td><a href="https:\/\/[^"]+">Smalltalk<\/a><\/td>/);
   assert.match(survey, /Erlang \/ OTP/);
   assert.match(survey, /Rust/);
@@ -184,9 +184,63 @@ test('PL Survey contains accessible feature attribution and consistent eleven-sl
   for (const feature of ['Symbols', 'Lexical shadowing', 'Early-exit guards', 'Design by contract', 'Structural record types', 'Units of measure', 'Type-first declarations', 'Explicit host permissions', 'Freestanding library layers']) {
     assert.ok(survey.includes('<th scope="row">' + feature + '</th>'), 'Missing feature: ' + feature);
   }
+  // Require each new concept to retain its specific primary-source attribution.
+  for (const [feature, concept, source, url] of [
+    [
+      "Virtual actors",
+      "Stable logical actor IDs; activation lifecycle",
+      "Microsoft Orleans",
+      "https://learn.microsoft.com/en-us/dotnet/orleans/overview"
+    ],
+    [
+      "Actor-local heaps &amp; stacks",
+      "Per-actor memory and execution frames",
+      "Erlang / BEAM",
+      "https://www.erlang.org/docs/26/efficiency_guide/processes.html"
+    ],
+    [
+      "Compile-time borrow checking",
+      "Shared / exclusive loans; lifetime and escape checks",
+      "Rust",
+      "https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html"
+    ],
+    [
+      "Budgeted actor scheduling",
+      "Reduction and time budgets; cooperative checkpoints",
+      "Erlang / BEAM",
+      "https://www.erlang.org/docs/26/man/erlang.html"
+    ],
+    [
+      "Compressed references",
+      "32-bit actor-arena offsets on supported targets",
+      "Java / HotSpot compressed oops",
+      "https://docs.oracle.com/en/java/javase/15/vm/java-hotspot-virtual-machine-performance-enhancements.html"
+    ],
+    [
+      "Structured concurrency",
+      "Owned child tasks; cancellation and cleanup scopes",
+      "Kotlin coroutines",
+      "https://kotlinlang.org/docs/coroutines-basics.html"
+    ],
+    [
+      "Durable actor state",
+      "Typed snapshots, recovery and generation fencing",
+      "Cloudflare Durable Objects",
+      "https://developers.cloudflare.com/durable-objects/concepts/what-are-durable-objects/"
+    ],
+    [
+      "Safe message transfer",
+      "Sendable data and checked ownership transfer",
+      "Rust Send / Sync (parallel)",
+      "https://doc.rust-lang.org/book/ch16-04-extensible-concurrency-sync-and-send.html"
+    ]
+  ]) {
+    assert.ok(survey.includes(`<tr><th scope="row">${feature}</th><td>${concept}</td><td><a href="${url}">${source}</a></td></tr>`), feature);
+  }
+  assert.match(survey, /not claims of backend availability/);
   assert.match(survey, /actor hot-loading/);
   assert.match(survey, /set a &lt;- b;/);
-  assert.equal(new Set([...survey.matchAll(/<th scope="row">([^<]+)<\/th>/g)].map(x => x[1])).size, 18);
+  assert.equal(new Set([...survey.matchAll(/<th scope="row">([^<]+)<\/th>/g)].map(x => x[1])).size, 26);
   assert.match(survey, /https:\/\/github\.com\/atto-lang\/atto-spec/);
   assert.match(html, /aria-valuemax="11"/);
   assert.match(html, /01 <span>\/ 11<\/span>/);
