@@ -156,7 +156,9 @@ try {
   // Preserve empty sources, exact byte boundaries, and an initial UTF-8 BOM.
   const emptyNav=await cdp('Page.navigate',{url:base+'?smoke=1&case=empty#code='});
   assert.ok(!emptyNav.errorText);
-  await poll(async()=>await js("location.hash === '#code=' && document.querySelector('#status')?.textContent === 'Ready' && document.querySelector('#source')?.value === ''"),'empty share');
+  // The initial HTML also has an empty textarea and Ready status. Wait for
+  // the initialized custom controls, not merely the parser-created DOM.
+  await poll(async()=>await js("location.hash === '#code=' && document.querySelector('#status')?.textContent === 'Ready' && document.querySelector('#source')?.value === '' && document.querySelector('#example')?.value === 'custom:new' && document.querySelector('#save-custom')?.hidden === false"),'initialized empty shared draft');
   assert.equal((await view()).downloadDisabled,true);
   assert.equal(await js("document.querySelector('#example').value"),'custom:new');
   assert.equal(await js("document.querySelector('#program-name').hidden"),false);
