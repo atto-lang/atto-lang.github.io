@@ -30,10 +30,11 @@ const server = createServer(async (req, res) => {
     if (name.endsWith('/')) name += 'index.html';
     const file = resolve(root, name);
     if (!file.startsWith(root + sep) || !(await stat(file)).isFile()) throw new Error('non-file');
-    res.writeHead(200, {'Content-Type':mime[extname(file)]||'application/octet-stream','X-Content-Type-Options':'nosniff','Cache-Control':'no-store'});
     const bytes=await readFile(file);
-    res.end(!process.env.ATTO_STATIC_ROOT&&name==='index.html'&&parsed.searchParams.get('recovery-lab')==='1'
-      ?renderRecoveryLab(bytes.toString('utf8')):bytes);
+    const body=!process.env.ATTO_STATIC_ROOT&&name==='index.html'&&parsed.searchParams.get('recovery-lab')==='1'
+      ?renderRecoveryLab(bytes.toString('utf8')):bytes;
+    res.writeHead(200, {'Content-Type':mime[extname(file)]||'application/octet-stream','X-Content-Type-Options':'nosniff','Cache-Control':'no-store'});
+    res.end(body);
   } catch {res.writeHead(404);res.end('Not found');}
 });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -147,6 +148,7 @@ try {
     await click('recovery-checkpoint');
     await poll(()=>js("document.querySelector('#recovery-list').options.length===1 && !document.querySelector('#recovery-refresh').disabled"),'durable checkpoint');
     await navigate(labUrl+'&reopen=1');
+    await poll(()=>js("location.search.includes('reopen=1') && Boolean(document.querySelector('#recovery-controls')?.hidden) && document.querySelector('#example')?.value==='custom:new'"),'fresh recovery lab document');
     assert.equal(await js("document.querySelector('#recovery-controls').hidden"),true);
     assert.notEqual((await view()).source,recoveredSource);
     await click('recovery-enable');
