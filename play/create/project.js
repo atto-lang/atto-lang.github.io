@@ -8,6 +8,8 @@ const check = document.querySelector('#check-project');
 const compile = document.querySelector('#compile-project');
 const run = document.querySelector('#run-project');
 const status = document.querySelector('#project-status');
+const exportButton = document.querySelector('#export-project');
+const exportStatus = document.querySelector('#export-status');
 const output = document.querySelector('#project-output');
 const task = createWorkerTask();
 const compilerURL = new URL('../src/compiler-worker.js', import.meta.url);
@@ -93,6 +95,27 @@ for (const editor of editors) editor.addEventListener('input', () => {
   message('changed','Project changed; build again.');
   controls();
 });
+// Export does not require a compiler, and is separate from compilation state.
+exportButton.addEventListener('click', () => {
+  let url;
+  try {
+    const files = snapshot();
+    encodeProjectV1(files, 0); // same path, UTF-8 and total input budget as build
+    const json = JSON.stringify({format:'atto.project.v1',entry:files[0][0],
+      files:files.map(([path,source])=>({path,source}))},null,2);
+    url = URL.createObjectURL(new Blob([json],{type:'application/json'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'demo.atto-project.json';
+    link.click();
+    exportStatus.textContent = 'Project export requested. No source was sent to a server.';
+  } catch (error) {
+    exportStatus.textContent = 'Export rejected: ' + String(error?.message ?? error);
+  } finally {
+    if (url) setTimeout(() => URL.revokeObjectURL(url),60000);
+  }
+});
+exportButton.disabled = false;
 check.addEventListener('click', () => act('check'));
 compile.addEventListener('click', () => act('compile'));
 run.addEventListener('click', () => act('run'));
