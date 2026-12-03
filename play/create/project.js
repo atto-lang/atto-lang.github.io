@@ -12,14 +12,26 @@ const exportButton = document.querySelector('#export-project');
 const exportStatus = document.querySelector('#export-status');
 const output = document.querySelector('#project-output');
 const locations = document.querySelector('#project-diagnostics');
+const profile = document.querySelector('#project-profile');
+const transitiveExample = document.querySelector('#load-transitive');
+const transitiveSources = [
+  'use namespace demo;\nimport * as math from "./math.atto";\nimport * as fee from "./fee.atto";\npub fnc main(): int { return math.double(20) + fee.amount(); }',
+  'use namespace math;\nimport * as tax from "./tax.atto";\nfnc twice(int x): int { return x+x; }\npub fnc double(int x): int { return twice(x) + tax.amount(); }',
+  'use namespace fee;\nimport * as tax from "./tax.atto";\nimport * as discount from "./discount.atto";\npub fnc amount(): int { return tax.amount()+discount.amount(); }',
+  'use namespace tax;\npub fnc amount(): int { return 1; }',
+  'use namespace discount;\npub fnc amount(): int { return 0; }'
+];
 const task = createWorkerTask();
 const compilerURL = new URL('../src/compiler-worker.js', import.meta.url);
 const runnerURL = new URL('../src/runner-worker.js', import.meta.url);
-let supported = false, busy = false, generation = 0;
+let supported = false, transitiveSupported = false, busy = false, generation = 0;
 function controls() {
   const fenced = task.isFenced();
   check.disabled = busy || fenced;
-  compile.disabled = busy || fenced || !supported;
+  profile.disabled = busy || fenced || !supported;
+  profile.options[1].disabled = !transitiveSupported;
+  transitiveExample.disabled = busy || fenced || !transitiveSupported;
+  compile.disabled = busy || fenced || !supported || (profile.value === 'transitive' && !transitiveSupported);
   run.disabled = compile.disabled;
 }
 function message(state, title, detail = '') {
@@ -59,7 +71,7 @@ function showLocations(result, files, token) {
   }
 }
 async function act(kind) {
-  if (busy || task.isFenced() || (kind !== 'check' && !supported)) return;
+  if (busy || task.isFenced() || (kind !== 'check' && (!supported || (profile.value === 'transitive' && !transitiveSupported)))) return;
   const token = ++generation;
   busy = true;
   controls();
@@ -68,18 +80,21 @@ async function act(kind) {
   try {
     if (kind === 'check') {
       supported = false;
+      transitiveSupported = false;
       message('checking', 'Checking verified compiler capability…');
       const result = await task.request(compilerURL, {kind:'project-capability-v1'}, 10000, 'Compiler check');
       if (!current()) return;
       if (!result?.ok) throw new Error(diagnostic(result));
       supported = result.supportsProjectV1 === true;
+      transitiveSupported = supported && result.supportsProjectTransitiveV1 === true;
+      if (!transitiveSupported) profile.value = 'direct';
       message(supported ? 'ready' : 'unsupported', supported ? 'Project compiler ready.' : 'Pinned compiler has no project-file-map ABI. Syntax preview only.');
       return;
     }
     files = snapshot();
     encodeProjectV1(files, 0); // bounded validation before structured clone
     message('compiling', 'Compiling project…');
-    const compiled = await task.request(compilerURL,{kind:'project-v1',files,entry:0},10000,'Project compilation');
+    const compiled = await task.request(compilerURL,{kind:profile.value === 'transitive' ? 'project-transitive-v1' : 'project-v1',files,entry:0},10000,'Project compilation');
     if (!current() || !same(files)) return;
     if (!compiled?.ok) {
       message('error','Project compilation rejected.',diagnostic(compiled));
@@ -111,12 +126,20 @@ async function act(kind) {
     }
   }
 }
-for (const editor of editors) editor.addEventListener('input', () => {
+function invalidateProject() {
   ++generation;
   task.cancel();
   busy = false;
   message('changed','Project changed; build again.');
   controls();
+}
+for (const editor of editors) editor.addEventListener('input', invalidateProject);
+profile.addEventListener('change', invalidateProject);
+transitiveExample.addEventListener('click', () => {
+  if (busy || task.isFenced() || !transitiveSupported) return;
+  profile.value = 'transitive';
+  editors.forEach((editor,i) => { editor.value = transitiveSources[i]; });
+  invalidateProject();
 });
 // Export does not require a compiler, and is separate from compilation state.
 exportButton.addEventListener('click', () => {

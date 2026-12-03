@@ -63,3 +63,15 @@ test('diagnostic scalar coordinates map exactly to UTF-16 cursor offsets',()=>{
   assert.equal(projectDiagnosticOffset('',1,1),0);
   assert.equal(projectDiagnosticOffset('e\u0301',1,3),2);
 });
+
+
+test('transitive entry point is separately capability gated with no fallback',async()=>{
+  const c=await createCompiler(await readFile(new URL('../public/atto_compiler.wasm',import.meta.url)));
+  if (!c.supportsProjectTransitiveV1) {
+    const r=c.compileProjectTransitive(files);
+    assert.equal(r.ok,false);
+    assert.match(r.diagnostics[0].message,/E_PROJECT_UNSUPPORTED/);
+    assert.equal('wasm' in r,false);
+  }
+  assert.equal(c.compile('pub fnc main(): int {return 0;}').ok,true);
+});

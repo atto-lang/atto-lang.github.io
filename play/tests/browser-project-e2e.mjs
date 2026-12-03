@@ -19,6 +19,7 @@ const candidate = candidatePath ? await readFile(candidatePath) : null;
 const expectProject = Boolean(candidate) || receipt.project_abi === 1;
 const compilerModule = await WebAssembly.compile(candidate ?? await readFile(resolve(root,'public/atto_compiler.wasm')));
 const expectLocations = WebAssembly.Module.exports(compilerModule).some(e=>e.name==='project_error_file_v1' && e.kind==='function');
+const expectTransitive = expectProject && WebAssembly.Module.exports(compilerModule).some(e=>e.name==='compile_project_transitive_v1' && e.kind==='function');
 const pin = candidate ? "export const COMPILER_SHA256 = '"+createHash('sha256').update(candidate).digest('hex')+"';\nexport const COMPILER_BYTES = "+candidate.length+";\n" : null;
 const mime = { '.js': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.wasm': 'application/wasm', '.md': 'text/plain; charset=utf-8' };
 const server = createServer(async (req, res) => {
@@ -102,6 +103,8 @@ try {
   assert.equal(await js("document.querySelector('#compile-project').disabled"),true);
   await js("document.querySelector('#check-project').click()");
   await until("['ready','unsupported','error'].includes(document.querySelector('#project-status')?.dataset.state)",'verified capability');
+  assert.equal(await js("document.querySelector('#load-transitive').disabled"),!expectTransitive);
+  assert.equal(await js("document.querySelector('#project-profile').options[1].disabled"),!expectTransitive);
   if (!expectProject) {
     assert.equal(await js("document.querySelector('#project-status').dataset.state"),'unsupported');
     assert.equal(await js("document.querySelector('#run-project').disabled"),true);
@@ -178,6 +181,31 @@ try {
       await until("document.querySelector('#project-status')?.dataset.state==='success'",'recover from typed diagnostics');
       assert.equal(await js("document.querySelector('#project-output').textContent"),'main() → 43');
       console.log('PASS: typed caller/callee diagnostics select exact original Unicode-aware offsets and retire stale navigation');
+    }
+    if (expectTransitive) {
+      await js("document.querySelector('#load-transitive').click()");
+      assert.equal(await js("document.querySelector('#project-profile').value"),'transitive');
+      assert.equal(await js("document.querySelector('#project-output').textContent"),'');
+      await js("document.querySelector('#run-project').click()");
+      await until("['success','error'].includes(document.querySelector('#project-status').dataset.state)",'transitive diamond');
+      assert.equal(await js("document.querySelector('#project-output').textContent"),'main() → 42');
+      await js("(()=>{const e=document.querySelector('#file-3');e.value=e.value.replace('return 1','return 2');e.dispatchEvent(new Event('input'));})()");
+      await js("document.querySelector('#run-project').click()");
+      await until("['success','error'].includes(document.querySelector('#project-status').dataset.state)",'edit shared dependency');
+      assert.equal(await js("document.querySelector('#project-output').textContent"),'main() → 44');
+      await js("(()=>{const e=document.querySelector('#file-3');e.value=e.value.replace('return 2','return true');e.dispatchEvent(new Event('input'));})()");
+      await js("document.querySelector('#run-project').click()");
+      await until("document.querySelector('#project-status').dataset.state==='error'",'transitive type diagnostic');
+      assert.equal(await js("document.querySelectorAll('#project-diagnostics button').length"),1);
+      await js("document.querySelector('#project-diagnostics button').click()");
+      assert.equal(await js("document.activeElement.id"),'file-3');
+      assert.equal(await js("document.activeElement.selectionStart"),await js("document.activeElement.value.indexOf('true')"));
+      await js("(()=>{const e=document.querySelector('#file-3');e.value=e.value.replace('return true','return 2');e.dispatchEvent(new Event('input'));})()");
+      assert.equal(await js("document.querySelectorAll('#project-diagnostics button').length"),0);
+      await js("document.querySelector('#run-project').click()");
+      await until("['success','error'].includes(document.querySelector('#project-status').dataset.state)",'transitive recovery');
+      assert.equal(await js("document.querySelector('#project-output').textContent"),'main() → 44');
+      console.log('PASS: five-file transitive workbench, shared dependency edit, original file diagnostic and recovery');
     }
     console.log('PASS: actual browser workers compile five edited files, reject private/missing imports and recover; diagnostic navigation capability checked');
   }
