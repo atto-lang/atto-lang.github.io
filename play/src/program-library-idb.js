@@ -1,4 +1,5 @@
-// Issue #257: experimental IndexedDB adapter, not a published asset.
+// Issue #257: transactional IndexedDB adapter and experimental cutover.
+import {STORAGE_KEY,STORAGE_AUTHORITY_KEY,withProgramStorageLock} from './saved-programs.js';
 // One readwrite transaction owns every mutation; success follows oncomplete.
 const MAX_RAW = 1048576, MAX_SOURCE = 65536, MAX_PROGRAMS = 30;
 const STORE = 'library', KEY = 'current', DRAFT_KEY = 'draft-checkpoints';
@@ -406,6 +407,75 @@ export function planStorageCutover(authorityRaw,inspection) {
   return inspection.legacyEpoch===0?{kind:'open-active',journal}:block('migration-epoch-changed');
 }
 
+// Advisory, read-only consent snapshot. Never exposes saved source or
+// initializes storage. Use a dedicated storage/database pair in tests.
+export async function inspectStorageCutover({storage=globalThis.localStorage,
+    indexedDB=globalThis.indexedDB,name='atto.playground.program-library.v1'}={}) {
+  const authorityRaw=storage.getItem(STORAGE_AUTHORITY_KEY);
+  const readLegacy=()=>storage.getItem(STORAGE_KEY);
+  const legacyRaw=readLegacy();
+  const inspection=await inspectProgramLibraryActivation({indexedDB,name,legacyRaw,readLegacy});
+  if(storage.getItem(STORAGE_AUTHORITY_KEY)!==authorityRaw||readLegacy()!==legacyRaw)
+    throw new Error('Storage changed; inspect and confirm again');
+  return {authorityRaw,inspection,plan:planStorageCutover(authorityRaw,inspection)};
+}
+const consentFields=state=>[state?.kind,state?.legacyFingerprint,state?.cutoverId??null,
+  state?.revision??null,state?.legacyEpoch??null,state?.legacyProgramCount??null,state?.programCount??null];
+// Experimental executor. Caller must obtain explicit consent after inspection.
+// Never delete legacy data or reset an ambiguous journal. Never return a
+// writable library from this function. The public picker is not wired to it.
+export async function executeStorageCutover({storage=globalThis.localStorage,
+    indexedDB=globalThis.indexedDB,name='atto.playground.program-library.v1',
+    locks=globalThis.navigator?.locks,consent,makeId=()=>crypto.randomUUID()}={}) {
+  if(!consent||!consent.inspection||
+      (consent.authorityRaw!==null&&typeof consent.authorityRaw!=='string'))throw invalid();
+  const expectedRaw=consent.authorityRaw,expectedFields=consentFields(consent.inspection);
+  return withProgramStorageLock(async()=>{
+    const state=await inspectStorageCutover({storage,indexedDB,name});
+    const stale=()=>new Error('Storage changed; inspect and confirm again');
+    if(state.authorityRaw!==expectedRaw||
+        JSON.stringify(consentFields(state.inspection))!==JSON.stringify(expectedFields))throw stale();
+    if(!['begin','resume-create','finalize'].includes(state.plan.kind))
+      throw new Error('Storage cutover blocked: '+(state.plan.reason??state.plan.kind));
+    const legacyRaw=storage.getItem(STORAGE_KEY);
+    let markerRaw=expectedRaw;
+    const guard=()=>{
+      if(storage.getItem(STORAGE_AUTHORITY_KEY)!==markerRaw||
+          storage.getItem(STORAGE_KEY)!==legacyRaw)throw stale();
+      return legacyRaw;
+    };
+    // Revalidate raw bytes after the asynchronous consent inspection.
+    if(await legacyFingerprint(legacyRaw)!==state.inspection.legacyFingerprint)throw stale();
+    guard();
+    const publish=journal=>{
+      guard();
+      const next=JSON.stringify(journal);
+      storage.setItem(STORAGE_AUTHORITY_KEY,next);
+      markerRaw=next;
+      guard();
+    };
+    let journal;
+    if(state.plan.kind==='begin'){
+      const id=makeId();
+      if(!validCutoverId(id))throw invalid();
+      journal={version:1,phase:'pending',id,legacyFingerprint:state.inspection.legacyFingerprint};
+      publish(journal);
+    }else journal=decodeStorageAuthority(markerRaw);
+    if(state.plan.kind==='begin'||state.plan.kind==='resume-create'){
+      const library=await openProgramLibrary({indexedDB,name,legacyRaw,readLegacy:guard,
+        activation:{...state.inspection,cutoverId:journal.id}});
+      library.close();
+    }
+    // Verify the committed record, not a write-request success. A failure
+    // leaves the pending journal intact for explicit reinspection/recovery.
+    const verified=await inspectProgramLibraryActivation({indexedDB,name,legacyRaw,readLegacy:guard});
+    const decision=planStorageCutover(markerRaw,verified);
+    if(decision.kind!=='finalize')throw new Error('Storage cutover blocked: '+(decision.reason??decision.kind));
+    publish(decision.journal);
+    return {kind:'active',journal:decision.journal,revision:verified.revision,programCount:verified.programCount};
+  },{locks,requireLock:true});
+}
+
 export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
     name='atto.playground.program-library.v1',legacyRaw=null,recovery,readLegacy,activation}={}) {
   const programs = validate(legacyRaw ?? '[]');
@@ -439,16 +509,24 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
   const legacy = await legacyFingerprint(legacyRaw);
   if(admission&&admission.legacyFingerprint!==legacy)throw staleActivation();
   return new Promise((resolve,reject) => {
-    let abandoned = false, createdSchema = false;
+    let abandoned = false, createdSchema = false, upgradeFailure;
     const request = indexedDB.open(name,1);
     request.onblocked = () => { abandoned=true; reject(new Error('Program library upgrade blocked')); };
-    request.onerror = () => reject(admission?.kind==='ready'&&abandoned?staleActivation():request.error);
+    request.onerror = () => reject(upgradeFailure??(admission?.kind==='ready'&&abandoned?staleActivation():request.error));
     request.onupgradeneeded = () => {
       if (abandoned || admission?.kind==='ready') {
         abandoned=true;request.transaction.abort();return;
       }
-      request.result.createObjectStore(STORE);
-      createdSchema=true;
+      try {
+        const store=request.result.createObjectStore(STORE);
+        createdSchema=true;
+        // For journal-bound creation, schema and initial record commit in
+        // the SAME versionchange transaction. An abort leaves no empty DB.
+        if(admission?.kind==='migration-required'&&admission.cutoverId){
+          if(!verifyLegacy())throw staleLegacy();
+          store.add({revision:0,raw:initial,legacy,legacyEpoch:0,cutoverId:admission.cutoverId},KEY);
+        }
+      }catch(error){upgradeFailure=error;request.transaction.abort();}
     };
     request.onsuccess = async () => {
       const db = request.result;
@@ -474,7 +552,12 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
           if (!verifyLegacy()) throw staleLegacy();
           if(admission){
             if(admission.kind==='migration-required'){
-              if(record!==undefined||!createdSchema)throw staleActivation();
+              if(!createdSchema)throw staleActivation();
+              if(admission.cutoverId){
+                if(!record||record.revision!==0||record.raw!==initial||
+                    record.legacy!==legacy||migrationEpoch(record)!==0||
+                    record.cutoverId!==admission.cutoverId)throw staleActivation();
+              }else if(record!==undefined)throw staleActivation();
             }else{
               if(record===undefined||record.revision!==admission.revision||
                   migrationEpoch(record)!==admission.legacyEpoch||record.legacy!==legacy||
