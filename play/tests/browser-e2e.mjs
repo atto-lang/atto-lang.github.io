@@ -655,6 +655,20 @@ try {
     assert.equal(await js("document.querySelector('meta[http-equiv=refresh]')"), null);
     assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"), createBefore);
   }
+  await poll(()=>js("document.querySelector('#export-project')?.disabled === false"),'Local project export enabled');
+  const projectRequests = requests.length;
+  await js("document.querySelector('#file-4').value='edited discount'");
+  await click('export-project');
+  const exportedProjectPath = join(downloads,'demo.atto-project.json');
+  const exportedProject = await poll(async()=>JSON.parse(await readFile(exportedProjectPath,'utf8')),'Project JSON export');
+  assert.equal(exportedProject.format,'atto.project.v1');
+  assert.equal(exportedProject.entry,'main.atto');
+  assert.deepEqual(exportedProject.files.map(f=>f.path),['main.atto','math.atto','fee.atto','tax.atto','discount.atto']);
+  assert.equal(exportedProject.files[4].source,'edited discount');
+  await rm(exportedProjectPath);
+  assert.ok(!requests.slice(projectRequests).some(r=>/compiler-worker|runner-worker|atto_compiler[.]wasm/.test(r.url)));
+  assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),createBefore);
+  ok('project export preserves independent edited files without compilation or storage writes');
   for (const url of [base+'?create',base.slice(0,-1)+'?create',base+'?create=1',base+'?create&smoke=1']) {
     await navigate(url);
     await poll(async()=>await js("document.querySelector('#example')?.value === 'custom:new'"),'Create query selects custom draft');
