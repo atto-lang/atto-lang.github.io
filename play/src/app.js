@@ -79,6 +79,32 @@ const diagnostics = document.querySelector('#diagnostics');
 const status = document.querySelector('#status');
 const bytesLabel = document.querySelector('#bytes');
 const wasmPreview = document.querySelector('#wasm-preview');
+// Readiness inspection is deliberately separate from migration consent.
+// Keep the active legacy library writable until a coordinated cutover exists.
+const inspectStorageButton = document.querySelector('#inspect-program-storage');
+const storageStatus = document.querySelector('#program-storage-status');
+inspectStorageButton.addEventListener('click', async () => {
+  if (inspectStorageButton.disabled) return;
+  inspectStorageButton.disabled = true;
+  storageStatus.textContent = 'Checking saved-program storage…';
+  try {
+    const [{inspectProgramLibraryActivation}, {STORAGE_KEY}] = await Promise.all([
+      import('./program-library-idb.js'), import('./saved-programs.js')
+    ]);
+    const readLegacy = () => window.localStorage.getItem(STORAGE_KEY);
+    const state = await inspectProgramLibraryActivation({legacyRaw:readLegacy(),readLegacy});
+    const messages = {
+      'migration-required': 'Migration requires consent. '+state.legacyProgramCount+' legacy program(s); export a backup first.',
+      'ready': 'Existing transactional library found ('+state.programCount+' program(s)). Cutover is not enabled.',
+      'legacy-diverged': 'Legacy and transactional storage differ. Recovery is required before migration.',
+      'invalid-legacy': 'Legacy storage is malformed. Do not overwrite it; recovery is required.',
+      'incomplete-library': 'Transactional initialization is incomplete. Recovery is required.'
+    };
+    storageStatus.textContent = messages[state.kind] ?? 'Storage state unavailable; no migration performed.';
+  } catch {
+    storageStatus.textContent = 'Storage check failed or changed during inspection. Retry; no migration performed.';
+  } finally { inspectStorageButton.disabled = false; }
+});
 // Recovery is explicitly enabled and isolated from the saved-program library.
 // No database is opened, and no source is written, on ordinary entry.
 let draftLibraryPromise;
