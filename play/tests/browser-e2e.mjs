@@ -444,6 +444,62 @@ try {
   assert.equal((await view()).downloadDisabled,true);
   assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"), createBefore);
   ok('create route and query open an unsaved draft without execution or storage writes');
+  // Exercise the shipped localStorage picker, not only the IndexedDB prototype.
+  const localDrafts = await js(`(async()=>{
+    const {installProgramPicker}=await import('/play/src/program-picker.js');
+    const {STORAGE_KEY}=await import('/play/src/saved-programs.js');
+    const before=localStorage.getItem(STORAGE_KEY), originalConfirm=window.confirm;
+    const make=tag=>document.createElement(tag);
+    const selector=make('select'), savedGroup=make('optgroup'), editor=make('textarea');
+    selector.append(new Option('Hello','hello'),new Option('New','custom:new'),savedGroup);
+    const nameInput=make('input'),saveButton=make('button'),deleteButton=make('button'),status=make('span');
+    let resolveSample,prompts=0,loading=false;
+    const check=(condition,message)=>{if(!condition)throw Error(message)};
+    const switchTo=value=>{selector.value=value;selector.dispatchEvent(new Event('change'));};
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+      const picker=installProgramPicker({selector,savedGroup,editor,nameInput,saveButton,deleteButton,status,
+        loadSample:()=>new Promise(resolve=>{resolveSample=resolve}),
+        onLoadingChange:value=>{loading=value}});
+      await picker.initialize(null,'custom:new');
+      const initial=editor.value;
+      nameInput.value='named draft';
+      nameInput.dispatchEvent(new Event('input'));
+      window.confirm=()=>{prompts++;return false};
+      switchTo('hello');
+      check(prompts===1&&selector.value==='custom:new'&&nameInput.value==='named draft'&&editor.value===initial,'name-only draft must be preserved');
+      window.confirm=()=>true;
+      switchTo('hello');
+      check(loading&&typeof resolveSample==='function','sample load pending');
+      nameInput.value='late name';
+      nameInput.dispatchEvent(new Event('input'));
+      resolveSample('late sample');
+      await Promise.resolve();await Promise.resolve();
+      check(!loading&&selector.value==='custom:new'&&editor.value===initial&&nameInput.value==='late name','name edit cancels pending load');
+      saveButton.click();
+      check(selector.value==='saved:late name','saved selection');
+      deleteButton.click();
+      check(selector.value==='custom:new'&&editor.value===initial,'deleted source retained');
+      window.confirm=()=>{prompts++;return false};
+      switchTo('hello');
+      check(prompts===2&&selector.value==='custom:new'&&editor.value===initial,'deleted program must remain dirty');
+      nameInput.value='second';
+      saveButton.click();
+      switchTo('custom:new');
+      const option=new Option('Missing','saved:missing');
+      savedGroup.append(option);
+      switchTo('saved:missing');
+      check(selector.value==='custom:new'&&editor.value===initial&&status.textContent.includes('not found'),'missing program preserves selection and source');
+      picker.close();
+      return true;
+    } finally {
+      window.confirm=originalConfirm;
+      if(before===null)localStorage.removeItem(STORAGE_KEY);else localStorage.setItem(STORAGE_KEY,before);
+    }
+  })()`);
+  assert.equal(localDrafts,true);
+  assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),createBefore);
+  ok('shipped picker preserves named drafts, late edits, deleted source and missing-selection state');
   await navigate(base);
   // Showcase assets must ship, and deep links must execute real guests.
   const gallery = await js("(async()=>{const r=await fetch('/play/showcase/');return r.ok?await r.text():''})()");
