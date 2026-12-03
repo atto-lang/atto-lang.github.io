@@ -5,7 +5,7 @@ import { readPrograms, saveProgram, deleteProgram, exportPrograms, importProgram
  */
 export function installProgramPicker({ selector, editor, nameInput, saveButton, deleteButton,
   savedGroup, status, loadSample, onSelectionChange = () => {},
-  onSelectionStart = () => {}, onLoadingChange = () => {}, exportButton = null, importButton = null, importFile = null, librarySession = null }) {
+  onSelectionStart = () => {}, onLoadingChange = () => {}, exportButton = null, importButton = null, importFile = null, librarySession = null, draftRecovery = null }) {
   let currentSelection = 'hello', customMode = false, selectedName = null;
   let cleanSource = '', generation = 0, pending = false, writingSource = false;
   let loadedRevision = null, storageBusy = false, newestLibrary = null, unsavedDraft = false;
@@ -318,11 +318,104 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
       finally { importFile.value = ''; }
     });
   }
+  // Experimental, opt-in UI. No checkpoint is created by opening the picker,
+  // typing, restoring, or switching programs. The caller owns the database.
+  let closeRecovery=()=>{};
+  if (draftRecovery) {
+    const {library,list,checkpointButton,restoreButton,discardButton,refreshButton,recoveryStatus,
+      makeId=()=>crypto.randomUUID(),now=()=>Date.now()}=draftRecovery;
+    let observed=null,busy=false,closed=false;
+        const tellRecovery=message=>{if(!closed)recoveryStatus.textContent=message;};
+    const updateControls=()=>{
+      const selected=observed?.drafts.some(d=>d.id===list.value);
+      list.disabled=refreshButton.disabled=checkpointButton.disabled=busy||closed;
+      restoreButton.disabled=discardButton.disabled=busy||closed||!selected;
+    };
+    const render=state=>{
+      if(closed)return;
+      const previous=list.value;
+      observed=state;
+      list.replaceChildren(...state.drafts.map(d=>new Option(
+        (d.name.trim()||'Untitled draft')+' · '+new Date(d.updatedAt).toLocaleString(),d.id)));
+      if(state.drafts.some(d=>d.id===previous))list.value=previous;
+      else list.value=state.drafts[0]?.id??'';
+      updateControls();
+    };
+    const attempt=async action=>{
+      if(busy||closed)return;
+      busy=true;updateControls();
+      try{await action();}
+      catch(error){tellRecovery('Draft recovery: '+error.message);}
+      finally{busy=false;updateControls();}
+    };
+    const editable=()=>!storageBusy&&!pending&&!editor.readOnly&&!selector.disabled;
+    const selectedDraft=()=>{
+      const draft=observed?.drafts.find(d=>d.id===list.value);
+      if(!draft)throw Error('Select a checkpoint first');
+      return {draft,revision:observed.revision};
+    };
+    const refresh=()=>attempt(async()=>{
+      render(await library.readDrafts());
+      tellRecovery(observed?.drafts.length+' recoverable draft(s)');
+    });
+    const checkpoint=()=>attempt(async()=>{
+      if(!editable())throw Error('Wait for the current editor operation');
+      const draft={id:makeId(),name:customMode?nameInput.value:'',source:editor.value,updatedAt:now()};
+      // Read current revision once; never retry a rejected mutation implicitly.
+      const snapshot=await library.readDrafts();
+      if(closed)return;
+      render(await library.checkpointDraft(draft,snapshot.revision));
+      tellRecovery(editor.value===draft.source&&(!customMode||nameInput.value===draft.name)
+        ? 'Draft checkpoint saved locally'
+        : 'Draft checkpoint saved; newer editor changes remain uncheckpointed');
+    });
+    const restore=()=>attempt(async()=>{
+      if(!editable())throw Error('Wait for the current editor operation');
+      const {draft,revision}=selectedDraft();
+      const before={source:editor.value,name:nameInput.value,generation,selection:currentSelection};
+      if(!window.confirm('Restore this checkpoint into the editor? Current editor contents will be replaced.'))return;
+      const fresh=await library.readDrafts();
+      if(closed)return;
+      if(fresh.revision!==revision){
+        render(fresh);
+        throw Error('Checkpoint list changed; select and confirm again');
+      }
+      if(!editable()||before.source!==editor.value||before.name!==nameInput.value||
+          before.generation!==generation||before.selection!==currentSelection)
+        throw Error('Editor changed during recovery; current contents preserved');
+      onSelectionStart();
+      ++generation;
+      controls(true);
+      currentSelection=selector.value='custom:new';
+      edit(draft.source);
+      nameInput.value=draft.name;
+      unsavedDraft=true;
+      notify();
+      tellRecovery('Checkpoint restored as an unsaved copy; stored checkpoint retained');
+    });
+    const discard=()=>attempt(async()=>{
+      const {draft,revision}=selectedDraft();
+      if(!window.confirm('Discard this stored checkpoint? The editor will not be changed.'))return;
+      if(closed)return;
+      render(await library.discardDraft(draft.id,revision));
+      tellRecovery('Stored checkpoint discarded; editor contents preserved');
+    });
+    const handlers=[[list,'change',updateControls],[refreshButton,'click',refresh],
+      [checkpointButton,'click',checkpoint],[restoreButton,'click',restore],[discardButton,'click',discard]];
+    handlers.forEach(([element,event,handler])=>element.addEventListener(event,handler));
+    closeRecovery=()=>{
+      closed=true;
+      handlers.forEach(([element,event,handler])=>element.removeEventListener(event,handler));
+      updateControls();
+    };
+    updateControls();
+    void refresh();
+  }
   if (librarySession) {
     void librarySession.refresh().then(state=>observeLibrary(state)).catch(error=>tell('Program library unavailable: ' + error.message));
   } else refresh();
   return {
-    close() { unsubscribe?.(); },
+    close() { closeRecovery(); unsubscribe?.(); },
     async initialize(sharedCode = null, initialSample = 'hello') {
       if (sharedCode !== null) {
         cancelPending();
