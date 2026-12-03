@@ -132,6 +132,39 @@ try {
   assert.equal((await view()).downloadDisabled,true);
   assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"), createBefore);
   ok('create route and query open an unsaved draft without execution or storage writes');
+  // A name alone is user input: cancelling a program switch must retain it.
+  const namedDraft = await js("(()=>{const n=document.querySelector('#program-name'),s=document.querySelector('#example');n.value='Not yet saved';const original=window.confirm;let calls=0;try{window.confirm=()=>{calls++;return false};s.value='hello';s.dispatchEvent(new Event('change',{bubbles:true}));return {calls,selected:s.value,name:n.value}}finally{window.confirm=original}})()");
+  assert.deepEqual(namedDraft,{calls:1,selected:'custom:new',name:'Not yet saved'});
+  assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),createBefore);
+  await click('share');
+  await poll(async()=>await js("location.hash.startsWith('#code=') && location.search === ''"),'share URL drops entry query');
+  assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),createBefore);
+  ok('name-only edits survive a cancelled selection and sharing drops entry flags without saving');
+  // Invalid source links must not fall through to smoke or showcase execution.
+  const badShares = ['%', 'Zh', '_w', Buffer.alloc(4097,97).toString('base64url')];
+  for (const [i, bad] of badShares.entries()) {
+    const query = i % 2 ? '?example=preview%2Flambdas&run=1' : '?smoke=1';
+    await navigate(base+query+'&case=bad'+i+'#code='+bad);
+    await poll(async()=>await js("document.querySelector('#status')?.textContent === 'Invalid share link'"),'invalid share rejected');
+    const state=await view();
+    assert.equal(state.downloadDisabled,true);
+    assert.equal(state.bytes,'—');
+    assert.equal(state.runDisabled,false);
+    assert.match(state.output,/Nothing was executed/);
+    assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),createBefore);
+  }
+  // Preserve empty sources, exact byte boundaries, and an initial UTF-8 BOM.
+  const emptyNav=await cdp('Page.navigate',{url:base+'?smoke=1&case=empty#code='});
+  assert.ok(!emptyNav.errorText);
+  await poll(async()=>await js("location.hash === '#code=' && document.querySelector('#status')?.textContent === 'Ready' && document.querySelector('#source')?.value === ''"),'empty share');
+  assert.equal((await view()).downloadDisabled,true);
+  const prefix='\uFEFFpub fnc main(): int { return 0; }\n// ';
+  const full=prefix+'a'.repeat(4096-Buffer.byteLength(prefix));
+  await navigate(base+'?smoke=1&case=boundary#code='+Buffer.from(full).toString('base64url'));
+  await poll(async()=> (await view()).source===full,'byte-boundary BOM share');
+  assert.equal((await view()).downloadDisabled,true);
+  assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),createBefore);
+  ok('malformed, oversized, empty and exact-boundary shares cannot silently execute or save');
   await navigate(base);
   // Showcase assets must ship, and deep links must execute real guests.
   const gallery = await js("(async()=>{const r=await fetch('/play/showcase/');return r.ok?await r.text():''})()");
