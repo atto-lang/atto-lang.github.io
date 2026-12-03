@@ -18,8 +18,8 @@
   <meta property="og:image:height" content="630">
   <meta property="og:url" content="https://atto-lang.github.io/play/">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="./styles.css">
-  <script type="module" src="./src/app.js"></script>
+  <link rel="stylesheet" href="/play/styles.css">
+  <script type="module" src="/play/src/app.js"></script>
 </head>
 <body>
   <header class="topbar">
@@ -34,7 +34,8 @@
       <p>A real Atto compiler and the canonical Rust formatter run locally in your browser using WebAssembly. Your code compiles into executable Wasm without a compilation server.</p>
       <p>Explore the <strong>Language showcase</strong> in the program picker: each featured Atto program is compiled and executed by the pinned Rust/Wasm toolchain. Experimental syntax is kept in separate preview groups.</p>
     </div>
-    <p class="showcase-link"><a href="./showcase/">Explore the executable language showcase · 40 tested browser programs ↗</a></p>
+    <p class="showcase-link"><a href="/play/showcase/">Explore the executable language showcase · 40 tested browser programs ↗</a></p>
+    <p class="showcase-link"><a href="/play/create/">Multi-file project playground · imports and namespaces</a> · <a href="/play/?create">New custom panel</a></p>
     <section class="workbench" aria-label="AttoLang compiler playground">
       <div class="pane editor-pane">
         <div class="pane-header">
@@ -55,8 +56,8 @@
         <div class="controls"><button id="compile" type="button" title="Compile without executing, for any example including language previews">Compile</button><button class="primary" id="run" type="button" title="Compile and execute, reporting unsupported features">▶ Execute</button><button id="format" type="button" title="Canonical Rust formatter (Alt+Shift+F)">Format</button><button id="check-format" type="button" title="Check formatting without editing code">Check format</button><button id="stop" type="button" disabled>Stop</button><button id="download" type="button" disabled>↓ Wasm</button><button id="share" type="button">Share ↗</button></div>
       </div>
     </section>
-    <div class="bottom"><div><span class="bullet"></span><span id="status">Ready</span></div><span>Compiled on-device, no remote execution · <a href="./docs/COMPILER_CONTRACT.md">Supported subset</a> · <a href="./architecture/">Architecture &amp; evidence ↗</a></span></div>
-    <section class="footnote"><h2>Real compiler. Explicit scope.</h2><p><strong>Compiler identity:</strong> The playground runs the Rust <a href="https://github.com/atto-lang/atto-source.rs" rel="noopener noreferrer">atto-source.rs</a> compiler as WebAssembly, and executes generated guest Wasm using your browser's WebAssembly engine—<strong>not Wasmtime</strong>. The separate Oreslang LLVM/Wasm, native Rust/Cranelift and JavaScript/ESM backends are not the deployed browser compiler. See <a href="./docs/COMPILER_CONTRACT.md">compiler contract and backend boundary</a>.</p><p>The playground compiles a subset of AttoLang, not the full language. It supports functions, recursion, <code>int</code> (checked 64-bit) and <code>bool</code>, <code>val</code>/<code>const</code>/<code>let</code> bindings, <code>if … then … fi</code>, <code>while … do … done</code>, <code>for</code>, <code>loop</code>, and <code>stdio.println</code>. Syntax follows the reference compiler. Advanced syntax in the preview dropdown (including generators, tasks, <code>is</code>, <code>using</code>, pipelines, and supervisors) is illustrative and not yet lowered by this pinned browser compiler. Preview code is never evaluated as JavaScript. A failed compilation never produces a guest Wasm artifact.</p></section>
+    <div class="bottom"><div><span class="bullet"></span><span id="status">Ready</span></div><span>Compiled on-device, no remote execution · <a href="/play/docs/COMPILER_CONTRACT.md">Supported subset</a> · <a href="/play/architecture/">Architecture &amp; evidence ↗</a></span></div>
+    <section class="footnote"><h2>Real compiler. Explicit scope.</h2><p><strong>Compiler identity:</strong> The playground runs the Rust <a href="https://github.com/atto-lang/atto-source.rs" rel="noopener noreferrer">atto-source.rs</a> compiler as WebAssembly, and executes generated guest Wasm using your browser's WebAssembly engine—<strong>not Wasmtime</strong>. The separate Oreslang LLVM/Wasm, native Rust/Cranelift and JavaScript/ESM backends are not the deployed browser compiler. See <a href="/play/docs/COMPILER_CONTRACT.md">compiler contract and backend boundary</a>.</p><p>The playground compiles a subset of AttoLang, not the full language. It supports functions, recursion, <code>int</code> (checked 64-bit) and <code>bool</code>, <code>val</code>/<code>const</code>/<code>let</code> bindings, <code>if … then … fi</code>, <code>while … do … done</code>, <code>for</code>, <code>loop</code>, and <code>stdio.println</code>. Syntax follows the reference compiler. Advanced syntax in the preview dropdown (including generators, tasks, <code>is</code>, <code>using</code>, pipelines, and supervisors) is illustrative and not yet lowered by this pinned browser compiler. Preview code is never evaluated as JavaScript. A failed compilation never produces a guest Wasm artifact.</p></section>
   </main>
   <footer class="play-footer" aria-label="AttoLang site footer">
     <a class="play-footer-brand" href="/" aria-label="AttoLang homepage"><img src="/assets/atto-mark.svg" alt="" width="36" height="36"><span>AttoLang</span></a>

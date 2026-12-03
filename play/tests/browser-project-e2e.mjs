@@ -1,0 +1,130 @@
+/** Dependency-free real Chromium browser E2E using the DevTools Protocol.
+ * No virtual-time acceleration: real Web Workers must finish before deadline.
+ */
+import { createServer } from 'node:http';
+import { readFile, stat, mkdtemp, rm } from 'node:fs/promises';
+import { resolve, extname, sep, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import assert from 'node:assert/strict';
+
+const root = resolve(new URL('..', import.meta.url).pathname);
+const candidatePath = process.env.ATTO_RUST_WASM_COMPILER;
+const candidate = candidatePath ? await readFile(candidatePath) : null;
+const pin = candidate ? "export const COMPILER_SHA256 = '"+createHash('sha256').update(candidate).digest('hex')+"';\nexport const COMPILER_BYTES = "+candidate.length+";\n" : null;
+const mime = { '.js': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.wasm': 'application/wasm', '.md': 'text/plain; charset=utf-8' };
+const server = createServer(async (req, res) => {
+  try {
+    const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    if (!path.startsWith('/play/')) throw new Error('outside playground');
+    let rel = path.slice('/play/'.length) || 'index.html';
+    if (rel.endsWith('/')) rel += 'index.html';
+    if (candidate && rel === 'public/atto_compiler.wasm') {
+      res.writeHead(200,{'Content-Type':'application/wasm'});res.end(candidate);return;
+    }
+    if (candidate && rel === 'src/compiler-pin.js') {
+      res.writeHead(200,{'Content-Type':'text/javascript'});res.end(pin);return;
+    }
+    const abs = resolve(root, rel);
+    if (abs !== root && !abs.startsWith(root + sep)) {res.writeHead(403);res.end();return;}
+    if (!(await stat(abs)).isFile()) throw new Error('Not a file');
+    res.writeHead(200, {'Content-Type': mime[extname(abs)] || 'application/octet-stream', 'X-Content-Type-Options':'nosniff'});
+    res.end(await readFile(abs));
+  } catch {res.writeHead(404);res.end('Not found');}
+});
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+const serverPort = server.address().port;
+const userDir = await mkdtemp(join(tmpdir(), 'atto-chrome-'));
+const debuggerPort = 9222;
+const chrome = spawn(process.env.CHROME_BIN || 'chromium', [
+  '--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
+  '--disable-background-networking', '--no-first-run', '--no-proxy-server',
+  `--remote-debugging-port=${debuggerPort}`, `--user-data-dir=${userDir}`, 'about:blank'
+], {stdio:['ignore','ignore','pipe']});
+let chromeLog='';
+chrome.stderr.on('data', chunk => {chromeLog=(chromeLog+chunk.toString()).slice(-3000);});
+chrome.on('error', err => {chromeLog += String(err);});
+const sleep = ms => new Promise(resolve => setTimeout(resolve,ms));
+async function waitForPort(){
+  for(let i=0;i<300;i++){
+    try {
+      const response=await fetch(`http://127.0.0.1:${debuggerPort}/json/list`,{signal:AbortSignal.timeout(900)});
+      if(response.ok)return debuggerPort;
+    }catch{}
+    if(chrome.exitCode!==null)throw new Error(`Chrome exited: ${chromeLog}`);
+    await sleep(100);
+  }
+  throw new Error(`Chrome DevTools endpoint not reachable: ${chromeLog}`);
+}
+
+function timeout(promise, ms, label){
+  let timer;
+  return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(`${label} timed out`)),ms);})]).finally(()=>clearTimeout(timer));
+}
+let ws;
+try {
+  const port=await waitForPort();
+  const targets=await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+  const page=targets.find(x=>x.type==='page'&&x.webSocketDebuggerUrl);
+  if(!page)throw new Error('No debuggable Chrome page');
+  ws=new WebSocket(page.webSocketDebuggerUrl);
+  await timeout(new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true});}),3000,'CDP connection');
+  const pending=new Map();let nextId=1;
+  ws.addEventListener('message',event=>{
+    const msg=JSON.parse(event.data);
+    if(msg.id&&pending.has(msg.id)){const {resolve,reject}=pending.get(msg.id);pending.delete(msg.id);msg.error?reject(new Error(msg.error.message)):resolve(msg.result);}
+  });
+  const send=(method,params={})=>timeout(new Promise((resolve,reject)=>{
+    const id=nextId++;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));
+  }),5000,method);
+  await send('Page.enable');await send('Runtime.enable');
+  async function js(expression) {
+    const result=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});
+    if(result.exceptionDetails)throw new Error(result.exceptionDetails.text);
+    return result.result?.value;
+  }
+  async function until(expression,label) {
+    for(let i=0;i<160;i++){const value=await js(expression);if(value)return value;await sleep(100);}
+    throw new Error(label+' timed out: '+await js("document.querySelector('#project-status')?.textContent+' '+document.querySelector('#project-output')?.textContent"));
+  }
+  const nav=await send('Page.navigate',{url:`http://127.0.0.1:${serverPort}/play/create/`});
+  assert.ok(!nav.errorText);
+  await until("document.querySelectorAll('textarea[data-project-file]').length===5",'five editors');
+  await until("document.querySelector('#check-project')?.disabled===false",'project controls initialized');
+  assert.equal(await js("document.querySelector('#compile-project').disabled"),true);
+  await js("document.querySelector('#check-project').click()");
+  await until("['ready','unsupported','error'].includes(document.querySelector('#project-status')?.dataset.state)",'verified capability');
+  if (!candidate) {
+    assert.equal(await js("document.querySelector('#project-status').dataset.state"),'unsupported');
+    assert.equal(await js("document.querySelector('#run-project').disabled"),true);
+    console.log('PASS: old pin fails closed without project compilation');
+  } else {
+    assert.equal(await js("document.querySelector('#project-status').dataset.state"),'ready');
+    await js("document.querySelector('#compile-project').click()");
+    await until("['compiled','error'].includes(document.querySelector('#project-status')?.dataset.state)",'compile');
+    assert.equal(await js("document.querySelector('#project-status').dataset.state"),'compiled');
+    await js("document.querySelector('#run-project').click()");
+    await until("['success','error'].includes(document.querySelector('#project-status')?.dataset.state)",'execute');
+    assert.equal(await js("document.querySelector('#project-output').textContent"),'main() → 42');
+    await js("(()=>{const f=document.querySelector('[data-project-file=\"fee.atto\"]');f.value=f.value.replace('return 3','return 4');f.dispatchEvent(new Event('input'));})()");
+    assert.equal(await js("document.querySelector('#project-output').textContent"),'');
+    await js("document.querySelector('#run-project').click()");
+    await until("['success','error'].includes(document.querySelector('#project-status')?.dataset.state)",'recompile edited dependency');
+    assert.equal(await js("document.querySelector('#project-output').textContent"),'main() → 43');
+    await js("(()=>{const f=document.querySelector('[data-project-file=\"main.atto\"]');f.value=f.value.replace('math.double','math.twice');f.dispatchEvent(new Event('input'));})()");
+    await js("document.querySelector('#run-project').click()");
+    await until("document.querySelector('#project-status')?.dataset.state==='error'",'private export rejection');
+    assert.match(await js("document.querySelector('#project-output').textContent"),/E_PRIVATE/);
+    console.log('PASS: actual browser workers compile five edited files and reject private export');
+  }
+} finally {
+  try{ws?.close();}catch{}
+  if (chrome.exitCode === null) {
+    const closed = new Promise(resolve => chrome.once('close', resolve));
+    chrome.kill('SIGKILL');
+    await timeout(closed, 2500, 'Chrome shutdown').catch(() => {});
+  }
+  server.close();
+  await rm(userDir,{recursive:true,force:true,maxRetries:12,retryDelay:150});
+}

@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {createCompiler, encodeProjectV1} from '../src/compiler.js';
+
+test('ATP1 encodes byte lengths, exact file paths and sources',()=>{
+  const files=[['src/main.atto','\ufeff// café 😀\npub fnc main(): int {return 42;}'],['src/math.atto','']];
+  const bytes=Buffer.from(encodeProjectV1(files,0));
+  assert.equal(bytes.subarray(0,4).toString(),'ATP1');
+  assert.equal(bytes.readUInt16LE(4),2);
+  assert.equal(bytes.readUInt16LE(6),0);
+  let i=8;
+  for(const [path,source] of files) {
+    const p=bytes.readUInt16LE(i),s=bytes.readUInt32LE(i+2); i+=6;
+    assert.equal(p,Buffer.byteLength(path)); assert.equal(s,Buffer.byteLength(source));
+    assert.equal(bytes.subarray(i,i+p).toString(),path); i+=p;
+    assert.equal(bytes.subarray(i,i+s).toString(),source); i+=s;
+  }
+  assert.equal(i,bytes.length);
+  assert.equal(encodeProjectV1(files,1)[6],1);
+});
+test('host rejects path escapes, ambiguous paths, duplicates and oversized or malformed inputs',()=>{
+  for(const path of ['../a.atto','/a.atto','a//b.atto','a/./b.atto','a/../b.atto','a\\b.atto','http:a.atto','.atto','a.txt'])
+    assert.throws(()=>encodeProjectV1([[path,'x']],0),/E_IMPORT_PATH/);
+  assert.throws(()=>encodeProjectV1([['a.atto',''],['a.atto','']],0),/E_DUPLICATE/);
+  assert.throws(()=>encodeProjectV1([['a.atto','\ud800']],0),/E_UTF8/);
+  assert.throws(()=>encodeProjectV1([['a.atto','x'.repeat(65536)]],0),/E_SOURCE_LIMIT/);
+  assert.throws(()=>encodeProjectV1([['a.atto','é'.repeat(30)]],0,64),/E_SOURCE_LIMIT/);
+  assert.throws(()=>encodeProjectV1([],0),/E_PROJECT_FORMAT/);
+  assert.throws(()=>encodeProjectV1([['a.atto','']],1),/E_PROJECT_FORMAT/);
+});
+const files=[['main.atto','use namespace demo; import * as math from "./math.atto"; pub fnc main(): int {return math.double(21);}'],['math.atto','use namespace math; pub fnc double(int x): int {return x+x;}']];
+test('pinned compiler never silently falls back to single-source evaluation',async()=>{
+  const c=await createCompiler(await readFile(new URL('../public/atto_compiler.wasm',import.meta.url)));
+  const result=c.compileProject(files);
+  if (!c.supportsProjectV1) {
+    assert.equal(result.ok,false);
+    assert.match(result.diagnostics[0].message,/E_PROJECT_UNSUPPORTED/);
+    assert.equal('wasm' in result,false);
+  } else {
+    assert.equal(result.ok,true);
+    const {instance}=await WebAssembly.instantiate(result.wasm,{});
+    assert.equal(instance.exports.main(),42n);
+  }
+  assert.equal(c.compile('pub fnc main(): int {return 0;}').ok,true);
+});
