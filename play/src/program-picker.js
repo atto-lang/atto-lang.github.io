@@ -337,8 +337,8 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
       observed=state;
       list.replaceChildren(...state.drafts.map(d=>new Option(
         (d.name.trim()||'Untitled draft')+' · '+new Date(d.updatedAt).toLocaleString(),d.id)));
-      if(state.drafts.some(d=>d.id===previous))list.value=previous;
-      else list.value=state.drafts[0]?.id??'';
+      // A refreshed or removed selection never silently targets another draft.
+      list.value=state.drafts.some(d=>d.id===previous)?previous:'';
       updateControls();
     };
     const attempt=async action=>{
