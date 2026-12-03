@@ -2,7 +2,8 @@ import { createWorkerTask } from './worker-task.js';
 import { carrierSupported, createCarrierChannel } from './ores-carrier-channel.js';
 import { installEditor } from './editor.js';
 import { formatDiagnostic, formatWasm, compilerDiagnosticGuidance } from './ui.js';
-import { installProgramPicker } from './program-picker.js';
+import { installProgramPicker, deferredEditorLibrarySession } from './program-picker.js';
+import { STORAGE_AUTHORITY_KEY } from './saved-programs.js';
 import { mapFormatCaret } from './formatter-runtime.js';
 // Verified language examples appear in the regular Examples picker group.
 // Their preview/ source paths remain stable for the pinned compiler/source oracle.
@@ -79,6 +80,61 @@ const diagnostics = document.querySelector('#diagnostics');
 const status = document.querySelector('#status');
 const bytesLabel = document.querySelector('#bytes');
 const wasmPreview = document.querySelector('#wasm-preview');
+// Readiness inspection is deliberately separate from migration consent.
+const inspectStorageButton = document.querySelector('#inspect-program-storage');
+const storageStatus = document.querySelector('#program-storage-status');
+// Select once per page. A present or unreadable marker must never permit a
+// writable legacy fallback, even if opening the transactional session fails.
+let authorityPresent=true;
+try { authorityPresent=window.localStorage.getItem(STORAGE_AUTHORITY_KEY)!==null; }
+catch { /* fail closed; built-in examples and unsaved editor remain usable */ }
+const librarySession=authorityPresent?deferredEditorLibrarySession(async()=>{
+  const {openActiveProgramSession}=await import('./program-library-idb.js');
+  let channel;
+  try {
+    if(typeof BroadcastChannel==='function')
+      channel=new BroadcastChannel('atto.playground.saved-programs.changes.v1');
+    const session=await openActiveProgramSession({channel});
+    storageStatus.textContent='Transactional saved-program storage active in this page.';
+    return session;
+  }catch(error){
+    channel?.close();
+    storageStatus.textContent='Transactional storage unavailable. Saved-program writes blocked; inspect recovery state.';
+    throw error;
+  }
+}):null;
+if(authorityPresent)storageStatus.textContent='Checking existing transactional authority…';
+window.addEventListener('storage',event=>{
+  if(event.key===STORAGE_AUTHORITY_KEY||event.key===null)
+    storageStatus.textContent='Storage authority may have changed. Reload before saving; preserve unsaved code first.';
+});
+inspectStorageButton.addEventListener('click', async () => {
+  if (inspectStorageButton.disabled) return;
+  inspectStorageButton.disabled = true;
+  storageStatus.textContent = 'Checking saved-program storage…';
+  try {
+    const {inspectStorageCutover}=await import('./program-library-idb.js');
+    const {inspection:state,plan}=await inspectStorageCutover();
+    if(plan.kind==='open-active'){
+      storageStatus.textContent=authorityPresent?'Transactional library verified. Reload if this session is fenced.':'Transactional library verified. Reload to open it.';
+      return;
+    }
+    if(plan.kind==='resume-create'||plan.kind==='finalize'){
+      storageStatus.textContent='Migration pending. Saved-program writes blocked; explicit recovery required.';
+      return;
+    }
+    const messages = {
+      'migration-required': 'Migration requires consent. '+state.legacyProgramCount+' legacy program(s); export a backup first.',
+      'ready': 'Existing transactional library found ('+state.programCount+' program(s)). Authority mismatch; recovery required.',
+      'legacy-diverged': 'Legacy and transactional storage differ. Recovery is required before migration.',
+      'invalid-legacy': 'Legacy storage is malformed. Do not overwrite it; recovery is required.',
+      'incomplete-library': 'Transactional initialization is incomplete. Recovery is required.'
+    };
+    storageStatus.textContent = messages[state.kind] ?? 'Storage state unavailable; no migration performed.';
+  } catch {
+    storageStatus.textContent = 'Storage check failed or changed during inspection. Retry; no migration performed.';
+  } finally { inspectStorageButton.disabled = false; }
+});
 // Recovery is explicitly enabled and isolated from the saved-program library.
 // No database is opened, and no source is written, on ordinary entry.
 let draftLibraryPromise;
@@ -103,12 +159,15 @@ const picker = installProgramPicker({
   onSelectionStart: invalidateArtifact,
   onLoadingChange: loading => { sampleLoading = loading; updateExampleSupport(); },
   exportButton: document.querySelector('#export-custom'), importButton: document.querySelector('#import-custom'),
-  importFile: document.querySelector('#import-file'),
+  importFile: document.querySelector('#import-file'), librarySession,
   draftRecovery: {library: recovery, activateButton: document.querySelector('#enable-recovery'),
     list: document.querySelector('#draft-list'), checkpointButton: document.querySelector('#checkpoint-draft'),
     restoreButton: document.querySelector('#restore-draft'), discardButton: document.querySelector('#discard-draft'),
     refreshButton: document.querySelector('#refresh-drafts'), recoveryStatus: document.querySelector('#recovery-status'),
     autoInput: document.querySelector('#auto-checkpoint'), intervalInput: document.querySelector('#checkpoint-interval')}
+});
+window.addEventListener('pagehide',event=>{
+  if(!event.persisted){picker.close();librarySession?.close();}
 });
 const tabNames = ['console', 'diagnostics', 'wasm'];
 const tabButtons = tabNames.map(name => document.querySelector('#tab-' + name));
@@ -461,7 +520,7 @@ status.textContent = 'Loading';
     return;
   }
   // Creation is an explicit editing action, never an execution request.
-  if (entryParams.get('create') === '1' && shared === null) {
+  if (['', '1'].includes(entryParams.get('create')) && shared === null) {
     try { await picker.initialize(null, 'custom:new'); }
     catch (error) { display(`E_HOST: ${error.message}`, 'error'); }
     return;

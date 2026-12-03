@@ -119,6 +119,8 @@ test('entry bootstrap fails closed for malformed source or initialization failur
     {search:'?smoke=1',hash:'#code=%',shared:null,initial:'custom:new'},
     {search:'?example=preview/lambdas&run=1',hash:'#code=_w',shared:null,initial:'custom:new'},
     {search:'?create=1&smoke=error',hash:'',shared:null,initial:'custom:new'},
+    {search:'?create&smoke=error',hash:'',shared:null,initial:'custom:new'},
+    {search:'?create&example=preview/lambdas&run=1',hash:'',shared:null,initial:'custom:new'},
     {search:'?smoke=1',hash:'#code=',shared:'',initial:'hello'},
     {search:'?smoke=1',hash:'',shared:null,initial:'hello',reject:true}
   ]){
