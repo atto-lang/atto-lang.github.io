@@ -323,17 +323,30 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
     });
   }
   // Experimental, opt-in UI. No checkpoint is created by opening the picker,
-  // typing, restoring, or switching programs. The caller owns the database.
+  // typing, restoring, or switching programs unless automatic checkpoints
+  // are explicitly enabled for this page. The caller owns the database.
   let closeRecovery=()=>{};
   if (draftRecovery) {
     const {library,list,checkpointButton,restoreButton,discardButton,refreshButton,recoveryStatus,
-      makeId=()=>crypto.randomUUID(),now=()=>Date.now(),activateButton=null}=draftRecovery;
+      makeId=()=>crypto.randomUUID(),now=()=>Date.now(),activateButton=null,
+      autoInput=null,intervalInput=null}=draftRecovery;
     let observed=null,busy=false,closed=false,activated=!activateButton;
+    let autoTimer,autoEpoch=0,autoSlot=null;
+    const autoIntervals=new Set(['2','5','10','30']);
+    const stopAuto=()=>{
+      ++autoEpoch;
+      if(autoTimer!==undefined)clearTimeout(autoTimer);
+      autoTimer=undefined;
+      autoSlot=null;
+      if(autoInput)autoInput.checked=false;
+    };
     const tellRecovery=message=>{if(!closed)recoveryStatus.textContent=message;};
     const updateControls=()=>{
       const selected=observed?.drafts.some(d=>d.id===list.value);
       list.disabled=refreshButton.disabled=checkpointButton.disabled=busy||closed||!activated;
       if(activateButton)activateButton.disabled=busy||closed||activated;
+      if(autoInput)autoInput.disabled=closed||!activated;
+      if(intervalInput)intervalInput.disabled=closed||!activated;
       restoreButton.disabled=discardButton.disabled=busy||closed||!activated||!selected;
     };
     const render=state=>{
@@ -378,6 +391,65 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
         ? 'Draft checkpoint saved locally'
         : 'Draft checkpoint saved; newer editor changes remain uncheckpointed');
     });
+    // A rolling automatic slot belongs to this page and one selection generation.
+    // Never overwrite a slot changed/deleted by a peer, and never evict a draft.
+    const sameDraft=(a,b)=>a&&b&&a.id===b.id&&a.name===b.name&&a.source===b.source&&a.updatedAt===b.updatedAt;
+    const scheduleAuto=()=>{
+      if(autoTimer!==undefined)clearTimeout(autoTimer);
+      autoTimer=undefined;
+      if(closed||!activated||!autoInput?.checked)return;
+      const interval=intervalInput?.value;
+      if(!autoIntervals.has(interval)){stopAuto();tellRecovery('Invalid checkpoint interval');return;}
+      const epoch=autoEpoch;
+      autoTimer=setTimeout(async()=>{
+        autoTimer=undefined;
+        if(closed||epoch!==autoEpoch||!autoInput.checked)return;
+        try{
+          if(!busy&&editable()&&customMode&&isDirty()){
+            busy=true;updateControls();
+            try{
+              const request=generation,selection=currentSelection,intent=editorIntent;
+              if(autoSlot&&(autoSlot.generation!==request||autoSlot.selection!==selection))autoSlot=null;
+              const source=editor.value,name=nameInput.value;
+              if(!autoSlot||autoSlot.draft.source!==source||autoSlot.draft.name!==name){
+                const previous=autoSlot?.draft;
+                const draft={id:previous?.id??makeId(),source,name,updatedAt:now()};
+                const snapshot=await library.readDrafts();
+                if(closed||epoch!==autoEpoch||!autoInput.checked||!editable()||
+                    generation!==request||currentSelection!==selection||editorIntent!==intent||
+                    editor.value!==source||nameInput.value!==name)return;
+                const stored=snapshot.drafts.find(d=>d.id===draft.id);
+                if(previous?!sameDraft(stored,previous):stored!==undefined)
+                  throw Error('Automatic checkpoint changed in another tab; select a new slot explicitly');
+                const state=await library.checkpointDraft(draft,snapshot.revision);
+                if(closed||epoch!==autoEpoch)return;
+                autoSlot={generation:request,selection,draft};
+                render(state);
+                tellRecovery(editorIntent===intent&&editor.value===source&&nameInput.value===name
+                  ?'Automatic checkpoint saved locally':'Automatic checkpoint saved; newer edits remain uncheckpointed');
+              }
+            }finally{busy=false;updateControls();}
+          }
+        }catch(error){
+          if(!closed&&epoch===autoEpoch){stopAuto();tellRecovery('Automatic checkpoints paused: '+error.message);}
+        }finally{if(!closed&&epoch===autoEpoch)scheduleAuto();}
+      },Number(interval)*1000);
+    };
+    const changeAuto=()=>{
+      stopAutoTimerOnly();
+      if(!autoInput.checked){stopAuto();tellRecovery('Automatic checkpoints off; stored copies retained');return;}
+      if(!activated||closed){stopAuto();return;}
+      tellRecovery('Automatic checkpoints enabled for this page');
+      scheduleAuto();
+    };
+    function stopAutoTimerOnly(){
+      ++autoEpoch;
+      if(autoTimer!==undefined)clearTimeout(autoTimer);
+      autoTimer=undefined;
+      // Forget the rolling slot when changing settings during a write so a
+      // completed but unobserved write cannot later be overwritten.
+      if(busy)autoSlot=null;
+    }
     const restore=()=>attempt(async()=>{
       if(!editable())throw Error('Wait for the current editor operation');
       const {draft,revision}=selectedDraft();
@@ -423,9 +495,14 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
     const handlers=[[list,'change',updateControls],[refreshButton,'click',refresh],
       [checkpointButton,'click',checkpoint],[restoreButton,'click',restore],[discardButton,'click',discard]];
     if(activateButton)handlers.push([activateButton,'click',activate]);
+    if(autoInput&&intervalInput){
+      autoInput.checked=false;
+      handlers.push([autoInput,'change',changeAuto],[intervalInput,'change',changeAuto]);
+    }
     handlers.forEach(([element,event,handler])=>element.addEventListener(event,handler));
     closeRecovery=()=>{
       closed=true;
+      stopAuto();
       handlers.forEach(([element,event,handler])=>element.removeEventListener(event,handler));
       updateControls();
     };

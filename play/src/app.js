@@ -107,7 +107,8 @@ const picker = installProgramPicker({
   draftRecovery: {library: recovery, activateButton: document.querySelector('#enable-recovery'),
     list: document.querySelector('#draft-list'), checkpointButton: document.querySelector('#checkpoint-draft'),
     restoreButton: document.querySelector('#restore-draft'), discardButton: document.querySelector('#discard-draft'),
-    refreshButton: document.querySelector('#refresh-drafts'), recoveryStatus: document.querySelector('#recovery-status')}
+    refreshButton: document.querySelector('#refresh-drafts'), recoveryStatus: document.querySelector('#recovery-status'),
+    autoInput: document.querySelector('#auto-checkpoint'), intervalInput: document.querySelector('#checkpoint-interval')}
 });
 const tabNames = ['console', 'diagnostics', 'wasm'];
 const tabButtons = tabNames.map(name => document.querySelector('#tab-' + name));
