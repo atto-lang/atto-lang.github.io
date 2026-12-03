@@ -85,10 +85,7 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
     let programs = [];
     try { programs = readPrograms(storage()); }
     catch { tell('Local storage unavailable; saved programs cannot be loaded'); }
-    const options = programs.map(({name}) => new Option(name, 'saved:' + name));
-    savedGroup.replaceChildren(...options); // text-only options, no HTML parsing
-    selector.value = selected;
-    notify();
+    renderPrograms(programs, selected); // text-only options, no HTML parsing
     return programs;
   }
   async function choose(value) {
@@ -129,8 +126,12 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
       }
     }
     if (value.startsWith('saved:')) {
-      const name = value.slice(6), program = refresh(value).find(p => p.name === name);
-      if (!program) { tell('Saved program not found in this browser'); return; }
+      const name = value.slice(6), program = refresh(currentSelection).find(p => p.name === name);
+      if (!program) {
+        tell('Saved program not found in this browser; editor contents preserved');
+        return false;
+      }
+      selector.value = value;
       controls(true, name);
       edit(program.source);
       currentSelection = value;
@@ -246,7 +247,8 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
       refresh('custom:new');
       controls(true);
       currentSelection = 'custom:new';
-      cleanSource = editor.value; // keep code as an unsaved draft after deletion
+      cleanSource = editor.value;
+      unsavedDraft = true; // deleting the last saved copy must not mark the draft clean
       tell('Saved program deleted; current code remains in the editor');
     } catch (error) { tell('Delete failed: ' + error.message); }
   });
