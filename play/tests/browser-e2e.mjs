@@ -295,6 +295,39 @@ try {
   })()`);
   assert.deepEqual(cutoverResult,{writes:2,programCount:1,phase:'active'});
   ok('cutover executor: lock admission, atomic schema rollback, pending resume, finalization failure and legacy preservation');
+  // Exercise the actual public picker on a fresh disposable Chromium profile.
+  const authorityBefore=await js("(async()=>{const m=await import('/play/src/saved-programs.js');return {legacy:localStorage.getItem(m.STORAGE_KEY),marker:localStorage.getItem(m.STORAGE_AUTHORITY_KEY)}})()");
+  assert.equal(authorityBefore.marker,null);
+  try{
+    await js("(async()=>{const m=await import('/play/src/saved-programs.js');localStorage.setItem(m.STORAGE_AUTHORITY_KEY,'malformed-authority');return true})()");
+    await navigate(base+'?create=1&case=blocked-authority');
+    await poll(()=>js("document.querySelector('#program-storage-status').textContent.includes('writes blocked') && document.querySelector('#example').value==='custom:new'"),'blocked editor authority');
+    await source('pub fnc main(): int { return 18; }');
+    await js("(()=>{document.querySelector('#program-name').value='Blocked';document.querySelector('#save-custom').click()})()");
+    await poll(()=>js("!document.querySelector('#save-custom').disabled && document.querySelector('#status').textContent.includes('Save failed')"),'blocked editor save');
+    assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),authorityBefore.legacy);
+    assert.equal((await view()).source,'pub fnc main(): int { return 18; }');
+    await js("(async()=>{const m=await import('/play/src/saved-programs.js'),a=await import('/play/src/program-library-idb.js');localStorage.removeItem(m.STORAGE_AUTHORITY_KEY);localStorage.setItem(m.STORAGE_KEY,JSON.stringify([{name:'Migrated',source:'pub fnc main(): int { return 19; }',updatedAt:1}]));await a.executeStorageCutover({consent:await a.inspectStorageCutover()});return true})()");
+    await navigate(base+'?create=1&case=active-authority');
+    await poll(()=>js("document.querySelector('#program-storage-status').textContent.includes('active in this page') && Array.from(document.querySelector('#example').options).some(o=>o.value==='saved:Migrated') && document.querySelector('#example').value==='custom:new'"),'active public library');
+    await js("(()=>{const s=document.querySelector('#example');s.value='saved:Migrated';s.dispatchEvent(new Event('change'))})()");
+    await poll(()=>js("document.querySelector('#source').value.includes('return 19') && document.querySelector('#status').textContent.startsWith('Loaded')"),'load migrated program');
+    const originalLegacy=await js("localStorage.getItem('atto.playground.saved-programs.v1')");
+    await source('pub fnc main(): int { return 20; }');
+    await js("document.querySelector('#save-custom').click()");
+    await poll(()=>js("!document.querySelector('#save-custom').disabled && document.querySelector('#status').textContent.startsWith('Saved')"),'transactional public save');
+    const savedState=await js("(async()=>{const m=await import('/play/src/program-library-idb.js');const s=await m.readProgramLibraryForRecovery();return {revision:s.revision,source:s.programs[0].source}})()");
+    assert.deepEqual(savedState,{revision:1,source:'pub fnc main(): int { return 20; }'});
+    assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),originalLegacy);
+    assert.equal((await view()).downloadDisabled,true);
+  }finally{
+    await js("localStorage.removeItem('atto.playground.saved-programs.authority.v1')");
+    await navigate(base+'?case=authority-cleanup');
+    await js("(async()=>{await new Promise((resolve,reject)=>{const r=indexedDB.deleteDatabase('atto.playground.program-library.v1');r.onsuccess=resolve;r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('public authority cleanup blocked'))});return true})()");
+    await js(authorityBefore.legacy===null?"localStorage.removeItem('atto.playground.saved-programs.v1')":"localStorage.setItem('atto.playground.saved-programs.v1',"+JSON.stringify(authorityBefore.legacy)+")");
+    await navigate(base);
+  }
+  ok('public editor selects verified transactional authority and blocks malformed authority without legacy fallback');
   // Deep adapter fault injection runs in source CI; staged CI also exercises
   // the explicitly enabled public recovery controls above.
   if (process.env.ATTO_STATIC_ROOT) {

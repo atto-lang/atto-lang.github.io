@@ -1,5 +1,46 @@
 import { readPrograms, saveProgram, deleteProgram, exportPrograms, importPrograms, decodeBackup, MAX_BACKUP_BYTES, STORAGE_KEY, withProgramStorageLock } from './saved-programs.js';
 
+// Resolve an authority-selected backend once, without delaying editor
+// initialization. Failure stays failed: never substitute a legacy writer.
+export function deferredEditorLibrarySession(open) {
+  let promise,closed=false,unsubscribe;
+  const listeners=new Set();
+  function session(){
+    if(closed)return Promise.reject(new Error('Program library session closed'));
+    if(!promise)promise=Promise.resolve().then(open).then(value=>{
+      if(closed){value.close();throw new Error('Program library session closed');}
+      try{
+        unsubscribe=value.subscribe(state=>{
+          if(!closed)for(const listener of [...listeners])listener(state);
+        });
+        return value;
+      }catch(error){value.close();throw error;}
+    });
+    return promise;
+  }
+  async function call(method,...args){
+    const value=await session();
+    if(closed)throw new Error('Program library session closed');
+    return value[method](...args);
+  }
+  return {
+    subscribe(listener){
+      if(closed)throw new Error('Program library session closed');
+      listeners.add(listener);
+      return ()=>listeners.delete(listener);
+    },
+    refresh:()=>call('refresh'),
+    load:name=>call('load',name),
+    commit:(operation,revision)=>call('commit',structuredClone(operation),revision),
+    exportBackup:()=>call('exportBackup'),
+    close(){
+      if(closed)return;
+      closed=true;listeners.clear();unsubscribe?.();
+      promise?.then(value=>value.close(),()=>{});
+    }
+  };
+}
+
 /** Keep native editor and built-in samples; user programs are explicitly saved
  * only to this origin's localStorage, never sent to a program service.
  */
