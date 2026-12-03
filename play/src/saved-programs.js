@@ -3,6 +3,25 @@ export const STORAGE_KEY = 'atto.playground.saved-programs.v1';
 // Reserved for a future coordinated cutover. Any value (including an
 // unrecognized version) blocks legacy writes; reads and exports remain safe.
 export const STORAGE_AUTHORITY_KEY = 'atto.playground.saved-programs.authority.v1';
+export const STORAGE_WRITE_LOCK = 'atto.playground.saved-programs.write.v1';
+// Existing clients may keep using legacy storage on browsers without Web
+// Locks. Any future authority transition must pass requireLock:true; it
+// must never silently fall back to an uncoordinated migration.
+export async function withProgramStorageLock(action, {
+  locks=globalThis.navigator?.locks, requireLock=false
+}={}) {
+  if(typeof action!=='function')throw new TypeError('Storage operation must be callable');
+  if(typeof locks?.request!=='function'){
+    if(requireLock)throw new Error('Coordinated storage requires Web Locks');
+    return action();
+  }
+  // No steal/ifAvailable: a queued mutation waits for the previous holder.
+  // A rejected request never retries without the lock.
+  return locks.request(STORAGE_WRITE_LOCK,{mode:'exclusive'},lock=>{
+    if(!lock)throw new Error('Storage write lock unavailable');
+    return action();
+  });
+}
 export const MAX_PROGRAMS = 30;
 export const MAX_SOURCE_BYTES = 65536;
 export const MAX_BACKUP_BYTES = 512 * 1024;

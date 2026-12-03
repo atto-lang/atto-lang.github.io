@@ -1,4 +1,5 @@
-// Issue #257: experimental IndexedDB adapter, not a published asset.
+// Issue #257: transactional IndexedDB adapter and experimental cutover.
+import {STORAGE_KEY,STORAGE_AUTHORITY_KEY,withProgramStorageLock} from './saved-programs.js';
 // One readwrite transaction owns every mutation; success follows oncomplete.
 const MAX_RAW = 1048576, MAX_SOURCE = 65536, MAX_PROGRAMS = 30;
 const STORE = 'library', KEY = 'current', DRAFT_KEY = 'draft-checkpoints';
@@ -34,6 +35,7 @@ function snapshot(record) {
   if (!record || !Number.isSafeInteger(record.revision) || record.revision < 0 ||
       typeof record.legacy !== 'string' || !/^[a-f0-9]{64}$/.test(record.legacy)) throw invalid();
   migrationEpoch(record);
+  if(record.cutoverId!==undefined&&!validDraftId(record.cutoverId))throw invalid();
   return {revision:record.revision,programs:validate(record.raw)};
 }
 // Draft checkpoints are independent of saved-program revisions. Recovery never
@@ -150,7 +152,8 @@ export function planMutation(record,operation,expectedRevision) {
   }
   const raw = JSON.stringify(next);
   validate(raw);
-  return {revision:revision+1,raw,legacy:record.legacy,legacyEpoch:migrationEpoch(record)};
+  return {revision:revision+1,raw,legacy:record.legacy,legacyEpoch:migrationEpoch(record),
+    ...(record.cutoverId?{cutoverId:record.cutoverId}:{})};
 }
 // Recovery merges a newly observed legacy snapshot into the database only
 // after an explicit revision and previous-fingerprint confirmation.
@@ -352,7 +355,7 @@ export async function inspectProgramLibraryActivation({indexedDB=globalThis.inde
       if(record===undefined)return null;
       const state=snapshot(record);
       return {revision:state.revision,programCount:state.programs.length,
-        expectedLegacy:record.legacy,legacyEpoch:migrationEpoch(record)};
+        expectedLegacy:record.legacy,legacyEpoch:migrationEpoch(record),cutoverId:record.cutoverId??null};
     });
   } catch(error) {
     if(!(error instanceof MissingLibraryError))throw error;
@@ -364,6 +367,113 @@ export async function inspectProgramLibraryActivation({indexedDB=globalThis.inde
   if(existing===null)return {kind:'incomplete-library',legacyProgramCount:legacyPrograms?.length??null};
   return {...existing,legacyProgramCount:legacyPrograms?.length??null,legacyFingerprint:fingerprint,
     kind:legacyPrograms===null?'invalid-legacy':existing.expectedLegacy===fingerprint?'ready':'legacy-diverged'};
+}
+
+// Pure cutover journal planner. No storage writes, automatic recovery, or
+// fallback are performed here. All transitions require a shared Web Lock in
+// the eventual executor. A journal ID binds the new DB to this migration,
+// not merely to a coincidentally identical legacy snapshot.
+const validFingerprint=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
+const validCutoverId=validDraftId;
+export function decodeStorageAuthority(raw) {
+  if(raw===null)return null;
+  if(typeof raw!=='string'||raw.length>512)throw invalid();
+  const value=JSON.parse(raw);
+  if(!value||Array.isArray(value)||value.version!==1||
+      !['pending','active'].includes(value.phase)||!validCutoverId(value.id)||
+      !validFingerprint(value.legacyFingerprint)||
+      Object.keys(value).sort().join(',')!=='id,legacyFingerprint,phase,version')throw invalid();
+  return {version:1,phase:value.phase,id:value.id,legacyFingerprint:value.legacyFingerprint};
+}
+export function planStorageCutover(authorityRaw,inspection) {
+  let journal;
+  try { journal=decodeStorageAuthority(authorityRaw); }
+  catch { return {kind:'blocked',reason:'invalid-authority'}; }
+  const block=reason=>({kind:'blocked',reason});
+  if(!inspection||!['ready','migration-required'].includes(inspection.kind)||
+      !validFingerprint(inspection.legacyFingerprint))return block('recovery-required');
+  if(inspection.kind==='ready'&&(!Number.isSafeInteger(inspection.revision)||inspection.revision<0||
+      !Number.isSafeInteger(inspection.legacyEpoch)||inspection.legacyEpoch<0||
+      inspection.legacyEpoch>inspection.revision))return block('invalid-inspection');
+  if(journal===null)return inspection.kind==='migration-required'
+    ? {kind:'begin',legacyFingerprint:inspection.legacyFingerprint}
+    : block('unowned-database');
+  if(journal.legacyFingerprint!==inspection.legacyFingerprint)return block('legacy-diverged');
+  if(inspection.kind==='migration-required')return journal.phase==='pending'
+    ? {kind:'resume-create',journal} : block('active-database-missing');
+  if(inspection.cutoverId!==journal.id)return block('database-identity-mismatch');
+  if(journal.phase==='pending')return inspection.revision===0&&inspection.legacyEpoch===0
+    ? {kind:'finalize',journal:{...journal,phase:'active'}} : block('pending-database-mutated');
+  return inspection.legacyEpoch===0?{kind:'open-active',journal}:block('migration-epoch-changed');
+}
+
+// Advisory, read-only consent snapshot. Never exposes saved source or
+// initializes storage. Use a dedicated storage/database pair in tests.
+export async function inspectStorageCutover({storage=globalThis.localStorage,
+    indexedDB=globalThis.indexedDB,name='atto.playground.program-library.v1'}={}) {
+  const authorityRaw=storage.getItem(STORAGE_AUTHORITY_KEY);
+  const readLegacy=()=>storage.getItem(STORAGE_KEY);
+  const legacyRaw=readLegacy();
+  const inspection=await inspectProgramLibraryActivation({indexedDB,name,legacyRaw,readLegacy});
+  if(storage.getItem(STORAGE_AUTHORITY_KEY)!==authorityRaw||readLegacy()!==legacyRaw)
+    throw new Error('Storage changed; inspect and confirm again');
+  return {authorityRaw,inspection,plan:planStorageCutover(authorityRaw,inspection)};
+}
+const consentFields=state=>[state?.kind,state?.legacyFingerprint,state?.cutoverId??null,
+  state?.revision??null,state?.legacyEpoch??null,state?.legacyProgramCount??null,state?.programCount??null];
+// Experimental executor. Caller must obtain explicit consent after inspection.
+// Never delete legacy data or reset an ambiguous journal. Never return a
+// writable library from this function. The public picker is not wired to it.
+export async function executeStorageCutover({storage=globalThis.localStorage,
+    indexedDB=globalThis.indexedDB,name='atto.playground.program-library.v1',
+    locks=globalThis.navigator?.locks,consent,makeId=()=>crypto.randomUUID()}={}) {
+  if(!consent||!consent.inspection||
+      (consent.authorityRaw!==null&&typeof consent.authorityRaw!=='string'))throw invalid();
+  const expectedRaw=consent.authorityRaw,expectedFields=consentFields(consent.inspection);
+  return withProgramStorageLock(async()=>{
+    const state=await inspectStorageCutover({storage,indexedDB,name});
+    const stale=()=>new Error('Storage changed; inspect and confirm again');
+    if(state.authorityRaw!==expectedRaw||
+        JSON.stringify(consentFields(state.inspection))!==JSON.stringify(expectedFields))throw stale();
+    if(!['begin','resume-create','finalize'].includes(state.plan.kind))
+      throw new Error('Storage cutover blocked: '+(state.plan.reason??state.plan.kind));
+    const legacyRaw=storage.getItem(STORAGE_KEY);
+    let markerRaw=expectedRaw;
+    const guard=()=>{
+      if(storage.getItem(STORAGE_AUTHORITY_KEY)!==markerRaw||
+          storage.getItem(STORAGE_KEY)!==legacyRaw)throw stale();
+      return legacyRaw;
+    };
+    // Revalidate raw bytes after the asynchronous consent inspection.
+    if(await legacyFingerprint(legacyRaw)!==state.inspection.legacyFingerprint)throw stale();
+    guard();
+    const publish=journal=>{
+      guard();
+      const next=JSON.stringify(journal);
+      storage.setItem(STORAGE_AUTHORITY_KEY,next);
+      markerRaw=next;
+      guard();
+    };
+    let journal;
+    if(state.plan.kind==='begin'){
+      const id=makeId();
+      if(!validCutoverId(id))throw invalid();
+      journal={version:1,phase:'pending',id,legacyFingerprint:state.inspection.legacyFingerprint};
+      publish(journal);
+    }else journal=decodeStorageAuthority(markerRaw);
+    if(state.plan.kind==='begin'||state.plan.kind==='resume-create'){
+      const library=await openProgramLibrary({indexedDB,name,legacyRaw,readLegacy:guard,
+        activation:{...state.inspection,cutoverId:journal.id}});
+      library.close();
+    }
+    // Verify the committed record, not a write-request success. A failure
+    // leaves the pending journal intact for explicit reinspection/recovery.
+    const verified=await inspectProgramLibraryActivation({indexedDB,name,legacyRaw,readLegacy:guard});
+    const decision=planStorageCutover(markerRaw,verified);
+    if(decision.kind!=='finalize')throw new Error('Storage cutover blocked: '+(decision.reason??decision.kind));
+    publish(decision.journal);
+    return {kind:'active',journal:decision.journal,revision:verified.revision,programCount:verified.programCount};
+  },{locks,requireLock:true});
 }
 
 export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
@@ -383,11 +493,12 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
   // (for an existing library) revision and migration epoch. Copy before await.
   const admission=activation===undefined?undefined:{
     kind:activation?.kind,legacyFingerprint:activation?.legacyFingerprint,
-    revision:activation?.revision,legacyEpoch:activation?.legacyEpoch
+    revision:activation?.revision,legacyEpoch:activation?.legacyEpoch,cutoverId:activation?.cutoverId
   };
   if(admission&&(confirmed||typeof readLegacy!=='function'||
       !['migration-required','ready'].includes(admission.kind)||
       typeof admission.legacyFingerprint!=='string'||!/^[a-f0-9]{64}$/.test(admission.legacyFingerprint)||
+      (admission.cutoverId!==undefined&&admission.cutoverId!==null&&!validCutoverId(admission.cutoverId))||
       (admission.kind==='ready'&&(!Number.isSafeInteger(admission.revision)||admission.revision<0||
         !Number.isSafeInteger(admission.legacyEpoch)||admission.legacyEpoch<0||admission.legacyEpoch>admission.revision))))
     throw invalid();
@@ -398,16 +509,24 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
   const legacy = await legacyFingerprint(legacyRaw);
   if(admission&&admission.legacyFingerprint!==legacy)throw staleActivation();
   return new Promise((resolve,reject) => {
-    let abandoned = false, createdSchema = false;
+    let abandoned = false, createdSchema = false, upgradeFailure;
     const request = indexedDB.open(name,1);
     request.onblocked = () => { abandoned=true; reject(new Error('Program library upgrade blocked')); };
-    request.onerror = () => reject(admission?.kind==='ready'&&abandoned?staleActivation():request.error);
+    request.onerror = () => reject(upgradeFailure??(admission?.kind==='ready'&&abandoned?staleActivation():request.error));
     request.onupgradeneeded = () => {
       if (abandoned || admission?.kind==='ready') {
         abandoned=true;request.transaction.abort();return;
       }
-      request.result.createObjectStore(STORE);
-      createdSchema=true;
+      try {
+        const store=request.result.createObjectStore(STORE);
+        createdSchema=true;
+        // For journal-bound creation, schema and initial record commit in
+        // the SAME versionchange transaction. An abort leaves no empty DB.
+        if(admission?.kind==='migration-required'&&admission.cutoverId){
+          if(!verifyLegacy())throw staleLegacy();
+          store.add({revision:0,raw:initial,legacy,legacyEpoch:0,cutoverId:admission.cutoverId},KEY);
+        }
+      }catch(error){upgradeFailure=error;request.transaction.abort();}
     };
     request.onsuccess = async () => {
       const db = request.result;
@@ -433,10 +552,16 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
           if (!verifyLegacy()) throw staleLegacy();
           if(admission){
             if(admission.kind==='migration-required'){
-              if(record!==undefined||!createdSchema)throw staleActivation();
+              if(!createdSchema)throw staleActivation();
+              if(admission.cutoverId){
+                if(!record||record.revision!==0||record.raw!==initial||
+                    record.legacy!==legacy||migrationEpoch(record)!==0||
+                    record.cutoverId!==admission.cutoverId)throw staleActivation();
+              }else if(record!==undefined)throw staleActivation();
             }else{
               if(record===undefined||record.revision!==admission.revision||
-                  migrationEpoch(record)!==admission.legacyEpoch||record.legacy!==legacy)throw staleActivation();
+                  migrationEpoch(record)!==admission.legacyEpoch||record.legacy!==legacy||
+                  (record.cutoverId??null)!==(admission.cutoverId??null))throw staleActivation();
             }
           }
           if (record !== undefined) {
@@ -450,7 +575,8 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
             return migrationEpoch(record);
           }
           if (confirmed) throw new Error('Legacy recovery requires an existing library');
-          const created = {revision:0,raw:initial,legacy,legacyEpoch:0};
+          const created = {revision:0,raw:initial,legacy,legacyEpoch:0,
+            ...(admission?.cutoverId?{cutoverId:admission.cutoverId}:{})};
           store.add(created,KEY);
           return 0;
         });
