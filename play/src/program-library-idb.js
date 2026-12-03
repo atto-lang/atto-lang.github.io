@@ -34,6 +34,7 @@ function snapshot(record) {
   if (!record || !Number.isSafeInteger(record.revision) || record.revision < 0 ||
       typeof record.legacy !== 'string' || !/^[a-f0-9]{64}$/.test(record.legacy)) throw invalid();
   migrationEpoch(record);
+  if(record.cutoverId!==undefined&&!validDraftId(record.cutoverId))throw invalid();
   return {revision:record.revision,programs:validate(record.raw)};
 }
 // Draft checkpoints are independent of saved-program revisions. Recovery never
@@ -150,7 +151,8 @@ export function planMutation(record,operation,expectedRevision) {
   }
   const raw = JSON.stringify(next);
   validate(raw);
-  return {revision:revision+1,raw,legacy:record.legacy,legacyEpoch:migrationEpoch(record)};
+  return {revision:revision+1,raw,legacy:record.legacy,legacyEpoch:migrationEpoch(record),
+    ...(record.cutoverId?{cutoverId:record.cutoverId}:{})};
 }
 // Recovery merges a newly observed legacy snapshot into the database only
 // after an explicit revision and previous-fingerprint confirmation.
@@ -352,7 +354,7 @@ export async function inspectProgramLibraryActivation({indexedDB=globalThis.inde
       if(record===undefined)return null;
       const state=snapshot(record);
       return {revision:state.revision,programCount:state.programs.length,
-        expectedLegacy:record.legacy,legacyEpoch:migrationEpoch(record)};
+        expectedLegacy:record.legacy,legacyEpoch:migrationEpoch(record),cutoverId:record.cutoverId??null};
     });
   } catch(error) {
     if(!(error instanceof MissingLibraryError))throw error;
@@ -364,6 +366,44 @@ export async function inspectProgramLibraryActivation({indexedDB=globalThis.inde
   if(existing===null)return {kind:'incomplete-library',legacyProgramCount:legacyPrograms?.length??null};
   return {...existing,legacyProgramCount:legacyPrograms?.length??null,legacyFingerprint:fingerprint,
     kind:legacyPrograms===null?'invalid-legacy':existing.expectedLegacy===fingerprint?'ready':'legacy-diverged'};
+}
+
+// Pure cutover journal planner. No storage writes, automatic recovery, or
+// fallback are performed here. All transitions require a shared Web Lock in
+// the eventual executor. A journal ID binds the new DB to this migration,
+// not merely to a coincidentally identical legacy snapshot.
+const validFingerprint=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
+const validCutoverId=validDraftId;
+export function decodeStorageAuthority(raw) {
+  if(raw===null)return null;
+  if(typeof raw!=='string'||raw.length>512)throw invalid();
+  const value=JSON.parse(raw);
+  if(!value||Array.isArray(value)||value.version!==1||
+      !['pending','active'].includes(value.phase)||!validCutoverId(value.id)||
+      !validFingerprint(value.legacyFingerprint)||
+      Object.keys(value).sort().join(',')!=='id,legacyFingerprint,phase,version')throw invalid();
+  return {version:1,phase:value.phase,id:value.id,legacyFingerprint:value.legacyFingerprint};
+}
+export function planStorageCutover(authorityRaw,inspection) {
+  let journal;
+  try { journal=decodeStorageAuthority(authorityRaw); }
+  catch { return {kind:'blocked',reason:'invalid-authority'}; }
+  const block=reason=>({kind:'blocked',reason});
+  if(!inspection||!['ready','migration-required'].includes(inspection.kind)||
+      !validFingerprint(inspection.legacyFingerprint))return block('recovery-required');
+  if(inspection.kind==='ready'&&(!Number.isSafeInteger(inspection.revision)||inspection.revision<0||
+      !Number.isSafeInteger(inspection.legacyEpoch)||inspection.legacyEpoch<0||
+      inspection.legacyEpoch>inspection.revision))return block('invalid-inspection');
+  if(journal===null)return inspection.kind==='migration-required'
+    ? {kind:'begin',legacyFingerprint:inspection.legacyFingerprint}
+    : block('unowned-database');
+  if(journal.legacyFingerprint!==inspection.legacyFingerprint)return block('legacy-diverged');
+  if(inspection.kind==='migration-required')return journal.phase==='pending'
+    ? {kind:'resume-create',journal} : block('active-database-missing');
+  if(inspection.cutoverId!==journal.id)return block('database-identity-mismatch');
+  if(journal.phase==='pending')return inspection.revision===0&&inspection.legacyEpoch===0
+    ? {kind:'finalize',journal:{...journal,phase:'active'}} : block('pending-database-mutated');
+  return inspection.legacyEpoch===0?{kind:'open-active',journal}:block('migration-epoch-changed');
 }
 
 export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
@@ -383,11 +423,12 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
   // (for an existing library) revision and migration epoch. Copy before await.
   const admission=activation===undefined?undefined:{
     kind:activation?.kind,legacyFingerprint:activation?.legacyFingerprint,
-    revision:activation?.revision,legacyEpoch:activation?.legacyEpoch
+    revision:activation?.revision,legacyEpoch:activation?.legacyEpoch,cutoverId:activation?.cutoverId
   };
   if(admission&&(confirmed||typeof readLegacy!=='function'||
       !['migration-required','ready'].includes(admission.kind)||
       typeof admission.legacyFingerprint!=='string'||!/^[a-f0-9]{64}$/.test(admission.legacyFingerprint)||
+      (admission.cutoverId!==undefined&&admission.cutoverId!==null&&!validCutoverId(admission.cutoverId))||
       (admission.kind==='ready'&&(!Number.isSafeInteger(admission.revision)||admission.revision<0||
         !Number.isSafeInteger(admission.legacyEpoch)||admission.legacyEpoch<0||admission.legacyEpoch>admission.revision))))
     throw invalid();
@@ -436,7 +477,8 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
               if(record!==undefined||!createdSchema)throw staleActivation();
             }else{
               if(record===undefined||record.revision!==admission.revision||
-                  migrationEpoch(record)!==admission.legacyEpoch||record.legacy!==legacy)throw staleActivation();
+                  migrationEpoch(record)!==admission.legacyEpoch||record.legacy!==legacy||
+                  (record.cutoverId??null)!==(admission.cutoverId??null))throw staleActivation();
             }
           }
           if (record !== undefined) {
@@ -450,7 +492,8 @@ export async function openProgramLibrary({indexedDB=globalThis.indexedDB,
             return migrationEpoch(record);
           }
           if (confirmed) throw new Error('Legacy recovery requires an existing library');
-          const created = {revision:0,raw:initial,legacy,legacyEpoch:0};
+          const created = {revision:0,raw:initial,legacy,legacyEpoch:0,
+            ...(admission?.cutoverId?{cutoverId:admission.cutoverId}:{})};
           store.add(created,KEY);
           return 0;
         });

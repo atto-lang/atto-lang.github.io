@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {captureOperation,planMutation,encodeLibraryBackup,encodeLibraryBackupParts,planLegacyRecovery,createLegacyObservationFence,createBackupManifest,verifyBackupManifest,createEditorLibrarySession,readProgramLibraryForRecovery,readDraftSnapshot,planDraftMutation,inspectProgramLibraryActivation} from '../src/program-library-idb.js';
+import {captureOperation,planMutation,encodeLibraryBackup,encodeLibraryBackupParts,planLegacyRecovery,createLegacyObservationFence,createBackupManifest,verifyBackupManifest,createEditorLibrarySession,readProgramLibraryForRecovery,readDraftSnapshot,planDraftMutation,inspectProgramLibraryActivation,decodeStorageAuthority,planStorageCutover} from '../src/program-library-idb.js';
 const names=['A','B','C'], values=['','🚀'];
 const entry=(name,source,updatedAt=1)=>({name,source,updatedAt});
 const backup=programs=>JSON.stringify({format:'atto.playground.programs.v1',programs});
@@ -598,4 +598,42 @@ test('activation preflight classifies legacy, missing and existing stores withou
     await assert.rejects(inspectProgramLibraryActivation({indexedDB:m.indexedDB,legacyRaw:raw,
       readLegacy:()=>reads++===0?raw:'changed'}),/inspect again/);
   }
+});
+
+test('cutover planner exhaustively blocks ambiguous or interrupted authority states',()=>{
+  const id='00000000-0000-0000-0000-000000000001',other='00000000-0000-0000-0000-000000000002';
+  const fp='a'.repeat(64),different='b'.repeat(64);
+  const journal=(phase,legacyFingerprint=fp)=>({version:1,phase,id,legacyFingerprint});
+  const cases=[null,JSON.stringify(journal('pending')),JSON.stringify(journal('active')),
+    JSON.stringify(journal('pending',different)),JSON.stringify(journal('active',different)),'','{}','null',
+    JSON.stringify({...journal('pending'),unexpected:true})];
+  let checked=0;
+  for(const raw of cases)for(const kind of ['migration-required','ready','invalid-legacy','legacy-diverged','incomplete-library'])
+    for(const cutoverId of [null,id,other])for(const revision of [0,1,2])for(const legacyEpoch of [0,1]){
+      const observation={kind,cutoverId,revision,legacyEpoch,legacyFingerprint:fp};
+      const before=JSON.stringify(observation),actual=planStorageCutover(raw,observation);
+      let expected='blocked';
+      if(kind==='migration-required'){
+        if(raw===null)expected='begin';
+        else if(raw===cases[1])expected='resume-create';
+      }
+      if(kind==='ready'&&cutoverId===id&&legacyEpoch===0){
+        if(raw===cases[1]&&revision===0)expected='finalize';
+        if(raw===cases[2])expected='open-active';
+      }
+      assert.equal(actual.kind,expected,JSON.stringify({raw,observation}));
+      if(actual.kind==='finalize')assert.deepEqual(actual.journal,journal('active'));
+      if(actual.kind==='resume-create'||actual.kind==='open-active')assert.equal(actual.journal.id,id);
+      assert.equal(JSON.stringify(observation),before);
+      checked++;
+    }
+  assert.equal(checked,810);
+  assert.equal(decodeStorageAuthority(null),null);
+  assert.deepEqual(decodeStorageAuthority(cases[1]),journal('pending'));
+  for(const raw of cases.slice(5))assert.throws(()=>decodeStorageAuthority(raw));
+  const record={revision:0,raw:'[]',legacy:fp,legacyEpoch:0,cutoverId:id};
+  const next=planMutation(record,{kind:'create',name:'A',source:'x',updatedAt:1});
+  assert.equal(next.cutoverId,id);
+  assert.equal(next.revision,1);
+  assert.throws(()=>planMutation({...record,cutoverId:'bad'},{kind:'create',name:'A',source:'x',updatedAt:1}));
 });
