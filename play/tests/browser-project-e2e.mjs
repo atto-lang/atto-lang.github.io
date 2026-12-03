@@ -91,6 +91,7 @@ try {
   const nav=await send('Page.navigate',{url:`http://127.0.0.1:${serverPort}/play/create/`});
   assert.ok(!nav.errorText);
   await until("document.querySelectorAll('textarea[data-project-file]').length===5",'five editors');
+  await until("document.querySelector('#check-project')?.disabled===false",'project controls initialized');
   assert.equal(await js("document.querySelector('#compile-project').disabled"),true);
   await js("document.querySelector('#check-project').click()");
   await until("['ready','unsupported','error'].includes(document.querySelector('#project-status')?.dataset.state)",'verified capability');
