@@ -8,9 +8,9 @@
     "profile_blob": "5c2580229ae1fd5182c0b863bc1218b098127333"
   },
   "browser_compiler": {
-    "source_head": "619d450ab10077a85c9123cfb0b3564e2a967603",
-    "source_tree": "866ed96a8ff57c9651508360cea7bc1c3efd6692",
-    "compiler_sha256": "8511ffb428c21a21b63fec0f091d449b9c4880180e23a7b2978318a5610fc887",
+    "source_head": "0070575f3f48997988a02c230eb3a21114fb187a",
+    "source_tree": "f9c402d0b23a4eaaf1845cb60eedfebb98081047",
+    "compiler_sha256": "28b6ac3b382edebf72cea203fa7ecbff9cdd59036fb40dd31f6114f07d92d849",
     "target": "wasm32-unknown-unknown"
   },
   "backends": [

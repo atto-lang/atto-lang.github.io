@@ -26,7 +26,7 @@ test('the static showcase offers only executed, exact-oracle Atto programs', asy
   assert.match(page, /Content-Security-Policy/);
   assert.doesNotMatch(page, /<script|<iframe|onerror=|onclick=|javascript:/i);
   assert.doesNotMatch(styles, /@import|url\s*\(/i);
-  assert.match(playground, /href="\.\/showcase\/"/);
+  assert.match(playground, /href="\/play\/showcase\/"/);
   const homepage = await read('../index.html');
   assert.match(homepage, /href="\.\/play\/showcase\/"/);
   assert.match(homepage, /href="\.\/play\/"/);

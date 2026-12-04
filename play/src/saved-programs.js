@@ -1,5 +1,27 @@
 /** Explicit, browser-local saved programs: no server and no automatic writes. */
 export const STORAGE_KEY = 'atto.playground.saved-programs.v1';
+// Reserved for a future coordinated cutover. Any value (including an
+// unrecognized version) blocks legacy writes; reads and exports remain safe.
+export const STORAGE_AUTHORITY_KEY = 'atto.playground.saved-programs.authority.v1';
+export const STORAGE_WRITE_LOCK = 'atto.playground.saved-programs.write.v1';
+// Existing clients may keep using legacy storage on browsers without Web
+// Locks. Any future authority transition must pass requireLock:true; it
+// must never silently fall back to an uncoordinated migration.
+export async function withProgramStorageLock(action, {
+  locks=globalThis.navigator?.locks, requireLock=false
+}={}) {
+  if(typeof action!=='function')throw new TypeError('Storage operation must be callable');
+  if(typeof locks?.request!=='function'){
+    if(requireLock)throw new Error('Coordinated storage requires Web Locks');
+    return action();
+  }
+  // No steal/ifAvailable: a queued mutation waits for the previous holder.
+  // A rejected request never retries without the lock.
+  return locks.request(STORAGE_WRITE_LOCK,{mode:'exclusive'},lock=>{
+    if(!lock)throw new Error('Storage write lock unavailable');
+    return action();
+  });
+}
 export const MAX_PROGRAMS = 30;
 export const MAX_SOURCE_BYTES = 65536;
 export const MAX_BACKUP_BYTES = 512 * 1024;
@@ -16,7 +38,10 @@ function normalizedName(name) {
   return value;
 }
 function validSource(source) {
-  if (typeof source !== 'string' || encoder.encode(source).length > MAX_SOURCE_BYTES)
+  // UTF-8 never uses fewer bytes than the number of UTF-16 code units.
+  // Reject provably oversized strings before allocating the encoded buffer.
+  if (typeof source !== 'string' || source.length > MAX_SOURCE_BYTES ||
+      encoder.encode(source).length > MAX_SOURCE_BYTES)
     throw new Error('Program must be text no larger than 64 KiB');
   return source;
 }
@@ -57,6 +82,11 @@ function commitPrograms(storage, next) {
   const serialized = JSON.stringify(next);
   if (serialized.length > MAX_STORAGE_CODE_UNITS)
     throw new Error('Saved program library exceeds its storage limit; delete an existing program first');
+  // Read immediately before committing, not when the page initially loads.
+  // This is an observation fence, not an atomic cross-tab mutex. Older
+  // deployed clients do not participate; cutover must account for them.
+  if (storage.getItem(STORAGE_AUTHORITY_KEY) !== null)
+    throw new Error('Legacy saved-program storage is read-only; reload or export a backup');
   storage.setItem(STORAGE_KEY, serialized);
 }
 export function saveProgram(storage, name, source, now = Date.now()) {
@@ -88,7 +118,8 @@ export function exportPrograms(storage) {
 
 /** Validate an entire import before making exactly one localStorage write. */
 export function decodeBackup(json) {
-  if (typeof json !== 'string' || encoder.encode(json).length > MAX_BACKUP_BYTES)
+  if (typeof json !== 'string' || json.length > MAX_BACKUP_BYTES ||
+      encoder.encode(json).length > MAX_BACKUP_BYTES)
     throw new Error('Backup exceeds 512 KiB or is not text');
   let data;
   try { data = JSON.parse(json); } catch { throw new Error('Backup is not valid JSON'); }

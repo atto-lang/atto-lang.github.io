@@ -1,0 +1,221 @@
+/** Dependency-free real Chromium browser E2E using the DevTools Protocol.
+ * No virtual-time acceleration: real Web Workers must finish before deadline.
+ */
+import { createServer } from 'node:http';
+import { readFile, stat, mkdtemp, rm } from 'node:fs/promises';
+import { resolve, extname, sep, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import assert from 'node:assert/strict';
+
+const root = resolve(process.env.ATTO_STATIC_ROOT || new URL('..', import.meta.url).pathname);
+// Publication tests read the exact staged receipt, not an inferred ABI.
+const receipt = JSON.parse(await readFile(resolve(root,'public/atto_compiler.receipt.json'),'utf8'));
+assert.ok(receipt.project_abi === undefined || receipt.project_abi === 1, 'unrecognized project ABI in release receipt');
+const candidatePath = process.env.ATTO_RUST_WASM_COMPILER;
+assert.ok(!(candidatePath && process.env.ATTO_STATIC_ROOT), 'candidate injection cannot qualify staged public bytes');
+const candidate = candidatePath ? await readFile(candidatePath) : null;
+const expectProject = Boolean(candidate) || receipt.project_abi === 1;
+const compilerModule = await WebAssembly.compile(candidate ?? await readFile(resolve(root,'public/atto_compiler.wasm')));
+const expectLocations = WebAssembly.Module.exports(compilerModule).some(e=>e.name==='project_error_file_v1' && e.kind==='function');
+const expectTransitive = expectProject && WebAssembly.Module.exports(compilerModule).some(e=>e.name==='compile_project_transitive_v1' && e.kind==='function');
+const pin = candidate ? "export const COMPILER_SHA256 = '"+createHash('sha256').update(candidate).digest('hex')+"';\nexport const COMPILER_BYTES = "+candidate.length+";\n" : null;
+const mime = { '.js': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.wasm': 'application/wasm', '.md': 'text/plain; charset=utf-8' };
+const server = createServer(async (req, res) => {
+  try {
+    const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    if (!path.startsWith('/play/')) throw new Error('outside playground');
+    let rel = path.slice('/play/'.length) || 'index.html';
+    if (rel.endsWith('/')) rel += 'index.html';
+    if (candidate && rel === 'public/atto_compiler.wasm') {
+      res.writeHead(200,{'Content-Type':'application/wasm'});res.end(candidate);return;
+    }
+    if (candidate && rel === 'src/compiler-pin.js') {
+      res.writeHead(200,{'Content-Type':'text/javascript'});res.end(pin);return;
+    }
+    const abs = resolve(root, rel);
+    if (abs !== root && !abs.startsWith(root + sep)) {res.writeHead(403);res.end();return;}
+    if (!(await stat(abs)).isFile()) throw new Error('Not a file');
+    res.writeHead(200, {'Content-Type': mime[extname(abs)] || 'application/octet-stream', 'X-Content-Type-Options':'nosniff'});
+    res.end(await readFile(abs));
+  } catch {res.writeHead(404);res.end('Not found');}
+});
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+const serverPort = server.address().port;
+const userDir = await mkdtemp(join(tmpdir(), 'atto-chrome-'));
+const debuggerPort = 9222;
+const chrome = spawn(process.env.CHROME_BIN || 'chromium', [
+  '--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
+  '--disable-background-networking', '--no-first-run', '--no-proxy-server',
+  `--remote-debugging-port=${debuggerPort}`, `--user-data-dir=${userDir}`, 'about:blank'
+], {stdio:['ignore','ignore','pipe']});
+let chromeLog='';
+chrome.stderr.on('data', chunk => {chromeLog=(chromeLog+chunk.toString()).slice(-3000);});
+chrome.on('error', err => {chromeLog += String(err);});
+const sleep = ms => new Promise(resolve => setTimeout(resolve,ms));
+async function waitForPort(){
+  for(let i=0;i<300;i++){
+    try {
+      const response=await fetch(`http://127.0.0.1:${debuggerPort}/json/list`,{signal:AbortSignal.timeout(900)});
+      if(response.ok)return debuggerPort;
+    }catch{}
+    if(chrome.exitCode!==null)throw new Error(`Chrome exited: ${chromeLog}`);
+    await sleep(100);
+  }
+  throw new Error(`Chrome DevTools endpoint not reachable: ${chromeLog}`);
+}
+
+function timeout(promise, ms, label){
+  let timer;
+  return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(`${label} timed out`)),ms);})]).finally(()=>clearTimeout(timer));
+}
+let ws;
+try {
+  const port=await waitForPort();
+  const targets=await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+  const page=targets.find(x=>x.type==='page'&&x.webSocketDebuggerUrl);
+  if(!page)throw new Error('No debuggable Chrome page');
+  ws=new WebSocket(page.webSocketDebuggerUrl);
+  await timeout(new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true});}),3000,'CDP connection');
+  const pending=new Map();let nextId=1;
+  ws.addEventListener('message',event=>{
+    const msg=JSON.parse(event.data);
+    if(msg.id&&pending.has(msg.id)){const {resolve,reject}=pending.get(msg.id);pending.delete(msg.id);msg.error?reject(new Error(msg.error.message)):resolve(msg.result);}
+  });
+  const send=(method,params={})=>timeout(new Promise((resolve,reject)=>{
+    const id=nextId++;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));
+  }),5000,method);
+  await send('Page.enable');await send('Runtime.enable');
+  async function js(expression) {
+    const result=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});
+    if(result.exceptionDetails)throw new Error(result.exceptionDetails.text);
+    return result.result?.value;
+  }
+  async function until(expression,label) {
+    for(let i=0;i<160;i++){const value=await js(expression);if(value)return value;await sleep(100);}
+    throw new Error(label+' timed out: '+await js("document.querySelector('#project-status')?.textContent+' '+document.querySelector('#project-output')?.textContent"));
+  }
+  const nav=await send('Page.navigate',{url:`http://127.0.0.1:${serverPort}/play/create/`});
+  assert.ok(!nav.errorText);
+  await until("document.querySelectorAll('textarea[data-project-file]').length===5",'five editors');
+  await until("document.querySelector('#check-project')?.disabled===false",'project controls initialized');
+  assert.equal(await js("document.querySelector('#compile-project').disabled"),true);
+  await js("document.querySelector('#check-project').click()");
+  await until("['ready','unsupported','error'].includes(document.querySelector('#project-status')?.dataset.state)",'verified capability');
+  assert.equal(await js("document.querySelector('#load-transitive').disabled"),!expectTransitive);
+  assert.equal(await js("document.querySelector('#project-profile').options[1].disabled"),!expectTransitive);
+  if (!expectProject) {
+    assert.equal(await js("document.querySelector('#project-status').dataset.state"),'unsupported');
+    assert.equal(await js("document.querySelector('#run-project').disabled"),true);
+    console.log('PASS: pinned compiler without project ABI fails closed');
+  } else {
+    assert.equal(await js("document.querySelector('#project-status').dataset.state"),'ready');
+    await js("document.querySelector('#compile-project').click()");
+    await until("['compiled','error'].includes(document.querySelector('#project-status')?.dataset.state)",'compile');
+    assert.equal(await js("document.querySelector('#project-status').dataset.state"),'compiled');
+    await js("document.querySelector('#run-project').click()");
+    await until("['success','error'].includes(document.querySelector('#project-status')?.dataset.state)",'execute');
+    assert.equal(await js("document.querySelector('#project-output').textContent"),'main() → 42');
+    await js("(()=>{const f=document.querySelector('[data-project-file=\"fee.atto\"]');f.value=f.value.replace('return 3','return 4');f.dispatchEvent(new Event('input'));})()");
+    assert.equal(await js("document.querySelector('#project-output').textContent"),'');
+    await js("document.querySelector('#run-project').click()");
+    await until("['success','error'].includes(document.querySelector('#project-status')?.dataset.state)",'recompile edited dependency');
+    assert.equal(await js("document.querySelector('#project-output').textContent"),'main() → 43');
+    await js("(()=>{const f=document.querySelector('[data-project-file=\"main.atto\"]');f.value=f.value.replace('math.double','math.twice');f.dispatchEvent(new Event('input'));})()");
+    await js("document.querySelector('#run-project').click()");
+    await until("document.querySelector('#project-status')?.dataset.state==='error'",'private export rejection');
+    assert.match(await js("document.querySelector('#project-output').textContent"),/E_PRIVATE/);
+    await js("(()=>{const f=document.querySelector('[data-project-file=\\\"main.atto\\\"]');f.value=f.value.replace('math.twice','math.double').replace('math.atto','missing.atto');f.dispatchEvent(new Event('input'));})()");
+    await js("document.querySelector('#run-project').click()");
+    await until("document.querySelector('#project-status')?.dataset.state==='error'",'missing file rejection');
+    assert.doesNotMatch(await js("document.querySelector('#project-output').textContent"),/main\(\) →/);
+    await js("(()=>{const f=document.querySelector('[data-project-file=\\\"main.atto\\\"]');f.value=f.value.replace('missing.atto','math.atto');f.dispatchEvent(new Event('input'));})()");
+    await js("document.querySelector('#run-project').click()");
+    await until("['success','error'].includes(document.querySelector('#project-status')?.dataset.state)",'recovery after rejection');
+    assert.equal(await js("document.querySelector('#project-output').textContent"),'main() → 43');
+    const originalMath = await js("document.querySelector('#file-1').value");
+    await js("(()=>{const f=document.querySelector('#file-1');f.value='pub fnc double(int x): int { return /* 😀 */ @; }';f.dispatchEvent(new Event('input'));})()");
+    await js("document.querySelector('#run-project').click()");
+    await until("document.querySelector('#project-status')?.dataset.state==='error'",'dependency diagnostic');
+    const buttons = await js("Array.from(document.querySelectorAll('#project-diagnostics button'),b=>b.textContent)");
+    if (expectLocations) {
+      assert.equal(buttons.length,1);
+      assert.match(buttons[0],/^math\.atto:1:[1-9][0-9]*$/);
+      await js("document.querySelector('#project-diagnostics button').click()");
+      assert.equal(await js("document.activeElement.id"),'file-1');
+      assert.equal(await js("document.activeElement.selectionStart"),await js("document.activeElement.value.indexOf('@')"));
+      assert.equal(await js("document.activeElement.selectionEnd"),await js("document.activeElement.selectionStart"));
+    } else assert.deepEqual(buttons,[]);
+    await js("(()=>{const f=document.querySelector('#file-1');f.value="+JSON.stringify(originalMath)+";f.dispatchEvent(new Event('input'));})()");
+    assert.equal(await js("document.querySelectorAll('#project-diagnostics button').length"),0);
+    await js("document.querySelector('#run-project').click()");
+    await until("document.querySelector('#project-status')?.dataset.state==='success'",'recover from dependency diagnostic');
+    assert.equal(await js("document.querySelector('#project-output').textContent"),'main() → 43');
+    // A separate exact-candidate qualification opts into the expanded checker
+    // profile; do not infer that capability from the older ordinal export.
+    if (process.env.ATTO_TEST_TYPED_PROJECT_DIAGNOSTICS === '1') {
+      assert.ok(candidate && expectLocations, 'typed diagnostic gate needs isolated candidate');
+      const originalMain = await js("document.querySelector('#file-0').value");
+      await js("(()=>{const f=document.querySelector('#file-0');f.value=f.value.replace('math.double(20)','math.double(true)');f.dispatchEvent(new Event('input'));})()");
+      await js("document.querySelector('#run-project').click()");
+      await until("document.querySelector('#project-status')?.dataset.state==='error'",'caller type diagnostic');
+      assert.match(await js("document.querySelector('#project-output').textContent"),/E_TYPE/);
+      assert.equal(await js("document.querySelectorAll('#project-diagnostics button').length"),1);
+      await js("document.querySelector('#project-diagnostics button').click()");
+      assert.equal(await js("document.activeElement.id"),'file-0');
+      assert.equal(await js("document.activeElement.selectionStart"),await js("document.activeElement.value.indexOf('true')"));
+      await js("(()=>{const f=document.querySelector('#file-0');f.value="+JSON.stringify(originalMain)+";f.dispatchEvent(new Event('input'));})()");
+      assert.equal(await js("document.querySelectorAll('#project-diagnostics button').length"),0);
+      await js("(()=>{const f=document.querySelector('#file-1');f.value='pub fnc double(int x): int { return /* 😀 */ true; }';f.dispatchEvent(new Event('input'));})()");
+      await js("document.querySelector('#run-project').click()");
+      await until("document.querySelector('#project-status')?.dataset.state==='error'",'callee return type diagnostic');
+      assert.match(await js("document.querySelector('#project-output').textContent"),/E_TYPE/);
+      assert.equal(await js("document.querySelectorAll('#project-diagnostics button').length"),1);
+      await js("document.querySelector('#project-diagnostics button').click()");
+      assert.equal(await js("document.activeElement.id"),'file-1');
+      assert.equal(await js("document.activeElement.selectionStart"),await js("document.activeElement.value.indexOf('true')"));
+      await js("(()=>{const f=document.querySelector('#file-1');f.value="+JSON.stringify(originalMath)+";f.dispatchEvent(new Event('input'));})()");
+      assert.equal(await js("document.querySelectorAll('#project-diagnostics button').length"),0);
+      await js("document.querySelector('#run-project').click()");
+      await until("document.querySelector('#project-status')?.dataset.state==='success'",'recover from typed diagnostics');
+      assert.equal(await js("document.querySelector('#project-output').textContent"),'main() → 43');
+      console.log('PASS: typed caller/callee diagnostics select exact original Unicode-aware offsets and retire stale navigation');
+    }
+    if (expectTransitive) {
+      await js("document.querySelector('#load-transitive').click()");
+      assert.equal(await js("document.querySelector('#project-profile').value"),'transitive');
+      assert.equal(await js("document.querySelector('#project-output').textContent"),'');
+      await js("document.querySelector('#run-project').click()");
+      await until("['success','error'].includes(document.querySelector('#project-status').dataset.state)",'transitive diamond');
+      assert.equal(await js("document.querySelector('#project-output').textContent"),'main() → 42');
+      await js("(()=>{const e=document.querySelector('#file-3');e.value=e.value.replace('return 1','return 2');e.dispatchEvent(new Event('input'));})()");
+      await js("document.querySelector('#run-project').click()");
+      await until("['success','error'].includes(document.querySelector('#project-status').dataset.state)",'edit shared dependency');
+      assert.equal(await js("document.querySelector('#project-output').textContent"),'main() → 44');
+      await js("(()=>{const e=document.querySelector('#file-3');e.value=e.value.replace('return 2','return true');e.dispatchEvent(new Event('input'));})()");
+      await js("document.querySelector('#run-project').click()");
+      await until("document.querySelector('#project-status').dataset.state==='error'",'transitive type diagnostic');
+      assert.equal(await js("document.querySelectorAll('#project-diagnostics button').length"),1);
+      await js("document.querySelector('#project-diagnostics button').click()");
+      assert.equal(await js("document.activeElement.id"),'file-3');
+      assert.equal(await js("document.activeElement.selectionStart"),await js("document.activeElement.value.indexOf('true')"));
+      await js("(()=>{const e=document.querySelector('#file-3');e.value=e.value.replace('return true','return 2');e.dispatchEvent(new Event('input'));})()");
+      assert.equal(await js("document.querySelectorAll('#project-diagnostics button').length"),0);
+      await js("document.querySelector('#run-project').click()");
+      await until("['success','error'].includes(document.querySelector('#project-status').dataset.state)",'transitive recovery');
+      assert.equal(await js("document.querySelector('#project-output').textContent"),'main() → 44');
+      console.log('PASS: five-file transitive workbench, shared dependency edit, original file diagnostic and recovery');
+    }
+    console.log('PASS: actual browser workers compile five edited files, reject private/missing imports and recover; diagnostic navigation capability checked');
+  }
+} finally {
+  try{ws?.close();}catch{}
+  if (chrome.exitCode === null) {
+    const closed = new Promise(resolve => chrome.once('close', resolve));
+    chrome.kill('SIGKILL');
+    await timeout(closed, 2500, 'Chrome shutdown').catch(() => {});
+  }
+  server.close();
+  await rm(userDir,{recursive:true,force:true,maxRetries:12,retryDelay:150});
+}

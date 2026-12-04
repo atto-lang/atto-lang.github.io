@@ -1,19 +1,35 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { createCompiler } from '../src/compiler.js';
+import { COMPILER_SHA256, COMPILER_BYTES } from '../src/compiler-pin.js';
 
 test('bounded pointer showcase aliases execute and handle printing produces no guest', async () => {
   const source = await readFile(new URL('../examples/preview/pointers.atto', import.meta.url), 'utf8');
-  const compiler = await createCompiler(await readFile(new URL('../public/atto_compiler.wasm', import.meta.url)));
+  const bytes = await readFile(new URL('../public/atto_compiler.wasm', import.meta.url));
+  const receipt = JSON.parse(await readFile(new URL('../public/atto_compiler.receipt.json', import.meta.url), 'utf8'));
+  const manifest = JSON.parse(await readFile(new URL('../../comparisons/parity-candidates.json', import.meta.url), 'utf8'));
+  const fixture = manifest.cases.find(c => c.name === 'pointers');
+  assert.ok(fixture);
+  const sourceBytes = Buffer.from(source, 'utf8');
+  assert.equal(createHash('sha1').update('blob ' + sourceBytes.length + '\0').update(sourceBytes).digest('hex'), fixture.blob);
+  assert.equal(fixture.return, '42');
+  assert.equal(fixture.stdout, '');
+  assert.equal(bytes.length, COMPILER_BYTES);
+  assert.equal(bytes.length, receipt.compiler_bytes);
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), COMPILER_SHA256);
+  assert.equal(receipt.compiler_sha256, COMPILER_SHA256);
+  const compiler = await createCompiler(bytes);
   const canonical = compiler.compile(source);
   assert.equal(canonical.ok, true, JSON.stringify(canonical.diagnostics));
-  const bang = source.replace('rt ref value', 'ref! value')
-    .replace('rt deref ptr', 'deref! ptr').replace('rt unref ptr', 'unref! ptr');
-  const mixed = bang.replace('unref! ptr;', 'rt unref ptr;');
-  assert.notEqual(bang, source);
-  assert.notEqual(mixed, bang);
-  for (const variant of [source, bang, mixed]) {
+  const ops = [['rt ref value', 'ref! value'], ['rt deref ptr', 'deref! ptr'], ['rt unref ptr', 'unref! ptr']];
+  const variants = Array.from({length: 8}, (_, mask) => ops.reduce((src, [rt, bang], i) => {
+    assert.ok(src.includes(rt), 'missing operation in immutable fixture');
+    return mask & (1 << i) ? src.replace(rt, bang) : src;
+  }, source));
+  assert.equal(new Set(variants).size, 8);
+  for (const variant of variants) {
     const result = compiler.compile(variant);
     assert.equal(result.ok, true, JSON.stringify(result.diagnostics));
     assert.ok(WebAssembly.validate(result.wasm));
@@ -43,7 +59,21 @@ test('bounded pointer showcase aliases execute and handle printing produces no g
   assert.match(rejected.diagnostics?.[0]?.message ?? '', /^E_POINTER_PROFILE:/);
   assert.equal(rejected.diagnostics[0].line, 7);
   assert.equal(rejected.diagnostics[0].column, 3);
-  const recovered = compiler.compile(mixed);
+  for (const [original, replacement, code] of [
+    ['rt ref value', 'rt ref other', 'E_POINTER_PLACE'],
+    ['rt deref ptr', 'rt deref other', 'E_POINTER_AUTHORITY'],
+    ['rt unref ptr', 'rt unref other', 'E_POINTER_AUTHORITY'],
+    ['rt ref value', 'ref ! value', 'E_POINTER_SYNTAX'],
+    ['return answer;', 'return ptr;', 'E_POINTER_ESCAPE'],
+    ['rt unref ptr;', '', 'E_POINTER_SYNTAX'],
+  ]) {
+    assert.ok(source.includes(original));
+    const r = compiler.compile(source.replace(original, replacement));
+    assert.equal(r.ok, false);
+    assert.equal(Object.hasOwn(r, 'wasm'), false);
+    assert.ok(r.diagnostics?.[0]?.message.startsWith(code + ':'), JSON.stringify(r.diagnostics));
+  }
+  const recovered = compiler.compile(variants[7]);
   assert.equal(recovered.ok, true, JSON.stringify(recovered.diagnostics));
   assert.deepEqual(recovered.wasm, canonical.wasm);
 });

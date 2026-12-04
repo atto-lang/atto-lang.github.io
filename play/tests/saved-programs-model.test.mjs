@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STORAGE_KEY, BACKUP_FORMAT, readPrograms, saveProgram, deleteProgram, importPrograms } from '../src/saved-programs.js';
+import { STORAGE_KEY, STORAGE_AUTHORITY_KEY, BACKUP_FORMAT, readPrograms, saveProgram, deleteProgram, importPrograms } from '../src/saved-programs.js';
 
 // Enumerate ordered libraries over three names and three text classes.
 // The oracle uses an ordered Map rather than the implementation's array filtering.
@@ -18,7 +18,7 @@ function* libraries(prefix = [], limit = names.length) {
 function memory(initial) {
   let raw = JSON.stringify(initial), writes = 0;
   return {
-    getItem(key) { assert.equal(key, STORAGE_KEY); return raw; },
+    getItem(key) { if (key === STORAGE_AUTHORITY_KEY) return null; assert.equal(key, STORAGE_KEY); return raw; },
     setItem(key, value) { assert.equal(key, STORAGE_KEY); raw = value; writes++; },
     get writes() { return writes; }
   };
