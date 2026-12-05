@@ -292,11 +292,13 @@ const picker = installProgramPicker({
   exportButton: document.querySelector('#export-custom'), importButton: document.querySelector('#import-custom'),
   importFile: document.querySelector('#import-file'), librarySession
 });
+// Source-only lab uses the same picker; attaching does not itself authorize writes.
+export function attachDraftRecovery(options) { return picker.attachDraftRecovery(options); }
 const recoveryEnable = document.querySelector('#enable-recovery');
 recoveryEnable.addEventListener('click', () => {
   if (recoveryEnable.disabled) return;
   recoveryEnable.disabled = true;
-  picker.attachDraftRecovery({library: recovery,
+  attachDraftRecovery({library: recovery,
     list: document.querySelector('#draft-list'), checkpointButton: document.querySelector('#checkpoint-draft'),
     restoreButton: document.querySelector('#restore-draft'), discardButton: document.querySelector('#discard-draft'),
     refreshButton: document.querySelector('#refresh-drafts'), recoveryStatus: document.querySelector('#recovery-status'),

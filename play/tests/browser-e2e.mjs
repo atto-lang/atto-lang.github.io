@@ -125,6 +125,11 @@ try {
   await cdp('Page.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
   await navigate(base);
   ok('static site resolves under /play/');
+  assert.equal(await js("document.querySelector('#enable-recovery').disabled"),false);
+  assert.equal(await js("document.querySelector('#auto-checkpoint').disabled"),true);
+  assert.equal(await js("document.querySelector('#checkpoint-draft').disabled"),true);
+  assert.equal(await js("(async()=> (await indexedDB.databases()).some(d=>d.name==='atto.playground.draft-recovery.v1'))()"),false);
+  ok('ordinary entry does not initialize draft recovery or enable automatic writes');
   const labUrl=base+'?create=1&recovery-lab=1';
   if(process.env.ATTO_STATIC_ROOT){
     await navigate(labUrl);

@@ -32,12 +32,13 @@ export function deferredEditorLibrarySession(open) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    async refresh() { return (await get()).refresh(); },
-    async load(name) { return (await get()).load(name); },
-    async exportBackup() { return (await get()).exportBackup(); },
+    async refresh() { const session = await get(); assertOpen(); return session.refresh(); },
+    async load(name) { const session = await get(); assertOpen(); return session.load(name); },
+    async exportBackup() { const session = await get(); assertOpen(); return session.exportBackup(); },
     async commit(operation, revision) {
       const captured = structuredClone(operation);
-      return (await get()).commit(captured, revision);
+      const session = await get(); assertOpen();
+      return session.commit(captured, revision);
     },
     close() {
       if (closed) return;
