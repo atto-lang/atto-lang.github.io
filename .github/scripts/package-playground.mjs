@@ -3,15 +3,31 @@ import { lstat, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// Every release asset is capped at 1 MiB, except the Rust->Wasm compiler. The
+// compiler grows with each admitted language feature (atto-source.rs main is
+// already past 1 MiB raw; ~0.35-0.5 MiB gzip as served). It keeps its own
+// explicit, still-bounded budget, and the browser still verifies its exact
+// SHA-256 pin before running it.
+export const MAX_ASSET_BYTES = 1024 * 1024;
+export const MAX_COMPILER_BYTES = 4 * 1024 * 1024;
+export const COMPILER_ASSET = 'public/atto_compiler.wasm';
+export function maxAssetBytes(name) {
+  return name === COMPILER_ASSET || name === 'play/' + COMPILER_ASSET ? MAX_COMPILER_BYTES : MAX_ASSET_BYTES;
+}
+
 export const ASSETS = Object.freeze([
   'index.html',
   'styles.css',
   'showcase/index.html',
+  'create/index.html',
+  'create/styles.css',
+  'create/project.js',
   'showcase/styles.css',
   'src/app.js',
   'src/editor.js',
   'src/ui.js',
   'src/program-picker.js',
+  'src/program-library-idb.js',
   'src/saved-programs.js',
   'src/syntax-highlight.js',
   'src/formatter-worker.js',
@@ -30,6 +46,12 @@ export const ASSETS = Object.freeze([
   'src/state-runtime.js',
   'src/state-guest-profile.js',
   'src/worker-task.js',
+  'src/ores-vm.js',
+  'src/ores-scheduler.js',
+  'src/ores-reactor.js',
+  'src/ores-mailman.js',
+  'src/ores-carrier.js',
+  'src/ores-carrier-channel.js',
   'public/atto_compiler.wasm',
   'public/atto_compiler.receipt.json',
   'public/oreslang_format.wasm',
@@ -70,6 +92,11 @@ export const ASSETS = Object.freeze([
   'examples/preview/fib-match.atto',
   'examples/preview/match-types-is.atto',
   'examples/preview/use-using-with.atto',
+  'examples/preview/with-scoped-deadlines.atto',
+  'examples/preview/with-refined-integers.atto',
+  'examples/preview/with-refined-strings.atto',
+  'examples/preview/where-generic-future.atto',
+  'examples/preview/where-type-bounds.atto',
   'examples/preview/modules.atto',
   'examples/preview/namespaces.atto',
   'examples/preview/contract-class-struct.atto',
@@ -102,12 +129,18 @@ export const ASSETS = Object.freeze([
   'examples/preview/borrow-typed.atto',
   'examples/preview/borrow-lifetimes.atto',
   'examples/preview/borrow-mut.atto',
+  'examples/preview/borrow-disjoint-fields.atto',
+  'examples/preview/borrow-nll-control-flow.atto',
+  'examples/preview/borrow-method-effects.atto',
+  'examples/preview/borrow-actor-state-projections.atto',
+  'examples/preview/borrow-actor-named-receivers.atto',
   'examples/preview/borrow-suspension.atto',
   'examples/preview/sendable-serializable.atto',
   'examples/preview/freeze-share.atto',
   'examples/preview/copy-deep-copy.atto',
   'examples/preview/shared-rwlock.atto',
   'examples/preview/guard.atto',
+  'examples/preview/ifnot-unless-guard.atto',
   'examples/preview/lambdas.atto',
   'examples/preview/lambdas-advanced.atto',
   'examples/preview/closures-functors.atto',
@@ -132,6 +165,7 @@ export const ASSETS = Object.freeze([
   'examples/preview/typed-actor-messaging.atto',
   'examples/preview/unary-actor-replies.atto',
   'examples/preview/caret-return.atto',
+  'examples/preview/conditional-return.atto',
   'examples/preview/optional-omittable.atto',
   'examples/preview/susp-shorthand.atto',
   'examples/preview/timers-sleep.atto',
@@ -153,10 +187,19 @@ export const ASSETS = Object.freeze([
   'examples/preview/return-first-signatures.atto',
   'examples/preview/operator-spellings.atto',
   'examples/preview/actor-pipeline-bang-aliases.atto',
+  'examples/preview/actor-lifecycle-ready.atto',
+  'examples/preview/actor-pipe-without-ready.atto',
   'examples/preview/data-oriented-layouts.atto',
   'examples/preview/pkg-import-forms.atto',
   'examples/preview/core-alloc-stdlib.atto',
   'examples/preview/collections-inline-literals.atto',
+  'examples/preview/collection-literal-shapes.atto',
+  'examples/preview/immutable-vector-const.atto',
+  'examples/preview/immutable-vector-updates.atto',
+  'examples/preview/immutable-vector-rebinding.atto',
+  'examples/preview/immutable-list.atto',
+  'examples/preview/immutable-map-set.atto',
+  'examples/preview/immutable-collection-pipelines.atto',
   'examples/preview/struct-record-pair-entry.atto',
   'examples/preview/browser-websocket-client.atto',
   'examples/preview/javascript-package-interop.atto',
@@ -263,10 +306,15 @@ export function validateBrandPng(bytes, name) {
 export const PUBLICATION_ASSETS = Object.freeze([
   'index.html',
   'atto-the-pl/index.html',
+  'comparisons/index.html',
+  'comparisons/comparisons.css',
   // Reviewed presentation assets, never an entire directory wildcard.
   'deck/index.html',
   'deck/deck.css',
   'deck/deck.js',
+  'survey/index.html',
+  'survey/survey.css',
+  'survey/survey.js',
   'assets/site.css',
   'assets/atto-logo.svg',
   'assets/atto-mark.svg',
@@ -302,6 +350,29 @@ export const PUBLICATION_ASSETS = Object.freeze([
   'whitepapers/assets/11-structured-concurrency.svg',
 ]);
 
+/**
+ * Defense in depth: the allowlist is reviewed source, but never let an accidental
+ * traversal, private source path or duplicate name turn it into a file-copy
+ * primitive. Validate BEFORE reading inputs or removing the prior destination.
+ */
+export function validateReleasePaths(playAssets = ASSETS, publicationAssets = PUBLICATION_ASSETS) {
+  for (const [scope, names] of [['play', playAssets], ['publication', publicationAssets]]) {
+    if (!Array.isArray(names) || new Set(names).size !== names.length) {
+      throw new Error('Duplicate or malformed release allowlist: ' + scope);
+    }
+    for (const name of names) {
+      if (typeof name !== 'string' ||
+          !name.split('/').every(part => /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(part)) ||
+          /(?:^|\/)(?:tests|tools|scripts|node_modules)(?:\/|$)/.test(name) ||
+          /(?:^|\/)(?:package(?:-lock)?\.json|BUILD_RECEIPT\.md)$/.test(name) ||
+          (scope === 'publication' && (name === 'play' || name.startsWith('play/') ||
+            name === 'release-manifest.json'))) {
+        throw new Error('Unsafe release asset path: ' + String(name));
+      }
+    }
+  }
+}
+
 export async function packagePlayground({
   root = fileURLToPath(new URL('../../play/', import.meta.url)),
   outputRoot = fileURLToPath(new URL('../../', import.meta.url)),
@@ -309,9 +380,16 @@ export async function packagePlayground({
   sourceCommit = null,
   renderedSiteRoot = null
 } = {}) {
+  validateReleasePaths();
   const source = resolve(root), workspace = resolve(outputRoot), destination = join(workspace, '_site');
   if (source !== join(workspace, 'play')) throw new Error('Unexpected public source directory');
   if (sourceCommit !== null && !/^[a-f0-9]{40}$/.test(sourceCommit)) throw new Error('Invalid release commit');
+  // An allowlisted child may appear regular when a symlinked source root is
+  // followed by lstat/readFile. Refuse the root before reading any asset.
+  const sourceStat = await lstat(source);
+  if (!sourceStat.isDirectory() || sourceStat.isSymbolicLink()) {
+    throw new Error('Release source root must be a real directory');
+  }
   if (typeof renderedSiteRoot !== 'string' || !renderedSiteRoot) {
     throw new Error('Reviewed Jekyll publication build is required');
   }
@@ -334,7 +412,7 @@ export async function packagePlayground({
       if (i === segments.length-1 ? !stat.isFile() : !stat.isDirectory()) throw new Error('Not a regular asset: ' + name);
     }
     const bytes = await readFile(current);
-    if (!bytes.length || bytes.length > 1024 * 1024) throw new Error('Invalid asset size: ' + name);
+    if (!bytes.length || bytes.length > maxAssetBytes(name)) throw new Error('Invalid asset size: ' + name);
     entries.push({name, bytes});
   }
   const publicationEntries = [];
@@ -350,7 +428,7 @@ export async function packagePlayground({
       }
     }
     const bytes = await readFile(current);
-    if (!bytes.length || bytes.length > 1024 * 1024) throw new Error('Invalid publication asset size: ' + name);
+    if (!bytes.length || bytes.length > MAX_ASSET_BYTES) throw new Error('Invalid publication asset size: ' + name);
     if (name.startsWith('assets/') && name.endsWith('.png')) validateBrandPng(bytes,name);
     const content = bytes.toString('utf8');
     let releaseBytes = bytes;
@@ -386,6 +464,11 @@ export async function packagePlayground({
         }
         validationHtml = inspected.replace(trustedTag, '');
       }
+      if (name === 'survey/index.html') {
+        const trustedTag = '<script src="./survey.js" defer></script>';
+        if (inspected.split(trustedTag).length !== 2) throw new Error('Missing or duplicate survey entry script');
+        validationHtml = inspected.replace(trustedTag, '');
+      }
       if (!/^<!doctype html>/i.test(validationHtml.trimStart()) ||
           /<script\b|<iframe\b|<object\b|<embed\b/i.test(validationHtml) ||
           /<[^>]+\bon[a-z]+\s*=/i.test(validationHtml) ||
@@ -405,7 +488,7 @@ export async function packagePlayground({
       if (/@import\b|url\s*\(/i.test(content)) throw new Error('External CSS dependency is forbidden: ' + name);
     } else if (name.endsWith('.js')) {
       // Restrict executable website JS to this audited, small, offline-only file.
-      if (name !== 'deck/deck.js' || bytes.length > 16384 ||
+      if (!['deck/deck.js','survey/survey.js'].includes(name) || bytes.length > 16384 ||
           /\b(?:eval|Function)\s*\(|document\.write\s*\(|\.innerHTML\s*=|\bfetch\s*\(|XMLHttpRequest|WebSocket|\bimport\s*\(/.test(content)) {
         throw new Error('Unsafe deck publication script: ' + name);
       }

@@ -14,7 +14,7 @@ const header = (name, source) => EXEC.has(name)
   : assert.match(source, /^\/\/ (?:PREVIEW ONLY:|SYNTAX PREVIEW)/, name);
 const registeredCount = (app, name) => JSON.parse(
   app.match(/const PREVIEW_EXAMPLES = new Set\((\[[^\n]+\])\)/)[1]).filter(x => x === 'preview/' + name).length;
-const previews = ["binary-data","bitwise","pointers","pipe-rpipe","functional-pipelines","channel-operators","collections","supervisor-boundaries","nested-actors","http-fs","permissions","actor-isolation","annotations","ownership","typed-messages","error-propagation","pattern-collections","concurrency","boolean-operators","generators","async-iterators","tasks-async","match-values","fib-match","match-types-is","use-using-with","modules","namespaces","contract-class-struct","contract-actor","contract-module","contract-static-class","contract-namespace","actor-receiver-methods","stdio-channels","traits-interfaces","diamond-inheritance","diamond-override-annotation","classes-deferred-final","data-shapes","effects","lexical-scope-pure","suspends","nio-reactor","mutex-locks","mutable-state","state-containers","borrow-checking","borrow-arc-send-atomic-box","dyn-interfaces","box-ownership","arc-sharing","sends-capabilities","atomic-ordering","weak-pin-lifetimes","borrow-typed","borrow-lifetimes","borrow-mut","borrow-suspension","sendable-serializable","freeze-share","copy-deep-copy","shared-rwlock","guard","lambdas","lambdas-advanced","closures-functors","routine","callable-body-styles","visibility-modifiers","function-pipeline","actor-pipeline","supervisor-mailbox","trap","trap-result","defer-recover","result-option","result-option-end","channel-bounded","channel-probe","channel-unbounded","rx-observable","rx-interop","annotations-override","result-patterns-typed","typed-actor-messaging","unary-actor-replies","caret-return","optional-omittable","susp-shorthand","timers-sleep","symbols","generic-defaults","collection-factories","local-mutability","sealed-classes","typeof-operator","ffi-aot","error-traits","enum-methods","lambda-delimiters","generic-inference-ascription","typed-match-select","static-select-plans","dynamic-select-plans","package-namespace-imports","return-first-signatures","operator-spellings","actor-pipeline-bang-aliases","data-oriented-layouts","pkg-import-forms","core-alloc-stdlib","collections-inline-literals","struct-record-pair-entry","browser-websocket-client","javascript-package-interop","result-question-mark","exception-unwind-hooks","typed-supervisor-notices","ownership-bang-operators","tenantvm-capability-boundaries","async-select-cancellation","gpu-simd-collections","copy-doublebang-flat-guest","return-first-arrow-guest","lambda-delimiters-guest","collection-layout-soa-guest","collection-layout-aos-guest","collection-layout-aosoa-guest","ifnot-unless-guard","collection-literal-shapes","immutable-vector-const","immutable-vector-updates","immutable-vector-rebinding","immutable-list","immutable-map-set","immutable-collection-pipelines","borrow-disjoint-fields","borrow-nll-control-flow","borrow-method-effects","borrow-actor-state-projections","borrow-actor-named-receivers"];
+const previews = ["binary-data","bitwise","pointers","pipe-rpipe","functional-pipelines","channel-operators","collections","supervisor-boundaries","nested-actors","http-fs","permissions","actor-isolation","annotations","ownership","typed-messages","error-propagation","pattern-collections","concurrency","boolean-operators","generators","async-iterators","tasks-async","match-values","fib-match","match-types-is","use-using-with","with-scoped-deadlines","with-refined-integers","with-refined-strings","where-generic-future","where-type-bounds","modules","namespaces","contract-class-struct","contract-actor","contract-module","contract-static-class","contract-namespace","actor-receiver-methods","stdio-channels","traits-interfaces","diamond-inheritance","diamond-override-annotation","classes-deferred-final","data-shapes","effects","lexical-scope-pure","suspends","nio-reactor","mutex-locks","mutable-state","state-containers","borrow-checking","borrow-arc-send-atomic-box","dyn-interfaces","box-ownership","arc-sharing","sends-capabilities","atomic-ordering","weak-pin-lifetimes","borrow-typed","borrow-lifetimes","borrow-mut","borrow-disjoint-fields","borrow-nll-control-flow","borrow-method-effects","borrow-actor-state-projections","borrow-actor-named-receivers","borrow-suspension","sendable-serializable","freeze-share","copy-deep-copy","shared-rwlock","guard","ifnot-unless-guard","lambdas","lambdas-advanced","closures-functors","routine","callable-body-styles","visibility-modifiers","function-pipeline","actor-pipeline","supervisor-mailbox","trap","trap-result","defer-recover","result-option","result-option-end","channel-bounded","channel-probe","channel-unbounded","rx-observable","rx-interop","annotations-override","result-patterns-typed","typed-actor-messaging","unary-actor-replies","caret-return","conditional-return","optional-omittable","susp-shorthand","timers-sleep","symbols","generic-defaults","collection-factories","local-mutability","sealed-classes","typeof-operator","ffi-aot","error-traits","enum-methods","lambda-delimiters","generic-inference-ascription","typed-match-select","static-select-plans","dynamic-select-plans","package-namespace-imports","return-first-signatures","operator-spellings","actor-pipeline-bang-aliases","actor-lifecycle-ready","actor-pipe-without-ready","data-oriented-layouts","pkg-import-forms","core-alloc-stdlib","collections-inline-literals","collection-literal-shapes","immutable-vector-const","immutable-vector-updates","immutable-vector-rebinding","immutable-list","immutable-map-set","immutable-collection-pipelines","struct-record-pair-entry","browser-websocket-client","javascript-package-interop","result-question-mark","exception-unwind-hooks","typed-supervisor-notices","ownership-bang-operators","tenantvm-capability-boundaries","async-select-cancellation","gpu-simd-collections","copy-doublebang-flat-guest","return-first-arrow-guest","lambda-delimiters-guest","collection-layout-soa-guest","collection-layout-aos-guest","collection-layout-aosoa-guest"];
 test('every preview dropdown option has a safe .atto source and a clear warning', async () => {
   const html = await read('index.html');
   const app = await read('src/app.js');
@@ -55,7 +55,7 @@ test('callable body preview covers fnc, routine, inline and mtd forms and runs i
     'routine routine_arrow() -> int {',
     'routine routine_end() -> int\n',
     'routine routine_delimited() -> int ::',
-    'method inline_colon() : int {',
+    'mtd inline_colon() : int {',
     'fnc inline_colon_arrow() : int -> {',
     'inline_arrow() -> int {',
     'inline_end() -> int\n',
@@ -122,10 +122,10 @@ test('boolean samples never advertise comma/pipe as logical AND/OR', async () =>
   }
 });
 
-test('trap preview uses caller-side trap expression with Option<Result> typing', async () => {
+test('legacy pinned trap preview retains exact historical Option<Result> executable behavior', async () => {
   const source = await read('examples/preview/trap.atto');
   const html = await read('index.html');
-  assert.match(html, /<option value="preview\/trap">trap keyword — catch throws \/ Option \/ Result<\/option>/);
+  assert.match(html, /<option value="preview\/trap">trap — legacy Option behavior \(pinned compiler only\)<\/option>/);
   assert.doesNotMatch(html, /Trap \/ fatal fault/);
   assert.match(source, /fnc checked_id\(int id\): Result<int, String>/);
   assert.doesNotMatch(source, /\btrap\s+fnc\b/);
@@ -298,7 +298,7 @@ test('preview additions have an enabled compile/execute workflow', async () => {
   assert.match(html, /<optgroup label="Language showcase — executable in browser">/);
   assert.match(html, /Language previews — syntax only \(compiler diagnostics\)/);
   assert.match(app, /runButton\.disabled = controlsDisabled/);
-  assert.match(app, /formatButton\.disabled = value \|\| PREVIEW_EXAMPLES\.has\(selector\.value\)/);
+  assert.match(app, /formatButton\.disabled = value \|\| executionFenced \|\| PREVIEW_EXAMPLES\.has\(selector\.value\)/);
   for (const name of names) {
     assert.equal(html.split('value="preview/' + name + '"').length - 1, 1);
     assert.equal(registeredCount(app, name), 1);
@@ -442,7 +442,7 @@ test('preview inventory is exact, and preview-only source remains fail-closed', 
   assert.match(app, /runButton\.addEventListener\('click'/);
   assert.doesNotMatch(app, /runButton\.disabled = controlsDisabled \|\| preview/);
   assert.match(app, /runButton\.disabled = controlsDisabled/);
-  assert.match(app, /formatButton\.disabled = value \|\| PREVIEW_EXAMPLES\.has\(selector\.value\)/);
+  assert.match(app, /formatButton\.disabled = value \|\| executionFenced \|\| PREVIEW_EXAMPLES\.has\(selector\.value\)/);
   assert.match(app, /onSelectionStart: invalidateArtifact/);
 });
 
@@ -654,7 +654,7 @@ test('explicit ownership preview runs bounded loans in the browser', async () =>
   assert.equal(release.split("'examples/preview/borrow-checking.atto'").length - 1, 1);
   assert.match(app, /runButton\.disabled = controlsDisabled/);
   assert.match(app, /formatButton\.disabled = controlsDisabled \|\| preview/);
-  assert.match(app, /checkFormatButton\.disabled = value \|\| PREVIEW_EXAMPLES\.has\(selector\.value\)/);
+  assert.match(app, /checkFormatButton\.disabled = value \|\| executionFenced \|\| PREVIEW_EXAMPLES\.has\(selector\.value\)/);
 });
 
 test('ownership and concurrency containers are taught without claiming compiler support', async () => {
@@ -711,6 +711,12 @@ test('canonical trap-result stays syntax-only while published trap retains its e
   const legacy = await read('examples/preview/trap.atto');
   const html = await read('index.html');
   assert.match(canonical, /^\/\/ SYNTAX PREVIEW/);
+  assert.match(canonical, /Result<int, Error> success = trap checked_id\(5\)/);
+  assert.match(canonical, /Result<int, Error> invalid = trap checked_id\(-1\)/);
+  assert.match(canonical, /Result<int, Error> plain = trap count_or_throw\(7\)/);
+  assert.match(canonical, /throw! Error\("unexpected id"\)/);
+  assert.match(canonical, /E_TRAP_ERROR_JOIN/);
+  assert.doesNotMatch(canonical, /val Option<Result</);
   assert.match(canonical, /Result<Option<int>, Error> absent = trap optional_id\(false\)/);
   assert.match(canonical, /Result<int, Error> thrown = trap checked_or_throw\(13\)/);
   assert.match(legacy, /Option<Result<int, String>> success = trap checked_id\(5\)/);
