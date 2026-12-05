@@ -36,6 +36,8 @@ function allowedAsset(url) {
     if (path.includes('\\') || path.includes('\0') ||
         path.split('/').includes('..')) return null;
     const asset = path === '/' ? '/index.html' :
+      path === '/play' ? '/play/index.html' :
+      path === '/play/create' ? '/play/create/index.html' :
       path.endsWith('/') ? path + 'index.html' : path;
     return ALLOWED.has(asset) ? asset.slice(1) : null;
   } catch {

@@ -2,14 +2,15 @@ import { createWorkerTask } from './worker-task.js';
 import { carrierSupported, createCarrierChannel } from './ores-carrier-channel.js';
 import { installEditor } from './editor.js';
 import { formatDiagnostic, formatWasm, compilerDiagnosticGuidance } from './ui.js';
-import { installProgramPicker } from './program-picker.js';
+import { installProgramPicker, deferredEditorLibrarySession } from './program-picker.js';
+import { STORAGE_AUTHORITY_KEY, STORAGE_KEY, MAX_STORAGE_CODE_UNITS } from './saved-programs.js';
 import { mapFormatCaret } from './formatter-runtime.js';
 // Verified language examples appear in the regular Examples picker group.
 // Their preview/ source paths remain stable for the pinned compiler/source oracle.
-const PREVIEW_EXAMPLES = new Set(["preview/binary-data","preview/bitwise","preview/pointers","preview/pipe-rpipe","preview/functional-pipelines","preview/channel-operators","preview/collections","preview/supervisor-boundaries","preview/nested-actors","preview/http-fs","preview/permissions","preview/actor-isolation","preview/annotations","preview/ownership","preview/typed-messages","preview/error-propagation","preview/pattern-collections","preview/concurrency","preview/boolean-operators","preview/generators","preview/async-iterators","preview/tasks-async","preview/match-values","preview/fib-match","preview/match-types-is","preview/use-using-with","preview/with-scoped-deadlines","preview/with-refined-integers","preview/with-refined-strings","preview/where-generic-future","preview/where-type-bounds","preview/modules","preview/namespaces","preview/contract-class-struct","preview/contract-actor","preview/contract-module","preview/contract-static-class","preview/contract-namespace","preview/actor-receiver-methods","preview/stdio-channels","preview/traits-interfaces","preview/diamond-inheritance","preview/diamond-override-annotation","preview/classes-deferred-final","preview/data-shapes","preview/effects","preview/lexical-scope-pure","preview/suspends","preview/nio-reactor","preview/mutex-locks","preview/mutable-state","preview/state-containers","preview/borrow-checking","preview/borrow-arc-send-atomic-box","preview/dyn-interfaces","preview/box-ownership","preview/arc-sharing","preview/sends-capabilities","preview/atomic-ordering","preview/weak-pin-lifetimes","preview/borrow-typed","preview/borrow-lifetimes","preview/borrow-mut","preview/borrow-disjoint-fields","preview/borrow-nll-control-flow","preview/borrow-method-effects","preview/borrow-actor-state-projections","preview/borrow-actor-named-receivers","preview/borrow-suspension","preview/sendable-serializable","preview/freeze-share","preview/copy-deep-copy","preview/shared-rwlock","preview/guard","preview/ifnot-unless-guard","preview/lambdas","preview/lambdas-advanced","preview/closures-functors","preview/routine","preview/callable-body-styles","preview/visibility-modifiers","preview/function-pipeline","preview/actor-pipeline","preview/supervisor-mailbox","preview/trap","preview/trap-result","preview/defer-recover","preview/result-option","preview/result-option-end","preview/channel-bounded","preview/channel-probe","preview/channel-unbounded","preview/rx-observable","preview/rx-interop","preview/annotations-override","preview/result-patterns-typed","preview/typed-actor-messaging","preview/unary-actor-replies","preview/caret-return","preview/optional-omittable","preview/susp-shorthand","preview/timers-sleep","preview/symbols","preview/generic-defaults","preview/collection-factories","preview/local-mutability","preview/sealed-classes","preview/typeof-operator","preview/ffi-aot","preview/error-traits","preview/enum-methods","preview/lambda-delimiters","preview/generic-inference-ascription","preview/typed-match-select","preview/static-select-plans","preview/dynamic-select-plans","preview/package-namespace-imports","preview/return-first-signatures","preview/operator-spellings","preview/actor-pipeline-bang-aliases","preview/actor-lifecycle-ready","preview/actor-pipe-without-ready","preview/data-oriented-layouts","preview/pkg-import-forms","preview/core-alloc-stdlib","preview/collections-inline-literals","preview/collection-literal-shapes","preview/immutable-vector-const","preview/immutable-vector-updates","preview/immutable-vector-rebinding","preview/immutable-list","preview/immutable-map-set","preview/immutable-collection-pipelines","preview/struct-record-pair-entry","preview/browser-websocket-client","preview/javascript-package-interop","preview/result-question-mark","preview/exception-unwind-hooks","preview/typed-supervisor-notices","preview/ownership-bang-operators","preview/tenantvm-capability-boundaries","preview/async-select-cancellation","preview/gpu-simd-collections","preview/copy-doublebang-flat-guest","preview/return-first-arrow-guest","preview/lambda-delimiters-guest","preview/collection-layout-soa-guest","preview/collection-layout-aos-guest","preview/collection-layout-aosoa-guest"]);
+const PREVIEW_EXAMPLES = new Set(["preview/binary-data","preview/bitwise","preview/pointers","preview/pipe-rpipe","preview/functional-pipelines","preview/channel-operators","preview/collections","preview/supervisor-boundaries","preview/nested-actors","preview/http-fs","preview/permissions","preview/actor-isolation","preview/annotations","preview/ownership","preview/typed-messages","preview/error-propagation","preview/pattern-collections","preview/concurrency","preview/boolean-operators","preview/generators","preview/async-iterators","preview/tasks-async","preview/match-values","preview/fib-match","preview/match-types-is","preview/use-using-with","preview/with-scoped-deadlines","preview/with-refined-integers","preview/with-refined-strings","preview/where-generic-future","preview/where-type-bounds","preview/modules","preview/namespaces","preview/contract-class-struct","preview/contract-actor","preview/contract-module","preview/contract-static-class","preview/contract-namespace","preview/actor-receiver-methods","preview/stdio-channels","preview/traits-interfaces","preview/diamond-inheritance","preview/diamond-override-annotation","preview/classes-deferred-final","preview/data-shapes","preview/effects","preview/lexical-scope-pure","preview/suspends","preview/nio-reactor","preview/mutex-locks","preview/mutable-state","preview/state-containers","preview/borrow-checking","preview/borrow-arc-send-atomic-box","preview/dyn-interfaces","preview/box-ownership","preview/arc-sharing","preview/sends-capabilities","preview/atomic-ordering","preview/weak-pin-lifetimes","preview/borrow-typed","preview/borrow-lifetimes","preview/borrow-mut","preview/borrow-disjoint-fields","preview/borrow-nll-control-flow","preview/borrow-method-effects","preview/borrow-actor-state-projections","preview/borrow-actor-named-receivers","preview/borrow-suspension","preview/sendable-serializable","preview/freeze-share","preview/copy-deep-copy","preview/shared-rwlock","preview/guard","preview/ifnot-unless-guard","preview/lambdas","preview/lambdas-advanced","preview/closures-functors","preview/routine","preview/callable-body-styles","preview/visibility-modifiers","preview/function-pipeline","preview/actor-pipeline","preview/supervisor-mailbox","preview/trap","preview/trap-result","preview/defer-recover","preview/result-option","preview/result-option-end","preview/channel-bounded","preview/channel-probe","preview/channel-unbounded","preview/rx-observable","preview/rx-interop","preview/annotations-override","preview/result-patterns-typed","preview/typed-actor-messaging","preview/unary-actor-replies","preview/caret-return","preview/conditional-return","preview/optional-omittable","preview/susp-shorthand","preview/timers-sleep","preview/symbols","preview/generic-defaults","preview/collection-factories","preview/local-mutability","preview/sealed-classes","preview/typeof-operator","preview/ffi-aot","preview/error-traits","preview/enum-methods","preview/lambda-delimiters","preview/generic-inference-ascription","preview/typed-match-select","preview/static-select-plans","preview/dynamic-select-plans","preview/package-namespace-imports","preview/return-first-signatures","preview/operator-spellings","preview/actor-pipeline-bang-aliases","preview/actor-lifecycle-ready","preview/actor-pipe-without-ready","preview/data-oriented-layouts","preview/pkg-import-forms","preview/core-alloc-stdlib","preview/collections-inline-literals","preview/collection-literal-shapes","preview/immutable-vector-const","preview/immutable-vector-updates","preview/immutable-vector-rebinding","preview/immutable-list","preview/immutable-map-set","preview/immutable-collection-pipelines","preview/struct-record-pair-entry","preview/browser-websocket-client","preview/javascript-package-interop","preview/result-question-mark","preview/exception-unwind-hooks","preview/typed-supervisor-notices","preview/ownership-bang-operators","preview/tenantvm-capability-boundaries","preview/async-select-cancellation","preview/gpu-simd-collections","preview/copy-doublebang-flat-guest","preview/return-first-arrow-guest","preview/lambda-delimiters-guest","preview/collection-layout-soa-guest","preview/collection-layout-aos-guest","preview/collection-layout-aosoa-guest"]);
 // Previews whose exact source compiles and executes on the pinned compiler
 // (oracle: example-backend-profile.json). All others report diagnostics.
-const EXECUTABLE_PREVIEWS = new Set(["preview/bitwise","preview/pointers","preview/functional-pipelines","preview/boolean-operators","preview/generators","preview/tasks-async","preview/match-values","preview/fib-match","preview/match-types-is","preview/modules","preview/traits-interfaces","preview/diamond-inheritance","preview/classes-deferred-final","preview/data-shapes","preview/lexical-scope-pure","preview/suspends","preview/state-containers","preview/borrow-checking","preview/borrow-suspension","preview/guard","preview/lambdas","preview/closures-functors","preview/routine","preview/callable-body-styles","preview/visibility-modifiers","preview/function-pipeline","preview/trap","preview/defer-recover","preview/result-option","preview/result-option-end","preview/susp-shorthand","preview/timers-sleep","preview/generic-inference-ascription","preview/operator-spellings","preview/result-question-mark","preview/exception-unwind-hooks","preview/copy-doublebang-flat-guest","preview/return-first-arrow-guest","preview/lambda-delimiters-guest","preview/collection-layout-soa-guest","preview/collection-layout-aos-guest","preview/collection-layout-aosoa-guest"]);
+const EXECUTABLE_PREVIEWS = new Set(["preview/bitwise","preview/pointers","preview/functional-pipelines","preview/boolean-operators","preview/generators","preview/tasks-async","preview/match-values","preview/fib-match","preview/match-types-is","preview/modules","preview/traits-interfaces","preview/diamond-inheritance","preview/classes-deferred-final","preview/data-shapes","preview/lexical-scope-pure","preview/suspends","preview/state-containers","preview/borrow-checking","preview/borrow-suspension","preview/guard","preview/lambdas","preview/closures-functors","preview/routine","preview/callable-body-styles","preview/visibility-modifiers","preview/function-pipeline","preview/trap","preview/defer-recover","preview/result-option","preview/result-option-end","preview/conditional-return","preview/susp-shorthand","preview/timers-sleep","preview/generic-inference-ascription","preview/operator-spellings","preview/result-question-mark","preview/exception-unwind-hooks","preview/copy-doublebang-flat-guest","preview/return-first-arrow-guest","preview/lambda-delimiters-guest","preview/collection-layout-soa-guest","preview/collection-layout-aos-guest","preview/collection-layout-aosoa-guest"]);
 const EXAMPLES = ['hello', 'fib', 'primes', 'conditions', 'overflow', 'error', 'classes', 'actors', 'enums', ...PREVIEW_EXAMPLES];
 const samples = {};
 async function loadSample(name) {
@@ -33,6 +34,8 @@ const checkFormatButton = document.querySelector('#check-format');
 const supportLabel = document.querySelector('#example-support');
 let working = false;
 let formatting = false;
+let sampleLoading = false;
+let executionFenced = false;
 function updateExampleSupport() {
   if (selector.value === 'preview/trap') {
     supportLabel.textContent = 'Legacy pinned-compiler demonstration: trap returns Option here. Canonical AttoLang uses Result; select the trap-to-Result preview for the current language contract.';
@@ -56,13 +59,17 @@ function updateExampleSupport() {
   const preview = PREVIEW_EXAMPLES.has(selector.value);
   // Language previews must be testable through the real compiler, not
   // silently disabled or claimed runnable. Admission is decided by Wasm.
-  const controlsDisabled = working || formatting;
+  const controlsDisabled = working || formatting || sampleLoading || executionFenced;
   runButton.disabled = controlsDisabled;
   compileButton.disabled = controlsDisabled;
   formatButton.disabled = controlsDisabled || preview;
   checkFormatButton.disabled = controlsDisabled || preview;
   runButton.title = 'Compile then execute with the pinned Rust/Wasm compiler';
   compileButton.title = 'Compile with the pinned Rust/Wasm compiler; show diagnostics on rejection';
+  if (executionFenced) {
+    supportLabel.textContent = 'Worker retirement unconfirmed. Reload the page before running or formatting again.';
+    supportLabel.dataset.support = 'fenced';
+  }
 }
 
 updateExampleSupport();
@@ -73,14 +80,224 @@ const diagnostics = document.querySelector('#diagnostics');
 const status = document.querySelector('#status');
 const bytesLabel = document.querySelector('#bytes');
 const wasmPreview = document.querySelector('#wasm-preview');
+// Readiness inspection is deliberately separate from migration consent.
+const inspectStorageButton = document.querySelector('#inspect-program-storage');
+const storageStatus = document.querySelector('#program-storage-status');
+const migrateButton=document.querySelector('#confirm-program-migration');
+const exportLegacyRecovery=document.querySelector('#export-legacy-recovery');
+const exportTransactionalRecovery=document.querySelector('#export-transactional-recovery');
+let migrationConsent=null,storageInspectionGeneration=0,storageControlBusy=false;
+function clearMigrationConsent(){
+  migrationConsent=null;
+  ++storageInspectionGeneration;
+  migrateButton.disabled=true;
+}
+function storageControlsBusy(value){
+  storageControlBusy=value;
+  inspectStorageButton.disabled=exportLegacyRecovery.disabled=exportTransactionalRecovery.disabled=value;
+  migrateButton.disabled=value||migrationConsent===null;
+}
+function downloadRecoveryFile(name,text){
+  const url=URL.createObjectURL(new Blob([text],{type:'application/json'}));
+  try{const link=document.createElement('a');link.href=url;link.download=name;link.click();}
+  finally{setTimeout(()=>URL.revokeObjectURL(url),5000);}
+}
+// Select once per page. A present or unreadable marker must never permit a
+// writable legacy fallback, even if opening the transactional session fails.
+let authorityPresent=true;
+try { authorityPresent=window.localStorage.getItem(STORAGE_AUTHORITY_KEY)!==null; }
+catch { /* fail closed; built-in examples and unsaved editor remain usable */ }
+const librarySession=authorityPresent?deferredEditorLibrarySession(async()=>{
+  const {openActiveProgramSession}=await import('./program-library-idb.js');
+  let channel;
+  try {
+    if(typeof BroadcastChannel==='function')
+      channel=new BroadcastChannel('atto.playground.saved-programs.changes.v1');
+    const session=await openActiveProgramSession({channel});
+    storageStatus.textContent='Transactional saved-program storage active in this page.';
+    return session;
+  }catch(error){
+    channel?.close();
+    storageStatus.textContent='Transactional storage unavailable. Saved-program writes blocked; inspect recovery state.';
+    throw error;
+  }
+}):null;
+if(authorityPresent)storageStatus.textContent='Checking existing transactional authority…';
+window.addEventListener('storage',event=>{
+  if(event.key===STORAGE_AUTHORITY_KEY||event.key===STORAGE_KEY||event.key===null){
+    clearMigrationConsent();
+    storageStatus.textContent='Storage may have changed. Check readiness again; preserve unsaved code before reloading.';
+  }
+});
+inspectStorageButton.addEventListener('click', async () => {
+  if (storageControlBusy) return;
+  clearMigrationConsent();
+  const request=storageInspectionGeneration;
+  storageControlsBusy(true);
+  storageStatus.textContent = 'Checking saved-program storage…';
+  try {
+    const {inspectStorageCutover}=await import('./program-library-idb.js');
+    const inspected=await inspectStorageCutover();
+    if(request!==storageInspectionGeneration)return;
+    const {inspection:state,plan}=inspected;
+    if(['begin','resume-create','finalize'].includes(plan.kind)&&typeof navigator.locks?.request==='function')
+      migrationConsent=inspected;
+    if(plan.kind==='open-active'){
+      storageStatus.textContent=authorityPresent?'Transactional library verified. Reload if this session is fenced.':'Transactional library verified. Reload to open it.';
+      return;
+    }
+    if(plan.kind==='resume-create'||plan.kind==='finalize'){
+      storageStatus.textContent='Migration pending. Saved-program writes blocked; explicit recovery required.';
+      return;
+    }
+    const messages = {
+      'migration-required': 'Migration requires consent. '+state.legacyProgramCount+' legacy program(s); export a backup first.',
+      'ready': 'Existing transactional library found ('+state.programCount+' program(s)). Authority mismatch; recovery required.',
+      'legacy-diverged': 'Legacy and transactional storage differ. Recovery is required before migration.',
+      'invalid-legacy': 'Legacy storage is malformed. Do not overwrite it; recovery is required.',
+      'incomplete-library': 'Transactional initialization is incomplete. Recovery is required.'
+    };
+    storageStatus.textContent = (plan.kind==='blocked'?'Recovery required: '+plan.reason+'. ': '') +
+      (messages[state.kind] ?? 'Storage state unavailable; no migration performed.');
+  } catch {
+    storageStatus.textContent = 'Storage check failed or changed during inspection. Retry; no migration performed.';
+  } finally { storageControlsBusy(false); }
+});
+migrateButton.addEventListener('click',async()=>{
+  if(storageControlBusy||migrationConsent===null)return;
+  const consent=migrationConsent;
+  // A browser cannot prove that older, nonparticipating tabs have closed.
+  // Require explicit acknowledgement and never reload or overwrite the editor.
+  if(!window.confirm('Experimental migration: have you exported backups, preserved unsaved code, and closed all other playground tabs? Original legacy data is retained. Continue?'))return;
+  if(consent!==migrationConsent)return;
+  clearMigrationConsent();
+  storageControlsBusy(true);
+  storageStatus.textContent='Migrating saved-program storage…';
+  try{
+    const {executeStorageCutover}=await import('./program-library-idb.js');
+    await executeStorageCutover({consent});
+    storageStatus.textContent='Migration verified. Preserve unsaved code, then reload manually to open transactional storage.';
+  }catch{
+    storageStatus.textContent='Migration did not complete. Check readiness again and export recovery data; do not reset storage.';
+  }finally{storageControlsBusy(false);}
+});
+exportLegacyRecovery.addEventListener('click',()=>{
+  if(storageControlBusy)return;
+  try{
+    const raw=window.localStorage.getItem(STORAGE_KEY);
+    if(raw!==null&&(typeof raw!=='string'||raw.length>MAX_STORAGE_CODE_UNITS))
+      throw new Error('Legacy export exceeds limit');
+    // JSON string envelope preserves exact UTF-16 code units, even malformed
+    // JSON or lone surrogates. This is recovery evidence, not an import file.
+    downloadRecoveryFile('atto-legacy-recovery.json',JSON.stringify({format:'atto.playground.legacy-recovery.v1',raw}));
+    storageStatus.textContent='Original legacy recovery data exported.';
+  }catch{storageStatus.textContent='Legacy recovery export unavailable; no data changed.';}
+});
+exportTransactionalRecovery.addEventListener('click',async()=>{
+  if(storageControlBusy)return;
+  storageControlsBusy(true);
+  try{
+    const {readProgramLibraryForRecovery}=await import('./program-library-idb.js');
+    const {manifest,parts}=await readProgramLibraryForRecovery();
+    downloadRecoveryFile('atto-transactional-recovery.json',JSON.stringify({manifest,parts}));
+    storageStatus.textContent='Transactional recovery bundle exported.';
+  }catch{storageStatus.textContent='Transactional recovery export unavailable; no data changed.';}
+  finally{storageControlsBusy(false);}
+});
+// Restoration is an import into a verified active library, not an authority
+// repair or a rollback of its revision. Never discard unrelated records.
+const restoreFile=document.querySelector('#restore-recovery-file');
+const restorePolicy=document.querySelector('#restore-recovery-policy');
+const previewBundleButton=document.querySelector('#preview-recovery-bundle');
+const applyBundleButton=document.querySelector('#apply-recovery-bundle');
+const restoreStatus=document.querySelector('#restore-recovery-status');
+let bundleConsent=null,bundleGeneration=0,bundleBusy=false;
+function clearBundleConsent(){
+  bundleConsent=null;++bundleGeneration;applyBundleButton.disabled=true;
+}
+function bundleControls(value){
+  bundleBusy=value;
+  restoreFile.disabled=restorePolicy.disabled=previewBundleButton.disabled=value||!librarySession;
+  applyBundleButton.disabled=value||!bundleConsent||!librarySession;
+}
+restoreFile.addEventListener('change',()=>{
+  clearBundleConsent();restoreStatus.textContent='Verify the selected bundle before restoring.';
+});
+restorePolicy.addEventListener('change',()=>{
+  clearBundleConsent();restoreStatus.textContent='Conflict policy changed; verify the bundle again.';
+});
+window.addEventListener('storage',event=>{
+  if(event.key===STORAGE_AUTHORITY_KEY||event.key===STORAGE_KEY||event.key===null)clearBundleConsent();
+});
+previewBundleButton.addEventListener('click',async()=>{
+  if(bundleBusy||!librarySession)return;
+  clearBundleConsent();const generation=bundleGeneration;
+  const file=restoreFile.files?.[0],policy=restorePolicy.value;
+  if(!file){restoreStatus.textContent='Choose a recovery bundle first.';return;}
+  bundleControls(true);
+  try{
+    const {MAX_RECOVERY_BUNDLE_BYTES,previewRecoveryBundle}=await import('./program-library-idb.js');
+    if(file.size>MAX_RECOVERY_BUNDLE_BYTES)throw new Error('Bundle exceeds size limit');
+    const text=await file.text();
+    const preview=await previewRecoveryBundle(text,librarySession);
+    if(generation!==bundleGeneration)return;
+    if(policy==='reject'&&preview.collisions.length){
+      restoreStatus.textContent='Bundle verified, but names conflict. Choose an explicit conflict policy and preview again.';
+      return;
+    }
+    bundleConsent={text,policy,revision:preview.revision,programCount:preview.programCount,collisions:preview.collisions.length};
+    restoreStatus.textContent='Verified '+preview.programCount+' program(s); '+preview.collisions.length+' name conflict(s); target revision '+preview.revision+'.';
+  }catch{restoreStatus.textContent='Bundle verification failed or active storage unavailable. No records changed.';}
+  finally{bundleControls(false);}
+});
+applyBundleButton.addEventListener('click',async()=>{
+  if(bundleBusy||!bundleConsent||!librarySession)return;
+  const consent=bundleConsent;
+  if(!window.confirm('Restore '+consent.programCount+' program(s) using policy '+consent.policy+'? Unrelated programs and editor source will be preserved.'))return;
+  if(bundleConsent!==consent)return;
+  clearBundleConsent();bundleControls(true);
+  try{
+    const result=await librarySession.commit({kind:'restoreBundle',bundleText:consent.text,onConflict:consent.policy},consent.revision);
+    restoreStatus.textContent='Recovery bundle restored at revision '+result.revision+'. Current editor contents unchanged.';
+    restoreFile.value='';
+  }catch{restoreStatus.textContent='Restore rejected. Verify the bundle and current revision again; no records overwritten.';}
+  finally{bundleControls(false);}
+});
+bundleControls(false);
+if(!librarySession)restoreStatus.textContent='Restore requires a verified active transactional library. Migration or recovery may be needed first.';
+// Recovery is explicitly enabled and isolated from the saved-program library.
+// No database is opened, and no source is written, on ordinary entry.
+let draftLibraryPromise;
+function recoveryLibrary() {
+  if (!draftLibraryPromise) {
+    draftLibraryPromise = import('./program-library-idb.js')
+      .then(({openProgramLibrary}) => openProgramLibrary({name:'atto.playground.draft-recovery.v1'}))
+      .catch(error => { draftLibraryPromise = undefined; throw error; });
+  }
+  return draftLibraryPromise;
+}
+const recovery = {
+  readDrafts: async () => (await recoveryLibrary()).readDrafts(),
+  checkpointDraft: async (draft,revision) => (await recoveryLibrary()).checkpointDraft(draft,revision),
+  discardDraft: async (id,revision) => (await recoveryLibrary()).discardDraft(id,revision)
+};
 const picker = installProgramPicker({
   selector, editor, nameInput: document.querySelector('#program-name'),
   saveButton: document.querySelector('#save-custom'), deleteButton: document.querySelector('#delete-custom'),
   savedGroup: document.querySelector('#saved-programs'), status, loadSample,
   onSelectionChange: updateExampleSupport,
   onSelectionStart: invalidateArtifact,
+  onLoadingChange: loading => { sampleLoading = loading; updateExampleSupport(); },
   exportButton: document.querySelector('#export-custom'), importButton: document.querySelector('#import-custom'),
-  importFile: document.querySelector('#import-file')
+  importFile: document.querySelector('#import-file'), librarySession,
+  draftRecovery: {library: recovery, activateButton: document.querySelector('#enable-recovery'),
+    list: document.querySelector('#draft-list'), checkpointButton: document.querySelector('#checkpoint-draft'),
+    restoreButton: document.querySelector('#restore-draft'), discardButton: document.querySelector('#discard-draft'),
+    refreshButton: document.querySelector('#refresh-drafts'), recoveryStatus: document.querySelector('#recovery-status'),
+    autoInput: document.querySelector('#auto-checkpoint'), intervalInput: document.querySelector('#checkpoint-interval')}
+});
+window.addEventListener('pagehide',event=>{
+  if(!event.persisted){picker.close();librarySession?.close();}
 });
 const tabNames = ['console', 'diagnostics', 'wasm'];
 const tabButtons = tabNames.map(name => document.querySelector('#tab-' + name));
@@ -132,6 +349,7 @@ const formatterTask = createWorkerTask();
 const FORMAT_DEADLINE_MS = 6000;
 const COMPILE_DEADLINE_MS = 10000;
 const RUN_DEADLINE_MS = 3000;
+const RUN_STOP_GRACE_MS = 100;
 let runGeneration = 0;
 let lastWasm = null;
 
@@ -182,20 +400,29 @@ function display(message, kind = 'neutral') {
   summary.textContent = kind === 'error' ? 'Failed' : kind === 'success' ? 'Completed' : 'Ready';
   summary.dataset.kind = kind;
 }
+function fenceIfNeeded() {
+  if (!workerTask.isFenced() && !formatterTask.isFenced()) return false;
+  executionFenced = true;
+  invalidateArtifact();
+  updateExampleSupport();
+  status.textContent = 'Worker termination unconfirmed';
+  display('Worker termination unconfirmed. Reload before running or formatting again.', 'error');
+  return true;
+}
 function setRunning(value) {
   working = value;
-  runButton.disabled = value;
-  compileButton.disabled = value;
+  runButton.disabled = value || executionFenced;
+  compileButton.disabled = value || executionFenced;
   stopButton.disabled = !value;
   editor.readOnly = value;
   selector.disabled = value;
-  formatButton.disabled = value || PREVIEW_EXAMPLES.has(selector.value);
-  checkFormatButton.disabled = value || PREVIEW_EXAMPLES.has(selector.value);
+  formatButton.disabled = value || executionFenced || PREVIEW_EXAMPLES.has(selector.value);
+  checkFormatButton.disabled = value || executionFenced || PREVIEW_EXAMPLES.has(selector.value);
   if (value) status.textContent = 'Compiling';
   else if (status.textContent === 'Compiling' || status.textContent === 'Executing') status.textContent = 'Ready';
 }
 async function run({ execute = true } = {}) {
-  if (working || formatting) return;
+  if (working || formatting || sampleLoading || executionFenced) return;
   // All cataloged previews use the same pinned compiler and worker sandbox. A
   // diagnostic means no executable artifact exists; never run old bytes.
   const generation = ++runGeneration;
@@ -232,7 +459,7 @@ async function run({ execute = true } = {}) {
     // A cross-origin isolated page gives the tenant Worker a shared channel:
     // the runner then becomes an OresVM carrier with supervisor CONTROL.
     const payload = carrierSupported() ? { wasm: lastWasm, channel: createCarrierChannel() } : { wasm: lastWasm };
-    const executed = await workerTask.request(new URL('./runner-worker.js', import.meta.url), payload, RUN_DEADLINE_MS, 'Execution');
+    const executed = await workerTask.request(new URL('./runner-worker.js', import.meta.url), payload, RUN_DEADLINE_MS, 'Execution', { cooperativeStopMs: RUN_STOP_GRACE_MS });
     if (generation !== runGeneration) return;
     const printed = executed.stdout ? executed.stdout + (executed.truncated ? '\n[output truncated]\n' : '') + (executed.stdout.endsWith('\n') ? '' : '\n') : '';
     if (!executed.ok) {
@@ -246,7 +473,7 @@ async function run({ execute = true } = {}) {
       : executed.scheduler === 'event-loop' ? ' · OresVM event-loop driver (page not cross-origin isolated)' : '';
     display(`${printed}main() → ${executed.value}\n\nCompiled ${lastWasm.byteLength} bytes of Wasm · ${Math.round(performance.now() - start)} ms${actorNote}${schedulerNote}`, 'success');
   } catch (error) {
-    if (generation === runGeneration) {
+    if (generation === runGeneration && !fenceIfNeeded()) {
       status.textContent = 'Worker error';
       display(`E_HOST: ${error.message}`, 'error');
     }
@@ -258,7 +485,7 @@ async function run({ execute = true } = {}) {
  * Browser undo is preserved with native insertText where supported.
  */
 async function formatCode(checkOnly) {
-  if (working || formatting) return;
+  if (working || formatting || sampleLoading || executionFenced) return;
   if (PREVIEW_EXAMPLES.has(selector.value)) {
     status.textContent = 'Preview only';
     display('Language preview only: the pinned formatter does not support this syntax. Choose Custom + to experiment.');
@@ -311,51 +538,71 @@ async function formatCode(checkOnly) {
     editor.dispatchEvent(new Event('input', {bubbles:true}));
     status.textContent = 'Formatted locally using canonical Rust Wasm';
   } catch(error) {
-    status.textContent = 'Formatter unavailable';
-    display('E_FORMAT: ' + String(error?.message || error), 'error');
+    if (!fenceIfNeeded()) {
+      status.textContent = 'Formatter unavailable';
+      display('E_FORMAT: ' + String(error?.message || error), 'error');
+    }
   } finally {
     formatting = false;
     editor.readOnly = working;
     selector.disabled = working;
-    runButton.disabled = compileButton.disabled = working;
-    formatButton.disabled = checkFormatButton.disabled = working || PREVIEW_EXAMPLES.has(selector.value);
+    updateExampleSupport();
   }
 }
 
-function stop() {
-  if (!working) return;
+async function stop() {
+  if (!working || stopButton.disabled) return;
   // Invalidate the old run before resolving its pending worker request.
   runGeneration++;
-  workerTask.cancel();
+  stopButton.disabled = true;
+  status.textContent = 'Stopping';
+  await workerTask.cancelAndWait();
   setRunning(false);
+  if (fenceIfNeeded()) return;
+  invalidateArtifact();
   status.textContent = 'Cancelled';
   display('Compilation or execution cancelled.', 'neutral');
 }
+// Share admission is byte-based in both directions; an empty draft is valid.
+const MAX_SHARE_BYTES = 4096;
+function encodeShareBytes(bytes) {
+  let text = '';
+  for (const byte of bytes) text += String.fromCharCode(byte);
+  return btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
 function fromHash() {
-  const match = /^#code=([A-Za-z0-9_-]{1,5500})$/.exec(location.hash);
+  const match = /^#code=([A-Za-z0-9_-]{0,5462})$/.exec(location.hash);
   if (!match) return null;
   try {
     const b64 = match[1].replace(/-/g, '+').replace(/_/g, '/');
     const bytes = Uint8Array.from(atob(b64), char => char.charCodeAt(0));
-    const value = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-    return value.length <= 4096 ? value : null;
+    if (bytes.length > MAX_SHARE_BYTES || encodeShareBytes(bytes) !== match[1]) return null;
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
   } catch { return null; }
 }
 async function share() {
-  const bytes = new TextEncoder().encode(editor.value);
-  if (bytes.length > 4096) { display('Source too large to share in a URL.', 'error'); return; }
-  let text = '';
-  for (const byte of bytes) text += String.fromCharCode(byte);
-  const slug = btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  const url = new URL(location.href); url.hash = `code=${slug}`;
+  const source = editor.value;
+  // Avoid allocating an unbounded encoded buffer for oversized editor input.
+  if (source.length > MAX_SHARE_BYTES) { display('Source too large to share in a URL.', 'error'); return; }
+  const bytes = new TextEncoder().encode(source);
+  if (bytes.length > MAX_SHARE_BYTES) { display('Source too large to share in a URL.', 'error'); return; }
+  if (new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes) !== source) {
+    display('Source contains invalid Unicode and cannot be shared losslessly.', 'error'); return;
+  }
+  const url = new URL(location.href);
+  // A copied source link must not carry showcase/smoke autorun or create flags.
+  url.search = '';
+  url.hash = 'code=' + encodeShareBytes(bytes);
+  history.replaceState(history.state, '', url);
   try {
     await navigator.clipboard.writeText(url.toString());
-    status.textContent = 'Share link copied';
-  } catch { status.textContent = 'Copy URL from address bar'; }
-  location.hash = url.hash;
+    if (editor.value === source && location.href === url.href) status.textContent = 'Share link copied';
+  } catch {
+    if (editor.value === source && location.href === url.href) status.textContent = 'Copy URL from address bar';
+  }
 }
 function download() {
-  if (!lastWasm) return;
+  if (!lastWasm || executionFenced) return;
   const blob = new Blob([lastWasm], { type: 'application/wasm' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -370,7 +617,7 @@ function invalidateArtifact() {
   bytesLabel.textContent = '—';
   diagnostics.textContent = 'No diagnostics.';
   wasmPreview.textContent = 'No compiled artifact yet.';
-  if (!working) {
+  if (!working && !executionFenced) {
     status.textContent = 'Source edited';
     selectTab('console');
     display('Source changed. Run to compile.');
@@ -393,8 +640,26 @@ const verifiedExample = EXECUTABLE_PREVIEWS.has(linkedExample) ? linkedExample :
 status.textContent = 'Loading';
 (async () => {
   const shared = fromHash();
-  try { await picker.initialize(shared, shared === null ? (verifiedExample || 'hello') : 'hello'); }
-  catch (error) { display(`E_HOST: ${error.message}`, 'error'); }
+  // A malformed source link is an editing request too, never permission to
+  // fall back to a runnable example or the internal smoke flags.
+  if (location.hash.startsWith('#code=') && shared === null) {
+    try { await picker.initialize(null, 'custom:new'); }
+    catch (error) { display('E_HOST: ' + error.message, 'error'); return; }
+    status.textContent = 'Invalid share link';
+    display('Invalid or oversized shared source. Nothing was executed.', 'error');
+    return;
+  }
+  // Creation is an explicit editing action, never an execution request.
+  if (['', '1'].includes(entryParams.get('create')) && shared === null) {
+    try { await picker.initialize(null, 'custom:new'); }
+    catch (error) { display(`E_HOST: ${error.message}`, 'error'); }
+    return;
+  }
+  try {
+    const loaded = await picker.initialize(shared, shared === null ? (verifiedExample || 'hello') : 'hello');
+    if (loaded === false) return;
+  }
+  catch (error) { display(`E_HOST: ${error.message}`, 'error'); return; }
   status.textContent = 'Ready';
   // The test-only smoke parameter retains precedence. Showcase autorun is
   // restricted to approved examples, not custom programs or source fragments.
