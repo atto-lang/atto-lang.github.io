@@ -47,7 +47,7 @@ test('try every pattern with the real pinned compiler; check accepted guests and
       const source = await read('examples/patterns/'+entry.id+'.atto');
       const result = compiler.compile(source);
       if (!result.ok) {
-        assert.ok(!catalog.baseline.must_execute.includes(entry.id) && !catalog.baseline.additional.must_execute.some(c=>c.id===entry.id), 'previously executed guest regressed: '+entry.id);
+        assert.ok(!catalog.baseline.must_execute.includes(entry.id) && !catalog.baseline.additional.must_execute.some(c=>c.id===entry.id) && !catalog.baseline.closure.must_execute.some(c=>c.id===entry.id), 'previously executed guest regressed: '+entry.id);
         assert.equal(Object.hasOwn(result,'wasm'),false);
         assert.match(result.diagnostics?.[0]?.message ?? '', /^E_[A-Z0-9_]+:/);
         assert.ok(result.diagnostics[0].line >= 1 && result.diagnostics[0].column >= 1);
@@ -104,4 +104,15 @@ test('additional historical receipt is an eight-case regression floor, not curre
     const bytes=await readFile(new URL('examples/patterns/'+c.id+'.atto',root));
     assert.equal(createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex'),c.blob,c.id);
   }
+});
+
+test('closure receipt preserves the 45-case regression floor', async () => {
+  const c=catalog.baseline.closure;
+  assert.equal(c.source_commit,'353b3da152929bf5108697337ee6e8105a5b7242');
+  assert.equal(c.source_tree,'7c4798d2c6605df69f1bb387f048c35ae3261f0d');
+  assert.equal(c.workflow_run,46539216806);
+  assert.deepEqual(c.must_execute,[{id:'closure',blob:'856e8423705e11788fda26011fa02aaf96bde301'}]);
+  assert.equal(new Set([...catalog.baseline.must_execute,...catalog.baseline.additional.must_execute.map(x=>x.id),...c.must_execute.map(x=>x.id)]).size,45);
+  const bytes=await readFile(new URL('examples/patterns/closure.atto',root));
+  assert.equal(createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex'),c.must_execute[0].blob);
 });
