@@ -610,12 +610,63 @@
           "blob": "856e8423705e11788fda26011fa02aaf96bde301"
         }
       ]
+    },
+    "consolidated": {
+      "source_commit": "3fc2e500bfa8fd6ef0a9ef316a4eb4d4a8e76428",
+      "workflow_run": 46537770066,
+      "compiler_sha256": "8511ffb428c21a21b63fec0f091d449b9c4880180e23a7b2978318a5610fc887",
+      "must_execute": [
+        "singleton",
+        "prototype",
+        "adapter",
+        "decorator",
+        "facade",
+        "flyweight",
+        "proxy",
+        "chain-of-responsibility",
+        "command",
+        "interpreter",
+        "iterator",
+        "mediator",
+        "state",
+        "template-method",
+        "function-composition",
+        "functor",
+        "applicative",
+        "monad",
+        "fold",
+        "unfold",
+        "memoization",
+        "separate-code-data",
+        "schema-as-data",
+        "data-pipeline",
+        "spectator",
+        "regulator",
+        "patch",
+        "extension",
+        "heterarchical-design",
+        "logging-aspect",
+        "transaction-aspect",
+        "authorization-aspect",
+        "caching-aspect",
+        "repository",
+        "unit-of-work",
+        "cqrs",
+        "event-sourcing",
+        "saga",
+        "publish-subscribe",
+        "producer-consumer",
+        "supervision",
+        "backpressure",
+        "retry",
+        "circuit-breaker"
+      ]
     }
   },
   "parity_candidates": {
     "schema": "atto.play.pattern-parity-candidates.v1",
-    "source_head": "d72a6f4126ce812c4e25c384a19fdb875730b2d7",
-    "source_tree": "bf78807751788eb52e60232a536c8f5b48fc0bfe",
+    "source_head": "3ddc2f256936321f8ce19fd3ef989edb75f5d52e",
+    "source_tree": "3d4183416de9235ac09dd0bd3771ecc07d7845c4",
     "scope": "Candidate source blobs only; backend targets are historical comparator pins, not current-head or execution evidence.",
     "backends": [
       {
@@ -835,7 +886,7 @@
       {
         "id": "higher-order-function",
         "path": "play/examples/patterns/higher-order-function.atto",
-        "blob": "69d1988a5d024bfd9802f0c047749e65f947e0e3"
+        "blob": "a8bcb6eb4f20d98c6e2c710bb8c5b44bc52c3f31"
       },
       {
         "id": "closure",
@@ -870,7 +921,7 @@
       {
         "id": "continuation",
         "path": "play/examples/patterns/continuation.atto",
-        "blob": "1cc4db13ae99dc1a2852a5b912e34079276d6af2"
+        "blob": "52f74fdc5010dcdbc138a582f70ff9514a060b73"
       },
       {
         "id": "fold",

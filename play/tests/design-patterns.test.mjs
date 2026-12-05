@@ -116,3 +116,11 @@ test('closure receipt preserves the 45-case regression floor', async () => {
   const bytes=await readFile(new URL('examples/patterns/closure.atto',root));
   assert.equal(createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex'),c.must_execute[0].blob);
 });
+
+test('parent catalog consolidated receipt covers the same historical 44 guests',()=>{
+  const c=catalog.baseline.consolidated;
+  assert.equal(c.source_commit,'3fc2e500bfa8fd6ef0a9ef316a4eb4d4a8e76428');
+  assert.equal(c.workflow_run,46537770066);
+  assert.equal(c.compiler_sha256,catalog.baseline.compiler_sha256);
+  assert.deepEqual([...c.must_execute].sort(),[...new Set([...catalog.baseline.must_execute,...catalog.baseline.additional.must_execute.map(x=>x.id)])].sort());
+});
