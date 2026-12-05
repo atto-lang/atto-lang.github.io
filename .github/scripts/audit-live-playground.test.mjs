@@ -36,7 +36,7 @@ function fixture({manifest=structuredClone(base), overrides={}, records=[]}={}) 
     assert.ok(url.startsWith(PUBLIC_ORIGIN+'/'), 'never fetch third-party endpoints');
     assert.equal(init.method,'GET');
     const path=url.slice(PUBLIC_ORIGIN.length);
-    assert.equal(init.redirect,path==='/deck'?'manual':'error');
+    assert.equal(init.redirect,['/deck','/play/create','/play?create'].includes(path)?'manual':'error');
     assert.equal(init.cache,'no-store');
     records.push(url);
     if (Object.hasOwn(overrides,path)) {
@@ -45,7 +45,10 @@ function fixture({manifest=structuredClone(base), overrides={}, records=[]}={}) 
     }
     if (path==='/release-manifest.json')
       return respond(JSON.stringify(manifest),200,'application/json');
-    if (path==='/play/') return respond(files.get('/play/index.html'),200,'text/html; charset=utf-8');
+    if (['/play/','/play/?create','/play/?create='].includes(path)) return respond(files.get('/play/index.html'),200,'text/html; charset=utf-8');
+    if (path==='/play/create/') return respond(files.get('/play/create/index.html'),200,'text/html; charset=utf-8');
+    if (path==='/play/create') return new Response(null,{status:301,headers:{location:'/play/create/'}});
+    if (path==='/play?create') return new Response(null,{status:301,headers:{location:'/play/?create'}});
     if (path==='/') return respond(files.get('/index.html'),200,'text/html; charset=utf-8');
     if (path==='/atto-the-pl/') return respond(files.get('/atto-the-pl/index.html'),200,'text/html; charset=utf-8');
     if (path==='/comparisons/') return respond(files.get('/comparisons/index.html'),200,'text/html; charset=utf-8');
@@ -71,7 +74,7 @@ test('actual approved tree passes exact manifest, Wasm MIME, CSP and forbidden p
   assert.equal(receipt.checked_assets,ASSETS.length + PUBLICATION_ASSETS.length);
   assert.equal(receipt.forbidden_probes,FORBIDDEN.length);
   assert.equal(receipt.compiler_sha256,COMPILER);
-  assert.equal(records.length,10+ASSETS.length+PUBLICATION_ASSETS.length+FORBIDDEN.length);
+  assert.equal(records.length,15+ASSETS.length+PUBLICATION_ASSETS.length+FORBIDDEN.length);
   assert.ok(!ASSETS.includes('BUILD_RECEIPT.md'));
   assert.ok(records.includes(PUBLIC_ORIGIN+'/play/BUILD_RECEIPT.md'));
 });
@@ -513,5 +516,43 @@ test('comparison directory route must match reviewed HTML bytes and MIME', async
   const path='/comparisons/';
   for (const response of [respond('stale comparator',200,'text/html'),respond('missing',404,'text/plain'),respond(files.get('/comparisons/index.html'),200,'text/plain')]) {
     await shouldFail(fixture({overrides:{[path]:response}}),/NOT_CERTIFIED/);
+  }
+});
+
+test('both exact create URLs accept distinct reviewed HTML or query-preserving canonical redirects', async () => {
+  const project=files.get('/play/create/index.html');
+  const custom=files.get('/play/index.html');
+  for (const [path,html,targets] of [
+    ['/play/create',project,['/play/create/']],
+    ['/play?create',custom,['/play/?create','/play/?create=']]
+  ]) {
+    const responses=[respond(html,200,'text/html'), ...targets.flatMap(target=>[
+      new Response(null,{status:301,headers:{location:target}}),
+      new Response(null,{status:308,headers:{location:PUBLIC_ORIGIN+target}})
+    ])];
+    for (const response of responses)
+      assert.equal((await auditLivePlayground(fixture({overrides:{[path]:response}}))).status,'LIVE_HTTP_VERIFIED');
+  }
+});
+test('create routes cannot disappear, swap editors, lose the query, or redirect off origin', async () => {
+  const project=files.get('/play/create/index.html');
+  const custom=files.get('/play/index.html');
+  for (const [path,response] of [
+    ['/play/create/',respond('not found',404,'text/html')],
+    ['/play/?create',respond('not found',404,'text/html')],
+    ['/play/?create=',respond('not found',404,'text/html')],
+    ['/play/create/',respond(custom,200,'text/html')],
+    ['/play/?create',respond(project,200,'text/html')],
+    ['/play/create',respond(custom,200,'text/html')],
+    ['/play?create',respond(project,200,'text/html')],
+    ['/play/create',new Response(null,{status:301,headers:{location:'/play/?create'}})],
+    ['/play?create',new Response(null,{status:301,headers:{location:'/play/'}})],
+    ['/play?create',new Response(null,{status:301,headers:{location:'/play/create/'}})],
+    ['/play?create',new Response(null,{status:302,headers:{location:'https://example.com/play/?create'}})],
+    ['/play/create',respond(project,200,'text/plain')]
+  ]) {
+    const records=[];
+    await shouldFail(fixture({records,overrides:{[path]:response}}),/NOT_CERTIFIED/);
+    assert.ok(FORBIDDEN.every(p=>records.includes(PUBLIC_ORIGIN+p)));
   }
 });

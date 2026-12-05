@@ -254,6 +254,8 @@ export function createScheduler({
       task.handle = 0n;
     }
     tasks.clear();
+    futures.clear();
+    live = 0;
     ready.length = 0;
   }
 

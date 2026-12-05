@@ -76,7 +76,7 @@ export function actorMailmanLane(host) {
 export function createOresVM({
   instance = null, guest = null, clock = null, postOffice = null,
   lanes = [], maxLiveTasks, maxTurns, turnsPerSlice, yieldSlice, trace,
-  scheduler: mode = 'event-loop', channel = null,
+  scheduler: mode = 'event-loop', channel = null, signal = null,
 } = {}) {
   if (!['carrier', 'event-loop', 'auto'].includes(mode)) throw new TypeError('unknown OresVM scheduler mode');
   const useCarrier = mode === 'carrier' || (mode === 'auto' && carrierSupported());
@@ -109,9 +109,20 @@ export function createOresVM({
    *  the carrier) and settles synchronously; the promise is a convenience. */
   async function run() {
     if (useCarrier) return runSync();
+    const checkStopped = () => {
+      if (signal?.aborted) throw new TaskFault('E_STOPPED: supervisor CONTROL stopped the tenant');
+    };
     try {
-      return { ...finish(await scheduler.run()), scheduler: 'event-loop' };
+      checkStopped();
+      signal?.addEventListener('abort', close, { once: true });
+      const outcome = await scheduler.run();
+      checkStopped();
+      return { ...finish(outcome), scheduler: 'event-loop' };
+    } catch (error) {
+      checkStopped();
+      throw error;
     } finally {
+      signal?.removeEventListener('abort', close);
       close();
     }
   }

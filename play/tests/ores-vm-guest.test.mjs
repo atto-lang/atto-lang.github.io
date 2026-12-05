@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { runTenantWasm } from '../node/tenant-vm.mjs';
-import { taskGuestAbi } from '../src/ores-vm.js';
+import { createOresVM, taskGuestAbi } from '../src/ores-vm.js';
 import { createCompiler } from '../src/compiler.js';
 
 // Real atto.task.v1 guests compiled from Atto source by the candidate
@@ -49,6 +49,31 @@ test('sleeper waits on a real reactor timer, not a busy loop', async () => {
   const result = await runTenantWasm({ tenantId: 'task-timer', wasm: await guest('timers-sleep'), timeoutMs: 5000 });
   assert.equal(result.ok, true, result.message);
   assert.ok(performance.now() - started >= 95, 'await sleeper(100ms) resumes after ~100 ms');
+});
+
+test('supervisor STOP retires a compiled guest parked on a timer in the event-loop driver', async () => {
+  const { instance } = await WebAssembly.instantiate(await guest('timers-sleep'));
+  const controller = new AbortController();
+  let lateTimer;
+  let cleared = 0;
+  const clock = {
+    now: () => 0,
+    setTimer(callback) { lateTimer = callback; return 1; },
+    clearTimer(id) { assert.equal(id, 1); cleared++; },
+  };
+  const vm = createOresVM({ instance, clock, signal: controller.signal });
+  const execution = vm.run();
+  assert.equal(vm.reactor.pendingCount, 1);
+  assert.ok(vm.scheduler.liveTasks > 0);
+  const turns = vm.scheduler.turns;
+  controller.abort();
+  await assert.rejects(execution, /E_STOPPED/);
+  assert.equal(vm.scheduler.liveTasks, 0);
+  assert.equal(vm.reactor.pendingCount, 0);
+  assert.equal(cleared, 1);
+  lateTimer();
+  assert.equal(vm.reactor.readyCount, 0);
+  assert.equal(vm.scheduler.turns, turns);
 });
 
 test('a forged task marker without the full export set is rejected before running', async () => {
