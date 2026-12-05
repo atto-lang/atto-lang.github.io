@@ -38,11 +38,16 @@ test('all 23 GoF and extended teaching examples are selectable and explicitly pa
   }
   assert.match(app, /const verifiedExample = EXECUTABLE_PREVIEWS\.has\(linkedExample\)/);
 });
+// Preserve the failing qualification gate independently of guest diagnostics.
+// A stale historical baseline must not suppress all 68 actual guest checks.
+test('compiler baseline must be independently requalified after a digest change', async () => {
+  const receipt = JSON.parse(await read('public/atto_compiler.receipt.json'));
+  assert.equal(receipt.compiler_sha256, catalog.baseline.compiler_sha256, 'requalify the baseline when changing compiler');
+});
 test('try every pattern with the real pinned compiler; check accepted guests and report rejections', async t => {
   const binary = await readFile(new URL('public/atto_compiler.wasm', root));
   const receipt = JSON.parse(await read('public/atto_compiler.receipt.json'));
   assert.equal(createHash('sha256').update(binary).digest('hex'), receipt.compiler_sha256);
-  assert.equal(receipt.compiler_sha256, catalog.baseline.compiler_sha256, 'requalify the baseline when changing compiler');
   const compiler = await createCompiler(binary);
   for (const entry of entries) {
     await t.test(entry.id, async sub => {
