@@ -44,6 +44,8 @@ export const FORBIDDEN = Object.freeze([
   '/play/tests/channel-bounded-preview.test.mjs',
   '/play/tests/compiler.test.mjs',
   '/play/tests/pointer-showcase-regression.test.mjs',
+  '/play/tests/design-patterns.test.mjs',
+  '/play/pattern-catalog.json',
   '/play/tests/example-catalog.test.mjs',
   '/play/tests/ifnot-unless-guard-preview.test.mjs',
   '/play/tests/collection-literal-gallery.test.mjs',
@@ -52,6 +54,7 @@ export const FORBIDDEN = Object.freeze([
   '/play/tests/expanded-language-previews.test.mjs',
   '/play/tests/result-option-explicit-return.test.mjs',
   '/play/tests/modern-syntax-gallery.test.mjs',
+  '/play/tests/typed-supervisor-adt-preview.test.mjs',
   '/play/tests/select-plans-preview.test.mjs',
   '/play/tests/lexical-pure-candidate-gate.test.mjs',
   '/play/tests/lambda-const-fnc-contract.test.mjs',
@@ -61,6 +64,9 @@ export const FORBIDDEN = Object.freeze([
   '/play/tests/pinned-preview-admission.test.mjs',
   '/play/tests/conditional-return-preview.test.mjs',
   '/play/tests/program-library-idb.test.mjs',
+  '/play/src/program-library-idb.js',
+  '/play/src/recovery-lab.js',
+  '/play/tests/recovery-lab-server.mjs',
   '/play/tests/trap-result-preview-contract.test.mjs',
   '/play/tests/override-annotation-preview.test.mjs',
   '/play/tests/rx-interop-preview.test.mjs',
@@ -190,6 +196,17 @@ async function boundedBody(response, maxBytes, path) {
   return Buffer.concat(chunks, total);
 }
 
+// Pure response admission, shared by live audit and finite-domain regression.
+export function classifyCreateAlias(alias,origin,status,redirected,location,contentType) {
+  if (redirected === true || !Number.isInteger(status)) return 'reject';
+  const targets = alias === '/play/create' ? ['/play/create/'] :
+    alias === '/play?create' ? ['/play/?create','/play/?create='] : [];
+  if (!targets.length) return 'reject';
+  if ([301,302,307,308].includes(status))
+    return targets.some(target => location === target || location === origin + target) ? 'redirect' : 'reject';
+  return status === 200 && contentType === 'text/html' ? 'html' : 'reject';
+}
+
 export async function auditLivePlayground({
   fetchImpl = fetch,
   origin = PUBLIC_ORIGIN,
@@ -284,6 +301,44 @@ export async function auditLivePlayground({
     const bytes = await boundedBody(response,entry.size,routePath);
     if (bytes.length !== entry.size || sha256(bytes) !== entry.sha256)
       throw new Error('NOT_CERTIFIED: route differs from reviewed page: ' + routePath);
+  }
+  // The project pathname and custom-editor query are distinct entry points.
+  // Verify both canonical bodies and both user-facing slashless aliases.
+  const createRoutes = [
+    ['/play/create/', 'play/create/index.html'],
+    ['/play/?create', 'play/index.html'],
+    ['/play/?create=', 'play/index.html']
+  ];
+  for (const [routePath, name] of createRoutes) {
+    const response = await get(routePath);
+    const entry = manifest.assets[name];
+    if (response.status !== 200 || mime(response) !== 'text/html')
+      throw new Error('NOT_CERTIFIED: create route unavailable: ' + routePath);
+    const bytes = await boundedBody(response, entry.size, routePath);
+    if (bytes.length !== entry.size || sha256(bytes) !== entry.sha256)
+      throw new Error('NOT_CERTIFIED: create route differs from reviewed page: ' + routePath);
+  }
+  for (const [alias, name] of [
+    ['/play/create', 'play/create/index.html'],
+    ['/play?create', 'play/index.html']
+  ]) {
+    const response = await fetchImpl(origin + alias, {
+      method: 'GET', redirect: 'manual', cache: 'no-store',
+      signal: AbortSignal.timeout(15000)
+    });
+    if (!response) throw new Error('NOT_CERTIFIED: missing create alias response: ' + alias);
+    const admission = classifyCreateAlias(alias, origin, response.status,
+      response.redirected, response.headers?.get?.('location'), mime(response));
+    if (admission === 'redirect') {
+      await response.body?.cancel?.().catch(() => {});
+    } else if (admission === 'html') {
+      const entry = manifest.assets[name];
+      const bytes = await boundedBody(response, entry.size, alias);
+      if (bytes.length !== entry.size || sha256(bytes) !== entry.sha256)
+        throw new Error('NOT_CERTIFIED: create alias differs from reviewed page: ' + alias);
+    } else {
+      throw new Error('NOT_CERTIFIED: create alias unavailable or wrong MIME: ' + alias);
+    }
   }
   // The shared /deck URL is often used without a trailing slash. Do not
   // follow redirects: a same-origin, canonical /deck/ redirect is safe, while

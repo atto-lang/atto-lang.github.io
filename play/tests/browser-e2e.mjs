@@ -7,6 +7,7 @@ import { spawn } from 'node:child_process';
 import { readFile, readdir, mkdtemp, rm, stat } from 'node:fs/promises';
 import { join, resolve, sep, extname } from 'node:path';
 import { tmpdir } from 'node:os';
+import { renderRecoveryLab } from './recovery-lab-server.mjs';
 
 const previewOracle = new Map(JSON.parse(await readFile(new URL('../example-backend-profile.json', import.meta.url), 'utf8'))
   .preview.filter(x => x.expect === 'exec').map(x => [x.name, x]));
@@ -24,14 +25,16 @@ const server = createServer(async (req, res) => {
       return;
     }
     let name = decodeURIComponent(parsed.pathname);
-    if (name === '/play' || name === '/play/create') name += '/';
     if (!name.startsWith('/play/')) throw new Error('outside playground');
     name = name.slice('/play/'.length) || 'index.html';
     if (name.endsWith('/')) name += 'index.html';
     const file = resolve(root, name);
     if (!file.startsWith(root + sep) || !(await stat(file)).isFile()) throw new Error('non-file');
+    const bytes=await readFile(file);
+    const body=!process.env.ATTO_STATIC_ROOT&&name==='index.html'&&parsed.searchParams.get('recovery-lab')==='1'
+      ?renderRecoveryLab(bytes.toString('utf8')):bytes;
     res.writeHead(200, {'Content-Type':mime[extname(file)]||'application/octet-stream','X-Content-Type-Options':'nosniff','Cache-Control':'no-store'});
-    res.end(await readFile(file));
+    res.end(body);
   } catch {res.writeHead(404);res.end('Not found');}
 });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -122,314 +125,62 @@ try {
   await cdp('Page.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
   await navigate(base);
   ok('static site resolves under /play/');
-  // The readiness panel works on the staged release as well as the source
-  // tree. Neither inspecting valid legacy data nor inspecting corrupted
-  // legacy data may initialize the authoritative IndexedDB library.
-  const readiness=await js("(async()=>({raw:localStorage.getItem('atto.playground.saved-programs.v1'),exists:(await indexedDB.databases()).some(d=>d.name==='atto.playground.program-library.v1')}))()");
-  assert.equal(readiness.exists,false);
-  await poll(()=>js("!document.querySelector('#inspect-program-storage').disabled"),'storage readiness control');
-  await js("document.querySelector('#inspect-program-storage').click()");
-  await poll(()=>js("document.querySelector('#program-storage-status').textContent.startsWith('Migration requires consent.')"),'read-only migration readiness');
-  assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),readiness.raw);
-  assert.equal(await js("(async()=>!(await indexedDB.databases()).some(d=>d.name==='atto.playground.program-library.v1'))()"),true);
-  try {
-    await js("localStorage.setItem('atto.playground.saved-programs.v1','{malformed')");
-    await js("document.querySelector('#inspect-program-storage').click()");
-    await poll(()=>js("document.querySelector('#program-storage-status').textContent.includes('malformed')"),'invalid legacy storage readiness');
-    assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),'{malformed');
-    assert.equal(await js("(async()=>!(await indexedDB.databases()).some(d=>d.name==='atto.playground.program-library.v1'))()"),true);
-  } finally {
-    await js(readiness.raw===null?"localStorage.removeItem('atto.playground.saved-programs.v1')":"localStorage.setItem('atto.playground.saved-programs.v1',"+JSON.stringify(readiness.raw)+")");
-  }
-  ok('public readiness inspection is read-only and rejects malformed legacy storage without initializing a database');
-  // Simulate a marker published by a peer after this tab initialized.
-  const fenceResult=await js("(async()=>{const m=await import('/play/src/saved-programs.js'),s=localStorage,before=s.getItem(m.STORAGE_KEY),old=s.getItem(m.STORAGE_AUTHORITY_KEY);let blocked=0;try{s.setItem(m.STORAGE_AUTHORITY_KEY,'migration-pending');for(const action of [()=>m.saveProgram(s,'fence-probe','source',1),()=>m.importPrograms(s,JSON.stringify({format:m.BACKUP_FORMAT,programs:[{name:'fence-probe',source:'source',updatedAt:1}]}))]){try{action()}catch(e){if(/read-only/.test(e.message))blocked++;else throw e;}}return {blocked,unchanged:s.getItem(m.STORAGE_KEY)===before,exportable:typeof m.exportPrograms(s)==='string'};}finally{if(old===null)s.removeItem(m.STORAGE_AUTHORITY_KEY);else s.setItem(m.STORAGE_AUTHORITY_KEY,old);}})()");
-  assert.deepEqual(fenceResult,{blocked:2,unchanged:true,exportable:true});
-  ok('legacy storage authority fence blocks writes after page initialization and preserves backup access');
-  // Run against both the source and staged public site; explicit activation
-  // must not change the legacy saved-program library or execute a draft.
-  const recoveryLegacy=await js("localStorage.getItem('atto.playground.saved-programs.v1')");
-  await poll(async()=>await js("document.querySelector('#enable-recovery') && !document.querySelector('#enable-recovery').disabled"),'recovery controls');
-  assert.equal(await js("document.querySelector('#checkpoint-draft').disabled"),true);
-  assert.equal(await js("(async()=>typeof indexedDB.databases!=='function'||!(await indexedDB.databases()).some(d=>d.name==='atto.playground.draft-recovery.v1'))()"),true);
-  await navigate(base+'?create=1&case=public-recovery');
-  await poll(async()=>await js("document.querySelector('#example')?.value==='custom:new'"),'recovery draft');
-  await source('pub fnc main(): int { return 17; }\n');
-  await click('enable-recovery');
-  await poll(async()=>await js("!document.querySelector('#checkpoint-draft').disabled"),'enabled recovery');
-  await click('checkpoint-draft');
-  await poll(async()=>await js("document.querySelector('#draft-list').options.length===1 && !document.querySelector('#checkpoint-draft').disabled"),'checkpoint commit');
-  await navigate(base+'?create=1&case=reopen-recovery');
-  await poll(async()=>await js("document.querySelector('#example')?.value==='custom:new'"),'reopen draft');
-  assert.equal(await js("document.querySelector('#checkpoint-draft').disabled"),true);
-  await click('enable-recovery');
-  await poll(async()=>await js("document.querySelector('#draft-list').options.length===1 && !document.querySelector('#checkpoint-draft').disabled"),'reopened checkpoint');
-  await js("(()=>{const list=document.querySelector('#draft-list');list.selectedIndex=0;list.dispatchEvent(new Event('change'));const old=window.confirm;window.confirm=()=>true;window.__restoreConfirm=old;document.querySelector('#restore-draft').click()})()");
-  await poll(async()=> (await view()).source==='pub fnc main(): int { return 17; }\n','explicit restore');
-  assert.equal((await view()).downloadDisabled,true);
-  assert.equal(await js("document.querySelector('#draft-list').options.length"),1);
-  await poll(async()=>await js("!document.querySelector('#discard-draft').disabled"),'restore completed');
-  await click('discard-draft');
-  await poll(async()=>await js("document.querySelector('#draft-list').options.length===0"),'discard checkpoint');
-  await js("window.confirm=window.__restoreConfirm;delete window.__restoreConfirm");
-  assert.equal((await view()).source,'pub fnc main(): int { return 17; }\n');
-  assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),recoveryLegacy);
-  ok('public explicit recovery preserves legacy saves, restores without execution, and discards only the checkpoint');
-  // Automatic checkpoints require separate consent and use one rolling slot.
-  assert.equal(await js("document.querySelector('#auto-checkpoint').checked"),false);
-  await js("(()=>{const c=document.querySelector('#checkpoint-interval');c.value='2';c.dispatchEvent(new Event('change'));document.querySelector('#auto-checkpoint').click()})()");
-  await source('pub fnc main(): int { return 18; }\n');
-  await poll(async()=>await js("document.querySelector('#draft-list').options.length===1 && !document.querySelector('#checkpoint-draft').disabled"),'automatic checkpoint');
-  const autoRead="(async()=>{const {openProgramLibrary}=await import('/play/src/program-library-idb.js');const db=await openProgramLibrary({name:'atto.playground.draft-recovery.v1'});try{return await db.readDrafts()}finally{db.close()}})()";
-  const autoFirst=await js(autoRead);
-  assert.equal(autoFirst.drafts[0].source,'pub fnc main(): int { return 18; }\n');
-  await source('pub fnc main(): int { return 19; }\n');
-  await poll(async()=>{const state=await js(autoRead);return state.drafts[0]?.source.includes('return 19;')&&state;},'rolling checkpoint');
-  const autoSecond=await js(autoRead);
-  assert.equal(autoSecond.drafts.length,1);
-  assert.equal(autoSecond.drafts[0].id,autoFirst.drafts[0].id);
-  // A peer can change a rolling slot; this page must pause, not overwrite it.
-  const peerWrite=await js("(async()=>{const {openProgramLibrary}=await import('/play/src/program-library-idb.js');const db=await openProgramLibrary({name:'atto.playground.draft-recovery.v1'});try{const s=await db.readDrafts();return await db.checkpointDraft({...s.drafts[0],source:'peer edit',updatedAt:s.drafts[0].updatedAt+1},s.revision)}finally{db.close()}})()");
-  await source('pub fnc main(): int { return 20; }\n');
-  await poll(async()=>await js("!document.querySelector('#auto-checkpoint').checked && document.querySelector('#recovery-status').textContent.includes('paused')"),'peer conflict pauses automatic checkpoints');
-  assert.deepEqual(await js(autoRead),peerWrite);
-  // Refresh then explicitly enable again; a fresh slot is allocated.
-  await click('refresh-drafts');
-  await poll(async()=>await js("!document.querySelector('#checkpoint-draft').disabled"),'peer refresh');
-  await js("document.querySelector('#auto-checkpoint').click()");
-  await poll(async()=>await js("document.querySelector('#draft-list').options.length===2 && !document.querySelector('#checkpoint-draft').disabled"),'new automatic slot');
-  await js("document.querySelector('#auto-checkpoint').click()");
-  const disabledState=await js(autoRead);
-  await source('pub fnc main(): int { return 21; }\n');
-  await sleep(2200);
-  assert.deepEqual(await js(autoRead),disabledState);
-  assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),recoveryLegacy);
-  await js("(()=>{const l=document.querySelector('#draft-list');l.selectedIndex=0;l.dispatchEvent(new Event('change'));window.__autoOriginalConfirm=window.confirm;window.confirm=()=>true;document.querySelector('#discard-draft').click()})()");
-  await poll(async()=>await js("document.querySelector('#draft-list').options.length===1 && !document.querySelector('#checkpoint-draft').disabled"),'automatic slot discard');
-  await js("(()=>{const l=document.querySelector('#draft-list');l.selectedIndex=0;l.dispatchEvent(new Event('change'));document.querySelector('#discard-draft').click()})()");
-  await poll(async()=>await js("document.querySelector('#draft-list').options.length===0"),'peer slot discard');
-  await js("window.confirm=window.__autoOriginalConfirm;delete window.__autoOriginalConfirm");
-  ok('automatic checkpoints are opt-in, update one slot, and stop without touching saved programs');
-  await navigate(base);
-  // Dedicated database and in-memory authority journal, using real Web Locks
-  // and IndexedDB. Never touch the user's actual saved-program authority key.
-  const cutoverResult=await js(`(async()=>{
-    const {inspectStorageCutover,executeStorageCutover,openActiveProgramSession,readProgramLibraryForRecovery}=await import('/play/src/program-library-idb.js');
-    const {STORAGE_KEY,STORAGE_AUTHORITY_KEY,STORAGE_WRITE_LOCK,saveProgram}=await import('/play/src/saved-programs.js');
-    const name='atto-cutover-test-'+crypto.randomUUID();
-    const raw=JSON.stringify([{name:'A',source:'42',updatedAt:1}]);
-    const values=new Map([[STORAGE_KEY,raw]]);
-    let failPhase=null,writes=0;
-    const storage={getItem:k=>values.get(k)??null,setItem(k,v){
-      if(k===STORAGE_AUTHORITY_KEY&&JSON.parse(v).phase===failPhase)throw Error('injected marker failure');
-      writes++;values.set(k,v);
-    }};
-    const opts={storage,name};
-    const inspect=()=>inspectStorageCutover(opts);
-    const run=consent=>executeStorageCutover({...opts,consent});
-    const sessions=[];
-    const openSession=async()=>{const session=await openActiveProgramSession(opts);sessions.push(session);return session;};
-    const check=(condition,label)=>{if(!condition)throw Error(label);};
-    const reject=async(p,pattern)=>{try{await p;}catch(error){check(pattern.test(error.message),error.message);return;}throw Error('expected rejection');};
-    const absent=async()=>!(await indexedDB.databases()).some(d=>d.name===name);
-    try{
-      const first=await inspect();
-      check(first.plan.kind==='begin'&&await absent(),'read-only initial inspection');
-      await reject(openSession(),/session blocked/);
-      check(await absent(),'session cannot initialize absent database');
-      await reject(executeStorageCutover({...opts,consent:first,locks:null}),/requires Web Locks/);
-      check(writes===0&&await absent(),'missing lock leaves storage untouched');
-      failPhase='pending';
-      await reject(run(first),/injected marker failure/);
-      check(writes===0&&await absent(),'failed journal write cannot create database');
-      failPhase=null;
-      const add=IDBObjectStore.prototype.add;
-      let inserted=false;
-      try{
-        IDBObjectStore.prototype.add=function(...args){
-          const req=add.apply(this,args);
-          if(this.transaction.mode==='versionchange'){
-            const tx=this.transaction;
-            req.addEventListener('success',()=>{inserted=true;tx.abort();},{once:true});
-          }
-          return req;
-        };
-        await reject(run(first),/abort/i);
-      }finally{IDBObjectStore.prototype.add=add;}
-      check(inserted&&await absent(),'schema and initial record roll back together');
-      const pending=await inspect();
-      check(pending.plan.kind==='resume-create'&&writes===1,'pending journal survives interrupted creation');
-      await reject(openSession(),/session blocked/);
-      await reject(run(first),/inspect and confirm again/);
-      try{saveProgram(storage,'stale','no',2);throw Error('expected legacy fence');}
-      catch(error){check(/read-only/.test(error.message),'legacy writes fenced while pending');}
-      failPhase='active';
-      await reject(run(pending),/injected marker failure/);
-      const initialized=await inspect();
-      check(initialized.plan.kind==='finalize'&&initialized.inspection.revision===0&&writes===1,
-        'initial record committed but journal remains pending after failed finalization');
-      check(initialized.inspection.cutoverId===pending.plan.journal.id,'same journal identity survives resume');
-      failPhase=null;
-      values.set(STORAGE_KEY,'[]');
-      await reject(run(initialized),/inspect and confirm again/);
-      check((await inspect()).plan.kind==='blocked','diverged legacy blocks finalization');
-      values.set(STORAGE_KEY,raw);
-      const consent=await inspect();
-      let release,held=false;
-      const lock=navigator.locks.request(STORAGE_WRITE_LOCK,()=>{held=true;return new Promise(r=>{release=r;});});
-      while(!held)await new Promise(r=>setTimeout(r,5));
-      const queued=run(consent);
-      try{check(writes===1,'queued cutover cannot publish authority while lock held');}
-      finally{release();await lock;}
-      const result=await queued;
-      check(result.kind==='active'&&result.revision===0&&result.programCount===1,'explicit finalize succeeds');
-      check(values.get(STORAGE_KEY)===raw&&writes===2,'legacy bytes retained and exactly two journal writes');
-      const active=await inspect();
-      check(active.plan.kind==='open-active','active state independently verified');
-      await reject(run(active),/cutover blocked/);
-      await reject(openActiveProgramSession({...opts,locks:null}),/requires Web Locks/);
-      const one=await openSession(),two=await openSession();
-      const a=await one.load('A'),b=await two.load('A');
-      check(a.revision===0&&b.program.source==='42','active sessions load migrated data');
-      const changed=await one.commit({kind:'replace',name:'A',source:'43',updatedAt:2},a.revision);
-      check(changed.revision===1,'first active edit commits once');
-      await reject(two.commit({kind:'replace',name:'A',source:'stale',updatedAt:3},b.revision),/revision conflict/i);
-      held=false;
-      const holding=navigator.locks.request(STORAGE_WRITE_LOCK,()=>{held=true;return new Promise(r=>{release=r;});});
-      while(!held)await new Promise(r=>setTimeout(r,5));
-      const input={kind:'create',name:'B',source:'captured',updatedAt:4};
-      const saving=one.commit(input);
-      input.source='changed after submission';
-      release();await holding;
-      check((await saving).revision===2&&(await two.load('B')).program.source==='captured','queued mutation snapshots input');
-      held=false;
-      const barrier=navigator.locks.request(STORAGE_WRITE_LOCK,()=>{held=true;return new Promise(r=>{release=r;});});
-      while(!held)await new Promise(r=>setTimeout(r,5));
-      const waiting=reject(two.commit({kind:'create',name:'C',source:'blocked',updatedAt:5}),/authority changed/);
-      const activeMarker=values.get(STORAGE_AUTHORITY_KEY);
-      values.set(STORAGE_AUTHORITY_KEY,'unknown-marker');
-      release();await barrier;await waiting;
-      values.set(STORAGE_AUTHORITY_KEY,activeMarker);
-      await reject(two.refresh(),/reopen required/);
-      await reject(two.commit({kind:'create',name:'C',source:'blocked',updatedAt:5}),/reopen required/);
-      const recovered=await openSession();
-      check((await recovered.refresh()).revision===2,'fresh session can reopen after verified repair');
-      values.set(STORAGE_KEY,'[]');
-      await reject(recovered.commit({kind:'create',name:'C',source:'blocked',updatedAt:5}),/authority changed/);
-      values.set(STORAGE_KEY,raw);
-      await reject(recovered.refresh(),/reopen required/);
-      const final=await readProgramLibraryForRecovery({name});
-      check(final.revision===2&&final.programs.length===2,'rejected writes preserve committed records');
-      check(values.get(STORAGE_KEY)===raw&&writes===2,'active writes never modify legacy data or authority marker');
-      return {writes,programCount:result.programCount,phase:result.journal.phase};
-    }finally{
-      for(const session of sessions)session.close();
-      await new Promise((resolve,reject)=>{const req=indexedDB.deleteDatabase(name);
-        req.onsuccess=resolve;req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('cutover cleanup blocked'));});
-    }
-  })()`);
-  assert.deepEqual(cutoverResult,{writes:2,programCount:1,phase:'active'});
-  ok('cutover executor: lock admission, atomic schema rollback, pending resume, finalization failure and legacy preservation');
-  // Exercise the actual public picker on a fresh disposable Chromium profile.
-  const authorityBefore=await js("(async()=>{const m=await import('/play/src/saved-programs.js');return {legacy:localStorage.getItem(m.STORAGE_KEY),marker:localStorage.getItem(m.STORAGE_AUTHORITY_KEY)}})()");
-  assert.equal(authorityBefore.marker,null);
-  try{
-    await js("(async()=>{const m=await import('/play/src/saved-programs.js');localStorage.setItem(m.STORAGE_AUTHORITY_KEY,'malformed-authority');return true})()");
-    await navigate(base+'?create=1&case=blocked-authority');
-    await poll(()=>js("document.querySelector('#program-storage-status').textContent.includes('writes blocked') && document.querySelector('#example').value==='custom:new'"),'blocked editor authority');
-    await source('pub fnc main(): int { return 18; }');
-    await js("(()=>{document.querySelector('#program-name').value='Blocked';document.querySelector('#save-custom').click()})()");
-    await poll(()=>js("!document.querySelector('#save-custom').disabled && document.querySelector('#status').textContent.includes('Save failed')"),'blocked editor save');
-    assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),authorityBefore.legacy);
-    assert.equal((await view()).source,'pub fnc main(): int { return 18; }');
-    await js("document.querySelector('#export-legacy-recovery').click()");
-    const legacyExport=await poll(async()=>{try{return JSON.parse(await readFile(join(downloads,'atto-legacy-recovery.json'),'utf8'));}catch{return null;}},'independent legacy recovery export');
-    assert.deepEqual(legacyExport,{format:'atto.playground.legacy-recovery.v1',raw:authorityBefore.legacy});
-    await js("localStorage.removeItem('atto.playground.saved-programs.authority.v1');localStorage.setItem('atto.playground.saved-programs.v1',JSON.stringify([{name:'Migrated',source:'pub fnc main(): int { return 19; }',updatedAt:1}]))");
-    await navigate(base+'?create=1&case=migration-consent');
-    await poll(()=>js("document.querySelector('#example').value==='custom:new' && !document.querySelector('#inspect-program-storage').disabled"),'migration controls ready');
-    await source('pub fnc main(): int { return 21; }');
-    await js("document.querySelector('#inspect-program-storage').click()");
-    await poll(()=>js("!document.querySelector('#confirm-program-migration').disabled"),'migration consent available');
-    await js("(()=>{const old=window.confirm;try{window.confirm=()=>false;document.querySelector('#confirm-program-migration').click();}finally{window.confirm=old;}})()");
-    assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.authority.v1')"),null);
-    assert.equal((await view()).source,'pub fnc main(): int { return 21; }');
-    const migrationRaw=await js("localStorage.getItem('atto.playground.saved-programs.v1')");
-    await js("localStorage.setItem('atto.playground.saved-programs.v1','[]')");
-    await js("(()=>{const old=window.confirm;try{window.confirm=()=>true;document.querySelector('#confirm-program-migration').click();}finally{window.confirm=old;}})()");
-    await poll(()=>js("document.querySelector('#program-storage-status').textContent.includes('did not complete')"),'stale consent rejected');
-    assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.authority.v1')"),null);
-    await js("localStorage.setItem('atto.playground.saved-programs.v1',"+JSON.stringify(migrationRaw)+")");
-    await js("document.querySelector('#inspect-program-storage').click()");
-    await poll(()=>js("!document.querySelector('#confirm-program-migration').disabled"),'fresh migration consent');
-    await js("(()=>{const old=window.confirm;try{window.confirm=()=>true;document.querySelector('#confirm-program-migration').click();}finally{window.confirm=old;}})()");
-    await poll(()=>js("document.querySelector('#program-storage-status').textContent.includes('Migration verified')"),'public migration verified');
-    assert.equal((await view()).source,'pub fnc main(): int { return 21; }');
-    assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),migrationRaw);
-    assert.equal(await js("JSON.parse(localStorage.getItem('atto.playground.saved-programs.authority.v1')).phase"),'active');
-    await navigate(base+'?create=1&case=active-authority');
-    await poll(()=>js("document.querySelector('#program-storage-status').textContent.includes('active in this page') && Array.from(document.querySelector('#example').options).some(o=>o.value==='saved:Migrated') && document.querySelector('#example').value==='custom:new'"),'active public library');
-    await js("(()=>{const s=document.querySelector('#example');s.value='saved:Migrated';s.dispatchEvent(new Event('change'))})()");
-    await poll(()=>js("document.querySelector('#source').value.includes('return 19') && document.querySelector('#status').textContent.startsWith('Loaded')"),'load migrated program');
-    const originalLegacy=await js("localStorage.getItem('atto.playground.saved-programs.v1')");
-    await source('pub fnc main(): int { return 20; }');
-    await js("document.querySelector('#save-custom').click()");
-    await poll(()=>js("!document.querySelector('#save-custom').disabled && document.querySelector('#status').textContent.startsWith('Saved')"),'transactional public save');
-    const savedState=await js("(async()=>{const m=await import('/play/src/program-library-idb.js');const s=await m.readProgramLibraryForRecovery();return {revision:s.revision,source:s.programs[0].source}})()");
-    assert.deepEqual(savedState,{revision:1,source:'pub fnc main(): int { return 20; }'});
-    await js("document.querySelector('#export-transactional-recovery').click()");
-    const recoveryBundle=await poll(async()=>{try{return JSON.parse(await readFile(join(downloads,'atto-transactional-recovery.json'),'utf8'));}catch{return null;}},'transactional recovery bundle download');
-    const recovered=await js("(async()=>{const m=await import('/play/src/program-library-idb.js');const b="+JSON.stringify(recoveryBundle)+";return m.verifyBackupManifest(b.manifest,b.parts)})()");
-    assert.deepEqual(recovered.map(p=>({name:p.name,source:p.source})),[{name:'Migrated',source:'pub fnc main(): int { return 20; }'}]);
-    const setBundle=async bundle=>js("(()=>{const d=new DataTransfer();d.items.add(new File(["+JSON.stringify(JSON.stringify(bundle))+"],'recovery.json',{type:'application/json'}));const f=document.querySelector('#restore-recovery-file');f.files=d.files;f.dispatchEvent(new Event('change'));})()");
-    const restorePreview=()=>js("document.querySelector('#preview-recovery-bundle').click()");
-    const restoreApply=()=>js("(()=>{const old=window.confirm;try{window.confirm=()=>true;document.querySelector('#apply-recovery-bundle').click();}finally{window.confirm=old;}})()");
-    const restoreRevision=()=>js("(async()=>{const m=await import('/play/src/program-library-idb.js');return (await m.readProgramLibraryForRecovery()).revision})()");
-    const tampered=structuredClone(recoveryBundle);
-    tampered.manifest.parts[0].sha256='0'.repeat(64);
-    await setBundle(tampered);await restorePreview();
-    await poll(()=>js("document.querySelector('#restore-recovery-status').textContent.includes('verification failed')"),'tampered recovery bundle rejected');
-    assert.equal(await restoreRevision(),1);
-    await setBundle(recoveryBundle);await restorePreview();
-    await poll(()=>js("document.querySelector('#restore-recovery-status').textContent.includes('names conflict')"),'default reject collision policy');
-    assert.equal(await js("document.querySelector('#apply-recovery-bundle').disabled"),true);
-    await js("(()=>{const p=document.querySelector('#restore-recovery-policy');p.value='replace';p.dispatchEvent(new Event('change'));})()");
-    await restorePreview();
-    await poll(()=>js("!document.querySelector('#apply-recovery-bundle').disabled"),'explicit recovery preview');
-    await source('pub fnc main(): int { return 22; }');
-    await js("document.querySelector('#save-custom').click()");
-    await poll(async()=>await restoreRevision()===2,'peer revision advances');
-    await restoreApply();
-    await poll(()=>js("document.querySelector('#restore-recovery-status').textContent.includes('Restore rejected')"),'stale restore consent rejected');
-    assert.equal(await restoreRevision(),2);
-    await restorePreview();
-    await poll(()=>js("!document.querySelector('#apply-recovery-bundle').disabled"),'fresh recovery consent');
-    await js("(()=>{const old=window.confirm;try{window.confirm=()=>false;document.querySelector('#apply-recovery-bundle').click();}finally{window.confirm=old;}})()");
-    assert.equal(await restoreRevision(),2);
-    await restoreApply();
-    await poll(()=>js("document.querySelector('#restore-recovery-status').textContent.includes('restored at revision 3')"),'verified restore commits');
-    assert.equal(await restoreRevision(),3);
-    assert.equal((await view()).source,'pub fnc main(): int { return 22; }');
-    const restoredSource=await js("(async()=>{const m=await import('/play/src/program-library-idb.js');return (await m.readProgramLibraryForRecovery()).programs[0].source})()");
-    assert.equal(restoredSource,'pub fnc main(): int { return 20; }');
-    assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),originalLegacy);
+  const labUrl=base+'?create=1&recovery-lab=1';
+  if(process.env.ATTO_STATIC_ROOT){
+    await navigate(labUrl);
+    assert.equal(await js("Boolean(document.querySelector('#draft-recovery-lab'))"),false);
+    assert.equal(await js("fetch('/play/src/recovery-lab.js').then(r=>r.status)"),404);
+    assert.equal(await js("fetch('/play/tests/recovery-lab-server.mjs').then(r=>r.status)"),404);
+    ok('public staged release cannot expose the source-only recovery lab');
+  }else{
+    const key='atto.playground.saved-programs.v1',dbName='atto.playground.recovery-lab.v1';
+    const savedBefore=await js("localStorage.getItem("+JSON.stringify(key)+")");
+    await navigate(labUrl);
+    await poll(()=>js("Boolean(document.querySelector('#recovery-enable')) && document.querySelector('#example').value==='custom:new'"),'lab opens actual custom editor');
+    assert.equal(await js("document.querySelector('#recovery-controls').hidden"),true);
+    assert.equal(await js("(async()=> (await indexedDB.databases()).some(d=>d.name==="+JSON.stringify(dbName)+"))()"),false);
+    await click('recovery-enable');
+    await poll(()=>js("!document.querySelector('#recovery-controls').hidden && !document.querySelector('#recovery-checkpoint').disabled"),'explicit recovery consent');
+    assert.equal(await js("document.querySelector('#recovery-auto').checked"),false);
+    const recoveredSource='pub fnc main(): int { return 73; }';
+    await source(recoveredSource);
+    await js("document.querySelector('#program-name').value='lab recovery';document.querySelector('#program-name').dispatchEvent(new Event('input'))");
+    await click('recovery-checkpoint');
+    await poll(()=>js("document.querySelector('#recovery-list').options.length===1 && !document.querySelector('#recovery-refresh').disabled"),'durable checkpoint');
+    await navigate(labUrl+'&reopen=1');
+    await poll(()=>js("location.search.includes('reopen=1') && Boolean(document.querySelector('#recovery-controls')?.hidden) && document.querySelector('#example')?.value==='custom:new'"),'fresh recovery lab document');
+    assert.equal(await js("document.querySelector('#recovery-controls').hidden"),true);
+    assert.notEqual((await view()).source,recoveredSource);
+    await click('recovery-enable');
+    await poll(()=>js("document.querySelector('#recovery-list').options.length===1 && !document.querySelector('#recovery-refresh').disabled"),'reopened checkpoint listing');
+    assert.equal(await js("document.querySelector('#recovery-auto').checked"),false);
+    assert.equal(await js("document.querySelector('#recovery-restore').disabled"),true);
+    await js("document.querySelector('#recovery-list').selectedIndex=0;document.querySelector('#recovery-list').dispatchEvent(new Event('change'))");
+    await js("(()=>{const original=window.confirm;try{window.confirm=()=>true;document.querySelector('#recovery-restore').click();}finally{window.confirm=original;}})()");
+    await poll(async()=> (await view()).source===recoveredSource,'explicit restore into real editor');
+    assert.equal(await js("document.querySelector('#program-name').value"),'lab recovery');
+    assert.equal(await js("document.querySelector('#example').value"),'custom:new');
     assert.equal((await view()).downloadDisabled,true);
-  }finally{
-    await js("localStorage.removeItem('atto.playground.saved-programs.authority.v1')");
-    await navigate(base+'?case=authority-cleanup');
-    await js("(async()=>{await new Promise((resolve,reject)=>{const r=indexedDB.deleteDatabase('atto.playground.program-library.v1');r.onsuccess=resolve;r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('public authority cleanup blocked'))});return true})()");
-    await js(authorityBefore.legacy===null?"localStorage.removeItem('atto.playground.saved-programs.v1')":"localStorage.setItem('atto.playground.saved-programs.v1',"+JSON.stringify(authorityBefore.legacy)+")");
+    assert.equal((await view()).bytes,'—');
+    assert.equal(await js("document.querySelector('#recovery-list').options.length"),1);
+    await run('success','main() → 73');
+    await js("document.querySelector('#recovery-auto').click()");
+    await source('pub fnc main(): int { return 74; }');
+    await poll(()=>js("document.querySelector('#recovery-list').options.length===2 && !document.querySelector('#recovery-refresh').disabled"),'automatic checkpoint on real editor');
+    assert.equal(await js("localStorage.getItem("+JSON.stringify(key)+")"),savedBefore);
     await navigate(base);
+    await js("(async()=>{await new Promise((resolve,reject)=>{const r=indexedDB.deleteDatabase("+JSON.stringify(dbName)+");r.onsuccess=resolve;r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('lab cleanup blocked'))});return true})()");
+    ok('source-only lab: consent, real editor checkpoint, reload, restore, execute and automatic checkpoint');
   }
-  ok('public editor selects verified transactional authority and blocks malformed authority without legacy fallback');
-  // Deep adapter fault injection runs in source CI; staged CI also exercises
-  // the explicitly enabled public recovery controls above.
+  await navigate(base);
+  // Non-shipping IndexedDB prototype: exercise the real browser database in
+  // source-tree CI; staged production must not serve this unreviewed module.
   if (process.env.ATTO_STATIC_ROOT) {
-    assert.equal(await js("fetch('/play/src/program-library-idb.js').then(r=>r.status)"),200);
-    ok('staged public assets include explicitly admitted recovery adapter');
+    assert.equal(await js("fetch('/play/src/program-library-idb.js').then(r=>r.status)"),404);
+    ok('staged public assets exclude experimental IndexedDB adapter');
   } else {
     const report = await js(`(async()=>{
-      const {openProgramLibrary,readProgramLibraryForRecovery,readDraftsForRecovery,verifyBackupManifest,inspectProgramLibraryActivation,planStorageCutover} = await import('/play/src/program-library-idb.js');
+      const {openProgramLibrary,readProgramLibraryForRecovery,readDraftsForRecovery,verifyBackupManifest} = await import('/play/src/program-library-idb.js');
       const name='atto-idb-test-'+crypto.randomUUID();
       const legacy=JSON.stringify([{name:'legacy',source:'42',updatedAt:1}]);
       const check=(condition,label)=>{if(!condition)throw Error(label)};
@@ -437,54 +188,12 @@ try {
       const opened=[];
       const open=async(raw)=>{const db=await openProgramLibrary({name,legacyRaw:raw});opened.push(db);return db};
       try {
-        const preflight=raw=>inspectProgramLibraryActivation({name,legacyRaw:raw,readLegacy:()=>raw});
-        const missing=await preflight(legacy);
-        check(missing.kind==='migration-required'&&missing.legacyProgramCount===1,'fresh migration requires consent');
-        check(!(await indexedDB.databases()).some(db=>db.name===name),'preflight does not create database');
-        check((await preflight('invalid json')).kind==='invalid-legacy','malformed legacy prevents activation');
-        const activate=async(snapshot,raw=legacy,target=name)=>{
-          const db=await openProgramLibrary({name:target,legacyRaw:raw,readLegacy:()=>raw,activation:snapshot});
-          opened.push(db);return db;
-        };
-        await rejects(activate(missing,'[]'),/Activation snapshot changed/);
-        check(!(await indexedDB.databases()).some(db=>db.name===name),'changed legacy consent creates no database');
-        const migrationId=crypto.randomUUID();
-        const pendingJournal=JSON.stringify({version:1,phase:'pending',id:migrationId,legacyFingerprint:missing.legacyFingerprint});
-        check(planStorageCutover(null,missing).kind==='begin','fresh database requires explicit migration');
-        check(planStorageCutover(pendingJournal,missing).kind==='resume-create','interrupted migration before DB creation can resume');
-        const a=await activate({...missing,cutoverId:migrationId}),b=await open(legacy);
-        await rejects(activate(missing),/Activation snapshot changed/);
-        check((await a.read()).revision===0,'fresh consent commits exactly once');
-        const ready=await preflight(legacy);
-        check(ready.kind==='ready'&&ready.revision===0&&ready.programCount===1,'existing migrated library recognized');
-        check(ready.cutoverId===migrationId,'migration identity persisted in real database');
-        const finalized=planStorageCutover(pendingJournal,ready);
-        check(finalized.kind==='finalize'&&finalized.journal.phase==='active','interrupted migration after DB creation can finalize');
-        const activeJournal=JSON.stringify(finalized.journal);
-        check(planStorageCutover(activeJournal,ready).kind==='open-active','active authority matches database identity');
-        check(planStorageCutover(null,ready).kind==='blocked','unowned database cannot be adopted implicitly');
-        check(planStorageCutover(pendingJournal,{...ready,cutoverId:crypto.randomUUID()}).kind==='blocked','different database identity rejected');
-        check((await preflight('[]')).kind==='legacy-diverged','divergence requires recovery');
-        check((await preflight('invalid json')).kind==='invalid-legacy','invalid legacy leaves existing data recoverable');
-        check((await a.read()).revision===0,'preflight never mutates existing data');
-        let observed=0;
-        await rejects(inspectProgramLibraryActivation({name,legacyRaw:legacy,
-          readLegacy:()=>observed++===0?legacy:'[]'}),/inspect again/);
+        const [a,b]=await Promise.all([open(legacy),open(legacy)]);
         check((await b.read()).programs[0].name==='legacy','initial migration');
         const create=(name)=>({kind:'create',name,source:'x',updatedAt:2});
         await Promise.all([a.mutate(create('A')),b.mutate(create('B'))]);
         const s=await a.read();
         check(s.revision===2&&s.programs.length===3,'independent writes retained');
-        await rejects(activate(ready),/Activation snapshot changed/);
-        const current=await preflight(legacy);
-        check(current.cutoverId===migrationId,'library writes retain migration identity');
-        check(planStorageCutover(pendingJournal,current).kind==='blocked','pending journal cannot finalize mutated database');
-        check(planStorageCutover(activeJournal,current).kind==='open-active','active journal recognizes later revisions');
-        const authorized=await activate(current);
-        check((await authorized.read()).revision===2,'current consent opens existing library without mutation');
-        const absentActivation=name+'-activation-absent';
-        await rejects(activate(current,legacy,absentActivation),/Activation snapshot changed/);
-        check(!(await indexedDB.databases()).some(db=>db.name===absentActivation),'existing consent cannot create missing database');
         const edit={kind:'replace',name:'A',source:'y',updatedAt:3};
         const outcomes=await Promise.allSettled([a.mutate(edit,s.revision),b.mutate({...edit,source:'z'},s.revision)]);
         check(outcomes.filter(x=>x.status==='fulfilled').length===1,'one conflicting edit wins');
@@ -670,6 +379,22 @@ try {
           discardButton=element('button'),refreshButton=element('button'),recoveryStatus=element('span');
         const originalConfirm=window.confirm;
         let pauseRead=null,signalRead=null,invalidations=0,checkpointId=crypto.randomUUID();
+        const autoCheckbox=element('input');autoCheckbox.type='checkbox';
+        let logicalTime=0,timerId=0;
+        const timers=new Map();
+        const setTimer=(fn,ms)=>{const id=++timerId;timers.set(id,{fn,at:logicalTime+ms});return id;};
+        const clearTimer=id=>timers.delete(id);
+        const advance=ms=>{
+          const end=logicalTime+ms;
+          for(;;){
+            const next=[...timers].filter(([,t])=>t.at<=end).sort((a,b)=>a[1].at-b[1].at)[0];
+            if(!next)break;
+            logicalTime=next[1].at;timers.delete(next[0]);next[1].fn();
+          }
+          logicalTime=end;
+        };
+        const toggleAuto=value=>{autoCheckbox.checked=value;autoCheckbox.dispatchEvent(new Event('change'));};
+        const typeSource=value=>{editor.value=value;editor.dispatchEvent(new Event('input'));};
         const recoveryLibrary={
           readDrafts:async()=>{
             const captured=await reopened.readDrafts();
@@ -689,7 +414,8 @@ try {
         const picker=installProgramPicker({selector,editor,nameInput,saveButton,deleteButton,savedGroup,status,
           loadSample:async()=> 'sample',onSelectionStart:()=>{invalidations++;},
           draftRecovery:{library:recoveryLibrary,list,checkpointButton,restoreButton,discardButton,refreshButton,
-            recoveryStatus,makeId:()=>checkpointId,now:()=>99}});
+            recoveryStatus,makeId:()=>checkpointId,now:()=>99+logicalTime,autoCheckbox,
+            autoDelayMs:1000,autoMaxWaitMs:5000,clock:()=>logicalTime,setTimer,clearTimer}});
         try{
           await picker.initialize('initial shared source');
           await waitFor(()=>!refreshButton.disabled);
@@ -735,8 +461,49 @@ try {
           check(!afterDiscard.drafts.some(d=>d.id===checkpointId)&&editor.value===stored.source,'explicit discard never changes editor');
           check(list.value===''&&restoreButton.disabled&&discardButton.disabled,'removed checkpoint must not select another recovery target');
           check(JSON.stringify(await reopened.read())===JSON.stringify(bundleRestored),'recovery controls never mutate saved library');
+          check(!autoCheckbox.checked,'automatic persistence defaults off');
+          typeSource('not consented');advance(10000);
+          check(timers.size===0&&JSON.stringify(await reopened.readDrafts())===JSON.stringify(afterDiscard),'no write before opt-in');
+          checkpointId=crypto.randomUUID();
+          toggleAuto(true);advance(600);typeSource('coalesced');advance(999);
+          check(timers.size===1&&JSON.stringify(await reopened.readDrafts())===JSON.stringify(afterDiscard),'debounce coalesces edits');
+          advance(1);await waitFor(()=>!checkpointButton.disabled);
+          const auto1=await reopened.readDrafts();
+          check(auto1.revision===afterDiscard.revision+1&&auto1.drafts.find(d=>d.id===checkpointId)?.source==='coalesced','one automatic durable checkpoint');
+          const startedAuto=new Promise(resolve=>{signalRead=resolve;});
+          pauseRead=new Promise(resolve=>{resume=resolve;});
+          typeSource('first in flight');advance(1000);await startedAuto;
+          typeSource('newer during commit');advance(5000);
+          check(timers.size===0&&checkpointButton.disabled,'at most one write in flight');
+          resume();pauseRead=null;await waitFor(()=>!checkpointButton.disabled);
+          const auto2=await reopened.readDrafts();
+          check(auto2.revision===auto1.revision+1&&auto2.drafts.find(d=>d.id===checkpointId)?.source==='first in flight','in-flight snapshot committed');
+          advance(0);await waitFor(()=>!checkpointButton.disabled);
+          const auto3=await reopened.readDrafts();
+          check(auto3.revision===auto2.revision+1&&auto3.drafts.find(d=>d.id===checkpointId)?.source==='newer during commit'&&auto3.drafts.length===auto1.drafts.length,'trailing write updates only owned slot');
+          typeSource('continuous 0');
+          for(let i=1;i<=6;i++){advance(800);typeSource('continuous '+i);}
+          advance(199);check(!checkpointButton.disabled,'before max wait');
+          advance(1);await waitFor(()=>!checkpointButton.disabled);
+          const auto4=await reopened.readDrafts();
+          check(auto4.revision===auto3.revision+1&&auto4.drafts.find(d=>d.id===checkpointId)?.source==='continuous 6','maximum wait caps continuous typing');
+          const peerChanged=await reopened.checkpointDraft({id:checkpointId,name:'peer change',source:'peer owns this version',updatedAt:777},auto4.revision);
+          typeSource('local after peer edit');advance(1000);await waitFor(()=>!checkpointButton.disabled);
+          check(!autoCheckbox.checked&&recoveryStatus.textContent.includes('paused')&&JSON.stringify(await reopened.readDrafts())===JSON.stringify(peerChanged),'peer edit pauses automatic persistence without overwrite');
+          checkpointId=crypto.randomUUID();toggleAuto(true);
+          const startedOptOut=new Promise(resolve=>{signalRead=resolve;});
+          pauseRead=new Promise(resolve=>{resume=resolve;});
+          advance(1000);await startedOptOut;toggleAuto(false);
+          resume();pauseRead=null;await waitFor(()=>!checkpointButton.disabled);
+          check(JSON.stringify(await reopened.readDrafts())===JSON.stringify(peerChanged),'opt-out before submission prevents write');
+          toggleAuto(true);typeSource('pending selection');await picker.initialize('different shared program');
+          advance(10000);
+          check(timers.size===0&&JSON.stringify(await reopened.readDrafts())===JSON.stringify(peerChanged),'selection invalidates queued checkpoint');
+          typeSource('pending close');
+          check(timers.size===1,'one scheduled timer');
+          check(JSON.stringify(await reopened.read())===JSON.stringify(bundleRestored),'automatic checkpoints do not mutate saved library');
         }finally{window.confirm=originalConfirm;picker.close();}
-        check(refreshButton.disabled&&checkpointButton.disabled,'closed recovery controls disabled');
+        check(refreshButton.disabled&&checkpointButton.disabled&&autoCheckbox.disabled&&timers.size===0,'closed recovery controls and timers disabled');
         const absent=name+'-absent';
         await rejects(readProgramLibraryForRecovery({name:absent}),/not found/);
         await rejects(readDraftsForRecovery({name:absent}),/not found/);
@@ -909,39 +676,16 @@ try {
     }
   }
   const createBefore = await js("localStorage.getItem('atto.playground.saved-programs.v1')");
-  for (const suffix of ['create/', 'create', 'create/?create&smoke=1']) {
-    const navigation = await cdp('Page.navigate',{url:base+suffix});
-    assert.ok(!navigation.errorText, 'Project navigation failed: '+navigation.errorText);
-    await poll(async()=>await js("['/play/create','/play/create/'].includes(location.pathname) && document.querySelectorAll('[data-project-file]').length === 5"),'Dedicated project page');
-    assert.match(await js("location.pathname"), /^\/play\/create\/?$/);
-    assert.equal(await js("document.querySelector('#example')"), null);
-    assert.equal(await js("document.querySelector('#compile-project').disabled"), true);
-    assert.equal(await js("document.querySelector('meta[http-equiv=refresh]')"), null);
-    assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"), createBefore);
-  }
-  await poll(()=>js("document.querySelector('#export-project')?.disabled === false"),'Local project export enabled');
-  const projectRequests = requests.length;
-  await js("document.querySelector('#file-4').value='edited discount'");
-  await click('export-project');
-  const exportedProjectPath = join(downloads,'demo.atto-project.json');
-  const exportedProject = await poll(async()=>JSON.parse(await readFile(exportedProjectPath,'utf8')),'Project JSON export');
-  assert.equal(exportedProject.format,'atto.project.v1');
-  assert.equal(exportedProject.entry,'main.atto');
-  assert.deepEqual(exportedProject.files.map(f=>f.path),['main.atto','math.atto','fee.atto','tax.atto','discount.atto']);
-  assert.equal(exportedProject.files[4].source,'edited discount');
-  await rm(exportedProjectPath);
-  assert.ok(!requests.slice(projectRequests).some(r=>/compiler-worker|runner-worker|atto_compiler[.]wasm/.test(r.url)));
-  assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),createBefore);
-  ok('project export preserves independent edited files without compilation or storage writes');
-  for (const url of [base+'?create',base.slice(0,-1)+'?create',base+'?create=1',base+'?create&smoke=1']) {
-    await navigate(url);
-    await poll(async()=>await js("document.querySelector('#example')?.value === 'custom:new'"),'Create query selects custom draft');
-    assert.equal((await view()).source, 'pub fnc main(): int { return 0; }\n');
-    assert.equal((await view()).downloadDisabled,true);
-    assert.equal(await js("document.querySelectorAll('[data-project-file]').length"),0);
-    assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),createBefore);
-  }
-  ok('dedicated project route remains distinct; bare and legacy create query open an unsaved draft');
+  await navigate(base+'create/');
+  await poll(async()=>await js("location.pathname === '/play/' && document.querySelector('#example')?.value === 'custom:new'"),'Create route opens editor');
+  assert.equal((await view()).source, 'pub fnc main(): int { return 0; }\n');
+  assert.equal((await view()).downloadDisabled, true);
+  assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"), createBefore);
+  await navigate(base+'?create=1');
+  await poll(async()=>await js("document.querySelector('#example')?.value === 'custom:new'"),'Create query selects custom draft');
+  assert.equal((await view()).downloadDisabled,true);
+  assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"), createBefore);
+  ok('create route and query open an unsaved draft without execution or storage writes');
   // Exercise the shipped localStorage picker, not only the IndexedDB prototype.
   const localDrafts = await js(`(async()=>{
     const {installProgramPicker}=await import('/play/src/program-picker.js');
@@ -954,11 +698,6 @@ try {
     let resolveSample,prompts=0,loading=false;
     const check=(condition,message)=>{if(!condition)throw Error(message)};
     const switchTo=value=>{selector.value=value;selector.dispatchEvent(new Event('change'));};
-    const mutate=async button=>{
-      button.click();
-      for(let i=0;i<200&&button.disabled;i++)await new Promise(r=>setTimeout(r,10));
-      check(!button.disabled,'storage operation completed');
-    };
     try {
       localStorage.removeItem(STORAGE_KEY);
       const picker=installProgramPicker({selector,savedGroup,editor,nameInput,saveButton,deleteButton,status,
@@ -979,15 +718,15 @@ try {
       resolveSample('late sample');
       await Promise.resolve();await Promise.resolve();
       check(!loading&&selector.value==='custom:new'&&editor.value===initial&&nameInput.value==='late name','name edit cancels pending load');
-      await mutate(saveButton);
+      saveButton.click();
       check(selector.value==='saved:late name','saved selection');
-      await mutate(deleteButton);
+      deleteButton.click();
       check(selector.value==='custom:new'&&editor.value===initial,'deleted source retained');
       window.confirm=()=>{prompts++;return false};
       switchTo('hello');
       check(prompts===2&&selector.value==='custom:new'&&editor.value===initial,'deleted program must remain dirty');
       nameInput.value='second';
-      await mutate(saveButton);
+      saveButton.click();
       switchTo('custom:new');
       const option=new Option('Missing','saved:missing');
       savedGroup.append(option);
@@ -1000,54 +739,21 @@ try {
       editor.value='local draft';
       editor.dispatchEvent(new Event('input'));
       const peer=localStorage.getItem(STORAGE_KEY);
-      await mutate(saveButton);
+      saveButton.click();
       check(localStorage.getItem(STORAGE_KEY)===peer&&editor.value==='local draft'&&status.textContent.includes('changed in another tab'),'stale save must preserve both versions');
       window.confirm=()=>true;
-      await mutate(deleteButton);
+      deleteButton.click();
       check(localStorage.getItem(STORAGE_KEY)===peer&&editor.value==='local draft'&&status.textContent.includes('changed in another tab'),'stale delete must preserve both versions');
       nameInput.value='recovered copy';
-      await mutate(saveButton);
+      saveButton.click();
       check(readPrograms(localStorage).some(p=>p.name==='second'&&p.source==='peer source')&&readPrograms(localStorage).some(p=>p.name==='recovered copy'&&p.source==='local draft'),'save as preserves both versions');
       deleteProgram(localStorage,'recovered copy');
-      await mutate(saveButton);
+      saveButton.click();
       check(!readPrograms(localStorage).some(p=>p.name==='recovered copy')&&editor.value==='local draft'&&status.textContent.includes('changed in another tab'),'peer deletion must not silently resurrect a record');
       nameInput.value='second';
       window.confirm=()=>{saveProgram(localStorage,'second','newer peer source',124);return true;};
-      await mutate(saveButton);
-      check(readPrograms(localStorage).find(p=>p.name==='second').source==='newer peer source'&&editor.value==='local draft','collision confirmation must not overwrite a newer observed record');
-      const {STORAGE_WRITE_LOCK,STORAGE_AUTHORITY_KEY}=await import('/play/src/saved-programs.js');
-      const wait=async predicate=>{for(let i=0;i<200&&!predicate();i++)await new Promise(r=>setTimeout(r,10));check(predicate(),'lock test timed out');};
-      let unlock,entered=false;
-      const holding=navigator.locks.request(STORAGE_WRITE_LOCK,()=>{entered=true;return new Promise(r=>{unlock=r;});});
-      await wait(()=>entered);
-      window.confirm=()=>true;
-      nameInput.value='queued save';
-      editor.value='captured source';
       saveButton.click();
-      check(saveButton.disabled,'queued save blocks duplicate action');
-      nameInput.value='newer name';nameInput.dispatchEvent(new Event('input'));
-      editor.value='newer source';editor.dispatchEvent(new Event('input'));
-      try {
-        check(!readPrograms(localStorage).some(p=>p.name==='queued save'),'queued save cannot write before lock acquisition');
-      } finally {unlock();await holding;}
-      await wait(()=>!saveButton.disabled);
-      check(readPrograms(localStorage).find(p=>p.name==='queued save')?.source==='captured source','queued save snapshots requested data');
-      check(nameInput.value==='newer name'&&editor.value==='newer source','newer input remains unsaved');
-      entered=false;
-      const secondHold=navigator.locks.request(STORAGE_WRITE_LOCK,()=>{entered=true;return new Promise(r=>{unlock=r;});});
-      await wait(()=>entered);
-      const oldMarker=localStorage.getItem(STORAGE_AUTHORITY_KEY),beforeFence=localStorage.getItem(STORAGE_KEY);
-      try {
-        saveButton.click();
-        localStorage.setItem(STORAGE_AUTHORITY_KEY,'migration-pending');
-        unlock();await secondHold;
-        await wait(()=>!saveButton.disabled);
-        check(status.textContent.includes('read-only')&&localStorage.getItem(STORAGE_KEY)===beforeFence,'late marker fences queued mutation');
-        check(nameInput.value==='newer name'&&editor.value==='newer source','fenced mutation preserves draft');
-      } finally {
-        unlock();
-        if(oldMarker===null)localStorage.removeItem(STORAGE_AUTHORITY_KEY);else localStorage.setItem(STORAGE_AUTHORITY_KEY,oldMarker);
-      }
+      check(readPrograms(localStorage).find(p=>p.name==='second').source==='newer peer source'&&editor.value==='local draft','collision confirmation must not overwrite a newer observed record');
       picker.close();
       return true;
     } finally {
@@ -1238,6 +944,19 @@ try {
   assert.equal(rxLayout.keywordWeight,rxLayout.textWeight,'bold keywords must not offset mirrored glyphs');
   await js("(()=>{const e=document.querySelector('#source');e.style.removeProperty('height');e.style.removeProperty('min-height');e.style.removeProperty('max-height');})()");
   ok('Rx bridge example loads at line 1 with matching scroll and syntax-highlight geometry');
+
+  // Pattern examples: manually select real source; never inherit autorun.
+  await navigate(base+'?example=patterns%2Fobserver&run=1');
+  assert.equal(await js("document.querySelector('#example').value"), 'hello');
+  assert.ok(!(await view()).output.includes('main() →'));
+  for (const [id,marker] of [['observer','define interface Observer'],['command','define class AddCommand'],['visitor','define interface Visitor']]) {
+    await example('patterns/'+id);
+    assert.equal(await js("document.querySelector('#example-support').dataset.support"), 'preview');
+    assert.ok((await view()).source.includes(marker), id);
+  }
+  await example('patterns/command');
+  await run('success','main() → 42');
+  ok('manual design-pattern selection executes real Wasm and deep links cannot autorun');
 
   // Exercise every dropdown preview, including caller-side trap and Result/Option.
   // The menu is the source of truth, so adding a preview cannot silently skip
@@ -1436,7 +1155,6 @@ try {
   await js("(()=>{const e=document.querySelector('#example');e.value='custom:new';e.dispatchEvent(new Event('change',{bubbles:true}));})()");
   await source(customSource);
   await js("(()=>{document.querySelector('#program-name').value='Demo 42';document.querySelector('#save-custom').click()})()");
-  await poll(()=>js("!document.querySelector('#save-custom').disabled && document.querySelector('#example').value==='saved:Demo 42'"),'coordinated public save');
   const saved=await js("(()=>{const x=JSON.parse(localStorage.getItem('atto.playground.saved-programs.v1'));return {name:x?.[0]?.name,source:x?.[0]?.source,selected:document.querySelector('#example').value}})()");
   assert.deepEqual(saved,{name:'Demo 42',source:customSource,selected:'saved:Demo 42'});
   assert.equal(await js("document.querySelector('#syntax-layer .tok-keyword')?.textContent"),'fnc');

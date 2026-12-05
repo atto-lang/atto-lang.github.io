@@ -1,45 +1,4 @@
-import { readPrograms, saveProgram, deleteProgram, exportPrograms, importPrograms, decodeBackup, MAX_BACKUP_BYTES, STORAGE_KEY, withProgramStorageLock } from './saved-programs.js';
-
-// Resolve an authority-selected backend once, without delaying editor
-// initialization. Failure stays failed: never substitute a legacy writer.
-export function deferredEditorLibrarySession(open) {
-  let promise,closed=false,unsubscribe;
-  const listeners=new Set();
-  function session(){
-    if(closed)return Promise.reject(new Error('Program library session closed'));
-    if(!promise)promise=Promise.resolve().then(open).then(value=>{
-      if(closed){value.close();throw new Error('Program library session closed');}
-      try{
-        unsubscribe=value.subscribe(state=>{
-          if(!closed)for(const listener of [...listeners])listener(state);
-        });
-        return value;
-      }catch(error){value.close();throw error;}
-    });
-    return promise;
-  }
-  async function call(method,...args){
-    const value=await session();
-    if(closed)throw new Error('Program library session closed');
-    return value[method](...args);
-  }
-  return {
-    subscribe(listener){
-      if(closed)throw new Error('Program library session closed');
-      listeners.add(listener);
-      return ()=>listeners.delete(listener);
-    },
-    refresh:()=>call('refresh'),
-    load:name=>call('load',name),
-    commit:(operation,revision)=>call('commit',structuredClone(operation),revision),
-    exportBackup:()=>call('exportBackup'),
-    close(){
-      if(closed)return;
-      closed=true;listeners.clear();unsubscribe?.();
-      promise?.then(value=>value.close(),()=>{});
-    }
-  };
-}
+import { readPrograms, saveProgram, deleteProgram, exportPrograms, importPrograms, decodeBackup, MAX_BACKUP_BYTES } from './saved-programs.js';
 
 /** Keep native editor and built-in samples; user programs are explicitly saved
  * only to this origin's localStorage, never sent to a program service.
@@ -51,6 +10,7 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
   let cleanSource = '', generation = 0, editorIntent = 0, pending = false, writingSource = false;
   let loadedRevision = null, storageBusy = false, newestLibrary = null, unsavedDraft = false;
   let loadedLocalRecord = null;
+  let queueAutoCheckpoint=()=>{},resetAutoCheckpoint=()=>{};
   // A localStorage record observation is a stale-edit guard, not a cross-tab transaction.
   const localRecord = name => readPrograms(storage()).find(p => p.name === name) ?? null;
   const sameRecord = (a,b) => a === null || b === null ? a === b :
@@ -88,10 +48,10 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
     onLoadingChange(false);
   }
   editor.addEventListener('input', () => {
-    if (!writingSource) { ++editorIntent; cancelPending(); }
+    if (!writingSource) { ++editorIntent; cancelPending(); queueAutoCheckpoint(); }
   });
   nameInput.addEventListener('input', () => {
-    if (!writingSource) { ++editorIntent; cancelPending(); }
+    if (!writingSource) { ++editorIntent; cancelPending(); queueAutoCheckpoint(); }
   });
   const controls = (enabled, savedName = null) => {
     customMode = enabled;
@@ -140,6 +100,7 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
     return programs;
   }
   async function choose(value) {
+    resetAutoCheckpoint();
     const request = ++generation;
     if (pending) { pending = false; onLoadingChange(false); }
     if (value === 'custom:new') {
@@ -262,29 +223,21 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
         } catch (error) { tell('Save failed: ' + error.message + '; editor contents preserved'); }
       });
     }
-    const candidate = nameInput.value.trim(), source = editor.value, originalName = nameInput.value;
-    const baseName = selectedName, baseRecord = loadedLocalRecord;
-    return storageAction(async () => {
-      try {
-        const all = await withProgramStorageLock(() => {
-          const observed = localRecord(candidate);
-          if (baseName === candidate) requireLocalRecord(candidate, baseRecord);
-          else if (observed && !window.confirm('Overwrite the saved program “' + candidate + '”?')) return null;
-          requireLocalRecord(candidate, observed);
-          return saveProgram(storage(), candidate, source);
-        });
-        if (all === null) return;
-        const newerName = nameInput.value;
-        currentSelection = 'saved:' + candidate;
-        refresh(currentSelection);
-        controls(true, candidate);
-        if (newerName !== originalName) nameInput.value = newerName;
-        cleanSource = source;
-        loadedLocalRecord = all.find(p => p.name === candidate) ?? null;
-        tell('Saved “' + candidate + '” locally (' + all.length + ' programs)' +
-          (isDirty() ? '; newer editor changes remain unsaved' : ''));
-      } catch (error) { tell('Save failed: ' + error.message + '; editor contents preserved'); }
-    });
+    try {
+      const candidate = nameInput.value.trim();
+      const observed = localRecord(candidate);
+      if (selectedName === candidate) requireLocalRecord(candidate, loadedLocalRecord);
+      else if (observed && !window.confirm('Overwrite the saved program “' + candidate + '”?')) return;
+      requireLocalRecord(candidate, observed);
+      const all = saveProgram(storage(), nameInput.value, editor.value);
+      selectedName = nameInput.value.trim();
+      cleanSource = editor.value;
+      currentSelection = 'saved:' + selectedName;
+      refresh(currentSelection);
+      controls(true, selectedName);
+      loadedLocalRecord = all.find(p => p.name === selectedName) ?? null;
+      tell('Saved “' + selectedName + '” locally (' + all.length + ' programs)');
+    } catch (error) { tell('Save failed: ' + error.message); }
   });
   deleteButton.addEventListener('click', async () => {
     if (storageBusy || !selectedName || !window.confirm('Delete local program “' + selectedName + '”?')) return;
@@ -308,23 +261,16 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
         } catch (error) { tell('Delete failed: ' + error.message + '; editor contents preserved'); }
       });
     }
-    const name = selectedName, record = loadedLocalRecord;
-    return storageAction(async () => {
-      try {
-        await withProgramStorageLock(() => {
-          requireLocalRecord(name, record);
-          deleteProgram(storage(), name);
-        });
-        const draftName = nameInput.value !== name ? nameInput.value : '';
-        refresh('custom:new');
-        controls(true);
-        nameInput.value = draftName;
-        currentSelection = 'custom:new';
-        cleanSource = editor.value;
-        unsavedDraft = true;
-        tell('Saved program deleted; current code remains in the editor');
-      } catch (error) { tell('Delete failed: ' + error.message + '; editor contents preserved'); }
-    });
+    try {
+      requireLocalRecord(selectedName, loadedLocalRecord);
+      deleteProgram(storage(), selectedName);
+      refresh('custom:new');
+      controls(true);
+      currentSelection = 'custom:new';
+      cleanSource = editor.value;
+      unsavedDraft = true; // deleting the last saved copy must not mark the draft clean
+      tell('Saved program deleted; current code remains in the editor');
+    } catch (error) { tell('Delete failed: ' + error.message); }
   });
   if (exportButton) exportButton.addEventListener('click', async () => {
     if (storageBusy) return;
@@ -362,54 +308,42 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
           finally { importFile.value = ''; }
         });
       }
-      return storageAction(async () => {
-        try {
-          if (file.size > MAX_BACKUP_BYTES) throw new Error('Backup exceeds 512 KiB');
-          const json = await file.text();
-          const result = await withProgramStorageLock(() => {
-            const before = storage().getItem(STORAGE_KEY);
-            try { return importPrograms(storage(), json); }
-            catch (error) {
-              if (!String(error.message).startsWith('Import conflict:') ||
-                  !window.confirm('Imported names already exist. Overwrite those programs?')) throw error;
-              if (storage().getItem(STORAGE_KEY) !== before)
-                throw new Error('Saved programs changed during confirmation; retry import');
-              return importPrograms(storage(), json, {onConflict: 'replace'});
-            }
-          });
-          refresh();
-          tell('Imported ' + result.imported + ' program(s); ' + result.conflicts + ' name conflict(s)');
-        } catch (error) { tell('Import failed: ' + error.message); }
-        finally { importFile.value = ''; }
-      });
+      try {
+        if (file.size > MAX_BACKUP_BYTES) throw new Error('Backup exceeds 512 KiB');
+        const json = await file.text();
+        let result;
+        try { result = importPrograms(storage(), json); }
+        catch (error) {
+          if (!String(error.message).startsWith('Import conflict:') ||
+              !window.confirm('Imported names already exist. Overwrite those programs?')) throw error;
+          result = importPrograms(storage(), json, {onConflict: 'replace'});
+        }
+        refresh();
+        tell('Imported ' + result.imported + ' program(s); ' + result.conflicts + ' name conflict(s)');
+      } catch (error) { tell('Import failed: ' + error.message); }
+      finally { importFile.value = ''; }
     });
   }
-  // Experimental, opt-in UI. No checkpoint is created by opening the picker,
-  // typing, restoring, or switching programs unless automatic checkpoints
-  // are explicitly enabled for this page. The caller owns the database.
-  let closeRecovery=()=>{};
-  if (draftRecovery) {
+  // Experimental recovery UI. Automatic writes require a separate session opt-in;
+  // opening, restoring and switching never create checkpoints by themselves.
+  let closeRecovery=()=>{}, recoveryAttached=false;
+  function attachDraftRecovery(draftRecovery) {
+    if(recoveryAttached)throw Error('Draft recovery is already attached');
+    recoveryAttached=true;
     const {library,list,checkpointButton,restoreButton,discardButton,refreshButton,recoveryStatus,
-      makeId=()=>crypto.randomUUID(),now=()=>Date.now(),activateButton=null,
-      autoInput=null,intervalInput=null}=draftRecovery;
-    let observed=null,busy=false,closed=false,activated=!activateButton;
-    let autoTimer,autoEpoch=0,autoSlot=null;
-    const autoIntervals=new Set(['2','5','10','30']);
-    const stopAuto=()=>{
-      ++autoEpoch;
-      if(autoTimer!==undefined)clearTimeout(autoTimer);
-      autoTimer=undefined;
-      autoSlot=null;
-      if(autoInput)autoInput.checked=false;
-    };
+      makeId=()=>crypto.randomUUID(),now=()=>Date.now(),autoCheckbox=null,
+      autoDelayMs=1000,autoMaxWaitMs=5000,clock=()=>performance.now(),
+      setTimer=(fn,ms)=>setTimeout(fn,ms),clearTimer=id=>clearTimeout(id)}=draftRecovery;
+    let observed=null,busy=false,closed=false;
+    let timer=null,firstInput=null,autoEpoch=0,owned=null,queued=false;
+    const cadenceValid=Number.isInteger(autoDelayMs)&&autoDelayMs>=250&&autoDelayMs<=5000&&
+      Number.isInteger(autoMaxWaitMs)&&autoMaxWaitMs>=autoDelayMs&&autoMaxWaitMs<=15000;
+    if(autoCheckbox){autoCheckbox.checked=false;autoCheckbox.disabled=!cadenceValid;}
     const tellRecovery=message=>{if(!closed)recoveryStatus.textContent=message;};
     const updateControls=()=>{
       const selected=observed?.drafts.some(d=>d.id===list.value);
-      list.disabled=refreshButton.disabled=checkpointButton.disabled=busy||closed||!activated;
-      if(activateButton)activateButton.disabled=busy||closed||activated;
-      if(autoInput)autoInput.disabled=closed||!activated;
-      if(intervalInput)intervalInput.disabled=closed||!activated;
-      restoreButton.disabled=discardButton.disabled=busy||closed||!activated||!selected;
+      list.disabled=refreshButton.disabled=checkpointButton.disabled=busy||closed;
+      restoreButton.disabled=discardButton.disabled=busy||closed||!selected;
     };
     const render=state=>{
       if(closed)return;
@@ -422,11 +356,11 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
       updateControls();
     };
     const attempt=async action=>{
-      if(busy||closed||!activated)return;
+      if(busy||closed)return;
       busy=true;updateControls();
       try{await action();}
       catch(error){tellRecovery('Draft recovery: '+error.message);}
-      finally{busy=false;updateControls();}
+      finally{busy=false;updateControls();if(queued)armAuto();}
     };
     const editable=()=>!storageBusy&&!pending&&!editor.readOnly&&!selector.disabled;
     const selectedDraft=()=>{
@@ -453,65 +387,6 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
         ? 'Draft checkpoint saved locally'
         : 'Draft checkpoint saved; newer editor changes remain uncheckpointed');
     });
-    // A rolling automatic slot belongs to this page and one selection generation.
-    // Never overwrite a slot changed/deleted by a peer, and never evict a draft.
-    const sameDraft=(a,b)=>a&&b&&a.id===b.id&&a.name===b.name&&a.source===b.source&&a.updatedAt===b.updatedAt;
-    const scheduleAuto=()=>{
-      if(autoTimer!==undefined)clearTimeout(autoTimer);
-      autoTimer=undefined;
-      if(closed||!activated||!autoInput?.checked)return;
-      const interval=intervalInput?.value;
-      if(!autoIntervals.has(interval)){stopAuto();tellRecovery('Invalid checkpoint interval');return;}
-      const epoch=autoEpoch;
-      autoTimer=setTimeout(async()=>{
-        autoTimer=undefined;
-        if(closed||epoch!==autoEpoch||!autoInput.checked)return;
-        try{
-          if(!busy&&editable()&&customMode&&isDirty()){
-            busy=true;updateControls();
-            try{
-              const request=generation,selection=currentSelection,intent=editorIntent;
-              if(autoSlot&&(autoSlot.generation!==request||autoSlot.selection!==selection))autoSlot=null;
-              const source=editor.value,name=nameInput.value;
-              if(!autoSlot||autoSlot.draft.source!==source||autoSlot.draft.name!==name){
-                const previous=autoSlot?.draft;
-                const draft={id:previous?.id??makeId(),source,name,updatedAt:now()};
-                const snapshot=await library.readDrafts();
-                if(closed||epoch!==autoEpoch||!autoInput.checked||!editable()||
-                    generation!==request||currentSelection!==selection||editorIntent!==intent||
-                    editor.value!==source||nameInput.value!==name)return;
-                const stored=snapshot.drafts.find(d=>d.id===draft.id);
-                if(previous?!sameDraft(stored,previous):stored!==undefined)
-                  throw Error('Automatic checkpoint changed in another tab; select a new slot explicitly');
-                const state=await library.checkpointDraft(draft,snapshot.revision);
-                if(closed||epoch!==autoEpoch)return;
-                autoSlot={generation:request,selection,draft};
-                render(state);
-                tellRecovery(editorIntent===intent&&editor.value===source&&nameInput.value===name
-                  ?'Automatic checkpoint saved locally':'Automatic checkpoint saved; newer edits remain uncheckpointed');
-              }
-            }finally{busy=false;updateControls();}
-          }
-        }catch(error){
-          if(!closed&&epoch===autoEpoch){stopAuto();tellRecovery('Automatic checkpoints paused: '+error.message);}
-        }finally{if(!closed&&epoch===autoEpoch)scheduleAuto();}
-      },Number(interval)*1000);
-    };
-    const changeAuto=()=>{
-      stopAutoTimerOnly();
-      if(!autoInput.checked){stopAuto();tellRecovery('Automatic checkpoints off; stored copies retained');return;}
-      if(!activated||closed){stopAuto();return;}
-      tellRecovery('Automatic checkpoints enabled for this page');
-      scheduleAuto();
-    };
-    function stopAutoTimerOnly(){
-      ++autoEpoch;
-      if(autoTimer!==undefined)clearTimeout(autoTimer);
-      autoTimer=undefined;
-      // Forget the rolling slot when changing settings during a write so a
-      // completed but unobserved write cannot later be overwritten.
-      if(busy)autoSlot=null;
-    }
     const restore=()=>attempt(async()=>{
       if(!editable())throw Error('Wait for the current editor operation');
       const {draft,revision}=selectedDraft();
@@ -527,6 +402,7 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
       if(!editable()||before.source!==editor.value||before.name!==nameInput.value||
           before.generation!==generation||before.intent!==editorIntent||before.selection!==currentSelection)
         throw Error('Editor changed during recovery; current contents preserved');
+      resetAutoCheckpoint();
       onSelectionStart();
       ++generation;
       controls(true);
@@ -544,39 +420,93 @@ export function installProgramPicker({ selector, editor, nameInput, saveButton, 
       render(await library.discardDraft(draft.id,revision));
       tellRecovery('Stored checkpoint discarded; editor contents preserved');
     });
-    const activate=async()=>{
-      if(activated||busy||closed)return;
-      activated=true;
+    // Auto checkpoints are a per-editor opt-in, with one owned slot per
+    // selection epoch. Never adopt a recovered/peer slot or evict records.
+    const enabled=()=>Boolean(autoCheckbox?.checked)&&cadenceValid&&!closed;
+    const dirty=()=>customMode&&(isDirty()||nameInput.value!==(selectedName??''));
+    const cancelTimer=()=>{if(timer!==null){clearTimer(timer);timer=null;}};
+    resetAutoCheckpoint=()=>{
+      ++autoEpoch;cancelTimer();firstInput=null;queued=false;owned=null;
+    };
+    const pauseAuto=message=>{
+      if(autoCheckbox)autoCheckbox.checked=false;
+      resetAutoCheckpoint();tellRecovery(message);
+    };
+    function armAuto(){
+      cancelTimer();
+      if(!enabled()||!queued||busy)return;
+      const elapsed=Math.max(0,clock()-firstInput);
+      timer=setTimer(()=>{timer=null;void flushAuto();},
+        Math.max(0,Math.min(autoDelayMs,autoMaxWaitMs-elapsed)));
+    }
+    queueAutoCheckpoint=()=>{
+      if(!enabled()||!customMode)return;
+      if(!queued)firstInput=clock();
+      queued=true;armAuto();
+    };
+    async function flushAuto(){
+      if(!enabled()||!queued||busy)return;
+      queued=false;firstInput=null;
+      if(!dirty())return;
+      if(!editable()){
+        tellRecovery('Automatic checkpoint deferred; edit again or checkpoint manually when ready');
+        return;
+      }
+      const epoch=autoEpoch,intent=editorIntent,previous=owned;
+      const draft={id:previous?.id??makeId(),name:nameInput.value,source:editor.value,updatedAt:now()};
       await attempt(async()=>{
         try{
-          render(await library.readDrafts());
-          tellRecovery(observed.drafts.length+' recoverable draft(s)');
-        }catch(error){activated=false;throw error;}
+          const snapshot=await library.readDrafts();
+          if(!enabled()||epoch!==autoEpoch)return;
+          const existing=snapshot.drafts.find(d=>d.id===draft.id);
+          if(previous ? !existing||existing.source!==previous.source||existing.name!==previous.name||
+              existing.updatedAt!==previous.updatedAt : Boolean(existing))
+            throw Error('Automatic checkpoint slot changed or disappeared');
+          // A transition or opt-out during the read cannot submit a write.
+          const next=await library.checkpointDraft(draft,snapshot.revision);
+          if(closed)return;
+          render(next);
+          if(!enabled()||epoch!==autoEpoch)return;
+          owned=draft;
+          tellRecovery(editorIntent===intent&&editor.value===draft.source&&nameInput.value===draft.name
+            ? 'Automatic draft checkpoint saved locally'
+            : 'Automatic checkpoint saved; newer edits remain uncheckpointed');
+        }catch(error){
+          if(enabled()&&epoch===autoEpoch)
+            pauseAuto('Automatic checkpoints paused: '+error.message+'; editor contents preserved');
+        }
       });
+    }
+    const toggleAuto=()=>{
+      resetAutoCheckpoint();
+      if(enabled()){
+        tellRecovery('Automatic checkpoints enabled for this editor session');
+        if(dirty())queueAutoCheckpoint();
+      }else tellRecovery('Automatic checkpoints disabled; existing checkpoints retained');
     };
     const handlers=[[list,'change',updateControls],[refreshButton,'click',refresh],
       [checkpointButton,'click',checkpoint],[restoreButton,'click',restore],[discardButton,'click',discard]];
-    if(activateButton)handlers.push([activateButton,'click',activate]);
-    if(autoInput&&intervalInput){
-      autoInput.checked=false;
-      handlers.push([autoInput,'change',changeAuto],[intervalInput,'change',changeAuto]);
-    }
+    if(autoCheckbox)handlers.push([autoCheckbox,'change',toggleAuto]);
     handlers.forEach(([element,event,handler])=>element.addEventListener(event,handler));
     closeRecovery=()=>{
       closed=true;
-      stopAuto();
+      resetAutoCheckpoint();
+      if(autoCheckbox){autoCheckbox.checked=false;autoCheckbox.disabled=true;}
       handlers.forEach(([element,event,handler])=>element.removeEventListener(event,handler));
       updateControls();
     };
     updateControls();
-    if(activated)void refresh();
+    void refresh();
   }
+  if(draftRecovery)attachDraftRecovery(draftRecovery);
   if (librarySession) {
     void librarySession.refresh().then(state=>observeLibrary(state)).catch(error=>tell('Program library unavailable: ' + error.message));
   } else refresh();
   return {
+    attachDraftRecovery,
     close() { closeRecovery(); unsubscribe?.(); },
     async initialize(sharedCode = null, initialSample = 'hello') {
+      resetAutoCheckpoint();
       if (sharedCode !== null) {
         cancelPending();
         ++generation;
