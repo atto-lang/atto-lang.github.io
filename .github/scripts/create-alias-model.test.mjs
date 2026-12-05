@@ -29,3 +29,28 @@ function verify(classify) {
 test('finite create alias admission agrees with independent literal-table oracle', () => {
   assert.deepEqual(verify(classifyCreateAlias), {"checked":9450,"html":56,"redirect":240,"rejected":9154});
 });
+
+test('finite-domain oracle rejects deliberate route-admission regressions', () => {
+  // These are test-only mutations of a trusted, checked-in pure helper.
+  // No response body, network input, or user code is evaluated.
+  const original = classifyCreateAlias.toString();
+  const mutants = [
+    ['lost query', "['/play/?create','/play/?create=']", "['/play/?create','/play/?create=','/play/']"],
+    ['swapped project redirect', "['/play/create/']", "['/play/?create']"],
+    ['off-origin suffix match', 'location === origin + target', "typeof location === 'string' && location.endsWith(target)"],
+    ['missing MIME guard', "contentType === 'text/html'", 'true'],
+    ['accept already-followed redirect', 'redirected === true || ', ''],
+    ['unknown route', "if (!targets.length) return 'reject';", ''],
+    ['unexpected redirect status', '[301,302,307,308]', '[301,302,303,307,308]'],
+    ['error page treated as HTML', 'status === 200 &&', '(status === 200 || status === 404) &&']
+  ];
+  for (const [name, before, after] of mutants) {
+    assert.equal(original.split(before).length, 2, 'mutation anchor must occur exactly once: '+name);
+    const mutated = original.replace(before, after);
+    const candidate = new Function('return (' + mutated + ')')();
+    assert.throws(() => verify(candidate), error => {
+      const counterexample = JSON.parse(error.message);
+      return counterexample.expected !== counterexample.actual;
+    }, 'oracle must find a counterexample: '+name);
+  }
+});
