@@ -43,6 +43,7 @@ export const FORBIDDEN = Object.freeze([
   '/play/tests/callable-receiver-canonicalization-preview.test.mjs',
   '/play/tests/channel-bounded-preview.test.mjs',
   '/play/tests/compiler.test.mjs',
+  '/play/tests/pointer-showcase-regression.test.mjs',
   '/play/tests/design-patterns.test.mjs',
   '/play/pattern-catalog.json',
   '/play/tests/example-catalog.test.mjs',
