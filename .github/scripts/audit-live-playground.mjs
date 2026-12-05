@@ -51,6 +51,7 @@ export const FORBIDDEN = Object.freeze([
   '/play/tests/expanded-language-previews.test.mjs',
   '/play/tests/result-option-explicit-return.test.mjs',
   '/play/tests/modern-syntax-gallery.test.mjs',
+  '/play/tests/typed-supervisor-adt-preview.test.mjs',
   '/play/tests/select-plans-preview.test.mjs',
   '/play/tests/lexical-pure-candidate-gate.test.mjs',
   '/play/tests/lambda-const-fnc-contract.test.mjs',
