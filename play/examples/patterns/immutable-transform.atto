@@ -2,12 +2,12 @@
 // Immutable data + pure transformations: Return a new value while keeping the original intact.
 // Intended return: 42. Pinned browser compiler support is not yet established.
 
-define struct Counter as
+define record Counter as
   int value;
 end
-fnc increment(Counter counter): Counter { return infer struct{ value: counter.value + 2 }; }
+fnc increment(Counter counter): Counter { return Counter{ value: counter.value + 2 }; }
 pub fnc main(): int {
-  const old = infer struct{ value: 40 };
+  const old = Counter{ value: 40 };
   const updated = increment(old);
   if old.value eq 40 { return updated.value; }
   return -1;

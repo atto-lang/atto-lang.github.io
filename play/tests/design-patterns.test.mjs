@@ -12,11 +12,9 @@ test('all 23 GoF and extended teaching examples are selectable and explicitly pa
   assert.equal(catalog.status, 'unverified');
   assert.equal(catalog.groups.slice(0,3).flatMap(g=>g.patterns).filter(e=>!['command-interface','observer-subject','visitor-multi-element'].includes(e.id)).length, 23);
   assert.equal(entries.length, 68);
-  assert.equal(catalog.baseline.must_execute.length, 44);
-  assert.equal(new Set(catalog.baseline.must_execute).size, 44);
+  assert.equal(catalog.baseline.must_execute.length, 36);
+  assert.equal(new Set(catalog.baseline.must_execute).size, 36);
   assert.ok(catalog.baseline.must_execute.every(id => entries.some(e=>e.id===id)));
-  assert.equal(catalog.baseline.source_commit, '3fc2e500bfa8fd6ef0a9ef316a4eb4d4a8e76428');
-  assert.equal(catalog.baseline.workflow_run, 46537770066);
   const ids = entries.map(e=>e.id);
   assert.equal(new Set(ids).size, ids.length);
   assert.deepEqual((await readdir(new URL('examples/patterns/', root))).sort(), ids.map(id=>id+'.atto').sort());
@@ -33,7 +31,7 @@ test('all 23 GoF and extended teaching examples are selectable and explicitly pa
     assert.equal(release.split("'"+path+"'").length-1,1);
     const source = await read(path);
     assert.match(source, /^\/\/ DESIGN PATTERN — unverified teaching example/);
-    assert.match(source, /(?:pub )?fnc main\(\)\s*(?::|->)\s*int/);
+    assert.match(source, /(?:pub )?fnc main\(\)(?::|\s*->)\s*int/);
     assert.ok(source.includes(entry.description));
   }
   assert.match(app, /const verifiedExample = EXECUTABLE_PREVIEWS\.has\(linkedExample\)/);
@@ -49,7 +47,7 @@ test('try every pattern with the real pinned compiler; check accepted guests and
       const source = await read('examples/patterns/'+entry.id+'.atto');
       const result = compiler.compile(source);
       if (!result.ok) {
-        assert.ok(!catalog.baseline.must_execute.includes(entry.id), 'previously executed guest regressed: '+entry.id);
+        assert.ok(!catalog.baseline.must_execute.includes(entry.id) && !catalog.baseline.additional.must_execute.some(c=>c.id===entry.id) && !catalog.baseline.closure.must_execute.some(c=>c.id===entry.id), 'previously executed guest regressed: '+entry.id);
         assert.equal(Object.hasOwn(result,'wasm'),false);
         assert.match(result.diagnostics?.[0]?.message ?? '', /^E_[A-Z0-9_]+:/);
         assert.ok(result.diagnostics[0].line >= 1 && result.diagnostics[0].column >= 1);
@@ -93,4 +91,36 @@ test('pattern parity ledger binds all exact source blobs and rejects unsupported
     const actual = createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex');
     assert.equal(actual, c.blob, c.id+': refresh candidate pin on source change');
   }
+});
+
+test('additional historical receipt is an eight-case regression floor, not current-head proof', async () => {
+  const a = catalog.baseline.additional;
+  assert.equal(a.source_commit,'eb6b89d1d8637126e7c5ea6322c900087d64f9a2');
+  assert.equal(a.source_tree,'c0b29a1678f4d87199df0672a4c847d81e70d367');
+  assert.equal(a.workflow_run,46537588661);
+  assert.deepEqual(a.must_execute.map(c=>c.id),["prototype","flyweight","iterator","functor","applicative","monad","separate-code-data","schema-as-data"]);
+  assert.equal(new Set([...catalog.baseline.must_execute,...a.must_execute.map(c=>c.id)]).size,44);
+  for (const c of a.must_execute) {
+    const bytes=await readFile(new URL('examples/patterns/'+c.id+'.atto',root));
+    assert.equal(createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex'),c.blob,c.id);
+  }
+});
+
+test('closure receipt preserves the 45-case regression floor', async () => {
+  const c=catalog.baseline.closure;
+  assert.equal(c.source_commit,'353b3da152929bf5108697337ee6e8105a5b7242');
+  assert.equal(c.source_tree,'7c4798d2c6605df69f1bb387f048c35ae3261f0d');
+  assert.equal(c.workflow_run,46539216806);
+  assert.deepEqual(c.must_execute,[{id:'closure',blob:'856e8423705e11788fda26011fa02aaf96bde301'}]);
+  assert.equal(new Set([...catalog.baseline.must_execute,...catalog.baseline.additional.must_execute.map(x=>x.id),...c.must_execute.map(x=>x.id)]).size,45);
+  const bytes=await readFile(new URL('examples/patterns/closure.atto',root));
+  assert.equal(createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex'),c.must_execute[0].blob);
+});
+
+test('parent catalog consolidated receipt covers the same historical 44 guests',()=>{
+  const c=catalog.baseline.consolidated;
+  assert.equal(c.source_commit,'3fc2e500bfa8fd6ef0a9ef316a4eb4d4a8e76428');
+  assert.equal(c.workflow_run,46537770066);
+  assert.equal(c.compiler_sha256,catalog.baseline.compiler_sha256);
+  assert.deepEqual([...c.must_execute].sort(),[...new Set([...catalog.baseline.must_execute,...catalog.baseline.additional.must_execute.map(x=>x.id)])].sort());
 });
