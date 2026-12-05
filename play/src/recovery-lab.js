@@ -4,7 +4,7 @@ import { openProgramLibrary } from './program-library-idb.js';
 
 const panel=document.querySelector('#draft-recovery-lab');
 const get=id=>panel.querySelector('#'+id);
-const enable=get('recovery-enable'), recoveryStatus=get('recovery-status');
+const enable=get('recovery-enable'), recoveryStatus=get('recovery-lab-status');
 let library=null,detach=null,retired=false;
 enable.addEventListener('click',async()=>{
   if(library||enable.disabled||retired)return;

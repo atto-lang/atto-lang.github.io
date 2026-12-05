@@ -47,6 +47,9 @@ function updateExampleSupport() {
   } else if (EXECUTABLE_PREVIEWS.has(selector.value)) {
     supportLabel.textContent = 'Language showcase — compiles and runs with the pinned Rust/Wasm compiler; formatting not yet supported';
     supportLabel.dataset.support = 'runnable';
+  } else if (PATTERN_EXAMPLES.has(selector.value)) {
+    supportLabel.textContent = 'Design-pattern teaching example — manual compilation only; compiler support varies by example.';
+    supportLabel.dataset.support = 'preview';
   } else if (PREVIEW_EXAMPLES.has(selector.value)) {
     supportLabel.textContent = 'Language preview — syntax only with the pinned Rust/Wasm compiler. Compile or Execute shows real diagnostics for this unmodified example; no actor guest is claimed.';
     supportLabel.dataset.support = 'preview';
@@ -57,7 +60,7 @@ function updateExampleSupport() {
     supportLabel.textContent = 'Runnable with the pinned browser compiler';
     supportLabel.dataset.support = 'runnable';
   }
-  const preview = PREVIEW_EXAMPLES.has(selector.value);
+  const preview = PREVIEW_EXAMPLES.has(selector.value) || PATTERN_EXAMPLES.has(selector.value);
   // Language previews must be testable through the real compiler, not
   // silently disabled or claimed runnable. Admission is decided by Wasm.
   const controlsDisabled = working || formatting || sampleLoading || executionFenced;
@@ -290,12 +293,19 @@ const picker = installProgramPicker({
   onSelectionStart: invalidateArtifact,
   onLoadingChange: loading => { sampleLoading = loading; updateExampleSupport(); },
   exportButton: document.querySelector('#export-custom'), importButton: document.querySelector('#import-custom'),
-  importFile: document.querySelector('#import-file'), librarySession,
-  draftRecovery: {library: recovery, activateButton: document.querySelector('#enable-recovery'),
+  importFile: document.querySelector('#import-file'), librarySession
+});
+// Source-only lab uses the same picker; attaching does not itself authorize writes.
+export function attachDraftRecovery(options) { return picker.attachDraftRecovery(options); }
+const recoveryEnable = document.querySelector('#enable-recovery');
+recoveryEnable.addEventListener('click', () => {
+  if (recoveryEnable.disabled) return;
+  recoveryEnable.disabled = true;
+  attachDraftRecovery({library: recovery,
     list: document.querySelector('#draft-list'), checkpointButton: document.querySelector('#checkpoint-draft'),
     restoreButton: document.querySelector('#restore-draft'), discardButton: document.querySelector('#discard-draft'),
     refreshButton: document.querySelector('#refresh-drafts'), recoveryStatus: document.querySelector('#recovery-status'),
-    autoInput: document.querySelector('#auto-checkpoint'), intervalInput: document.querySelector('#checkpoint-interval')}
+    autoCheckbox: document.querySelector('#auto-checkpoint')});
 });
 window.addEventListener('pagehide',event=>{
   if(!event.persisted){picker.close();librarySession?.close();}

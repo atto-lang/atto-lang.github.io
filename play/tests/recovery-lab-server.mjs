@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {ASSETS} from '../../.github/scripts/package-playground.mjs';
 
 export function renderRecoveryLab(html){
-  const script='<script type="module" src="./src/app.js"></script>';
+  const script='<script type="module" src="/play/src/app.js"></script>';
   const anchor='    <div class="bottom">';
   if(html.split(script).length!==2||html.split(anchor).length!==2)
     throw Error('Recovery lab anchors changed');
@@ -24,10 +24,11 @@ export function renderRecoveryLab(html){
         <label><input type="checkbox" id="recovery-auto" autocomplete="off" disabled> Automatic checkpoints for this session</label>
         <p>Up to eight drafts, 64 KiB of source each. Restore creates an unsaved copy; discard removes only the stored checkpoint. Automatic writes are off until you opt in.</p>
       </div>
-      <p id="recovery-status" role="status" aria-live="polite">Recovery is disabled.</p>
+      <p id="recovery-lab-status" role="status" aria-live="polite">Recovery is disabled.</p>
     </section>
 `;
-  return html.replace(script,'<script type="module" src="./src/recovery-lab.js"></script>')
+  return html.replace(script,'<script type="module" src="/play/src/recovery-lab.js"></script>')
+    .replace('id="enable-recovery"', 'id="enable-recovery" disabled')
     .replace(anchor,panel+anchor);
 }
 
