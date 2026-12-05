@@ -18,6 +18,7 @@ exclude:
   - play/docs/EXAMPLE_BACKEND_PARITY.md
   - play/docs/CONTRACT_CONFORMANCE_MATRIX.md
   - play/docs/STDOUT_ADMISSION.md
+  - play/docs/DESIGN_PATTERNS.md
   - play/docs/BROWSER_FETCH_ABI.md
   - play/src/browser-fetch-capability.js
   - play/docs/BROWSER_HTTP_RESUME_V1.md

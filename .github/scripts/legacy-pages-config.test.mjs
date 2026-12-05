@@ -63,3 +63,15 @@ test('legacy branch-published Pages excludes every internal playground documenta
   assert.ok(!excluded.has('play/public'), 'public compiler assets must retain their existing policy');
   assert.ok(!excluded.has('atto-the-pl'), 'mascot page must remain reachable');
 });
+
+// The editor dynamically imports this explicitly packaged browser module.
+// Do not reclassify the unrelated internal HTTP adapters as public.
+test('public editor storage module and internal adapters have disjoint policies', () => {
+  assert.ok(ASSETS.includes('src/program-library-idb.js'));
+  assert.ok(!FORBIDDEN.includes('/play/src/program-library-idb.js'));
+  assert.ok(FORBIDDEN.includes('/play/tests/program-library-idb.test.mjs'));
+  for (const module of ['src/browser-http-abi-v1.js', 'src/browser-fetch-capability.js', 'src/recovery-lab.js']) {
+    assert.ok(!ASSETS.includes(module));
+    assert.ok(FORBIDDEN.includes('/play/' + module));
+  }
+});
