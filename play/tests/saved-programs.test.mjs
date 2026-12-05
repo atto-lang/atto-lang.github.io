@@ -282,3 +282,36 @@ test('coordination requires the same exclusive lock and never falls back after a
   }};
   assert.equal(await withProgramStorageLock(action,{locks:working,requireLock:true}),2);
 });
+
+test('aggregate local library size is checked before save or import writes', () => {
+  const m = memory();
+  const source = 'a'.repeat(MAX_SOURCE_BYTES);
+  for (let i = 0; i < 15; i++) saveProgram(m, 'large-' + i, source, i);
+  const before = m.getItem(STORAGE_KEY);
+  assert.ok(before.length < MAX_STORAGE_CODE_UNITS);
+  assert.equal(readPrograms(m).length, 15);
+  assert.throws(() => saveProgram(m, 'too-large', source, 16), /storage limit/);
+  assert.equal(m.getItem(STORAGE_KEY), before);
+  const incoming = memory();
+  saveProgram(incoming, 'incoming-one', source, 1);
+  saveProgram(incoming, 'incoming-two', source, 2);
+  assert.throws(() => importPrograms(m, exportPrograms(incoming)), /storage limit/);
+  assert.equal(m.getItem(STORAGE_KEY), before);
+  assert.equal(readPrograms(m).length, 15);
+  deleteProgram(m, 'large-0');
+  saveProgram(m, 'replacement', source, 17);
+  assert.equal(readPrograms(m).length, 15);
+});
+
+test('serialized size accounts for JSON escaping and preserves the prior library', () => {
+  const m = memory();
+  const source = '\n'.repeat(MAX_SOURCE_BYTES);
+  for (let i = 0; i < 7; i++) saveProgram(m, 'entry-' + i, source, i);
+  const before = m.getItem(STORAGE_KEY);
+  assert.throws(() => saveProgram(m, 'over-limit', source, 8), /storage limit/);
+  assert.equal(m.getItem(STORAGE_KEY), before);
+  assert.equal(readPrograms(m).length, 7);
+  saveProgram(m, 'entry-0', 'shorter', 9);
+  saveProgram(m, 'new-entry', source, 10);
+  assert.equal(readPrograms(m).length, 8);
+});

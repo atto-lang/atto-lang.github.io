@@ -1,21 +1,15 @@
-// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
-// Command
-// A request is a first-class object; execute and undo are inverse operations over a receiver value.
-// Intended main() return: 42; intended stdout: "".
+// DESIGN PATTERN — unverified teaching example
+// Command: Represent a request as a value with a separate executor.
+// Intended return: 42. Pinned browser compiler support is not yet established.
 
-define interface Command as
-  mtd execute(int balance): int;
-  mtd undo(int balance): int;
-end
-define class Deposit implements Command as
-  const int amount;
-  constructor(int amount) { self.amount = amount; }
+define class AddCommand as
+  int amount: 2
   pub execute(int balance): int { return balance + self.amount; }
   pub undo(int balance): int { return balance - self.amount; }
 end
-fnc invoke(Command command, int balance): int { return command.execute(balance); }
 pub fnc main(): int {
-  const command = new Deposit(12);
-  const changed = invoke(command, 42);
-  return command.undo(changed);
+  const command = new AddCommand();
+  const result = command.execute(40);
+  if command.undo(result) eq 40 { return result; }
+  return -1;
 }

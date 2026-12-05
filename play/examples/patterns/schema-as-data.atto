@@ -1,7 +1,6 @@
-// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
-// Schema as Data / Data Contracts
-// Represent a numeric field contract as data and validate input at the boundary.
-// Intended main() return: 42; intended stdout: "".
+// DESIGN PATTERN — unverified teaching example
+// Schema as data / data contracts: Represent a numeric field contract as data and validate input at the boundary.
+// Intended return: 42. Pinned browser compiler support is not yet established for this revision.
 
 define record Range as
   int minimum;

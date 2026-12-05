@@ -1,7 +1,6 @@
-// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
-// Strategy
-// Choose an interchangeable algorithm through a common contract.
-// Intended main() return: 42; intended stdout: "".
+// DESIGN PATTERN — unverified teaching example
+// Strategy: Select an interchangeable algorithm through a strategy interface.
+// Intended return: 42. Pinned browser compiler support is not yet established.
 
 define interface Strategy as
   mtd apply(int value): int;
@@ -9,12 +8,5 @@ end
 define class Double implements Strategy as
   pub apply(int value): int { return value * 2; }
 end
-define class Triple implements Strategy as
-  pub apply(int value): int { return value * 3; }
-end
-fnc calculate(Strategy strategy, int value): int { return strategy.apply(value); }
-pub fnc main(): int {
-  const double = new Double();
-  const triple = new Triple();
-  return calculate(double, 6) + calculate(triple, 10);
-}
+fnc run(Strategy strategy, int value): int { return strategy.apply(value); }
+pub fnc main(): int { return run(new Double(), 21); }

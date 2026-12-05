@@ -1,19 +1,7 @@
-// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
-// CQRS
-// Use separate write-command and read-projection models over the same logical state.
-// Intended main() return: 42; intended stdout: "".
+// DESIGN PATTERN — unverified teaching example
+// CQRS: Keep the command that changes state separate from the read projection.
+// Intended return: 42. Pinned browser compiler support is not yet established.
 
-define record Deposit as
-  int amount;
-end
-define record AccountView as
-  int available;
-end
-fnc write(int balance, Deposit command): int { return balance + command.amount; }
-fnc read_view(int balance): AccountView { return AccountView{ available: balance }; }
-pub fnc main(): int {
-  const command = Deposit{ amount: 22 };
-  const next = write(20, command);
-  const view = read_view(next);
-  return view.available;
-}
+fnc apply_command(int state, int delta): int { return state + delta; }
+fnc query(int state): int { return state * 2; }
+pub fnc main(): int { return query(apply_command(20, 1)); }

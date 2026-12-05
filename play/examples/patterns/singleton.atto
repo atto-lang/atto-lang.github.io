@@ -1,16 +1,13 @@
-// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
-// Singleton
-// A composition root owns exactly one service instance and supplies the same instance to both clients. This is a scoped singleton, not a claim about process-global enforcement.
-// Intended main() return: 42; intended stdout: "".
+// DESIGN PATTERN — unverified teaching example
+// Singleton: One explicitly scoped configuration instance, passed to clients; no unsafe process-global state.
+// Intended return: 42. Pinned browser compiler support is not yet established.
 
-define class Settings as
-  let int port = 0;
-  constructor(int value) { self.port = value; }
-  pub read(): int { return self.port; }
+define class Config as
+  int value: 42
+  pub read(): int { return self.value; }
 end
-fnc client_a(Settings settings): int { return settings.read(); }
-fnc client_b(Settings settings): int { return settings.read(); }
+fnc client(Config config): int { return config.read(); }
 pub fnc main(): int {
-  const settings = new Settings(21);
-  return client_a(settings) + client_b(settings);
+  const config = new Config();
+  return client(config);
 }

@@ -1,17 +1,18 @@
-// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
-// Array of Structures of Arrays (AoSoA)
-// Choose a layout explicitly for fixed-size particle data. This teaches layout syntax, not a measured performance claim.
-// Intended main() return: 42; intended stdout: "".
-
+// DESIGN PATTERN — unverified teaching example
+// Array of structures of arrays (AoSoA): Explicit fixed-size AoSoA(4) layout with a logical tail in a second block; no performance claim.
+// Intended return: 42. Pinned browser compiler support is not yet established.
 define struct Particle {
   x: int;
   y: int;
   velocity: int;
 }
-pub fnc main(): int {
+fnc main() -> int {
   let particles: Array<Particle, layout=aosoa(4)> = [
     Particle(x=20, y=1, velocity=2),
-    Particle(x=22, y=3, velocity=4)
+    Particle(x=2, y=3, velocity=4),
+    Particle(x=3, y=4, velocity=5),
+    Particle(x=4, y=5, velocity=6),
+    Particle(x=42, y=6, velocity=7)
   ];
-  return particles[0].x + particles[1].x;
+  return particles.columns.x[4];
 }

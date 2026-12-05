@@ -6,12 +6,11 @@ import { installProgramPicker } from './program-picker.js';
 import { mapFormatCaret } from './formatter-runtime.js';
 // Verified language examples appear in the regular Examples picker group.
 // Their preview/ source paths remain stable for the pinned compiler/source oracle.
-const PREVIEW_EXAMPLES = new Set(["preview/binary-data","preview/bitwise","preview/pointers","preview/pipe-rpipe","preview/functional-pipelines","preview/channel-operators","preview/collections","preview/supervisor-boundaries","preview/nested-actors","preview/http-fs","preview/permissions","preview/actor-isolation","preview/annotations","preview/ownership","preview/typed-messages","preview/error-propagation","preview/pattern-collections","preview/concurrency","preview/boolean-operators","preview/generators","preview/async-iterators","preview/tasks-async","preview/match-values","preview/fib-match","preview/match-types-is","preview/use-using-with","preview/with-scoped-deadlines","preview/with-refined-integers","preview/with-refined-strings","preview/where-generic-future","preview/where-type-bounds","preview/modules","preview/namespaces","preview/contract-class-struct","preview/contract-actor","preview/contract-module","preview/contract-static-class","preview/contract-namespace","preview/actor-receiver-methods","preview/stdio-channels","preview/traits-interfaces","preview/diamond-inheritance","preview/diamond-override-annotation","preview/classes-deferred-final","preview/data-shapes","preview/effects","preview/lexical-scope-pure","preview/suspends","preview/nio-reactor","preview/mutex-locks","preview/mutable-state","preview/state-containers","preview/borrow-checking","preview/borrow-arc-send-atomic-box","preview/dyn-interfaces","preview/box-ownership","preview/arc-sharing","preview/sends-capabilities","preview/atomic-ordering","preview/weak-pin-lifetimes","preview/borrow-typed","preview/borrow-lifetimes","preview/borrow-mut","preview/borrow-disjoint-fields","preview/borrow-nll-control-flow","preview/borrow-method-effects","preview/borrow-actor-state-projections","preview/borrow-actor-named-receivers","preview/borrow-suspension","preview/sendable-serializable","preview/freeze-share","preview/copy-deep-copy","preview/shared-rwlock","preview/guard","preview/ifnot-unless-guard","preview/lambdas","preview/lambdas-advanced","preview/closures-functors","preview/routine","preview/callable-body-styles","preview/visibility-modifiers","preview/function-pipeline","preview/actor-pipeline","preview/supervisor-mailbox","preview/trap","preview/trap-result","preview/defer-recover","preview/result-option","preview/result-option-end","preview/channel-bounded","preview/channel-probe","preview/channel-unbounded","preview/rx-observable","preview/rx-interop","preview/annotations-override","preview/result-patterns-typed","preview/typed-actor-messaging","preview/unary-actor-replies","preview/caret-return","preview/optional-omittable","preview/susp-shorthand","preview/timers-sleep","preview/symbols","preview/generic-defaults","preview/collection-factories","preview/local-mutability","preview/sealed-classes","preview/typeof-operator","preview/ffi-aot","preview/error-traits","preview/enum-methods","preview/lambda-delimiters","preview/generic-inference-ascription","preview/typed-match-select","preview/static-select-plans","preview/dynamic-select-plans","preview/package-namespace-imports","preview/return-first-signatures","preview/operator-spellings","preview/actor-pipeline-bang-aliases","preview/actor-lifecycle-ready","preview/actor-pipe-without-ready","preview/data-oriented-layouts","preview/pkg-import-forms","preview/core-alloc-stdlib","preview/collections-inline-literals","preview/collection-literal-shapes","preview/immutable-vector-const","preview/immutable-vector-updates","preview/immutable-vector-rebinding","preview/immutable-list","preview/immutable-map-set","preview/immutable-collection-pipelines","preview/struct-record-pair-entry","preview/browser-websocket-client","preview/javascript-package-interop","preview/result-question-mark","preview/exception-unwind-hooks","preview/typed-supervisor-notices","preview/ownership-bang-operators","preview/tenantvm-capability-boundaries","preview/async-select-cancellation","preview/gpu-simd-collections","preview/copy-doublebang-flat-guest","preview/return-first-arrow-guest","preview/lambda-delimiters-guest","preview/collection-layout-soa-guest","preview/collection-layout-aos-guest","preview/collection-layout-aosoa-guest"]);
+const PREVIEW_EXAMPLES = new Set(["preview/binary-data","preview/bitwise","preview/pointers","preview/pipe-rpipe","preview/functional-pipelines","preview/channel-operators","preview/collections","preview/supervisor-boundaries","preview/nested-actors","preview/http-fs","preview/permissions","preview/actor-isolation","preview/annotations","preview/ownership","preview/typed-messages","preview/error-propagation","preview/pattern-collections","preview/concurrency","preview/boolean-operators","preview/generators","preview/async-iterators","preview/tasks-async","preview/match-values","preview/fib-match","preview/match-types-is","preview/use-using-with","preview/with-scoped-deadlines","preview/with-refined-integers","preview/with-refined-strings","preview/where-generic-future","preview/where-type-bounds","preview/modules","preview/namespaces","preview/contract-class-struct","preview/contract-actor","preview/contract-module","preview/contract-static-class","preview/contract-namespace","preview/actor-receiver-methods","preview/stdio-channels","preview/traits-interfaces","preview/diamond-inheritance","preview/diamond-override-annotation","preview/classes-deferred-final","preview/data-shapes","preview/effects","preview/lexical-scope-pure","preview/suspends","preview/nio-reactor","preview/mutex-locks","preview/mutable-state","preview/state-containers","preview/borrow-checking","preview/borrow-arc-send-atomic-box","preview/dyn-interfaces","preview/box-ownership","preview/arc-sharing","preview/sends-capabilities","preview/atomic-ordering","preview/weak-pin-lifetimes","preview/borrow-typed","preview/borrow-lifetimes","preview/borrow-mut","preview/borrow-disjoint-fields","preview/borrow-nll-control-flow","preview/borrow-method-effects","preview/borrow-actor-state-projections","preview/borrow-actor-named-receivers","preview/borrow-suspension","preview/sendable-serializable","preview/freeze-share","preview/copy-deep-copy","preview/shared-rwlock","preview/guard","preview/ifnot-unless-guard","preview/lambdas","preview/lambdas-advanced","preview/closures-functors","preview/routine","preview/callable-body-styles","preview/visibility-modifiers","preview/function-pipeline","preview/actor-pipeline","preview/supervisor-mailbox","preview/trap","preview/trap-result","preview/defer-recover","preview/result-option","preview/result-option-end","preview/channel-bounded","preview/channel-probe","preview/channel-unbounded","preview/rx-observable","preview/rx-interop","preview/annotations-override","preview/result-patterns-typed","preview/typed-actor-messaging","preview/unary-actor-replies","preview/caret-return","preview/conditional-return","preview/optional-omittable","preview/susp-shorthand","preview/timers-sleep","preview/symbols","preview/generic-defaults","preview/collection-factories","preview/local-mutability","preview/sealed-classes","preview/typeof-operator","preview/ffi-aot","preview/error-traits","preview/enum-methods","preview/lambda-delimiters","preview/generic-inference-ascription","preview/typed-match-select","preview/static-select-plans","preview/dynamic-select-plans","preview/package-namespace-imports","preview/return-first-signatures","preview/operator-spellings","preview/actor-pipeline-bang-aliases","preview/actor-lifecycle-ready","preview/actor-pipe-without-ready","preview/data-oriented-layouts","preview/pkg-import-forms","preview/core-alloc-stdlib","preview/collections-inline-literals","preview/collection-literal-shapes","preview/immutable-vector-const","preview/immutable-vector-updates","preview/immutable-vector-rebinding","preview/immutable-list","preview/immutable-map-set","preview/immutable-collection-pipelines","preview/struct-record-pair-entry","preview/browser-websocket-client","preview/javascript-package-interop","preview/result-question-mark","preview/exception-unwind-hooks","preview/typed-supervisor-notices","preview/ownership-bang-operators","preview/tenantvm-capability-boundaries","preview/async-select-cancellation","preview/gpu-simd-collections","preview/copy-doublebang-flat-guest","preview/return-first-arrow-guest","preview/lambda-delimiters-guest","preview/collection-layout-soa-guest","preview/collection-layout-aos-guest","preview/collection-layout-aosoa-guest"]);
 // Previews whose exact source compiles and executes on the pinned compiler
 // (oracle: example-backend-profile.json). All others report diagnostics.
-const EXECUTABLE_PREVIEWS = new Set(["preview/bitwise","preview/pointers","preview/functional-pipelines","preview/boolean-operators","preview/generators","preview/tasks-async","preview/match-values","preview/fib-match","preview/match-types-is","preview/modules","preview/traits-interfaces","preview/diamond-inheritance","preview/classes-deferred-final","preview/data-shapes","preview/lexical-scope-pure","preview/suspends","preview/state-containers","preview/borrow-checking","preview/borrow-suspension","preview/guard","preview/lambdas","preview/closures-functors","preview/routine","preview/callable-body-styles","preview/visibility-modifiers","preview/function-pipeline","preview/trap","preview/defer-recover","preview/result-option","preview/result-option-end","preview/susp-shorthand","preview/timers-sleep","preview/generic-inference-ascription","preview/operator-spellings","preview/result-question-mark","preview/exception-unwind-hooks","preview/copy-doublebang-flat-guest","preview/return-first-arrow-guest","preview/lambda-delimiters-guest","preview/collection-layout-soa-guest","preview/collection-layout-aos-guest","preview/collection-layout-aosoa-guest"]);
-// Patterns are a separate, manual-run teaching tier; never grant autorun.
-const PATTERN_EXAMPLES = new Set(["patterns/singleton","patterns/factory-method","patterns/abstract-factory","patterns/builder","patterns/prototype","patterns/adapter","patterns/bridge","patterns/composite","patterns/decorator","patterns/facade","patterns/flyweight","patterns/proxy","patterns/chain-of-responsibility","patterns/command","patterns/interpreter","patterns/iterator","patterns/mediator","patterns/memento","patterns/observer","patterns/state","patterns/strategy","patterns/template-method","patterns/visitor","patterns/functor","patterns/applicative","patterns/monad","patterns/lens","patterns/continuation-cps","patterns/fold","patterns/unfold","patterns/separate-data-behavior","patterns/immutable-transform","patterns/schema-data-contract","patterns/array-of-structs","patterns/struct-of-arrays","patterns/array-of-struct-of-arrays","patterns/spectator","patterns/regulator","patterns/patch","patterns/extension","patterns/heterarchical-design","patterns/logging-aspect","patterns/transaction-aspect","patterns/security-aspect","patterns/caching-aspect","patterns/repository","patterns/unit-of-work","patterns/cqrs","patterns/event-sourcing","patterns/saga"]);
+const EXECUTABLE_PREVIEWS = new Set(["preview/bitwise","preview/pointers","preview/functional-pipelines","preview/boolean-operators","preview/generators","preview/tasks-async","preview/match-values","preview/fib-match","preview/match-types-is","preview/modules","preview/traits-interfaces","preview/diamond-inheritance","preview/classes-deferred-final","preview/data-shapes","preview/lexical-scope-pure","preview/suspends","preview/state-containers","preview/borrow-checking","preview/borrow-suspension","preview/guard","preview/lambdas","preview/closures-functors","preview/routine","preview/callable-body-styles","preview/visibility-modifiers","preview/function-pipeline","preview/trap","preview/defer-recover","preview/result-option","preview/result-option-end","preview/conditional-return","preview/susp-shorthand","preview/timers-sleep","preview/generic-inference-ascription","preview/operator-spellings","preview/result-question-mark","preview/exception-unwind-hooks","preview/copy-doublebang-flat-guest","preview/return-first-arrow-guest","preview/lambda-delimiters-guest","preview/collection-layout-soa-guest","preview/collection-layout-aos-guest","preview/collection-layout-aosoa-guest"]);
+const PATTERN_EXAMPLES = new Set(["patterns/singleton","patterns/factory-method","patterns/abstract-factory","patterns/builder","patterns/prototype","patterns/adapter","patterns/bridge","patterns/composite","patterns/decorator","patterns/facade","patterns/flyweight","patterns/proxy","patterns/chain-of-responsibility","patterns/command","patterns/interpreter","patterns/iterator","patterns/mediator","patterns/memento","patterns/observer","patterns/state","patterns/strategy","patterns/template-method","patterns/visitor","patterns/command-interface","patterns/observer-subject","patterns/visitor-multi-element","patterns/function-composition","patterns/higher-order-function","patterns/closure","patterns/currying","patterns/functor","patterns/applicative","patterns/monad","patterns/lens","patterns/continuation","patterns/fold","patterns/unfold","patterns/memoization","patterns/separate-code-data","patterns/immutable-transform","patterns/schema-as-data","patterns/array-of-structs","patterns/struct-of-arrays","patterns/array-of-struct-of-arrays","patterns/entity-component-system","patterns/data-pipeline","patterns/spectator","patterns/regulator","patterns/patch","patterns/extension","patterns/heterarchical-design","patterns/logging-aspect","patterns/transaction-aspect","patterns/authorization-aspect","patterns/caching-aspect","patterns/repository","patterns/unit-of-work","patterns/cqrs","patterns/event-sourcing","patterns/saga","patterns/dependency-injection","patterns/ports-adapters","patterns/publish-subscribe","patterns/producer-consumer","patterns/supervision","patterns/backpressure","patterns/retry","patterns/circuit-breaker"]);
 const EXAMPLES = ['hello', 'fib', 'primes', 'conditions', 'overflow', 'error', 'classes', 'actors', 'enums', ...PREVIEW_EXAMPLES, ...PATTERN_EXAMPLES];
 const samples = {};
 async function loadSample(name) {
@@ -35,6 +34,8 @@ const checkFormatButton = document.querySelector('#check-format');
 const supportLabel = document.querySelector('#example-support');
 let working = false;
 let formatting = false;
+let sampleLoading = false;
+let executionFenced = false;
 function updateExampleSupport() {
   if (selector.value === 'preview/trap') {
     supportLabel.textContent = 'Legacy pinned-compiler demonstration: trap returns Option here. Canonical AttoLang uses Result; select the trap-to-Result preview for the current language contract.';
@@ -45,11 +46,11 @@ function updateExampleSupport() {
   } else if (EXECUTABLE_PREVIEWS.has(selector.value)) {
     supportLabel.textContent = 'Language showcase — compiles and runs with the pinned Rust/Wasm compiler; formatting not yet supported';
     supportLabel.dataset.support = 'runnable';
-  } else if (PATTERN_EXAMPLES.has(selector.value)) {
-    supportLabel.textContent = 'Design pattern — unverified teaching example. Compile or Execute uses the real pinned compiler; browser and backend support are not yet qualified.';
-    supportLabel.dataset.support = 'preview';
   } else if (PREVIEW_EXAMPLES.has(selector.value)) {
     supportLabel.textContent = 'Language preview — syntax only with the pinned Rust/Wasm compiler. Compile or Execute shows real diagnostics for this unmodified example; no actor guest is claimed.';
+    supportLabel.dataset.support = 'preview';
+  } else if (PATTERN_EXAMPLES.has(selector.value)) {
+    supportLabel.textContent = 'Design pattern teaching example — not compiler-qualified. Compile or Run uses the real pinned compiler; results may be diagnostics.';
     supportLabel.dataset.support = 'preview';
   } else if (selector.value.startsWith('saved:') || selector.value === 'custom:new') {
     supportLabel.textContent = 'Custom program — compiler support depends on source';
@@ -61,13 +62,17 @@ function updateExampleSupport() {
   const preview = PREVIEW_EXAMPLES.has(selector.value);
   // Language previews must be testable through the real compiler, not
   // silently disabled or claimed runnable. Admission is decided by Wasm.
-  const controlsDisabled = working || formatting;
+  const controlsDisabled = working || formatting || sampleLoading || executionFenced;
   runButton.disabled = controlsDisabled;
   compileButton.disabled = controlsDisabled;
   formatButton.disabled = controlsDisabled || preview;
   checkFormatButton.disabled = controlsDisabled || preview;
   runButton.title = 'Compile then execute with the pinned Rust/Wasm compiler';
   compileButton.title = 'Compile with the pinned Rust/Wasm compiler; show diagnostics on rejection';
+  if (executionFenced) {
+    supportLabel.textContent = 'Worker retirement unconfirmed. Reload the page before running or formatting again.';
+    supportLabel.dataset.support = 'fenced';
+  }
 }
 
 updateExampleSupport();
@@ -84,9 +89,16 @@ const picker = installProgramPicker({
   savedGroup: document.querySelector('#saved-programs'), status, loadSample,
   onSelectionChange: updateExampleSupport,
   onSelectionStart: invalidateArtifact,
+  onLoadingChange: loading => { sampleLoading = loading; updateExampleSupport(); },
   exportButton: document.querySelector('#export-custom'), importButton: document.querySelector('#import-custom'),
   importFile: document.querySelector('#import-file')
 });
+// An explicitly loaded source-only lab may attach recovery to this existing
+// picker. The normal playground never imports or opens IndexedDB.
+export function attachDraftRecovery(options) {
+  picker.attachDraftRecovery(options);
+  return () => picker.close();
+}
 const tabNames = ['console', 'diagnostics', 'wasm'];
 const tabButtons = tabNames.map(name => document.querySelector('#tab-' + name));
 function selectTab(name, focus = false) {
@@ -137,6 +149,7 @@ const formatterTask = createWorkerTask();
 const FORMAT_DEADLINE_MS = 6000;
 const COMPILE_DEADLINE_MS = 10000;
 const RUN_DEADLINE_MS = 3000;
+const RUN_STOP_GRACE_MS = 100;
 let runGeneration = 0;
 let lastWasm = null;
 
@@ -187,20 +200,29 @@ function display(message, kind = 'neutral') {
   summary.textContent = kind === 'error' ? 'Failed' : kind === 'success' ? 'Completed' : 'Ready';
   summary.dataset.kind = kind;
 }
+function fenceIfNeeded() {
+  if (!workerTask.isFenced() && !formatterTask.isFenced()) return false;
+  executionFenced = true;
+  invalidateArtifact();
+  updateExampleSupport();
+  status.textContent = 'Worker termination unconfirmed';
+  display('Worker termination unconfirmed. Reload before running or formatting again.', 'error');
+  return true;
+}
 function setRunning(value) {
   working = value;
-  runButton.disabled = value;
-  compileButton.disabled = value;
+  runButton.disabled = value || executionFenced;
+  compileButton.disabled = value || executionFenced;
   stopButton.disabled = !value;
   editor.readOnly = value;
   selector.disabled = value;
-  formatButton.disabled = value || PREVIEW_EXAMPLES.has(selector.value);
-  checkFormatButton.disabled = value || PREVIEW_EXAMPLES.has(selector.value);
+  formatButton.disabled = value || executionFenced || PREVIEW_EXAMPLES.has(selector.value);
+  checkFormatButton.disabled = value || executionFenced || PREVIEW_EXAMPLES.has(selector.value);
   if (value) status.textContent = 'Compiling';
   else if (status.textContent === 'Compiling' || status.textContent === 'Executing') status.textContent = 'Ready';
 }
 async function run({ execute = true } = {}) {
-  if (working || formatting) return;
+  if (working || formatting || sampleLoading || executionFenced) return;
   // All cataloged previews use the same pinned compiler and worker sandbox. A
   // diagnostic means no executable artifact exists; never run old bytes.
   const generation = ++runGeneration;
@@ -237,7 +259,7 @@ async function run({ execute = true } = {}) {
     // A cross-origin isolated page gives the tenant Worker a shared channel:
     // the runner then becomes an OresVM carrier with supervisor CONTROL.
     const payload = carrierSupported() ? { wasm: lastWasm, channel: createCarrierChannel() } : { wasm: lastWasm };
-    const executed = await workerTask.request(new URL('./runner-worker.js', import.meta.url), payload, RUN_DEADLINE_MS, 'Execution');
+    const executed = await workerTask.request(new URL('./runner-worker.js', import.meta.url), payload, RUN_DEADLINE_MS, 'Execution', { cooperativeStopMs: RUN_STOP_GRACE_MS });
     if (generation !== runGeneration) return;
     const printed = executed.stdout ? executed.stdout + (executed.truncated ? '\n[output truncated]\n' : '') + (executed.stdout.endsWith('\n') ? '' : '\n') : '';
     if (!executed.ok) {
@@ -251,7 +273,7 @@ async function run({ execute = true } = {}) {
       : executed.scheduler === 'event-loop' ? ' · OresVM event-loop driver (page not cross-origin isolated)' : '';
     display(`${printed}main() → ${executed.value}\n\nCompiled ${lastWasm.byteLength} bytes of Wasm · ${Math.round(performance.now() - start)} ms${actorNote}${schedulerNote}`, 'success');
   } catch (error) {
-    if (generation === runGeneration) {
+    if (generation === runGeneration && !fenceIfNeeded()) {
       status.textContent = 'Worker error';
       display(`E_HOST: ${error.message}`, 'error');
     }
@@ -263,7 +285,7 @@ async function run({ execute = true } = {}) {
  * Browser undo is preserved with native insertText where supported.
  */
 async function formatCode(checkOnly) {
-  if (working || formatting) return;
+  if (working || formatting || sampleLoading || executionFenced) return;
   if (PREVIEW_EXAMPLES.has(selector.value)) {
     status.textContent = 'Preview only';
     display('Language preview only: the pinned formatter does not support this syntax. Choose Custom + to experiment.');
@@ -316,51 +338,71 @@ async function formatCode(checkOnly) {
     editor.dispatchEvent(new Event('input', {bubbles:true}));
     status.textContent = 'Formatted locally using canonical Rust Wasm';
   } catch(error) {
-    status.textContent = 'Formatter unavailable';
-    display('E_FORMAT: ' + String(error?.message || error), 'error');
+    if (!fenceIfNeeded()) {
+      status.textContent = 'Formatter unavailable';
+      display('E_FORMAT: ' + String(error?.message || error), 'error');
+    }
   } finally {
     formatting = false;
     editor.readOnly = working;
     selector.disabled = working;
-    runButton.disabled = compileButton.disabled = working;
-    formatButton.disabled = checkFormatButton.disabled = working || PREVIEW_EXAMPLES.has(selector.value);
+    updateExampleSupport();
   }
 }
 
-function stop() {
-  if (!working) return;
+async function stop() {
+  if (!working || stopButton.disabled) return;
   // Invalidate the old run before resolving its pending worker request.
   runGeneration++;
-  workerTask.cancel();
+  stopButton.disabled = true;
+  status.textContent = 'Stopping';
+  await workerTask.cancelAndWait();
   setRunning(false);
+  if (fenceIfNeeded()) return;
+  invalidateArtifact();
   status.textContent = 'Cancelled';
   display('Compilation or execution cancelled.', 'neutral');
 }
+// Share admission is byte-based in both directions; an empty draft is valid.
+const MAX_SHARE_BYTES = 4096;
+function encodeShareBytes(bytes) {
+  let text = '';
+  for (const byte of bytes) text += String.fromCharCode(byte);
+  return btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
 function fromHash() {
-  const match = /^#code=([A-Za-z0-9_-]{1,5500})$/.exec(location.hash);
+  const match = /^#code=([A-Za-z0-9_-]{0,5462})$/.exec(location.hash);
   if (!match) return null;
   try {
     const b64 = match[1].replace(/-/g, '+').replace(/_/g, '/');
     const bytes = Uint8Array.from(atob(b64), char => char.charCodeAt(0));
-    const value = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-    return value.length <= 4096 ? value : null;
+    if (bytes.length > MAX_SHARE_BYTES || encodeShareBytes(bytes) !== match[1]) return null;
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
   } catch { return null; }
 }
 async function share() {
-  const bytes = new TextEncoder().encode(editor.value);
-  if (bytes.length > 4096) { display('Source too large to share in a URL.', 'error'); return; }
-  let text = '';
-  for (const byte of bytes) text += String.fromCharCode(byte);
-  const slug = btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  const url = new URL(location.href); url.hash = `code=${slug}`;
+  const source = editor.value;
+  // Avoid allocating an unbounded encoded buffer for oversized editor input.
+  if (source.length > MAX_SHARE_BYTES) { display('Source too large to share in a URL.', 'error'); return; }
+  const bytes = new TextEncoder().encode(source);
+  if (bytes.length > MAX_SHARE_BYTES) { display('Source too large to share in a URL.', 'error'); return; }
+  if (new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes) !== source) {
+    display('Source contains invalid Unicode and cannot be shared losslessly.', 'error'); return;
+  }
+  const url = new URL(location.href);
+  // A copied source link must not carry showcase/smoke autorun or create flags.
+  url.search = '';
+  url.hash = 'code=' + encodeShareBytes(bytes);
+  history.replaceState(history.state, '', url);
   try {
     await navigator.clipboard.writeText(url.toString());
-    status.textContent = 'Share link copied';
-  } catch { status.textContent = 'Copy URL from address bar'; }
-  location.hash = url.hash;
+    if (editor.value === source && location.href === url.href) status.textContent = 'Share link copied';
+  } catch {
+    if (editor.value === source && location.href === url.href) status.textContent = 'Copy URL from address bar';
+  }
 }
 function download() {
-  if (!lastWasm) return;
+  if (!lastWasm || executionFenced) return;
   const blob = new Blob([lastWasm], { type: 'application/wasm' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -375,7 +417,7 @@ function invalidateArtifact() {
   bytesLabel.textContent = '—';
   diagnostics.textContent = 'No diagnostics.';
   wasmPreview.textContent = 'No compiled artifact yet.';
-  if (!working) {
+  if (!working && !executionFenced) {
     status.textContent = 'Source edited';
     selectTab('console');
     display('Source changed. Run to compile.');
@@ -398,8 +440,26 @@ const verifiedExample = EXECUTABLE_PREVIEWS.has(linkedExample) ? linkedExample :
 status.textContent = 'Loading';
 (async () => {
   const shared = fromHash();
-  try { await picker.initialize(shared, shared === null ? (verifiedExample || 'hello') : 'hello'); }
-  catch (error) { display(`E_HOST: ${error.message}`, 'error'); }
+  // A malformed source link is an editing request too, never permission to
+  // fall back to a runnable example or the internal smoke flags.
+  if (location.hash.startsWith('#code=') && shared === null) {
+    try { await picker.initialize(null, 'custom:new'); }
+    catch (error) { display('E_HOST: ' + error.message, 'error'); return; }
+    status.textContent = 'Invalid share link';
+    display('Invalid or oversized shared source. Nothing was executed.', 'error');
+    return;
+  }
+  // Creation is an explicit editing action, never an execution request.
+  if (entryParams.get('create') === '1' && shared === null) {
+    try { await picker.initialize(null, 'custom:new'); }
+    catch (error) { display(`E_HOST: ${error.message}`, 'error'); }
+    return;
+  }
+  try {
+    const loaded = await picker.initialize(shared, shared === null ? (verifiedExample || 'hello') : 'hello');
+    if (loaded === false) return;
+  }
+  catch (error) { display(`E_HOST: ${error.message}`, 'error'); return; }
   status.textContent = 'Ready';
   // The test-only smoke parameter retains precedence. Showcase autorun is
   // restricted to approved examples, not custom programs or source fragments.

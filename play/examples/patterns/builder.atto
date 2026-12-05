@@ -1,20 +1,17 @@
-// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
-// Builder
-// Stage a product's configuration, then produce a complete immutable value.
-// Intended main() return: 42; intended stdout: "".
+// DESIGN PATTERN — unverified teaching example
+// Builder: Accumulate construction parameters before creating the product.
+// Intended return: 42. Pinned browser compiler support is not yet established.
 
-define struct Request { timeout: int; retries: int; }
-define class RequestBuilder as
-  let int timeout = 0;
-  let int retries = 0;
-  pub with_timeout(int n): void { self.timeout = n; }
-  pub with_retries(int n): void { self.retries = n; }
-  pub build(): Request { return Request(timeout=self.timeout, retries=self.retries); }
+define class Builder as
+  mut int width = 0;
+  mut int height = 0;
+  pub set_width(int value): void { self.width = value; }
+  pub set_height(int value): void { self.height = value; }
+  pub build(): int { return self.width * self.height; }
 end
 pub fnc main(): int {
-  const builder = new RequestBuilder();
-  builder.with_timeout(40);
-  builder.with_retries(2);
-  const request = builder.build();
-  return request.timeout + request.retries;
+  const b = new Builder();
+  b.set_width(6);
+  b.set_height(7);
+  return b.build();
 }

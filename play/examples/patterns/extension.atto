@@ -1,14 +1,7 @@
-// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
-// Extension
-// Add a cross-cutting operation after a core function without editing that core.
-// Intended main() return: 42; intended stdout: "40\n".
+// DESIGN PATTERN — unverified teaching example
+// Extension: Add a secondary operation around an unchanged core result.
+// Intended return: 42. Pinned browser compiler support is not yet established.
 
 fnc core(int n): int { return n * 2; }
-fnc extended(int n): int {
-  const value = core(n);
-  stdio.println(value);
-  return value + 2;
-}
-pub fnc main(): int {
-  return extended(20);
-}
+fnc extended(int n): int { const result = core(n); return result + 2; }
+pub fnc main(): int { return extended(20); }

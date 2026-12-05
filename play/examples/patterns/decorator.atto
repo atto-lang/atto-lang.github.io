@@ -1,21 +1,14 @@
-// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
-// Decorator
-// A wrapper implements the same contract and adds behavior without subclassing the wrapped object.
-// Intended main() return: 42; intended stdout: "".
+// DESIGN PATTERN — unverified teaching example
+// Decorator: Wrap a component to extend behavior without changing it.
+// Intended return: 42. Pinned browser compiler support is not yet established.
 
 define interface Price as
   mtd cost(): int;
 end
-define class BasePrice implements Price as
-  pub cost(): int { return 30; }
+define class Basic implements Price as
+  pub cost(): int { return 40; }
 end
-define class Delivery implements Price as
-  const Price inner;
-  constructor(Price inner) { self.inner = inner; }
-  pub cost(): int { return self.inner.cost() + 12; }
+define class Fee implements Price as
+  pub cost(): int { const base = new Basic(); return base.cost() + 2; }
 end
-pub fnc main(): int {
-  const base = new BasePrice();
-  const wrapped = new Delivery(base);
-  return wrapped.cost();
-}
+pub fnc main(): int { const fee = new Fee(); return fee.cost(); }

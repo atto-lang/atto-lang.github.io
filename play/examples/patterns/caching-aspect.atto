@@ -1,21 +1,10 @@
-// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
-// Caching Aspect
-// An explicit bounded memoization wrapper preserves results and stores the last input/output pair.
-// Intended main() return: 42; intended stdout: "".
+// DESIGN PATTERN — unverified teaching example
+// Caching aspect: Reuse a cache entry around a pure operation without changing its result.
+// Intended return: 42. Pinned browser compiler support is not yet established.
 
-define class Memo as
-  let bool valid = false;
-  let int key = 0;
-  let int cached = 0;
-  pub calculate(int n): int {
-    if self.valid && self.key eq n { return self.cached; }
-    self.key = n;
-    self.cached = n * 2;
-    self.valid = true;
-    return self.cached;
-  }
-end
-pub fnc main(): int {
-  const memo = new Memo();
-  return memo.calculate(10) + memo.calculate(10) + memo.calculate(1);
+fnc core(int input): int { return input * 2; }
+fnc cached(int input, int key, int value): int {
+  if input eq key { return value; }
+  return core(input);
 }
+pub fnc main(): int { return cached(21, 21, 42); }

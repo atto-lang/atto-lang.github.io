@@ -1,16 +1,9 @@
-// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
-// Fold
-// Collapse a sequence into an accumulator; the sum is a specialized left fold.
-// Intended main() return: 42; intended stdout: "".
+// DESIGN PATTERN — unverified teaching example
+// Fold: Reduce a finite sequence recursively into an accumulated result.
+// Intended return: 42. Pinned browser compiler support is not yet established.
 
-fnc sum(Vector<int> values): int {
-  let total = 0;
-  for n in values do
-    set total = total + n;
-  end
-  return total;
+fnc fold_down(int n, int acc): int {
+  if n eq 0 { return acc; }
+  return fold_down(n - 1, acc + n);
 }
-pub fnc main(): int {
-  const Vector<int> values = [10, 12, 20];
-  return sum(values);
-}
+pub fnc main(): int { return fold_down(6, 21); }

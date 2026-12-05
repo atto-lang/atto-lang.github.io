@@ -1,22 +1,12 @@
-// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
-// Bridge
-// Separate a shape abstraction from its interchangeable rendering implementation.
-// Intended main() return: 42; intended stdout: "".
+// DESIGN PATTERN — unverified teaching example
+// Bridge: Separate abstraction from implementation behind a contract.
+// Intended return: 42. Pinned browser compiler support is not yet established.
 
 define interface Renderer as
   mtd draw(int size): int;
 end
-define class DoubleRenderer implements Renderer as
+define class TextRenderer implements Renderer as
   pub draw(int size): int { return size * 2; }
 end
-define class Circle as
-  const Renderer renderer;
-  const int radius;
-  constructor(Renderer renderer, int radius) { self.renderer = renderer; self.radius = radius; }
-  pub render(): int { return self.renderer.draw(self.radius); }
-end
-pub fnc main(): int {
-  const renderer = new DoubleRenderer();
-  const circle = new Circle(renderer, 21);
-  return circle.render();
-}
+fnc shape(Renderer renderer, int size): int { return renderer.draw(size); }
+pub fnc main(): int { return shape(new TextRenderer(), 21); }

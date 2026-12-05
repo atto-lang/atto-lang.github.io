@@ -1,27 +1,20 @@
-// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
-// Composite
-// A leaf and a group implement the same operation; nested groups are treated like leaves.
-// Intended main() return: 42; intended stdout: "".
+// DESIGN PATTERN — unverified teaching example
+// Composite: Treat leaf and compound values uniformly through a common component interface.
+// Intended return: 42. Pinned browser compiler support is not yet established.
 
-define interface Node as
+define interface Component as
   mtd total(): int;
 end
-define class Leaf implements Node as
-  const int amount;
-  constructor(int n) { self.amount = n; }
-  pub total(): int { return self.amount; }
+define class Leaf implements Component as
+  int value: 21
+  pub total(): int { return self.value; }
 end
-define class Branch implements Node as
-  const Node left;
-  const Node right;
-  constructor(Node left, Node right) { self.left = left; self.right = right; }
-  pub total(): int { return self.left.total() + self.right.total(); }
+define class Branch implements Component as
+  pub total(): int {
+    const left = new Leaf();
+    const right = new Leaf();
+    return left.total() + right.total();
+  }
 end
-pub fnc main(): int {
-  const a = new Leaf(10);
-  const b = new Leaf(12);
-  const c = new Leaf(20);
-  const inner = new Branch(a, b);
-  const root = new Branch(inner, c);
-  return root.total();
-}
+fnc measure(Component component): int { return component.total(); }
+pub fnc main(): int { return measure(new Branch()); }

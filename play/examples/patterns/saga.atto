@@ -1,15 +1,12 @@
-// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
-// Saga / Process Manager
-// Coordinate stages and compensate a completed step if a later stage fails; local model, not distributed guarantees.
-// Intended main() return: 42; intended stdout: "".
+// DESIGN PATTERN — unverified teaching example
+// Saga / Process Manager: Model compensating a completed step when a later step fails.
+// Intended return: 42. Pinned browser compiler support is not yet established.
 
-fnc reserve(int inventory, int amount): int { return inventory - amount; }
-fnc compensate(int inventory, int amount): int { return inventory + amount; }
-fnc payment(bool accepted): Result<int, string> { if accepted { return Ok(1); } return Err("declined"); }
-fnc order(int inventory, int amount, bool accepted): int {
-  const reserved = reserve(inventory, amount);
-  return match payment(accepted) over on Ok(n) -> reserved, on Err(e) -> compensate(reserved, amount) end;
+fnc reserve(int balance): int { return balance - 10; }
+fnc compensate(int balance): int { return balance + 10; }
+fnc saga(int balance, bool second_succeeds): int {
+  const reserved = reserve(balance);
+  if second_succeeds { return reserved; }
+  return compensate(reserved);
 }
-pub fnc main(): int {
-  return order(42, 10, false);
-}
+pub fnc main(): int { return saga(42, false); }

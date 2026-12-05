@@ -1,15 +1,19 @@
-// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
-// Applicative Functor
-// Combine two independent optional inputs; absence in either propagates. This is a specialized lift2.
-// Intended main() return: 42; intended stdout: "".
+// DESIGN PATTERN — unverified teaching example
+// Applicative (Option lift2): Combine independent optional inputs; absence prevents the combination.
+// Intended return: 42. Pinned browser compiler support is not yet established.
 
 fnc lift_add(Option<int> left, Option<int> right): Option<int> {
-  match left over
-    on Some(a) -> { return match right over on Some(b) -> Some(a + b), on None -> None end; }
-    on None -> { return None; }
-  end
-  return None;
+  val a: int = left?;
+  val b: int = right?;
+  return Some(a + b);
 }
 pub fnc main(): int {
-  return match lift_add(Some(20), Some(22)) over on Some(n) -> n, on None -> 0 end;
+  match lift_add(Some(20), None) over
+    on Some(value) -> { return -2; }
+    on None -> { }
+  end
+  match lift_add(Some(20), Some(22)) over
+    on Some(value) -> { return value; }
+    on None -> { return -1; }
+  end
 }

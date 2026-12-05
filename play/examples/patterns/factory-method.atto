@@ -1,28 +1,12 @@
-// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
-// Factory Method
-// Concrete creators choose their own product; the common operation consumes the product contract.
-// Intended main() return: 42; intended stdout: "".
+// DESIGN PATTERN — unverified teaching example
+// Factory Method: Creator delegates construction to a specialized creator.
+// Intended return: 42. Pinned browser compiler support is not yet established.
 
-define interface Product as
-  mtd value(): int;
-end
-define class Basic implements Product as
-  pub value(): int { return 21; }
-end
-define class Premium implements Product as
-  pub value(): int { return 42; }
-end
 define interface Creator as
-  mtd create(): Product;
+  mtd create(): int;
 end
-define class PremiumCreator implements Creator as
-  pub create(): Product { return new Premium(); }
+define class AnswerCreator implements Creator as
+  pub create(): int { return 42; }
 end
-define class BasicCreator implements Creator as
-  pub create(): Product { return new Basic(); }
-end
-fnc run(Creator creator): int { return creator.create().value(); }
-pub fnc main(): int {
-  const creator = new PremiumCreator();
-  return run(creator);
-}
+fnc use_creator(Creator creator): int { return creator.create(); }
+pub fnc main(): int { return use_creator(new AnswerCreator()); }

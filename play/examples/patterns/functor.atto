@@ -1,18 +1,18 @@
-// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
-// Functor
-// Map a pure function over an Option while preserving its structure.
-// Intended main() return: 42; intended stdout: "".
+// DESIGN PATTERN — unverified teaching example
+// Functor (Option map): Lift a pure transform over an optional value without changing its structure.
+// Intended return: 42. Pinned browser compiler support is not yet established.
 
-fnc double(int n): int { return n * 2; }
-fnc map_double(Option<int> value): Option<int> {
-  return match value over
-    on Some(n) -> Some(double(n)),
-    on None -> None
-  end;
+fnc increment(Option<int> input): Option<int> {
+  val value: int = input?;
+  return Some(value + 2);
 }
 pub fnc main(): int {
-  return match map_double(Some(21)) over
-    on Some(n) -> n,
-    on None -> 0
-  end;
+  match increment(None) over
+    on Some(value) -> { return -2; }
+    on None -> { }
+  end
+  match increment(Some(40)) over
+    on Some(value) -> { return value; }
+    on None -> { return -1; }
+  end
 }

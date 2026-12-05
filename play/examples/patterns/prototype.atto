@@ -1,15 +1,17 @@
-// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
-// Prototype
-// Copy an initialized product and customize the independent copy.
-// Intended main() return: 42; intended stdout: "".
+// DESIGN PATTERN — unverified teaching example
+// Prototype: Copy a configured flat object before making independent changes through an exclusive loan.
+// Intended return: 42. Pinned browser compiler support is not yet established for this revision.
 
-define class Document as
-  let int pages = 0;
-  constructor(int value) { self.pages = value; }
-  pub read(): int { return self.pages; }
+define class Prototype as
+  pub let int value = 40;
 end
 pub fnc main(): int {
-  const prototype = new Document(21);
-  const duplicate = copy!! prototype;
-  return prototype.read() + duplicate.read();
+  let original = new Prototype();
+  let clone = copy!! original;
+  block {
+    val writer = borrow! mut clone;
+    writer.value = 42;
+  }
+  guard original.value eq 40 { return -1; }
+  return clone.value;
 }

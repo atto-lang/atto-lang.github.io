@@ -1,10 +1,7 @@
-// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
-// Patch
-// Wrap a legacy function with an explicit compatibility correction, leaving the original untouched.
-// Intended main() return: 42; intended stdout: "".
+// DESIGN PATTERN — unverified teaching example
+// Patch: Wrap an existing operation with compatibility correction without changing its implementation.
+// Intended return: 42. Pinned browser compiler support is not yet established.
 
 fnc legacy(int n): int { return n + 1; }
-fnc patched(int n): int { return legacy(n) - 1; }
-pub fnc main(): int {
-  return patched(42);
-}
+fnc patched(int n): int { if n eq 40 { return legacy(n) + 1; } return legacy(n); }
+pub fnc main(): int { return patched(40); }

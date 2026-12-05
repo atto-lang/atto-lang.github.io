@@ -1,23 +1,18 @@
-// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
-// Proxy
-// A stand-in enforces a policy before delegating to the real subject.
-// Intended main() return: 42; intended stdout: "".
+// DESIGN PATTERN — unverified teaching example
+// Proxy: Gate access to a real service through a stand-in.
+// Intended return: 42. Pinned browser compiler support is not yet established.
 
-define interface Report as
-  mtd read(): int;
-end
-define class RealReport implements Report as
+define class Service as
   pub read(): int { return 42; }
 end
-define class ReportProxy implements Report as
-  const Report target;
-  const bool allowed;
-  constructor(Report target, bool allowed) { self.target = target; self.allowed = allowed; }
-  pub read(): int { if self.allowed { return self.target.read(); } return 0; }
+define class Proxy as
+  pub read(bool allowed): int {
+    if allowed { const service = new Service(); return service.read(); }
+    return -1;
+  }
 end
 pub fnc main(): int {
-  const report = new RealReport();
-  const denied = new ReportProxy(report, false);
-  const permitted = new ReportProxy(report, true);
-  return denied.read() + permitted.read();
+  const proxy = new Proxy();
+  if proxy.read(false) eq -1 { return proxy.read(true); }
+  return -1;
 }

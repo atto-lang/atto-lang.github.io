@@ -1,30 +1,14 @@
-// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
-// Abstract Factory
-// Create coordinated members of a product family through one factory contract.
-// Intended main() return: 42; intended stdout: "".
+// DESIGN PATTERN — unverified teaching example
+// Abstract Factory: Create a coherent family of related components.
+// Intended return: 42. Pinned browser compiler support is not yet established.
 
-define interface Button as
-  mtd width(): int;
+define interface WidgetFactory as
+  mtd button(): int;
+  mtd menu(): int;
 end
-define interface Panel as
-  mtd padding(): int;
+define class CompactFactory implements WidgetFactory as
+  pub button(): int { return 20; }
+  pub menu(): int { return 22; }
 end
-define class CompactButton implements Button as
-  pub width(): int { return 30; }
-end
-define class CompactPanel implements Panel as
-  pub padding(): int { return 12; }
-end
-define interface ThemeFactory as
-  mtd button(): Button;
-  mtd panel(): Panel;
-end
-define class CompactTheme implements ThemeFactory as
-  pub button(): Button { return new CompactButton(); }
-  pub panel(): Panel { return new CompactPanel(); }
-end
-fnc render(ThemeFactory theme): int { return theme.button().width() + theme.panel().padding(); }
-pub fnc main(): int {
-  const theme = new CompactTheme();
-  return render(theme);
-}
+fnc assemble(WidgetFactory factory): int { return factory.button() + factory.menu(); }
+pub fnc main(): int { return assemble(new CompactFactory()); }

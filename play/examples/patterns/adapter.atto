@@ -1,18 +1,14 @@
-// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
-// Adapter
-// Translate an incompatible interface into the units a client expects.
-// Intended main() return: 42; intended stdout: "".
+// DESIGN PATTERN — unverified teaching example
+// Adapter: Translate an existing service into a client's expected interface.
+// Intended return: 42. Pinned browser compiler support is not yet established.
 
-define class LegacyMeter as
-  pub centimeters(): int { return 4200; }
+define class Legacy as
+  pub cents(): int { return 4200; }
 end
-define class MeterAdapter as
-  const LegacyMeter legacy;
-  constructor(LegacyMeter legacy) { self.legacy = legacy; }
-  pub meters(): int { return self.legacy.centimeters() / 100; }
+define class Adapter as
+  pub dollars(): int {
+    const legacy = new Legacy();
+    return legacy.cents() / 100;
+  }
 end
-pub fnc main(): int {
-  const legacy = new LegacyMeter();
-  const adapter = new MeterAdapter(legacy);
-  return adapter.meters();
-}
+pub fnc main(): int { const adapter = new Adapter(); return adapter.dollars(); }

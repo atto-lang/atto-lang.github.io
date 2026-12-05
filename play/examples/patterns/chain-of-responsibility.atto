@@ -1,21 +1,10 @@
-// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
-// Chain of Responsibility
-// Each handler either resolves the request or forwards it to the next handler.
-// Intended main() return: 42; intended stdout: "".
+// DESIGN PATTERN — unverified teaching example
+// Chain of Responsibility: Try ordered handlers; each can decline and let the next handle the request.
+// Intended return: 42. Pinned browser compiler support is not yet established.
 
-define interface Handler as
-  mtd handle(int n): int;
-end
-define class Fallback implements Handler as
-  pub handle(int n): int { return n * 2; }
-end
-define class ZeroHandler implements Handler as
-  const Handler next;
-  constructor(Handler next) { self.next = next; }
-  pub handle(int n): int { if n eq 0 { return 0; } return self.next.handle(n); }
-end
-pub fnc main(): int {
-  const fallback = new Fallback();
-  const first = new ZeroHandler(fallback);
-  return first.handle(0) + first.handle(21);
+fnc fallback(int request): int { return request * 2; }
+fnc first(int request): int {
+  if request eq 0 { return 0; }
+  return fallback(request);
 }
+pub fnc main(): int { return first(21); }

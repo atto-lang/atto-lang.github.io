@@ -1,19 +1,15 @@
-// DESIGN PATTERN — UNVERIFIED teaching example; no browser or backend claim.
-// Lens
-// A getter and immutable replacement focus on a nested field; the original is retained.
-// Intended main() return: 42; intended stdout: "".
+// DESIGN PATTERN — unverified teaching example
+// Lens: A paired getter/setter updates an immutable data product.
+// Intended return: 42. Pinned browser compiler support is not yet established.
 
-define record Address as
-  int zip;
+define struct Point as
+  int x;
+  int y;
 end
-define record Person as
-  int id;
-  Address address;
-end
-fnc get_zip(Person person): int { return person.address.zip; }
-fnc put_zip(Person person, int zip): Person { return Person{ id: person.id, address: Address{ zip: zip } }; }
+fnc get_x(Point point): int { return point.x; }
+fnc set_x(Point point, int x): Point { return infer struct{ x: x, y: point.y }; }
 pub fnc main(): int {
-  const before = Person{ id: 1, address: Address{ zip: 20 } };
-  const after = put_zip(before, 22);
-  return get_zip(before) + get_zip(after);
+  const p = infer struct{ x: 1, y: 7 };
+  const q = set_x(p, 6);
+  return get_x(q) * q.y;
 }
