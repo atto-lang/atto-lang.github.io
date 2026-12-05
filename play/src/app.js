@@ -47,6 +47,9 @@ function updateExampleSupport() {
   } else if (EXECUTABLE_PREVIEWS.has(selector.value)) {
     supportLabel.textContent = 'Language showcase — compiles and runs with the pinned Rust/Wasm compiler; formatting not yet supported';
     supportLabel.dataset.support = 'runnable';
+  } else if (PATTERN_EXAMPLES.has(selector.value)) {
+    supportLabel.textContent = 'Design-pattern teaching example — manual compilation only; compiler support varies by example.';
+    supportLabel.dataset.support = 'preview';
   } else if (PREVIEW_EXAMPLES.has(selector.value)) {
     supportLabel.textContent = 'Language preview — syntax only with the pinned Rust/Wasm compiler. Compile or Execute shows real diagnostics for this unmodified example; no actor guest is claimed.';
     supportLabel.dataset.support = 'preview';
@@ -57,7 +60,7 @@ function updateExampleSupport() {
     supportLabel.textContent = 'Runnable with the pinned browser compiler';
     supportLabel.dataset.support = 'runnable';
   }
-  const preview = PREVIEW_EXAMPLES.has(selector.value);
+  const preview = PREVIEW_EXAMPLES.has(selector.value) || PATTERN_EXAMPLES.has(selector.value);
   // Language previews must be testable through the real compiler, not
   // silently disabled or claimed runnable. Admission is decided by Wasm.
   const controlsDisabled = working || formatting || sampleLoading || executionFenced;

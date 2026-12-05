@@ -178,11 +178,16 @@ try {
     ok('source-only lab: consent, real editor checkpoint, reload, restore, execute and automatic checkpoint');
   }
   await navigate(base);
-  // Non-shipping IndexedDB prototype: exercise the real browser database in
-  // source-tree CI; staged production must not serve this unreviewed module.
+  // The reviewed adapter is now shipped. Importing it must not create storage.
+  // The separate lab and internal adapters remain excluded.
   if (process.env.ATTO_STATIC_ROOT) {
-    assert.equal(await js("fetch('/play/src/program-library-idb.js').then(r=>r.status)"),404);
-    ok('staged public assets exclude experimental IndexedDB adapter');
+    const before = await js("(async()=> (await indexedDB.databases()).map(d=>d.name).sort())()");
+    assert.equal(await js("fetch('/play/src/program-library-idb.js').then(r=>r.status)"),200);
+    assert.equal(await js("(async()=>typeof (await import('/play/src/program-library-idb.js')).openActiveProgramSession)()"),'function');
+    assert.deepEqual(await js("(async()=> (await indexedDB.databases()).map(d=>d.name).sort())()"),before);
+    for (const file of ['browser-http-abi-v1.js','browser-fetch-capability.js','recovery-lab.js'])
+      assert.equal(await js("fetch('/play/src/"+file+"').then(r=>r.status)"),404);
+    ok('staged adapter imports without storage initialization; internal modules remain excluded');
   } else {
     const report = await js(`(async()=>{
       const {openProgramLibrary,readProgramLibraryForRecovery,readDraftsForRecovery,verifyBackupManifest} = await import('/play/src/program-library-idb.js');
@@ -681,16 +686,19 @@ try {
     }
   }
   const createBefore = await js("localStorage.getItem('atto.playground.saved-programs.v1')");
-  await navigate(base+'create/');
-  await poll(async()=>await js("location.pathname === '/play/' && document.querySelector('#example')?.value === 'custom:new'"),'Create route opens editor');
-  assert.equal((await view()).source, 'pub fnc main(): int { return 0; }\n');
-  assert.equal((await view()).downloadDisabled, true);
-  assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"), createBefore);
+  // /play/create/ is the separate five-file project surface; the single-file
+  // draft entry remains /play/?create=1. Never wait for the wrong editor DOM.
+  const projectNav = await cdp('Page.navigate',{url:base+'create/'});
+  assert.ok(!projectNav.errorText);
+  await poll(()=>js("location.pathname==='/play/create/' && document.querySelectorAll('textarea[data-project-file]').length===5"),'Create route opens project');
+  assert.equal(await js("Boolean(document.querySelector('#source'))"),false);
+  assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),createBefore);
+  ok('create route opens isolated five-file project without saved-program writes');
   await navigate(base+'?create=1');
   await poll(async()=>await js("document.querySelector('#example')?.value === 'custom:new'"),'Create query selects custom draft');
   assert.equal((await view()).downloadDisabled,true);
   assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"), createBefore);
-  ok('create route and query open an unsaved draft without execution or storage writes');
+  ok('create query opens an unsaved single-file draft without execution or storage writes');
   // Exercise the shipped localStorage picker, not only the IndexedDB prototype.
   const localDrafts = await js(`(async()=>{
     const {installProgramPicker}=await import('/play/src/program-picker.js');

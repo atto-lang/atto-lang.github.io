@@ -36,6 +36,7 @@ test('all 23 GoF and extended teaching examples are selectable and explicitly pa
     assert.match(source, /(?:pub )?fnc main\(\)\s*(?::|->)\s*int/);
     assert.ok(source.includes(entry.description));
   }
+  assert.match(app, /PATTERN_EXAMPLES\.has\(selector\.value\)/);
   assert.match(app, /const verifiedExample = EXECUTABLE_PREVIEWS\.has\(linkedExample\)/);
 });
 // Preserve the failing qualification gate independently of guest diagnostics.
