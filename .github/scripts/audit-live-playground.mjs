@@ -189,6 +189,17 @@ async function boundedBody(response, maxBytes, path) {
   return Buffer.concat(chunks, total);
 }
 
+// Pure response admission, shared by live audit and finite-domain regression.
+export function classifyCreateAlias(alias,origin,status,redirected,location,contentType) {
+  if (redirected === true || !Number.isInteger(status)) return 'reject';
+  const targets = alias === '/play/create' ? ['/play/create/'] :
+    alias === '/play?create' ? ['/play/?create','/play/?create='] : [];
+  if (!targets.length) return 'reject';
+  if ([301,302,307,308].includes(status))
+    return targets.some(target => location === target || location === origin + target) ? 'redirect' : 'reject';
+  return status === 200 && contentType === 'text/html' ? 'html' : 'reject';
+}
+
 export async function auditLivePlayground({
   fetchImpl = fetch,
   origin = PUBLIC_ORIGIN,
@@ -300,22 +311,20 @@ export async function auditLivePlayground({
     if (bytes.length !== entry.size || sha256(bytes) !== entry.sha256)
       throw new Error('NOT_CERTIFIED: create route differs from reviewed page: ' + routePath);
   }
-  for (const [alias, name, targets] of [
-    ['/play/create', 'play/create/index.html', ['/play/create/']],
-    ['/play?create', 'play/index.html', ['/play/?create', '/play/?create=']]
+  for (const [alias, name] of [
+    ['/play/create', 'play/create/index.html'],
+    ['/play?create', 'play/index.html']
   ]) {
     const response = await fetchImpl(origin + alias, {
       method: 'GET', redirect: 'manual', cache: 'no-store',
       signal: AbortSignal.timeout(15000)
     });
-    if (!response || response.redirected === true || !Number.isInteger(response.status))
-      throw new Error('NOT_CERTIFIED: invalid create alias response: ' + alias);
-    if ([301, 302, 307, 308].includes(response.status)) {
-      const location = response.headers?.get?.('location');
-      if (!targets.some(target => location === target || location === origin + target))
-        throw new Error('NOT_CERTIFIED: create alias redirects outside its canonical route: ' + alias);
+    if (!response) throw new Error('NOT_CERTIFIED: missing create alias response: ' + alias);
+    const admission = classifyCreateAlias(alias, origin, response.status,
+      response.redirected, response.headers?.get?.('location'), mime(response));
+    if (admission === 'redirect') {
       await response.body?.cancel?.().catch(() => {});
-    } else if (response.status === 200 && mime(response) === 'text/html') {
+    } else if (admission === 'html') {
       const entry = manifest.assets[name];
       const bytes = await boundedBody(response, entry.size, alias);
       if (bytes.length !== entry.size || sha256(bytes) !== entry.sha256)
