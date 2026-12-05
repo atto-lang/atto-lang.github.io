@@ -151,3 +151,17 @@ test('closing before deferred open completes retires late session without commit
   await assert.rejects(pending,/closed/);
   assert.deepEqual([closes,subscribes,commits],[1,0,0]);
 });
+
+// Test the lab transformation against the real current HTML entrypoint.
+test('source-only recovery lab rewrites the exact public module URL once', async () => {
+  const {readFile}=await import('node:fs/promises');
+  const {renderRecoveryLab}=await import('./recovery-lab-server.mjs');
+  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+  const rendered=renderRecoveryLab(html);
+  assert.equal((rendered.match(/src="\/play\/src\/recovery-lab\.js"/g)||[]).length,1);
+  assert.ok(!rendered.includes('src="/play/src/app.js"'));
+  assert.ok(rendered.includes('id="enable-recovery" disabled'));
+  assert.equal((rendered.match(/id="recovery-status"/g)||[]).length,1);
+  assert.equal((rendered.match(/id="recovery-lab-status"/g)||[]).length,1);
+  assert.throws(()=>renderRecoveryLab(html.replace('/play/src/app.js','/unexpected.js')),/anchors changed/);
+});
