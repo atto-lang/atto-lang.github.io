@@ -21,7 +21,7 @@
     <div class="intro showcase-intro">
       <div class="eyebrow"><span class="pulse"></span> REAL RUST COMPILER · REAL WASM GUESTS</div>
       <h1>Code that <em>actually runs.</em></h1>
-      <p>These <strong>42 language programs</strong> compile with the exact SHA-pinned Atto Rust/Wasm browser compiler. Choose Compile &amp; execute to load the unchanged Atto source and run the generated guest WebAssembly in a disposable Worker. The output shown here is the expected test oracle, not a prerecorded execution.</p>
+      <p>These <strong>43 language programs</strong> compile with the exact SHA-pinned Atto Rust/Wasm browser compiler. Choose Compile &amp; execute to load the unchanged Atto source and run the generated guest WebAssembly in a disposable Worker. The output shown here is the expected test oracle, not a prerecorded execution.</p>
       <p class="showcase-caveat">This showcase is limited to the pinned browser compiler. It does not establish Java, LLVM, .NET or other backend parity. Unsupported design previews remain separately labeled in the playground and never generate a fake guest.</p>
     </div>
     <section class="showcase-section" aria-labelledby="group-1">
@@ -253,6 +253,12 @@
     <section class="showcase-section" aria-labelledby="group-3">
       <div class="showcase-section-head"><h2 id="group-3">Error handling &amp; algebraic data</h2><p>Results, Options, trapping and unwind behavior, with executable guest oracles.</p></div>
       <div class="showcase-grid">
+        <article class="showcase-card">
+          <h3>Conditional returns — scalar and tagged values</h3>
+          <p class="showcase-oracle">Expected main() → <code>42</code></p>
+          <p class="showcase-output"><span>STDOUT</span> 42 ↵ 0 ↵ 42 ↵ -1 ↵ 0 ↵ 0 ↵ true</p>
+          <div class="showcase-actions"><a data-example="preview/conditional-return" href="../?example=preview%2Fconditional-return&amp;run=1">Compile &amp; execute</a><a href="../examples/preview/conditional-return.atto">View Atto source</a></div>
+        </article>
         <article class="showcase-card">
           <h3>trap keyword — catch throws / Option / Result</h3>
           <p class="showcase-oracle">Expected main() → <code>7</code></p>

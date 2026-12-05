@@ -170,6 +170,51 @@ test('reactor rejects out-of-range timers and ignores duplicate completions', ()
   assert.deepEqual(reactor.poll().map(e => e.value), [5n]);
 });
 
+test('the host-driven reactor arms one deadline and fences old alarms', () => {
+  const alarms = new Map();
+  let time = 0;
+  let arms = 0;
+  const onlyAlarm = () => {
+    assert.equal(alarms.size, 1);
+    return alarms.values().next().value;
+  };
+  const clock = {
+    now: () => time,
+    setTimer(callback, delay) {
+      assert.equal(alarms.size, 0);
+      const id = ++arms;
+      alarms.set(id, { delay, fire() { alarms.delete(id); callback(); } });
+      return id;
+    },
+    clearTimer: id => alarms.delete(id),
+  };
+  const reactor = createReactor({ clock });
+  const first = reactor.timer(80, 'first');
+  const oldAlarm = onlyAlarm();
+  const second = reactor.timer(80, 'second');
+  assert.equal(arms, 1);
+  const earlier = reactor.timer(20, 'cancelled');
+  assert.equal(onlyAlarm().delay, 20);
+  oldAlarm.fire();
+  assert.equal(reactor.readyCount, 0);
+  assert.equal(reactor.cancel(earlier), true);
+  time = 79.5;
+  onlyAlarm().fire();
+  assert.equal(reactor.readyCount, 0);
+  assert.equal(onlyAlarm().delay, 1);
+  time = 80;
+  onlyAlarm().fire();
+  assert.deepEqual(reactor.poll().map(event => event.op), [first, second]);
+  assert.equal(alarms.size, 0);
+  reactor.timer(1, 'retired');
+  const retiredAlarm = onlyAlarm();
+  reactor.close();
+  time++;
+  retiredAlarm.fire();
+  assert.equal(alarms.size, 0);
+  assert.equal(reactor.readyCount, 0);
+});
+
 test('mailman micro loop: control mail first, bounded batch per turn', () => {
   const office = createPostOffice();
   const seen = [];
@@ -244,4 +289,50 @@ test('a zero-length sleep yields through the reactor without arming a wall timer
   const out = await createOresVM({ guest: g, clock, ...fast }).run();
   assert.equal(out.value, 7n);
   assert.equal(armed, 0);
+});
+
+test('nearest timer selection matches finite deadline and cancellation reference', () => {
+  let cases = 0;
+  for (const d1 of [1,2,3]) for (const d2 of [1,2,3]) for (const d3 of [1,2,3]) {
+    for (let mask=0; mask<8; mask++) {
+      let now=0, next=0;
+      const alarms=new Map(), retired=[];
+      const clock={
+        now:()=>now,
+        setTimer(callback,delay) {
+          assert.equal(alarms.size,0,'at most one active alarm');
+          const id=++next; alarms.set(id,{callback,deadline:now+delay}); return id;
+        },
+        clearTimer(id) {
+          const alarm=alarms.get(id);
+          if(alarm) retired.push(alarm.callback);
+          alarms.delete(id);
+        }
+      };
+      const reactor=createReactor({clock});
+      const pending=[d1,d2,d3].map((deadline,i)=>({id:reactor.timer(deadline,i),deadline}));
+      for(let i=0;i<3;i++) if(mask&(1<<i)) assert.equal(reactor.cancel(pending[i].id),true);
+      let remaining=pending.filter((_,i)=>!(mask&(1<<i)));
+      for(now=0;now<=3;now++) {
+        for(const callback of retired.splice(0)) callback();
+        const expected=remaining.filter(x=>x.deadline<=now).sort((a,b)=>a.deadline-b.deadline||a.id-b.id);
+        const nextAlarm=alarms.entries().next().value;
+        if(nextAlarm && nextAlarm[1].deadline<=now) {
+          const [id,alarm]=nextAlarm; alarms.delete(id); alarm.callback(); retired.push(alarm.callback);
+        }
+        assert.deepEqual(reactor.poll().map(x=>x.op),expected.map(x=>x.id));
+        remaining=remaining.filter(x=>x.deadline>now);
+        const nearest=Math.min(Infinity,...remaining.map(x=>x.deadline));
+        assert.equal(reactor.nextDeadline(),nearest);
+        assert.equal(alarms.size,remaining.length?1:0);
+        if(remaining.length) assert.equal(alarms.values().next().value.deadline,nearest);
+      }
+      reactor.close();
+      for(const callback of retired) callback();
+      assert.equal(reactor.readyCount,0);
+      assert.equal(reactor.pendingCount,0);
+      cases++;
+    }
+  }
+  assert.equal(cases,216);
 });

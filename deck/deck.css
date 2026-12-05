@@ -275,7 +275,10 @@ h2 { max-width: 1060px; margin-bottom: clamp(19px, 2.4vw, 34px); font-size: clam
   .slide:last-child { break-after: auto; }
 }
 
-/* PL Survey: native table, compact rows and wrapping for narrow displays. */
+/* PL Survey: long-form table uses natural document scrolling, not a fixed slide height. */
+.deck-shell[data-index="11"] .slide-stage { aspect-ratio: auto; }
+.slide.slide-pl-survey { align-items: flex-start; }
+/* Native table, compact rows and wrapping for narrow displays. */
 .slide.slide-pl-survey { padding-block: clamp(24px, 2.8vw, 42px); }
 .slide-pl-survey .eyebrow { margin-bottom: 10px; }
 .slide-pl-survey h2 { font-size: clamp(36px, 4.2vw, 60px); margin-bottom: 9px; }
@@ -301,7 +304,9 @@ h2 { max-width: 1060px; margin-bottom: clamp(19px, 2.4vw, 34px); font-size: clam
   .slide-jump { gap: 4px; flex-wrap: wrap; }
 }
 @media print {
-  .slide.slide-pl-survey { padding: 2vw 7vw; }
-  .pl-survey-table { font-size: 10pt; }
+  .slide.slide-pl-survey { display: block !important; min-height: 0; padding: 2vw 7vw; }
+  .pl-survey-table { font-size: 10pt; border-collapse: collapse; overflow: visible; }
+  .pl-survey-table thead { display: table-header-group; }
+  .pl-survey-table tr { break-inside: avoid; }
   .pl-survey-table th, .pl-survey-table td { padding: 3px 8px; }
 }

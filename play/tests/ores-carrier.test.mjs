@@ -129,6 +129,16 @@ test('supervisor CONTROL STOP reaches a parked carrier before any further DATA t
   assert.equal(g.frames.size, 0, 'frames are released on CONTROL stop');
 });
 
+test('supervisor STOP published before startup prevents guest root admission', () => {
+  const channel = createCarrierChannel();
+  const g = mockGuest(function* () { return 1; });
+  g.main = () => assert.fail('root entry ran after supervisor STOP');
+  carrierProducer(channel).control(CONTROL_STOP);
+  const vm = createOresVM({ guest: g, scheduler: 'carrier', channel });
+  assert.throws(() => vm.runSync(), /E_STOPPED/);
+  assert.equal(vm.scheduler.liveTasks, 0);
+});
+
 test('MPSC ring: concurrent producers lose no completion and no wakeup', async () => {
   const N = 2000;
   const channel = createCarrierChannel({ slots: 64 });

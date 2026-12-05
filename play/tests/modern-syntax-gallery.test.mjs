@@ -48,9 +48,9 @@ const entries = {
     "panic"
   ],
   "typed-supervisor-notices": [
-    "receives int",
-    "sends string",
-    "ActorMail<int>",
+    "receives WorkerMsg",
+    "sends WorkerEvent",
+    "ActorMail<WorkerMsg>",
     "ChildFailureNotice",
     "CONTROL"
   ],
@@ -97,7 +97,7 @@ test('new modern syntax previews are documented and correctly packaged', async (
     } else {
       assert.match(contents, /^\/\/ SYNTAX PREVIEW — NOT browser-lowered/);
     }
-    assert.match(contents, /pub fnc main\(\)/);
+    assert.match(contents, /pub (?:susp )?fnc main\(\)/);
     assert.match(contents, /^\/\/ INVALID:/m);
     for (const tag of tags) assert.ok(contents.includes(tag), slug + ': missing ' + tag);
     assert.equal(profile.preview.filter(x => x.name === slug && x.expect === (['exception-unwind-hooks', 'result-question-mark'].includes(slug) ? 'exec' : 'preview-only')).length, 1);

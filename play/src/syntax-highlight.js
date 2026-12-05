@@ -49,6 +49,12 @@ export function tokenizeAtto(source) {
     // A contiguous yield* delegates to an iterable. Plain yield + multiplication
     // remains separately tokenized; comments and strings were handled above.
     if (text.startsWith('yield*', i)) { add('keyword', i + 6); continue; }
+    // Contiguous conditional-return markers: longest match, before identifier scanning.
+    // Comments and strings are already opaque; identifiers consume their entire name.
+    const conditionalReturn = /^(?:return\?|\^\?)(?:=)?/.exec(text.slice(i));
+    if (conditionalReturn) {
+      add('operator-accent', i + conditionalReturn[0].length); continue;
+    }
     const number = /^(?:0[xX][0-9a-fA-F_]+|0[bB][01_]+|[0-9][0-9_]*(?:\.[0-9_]+)?)/.exec(text.slice(i));
     if (number) { add('number', i + number[0].length); continue; }
     const id = /^[\p{L}_][\p{L}\p{M}\p{N}_]*/u.exec(text.slice(i));
