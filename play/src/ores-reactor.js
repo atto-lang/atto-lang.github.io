@@ -50,9 +50,10 @@ export function createVirtualClock() {
 export function createReactor({ clock = realClock(), maxPending = MAX_PENDING_OPS } = {}) {
   let nextOp = 1;
   let closed = false;
-  const pending = new Map(); // op id -> { kind, deadline, timer, owner }
+  const pending = new Map(); // op id -> { kind, deadline, owner }
   const ready = [];          // completed readiness events, FIFO
   let wake = null;           // resolver for a loop parked in waitForEvent()
+  let hostTimer = null;
 
   function signal() {
     const w = wake;
@@ -64,16 +65,44 @@ export function createReactor({ clock = realClock(), maxPending = MAX_PENDING_OP
     if (closed) throw new Error('E_REACTOR: reactor closed');
     if (pending.size >= maxPending) throw new Error(`E_REACTOR_LIMIT: at most ${maxPending} pending host operations`);
     const id = nextOp++;
-    pending.set(id, { id, kind, owner, deadline: null, timer: null });
+    pending.set(id, { id, kind, owner, deadline: null });
     return id;
+  }
+
+  function clearHostTimer() {
+    if (hostTimer === null) return;
+    const { handle } = hostTimer;
+    hostTimer = null;
+    clock.clearTimer(handle);
+  }
+
+  // The Worker has one host alarm for its entire timer table. Each arm
+  // has its own identity so a callback cleared by STOP or rearming is inert.
+  function armHostTimer(op) {
+    clearHostTimer();
+    if (!op) return;
+    const alarm = { op, handle: null };
+    hostTimer = alarm;
+    alarm.handle = clock.setTimer(() => {
+      if (hostTimer !== alarm) return;
+      hostTimer = null;
+      fireDue(clock.now());
+      armHostTimer(earliestTimer());
+    }, Math.max(0, Math.ceil(op.deadline - clock.now())));
+  }
+
+  function removePending(id) {
+    const op = pending.get(id);
+    if (!op) return null;
+    pending.delete(id);
+    if (op === hostTimer?.op) armHostTimer(earliestTimer());
+    return op;
   }
 
   /** Complete an operation exactly once; late or duplicate completions are ignored. */
   function complete(id, value = 0n, failure = null) {
-    const op = pending.get(id);
+    const op = removePending(id);
     if (!op) return false;
-    pending.delete(id);
-    if (op.timer !== null) clock.clearTimer(op.timer);
     ready.push({ op: id, kind: op.kind, owner: op.owner, value, failure });
     signal();
     return true;
@@ -89,11 +118,10 @@ export function createReactor({ clock = realClock(), maxPending = MAX_PENDING_OP
     const id = admit('timer', owner);
     const op = pending.get(id);
     op.deadline = clock.now() + ms;
-    op.seq = id;
     // A zero-length sleep is a yield through the reactor: ready on the next
     // poll, behind work that is already ready, with no clamped wall timer.
     if (ms === 0) { complete(id, 0n); return id; }
-    if (!clock.polled) op.timer = clock.setTimer(() => complete(id, 0n), ms);
+    if (!clock.polled && (!hostTimer || op.deadline < hostTimer.op.deadline)) armHostTimer(op);
     return id;
   }
 
@@ -103,11 +131,7 @@ export function createReactor({ clock = realClock(), maxPending = MAX_PENDING_OP
   }
 
   function cancel(id) {
-    const op = pending.get(id);
-    if (!op) return false;
-    pending.delete(id);
-    if (op.timer !== null) clock.clearTimer(op.timer);
-    return true;
+    return removePending(id) !== null;
   }
 
   /** Collect every readiness event; on a polled clock, fire due timers first. */
@@ -116,27 +140,32 @@ export function createReactor({ clock = realClock(), maxPending = MAX_PENDING_OP
     return ready.splice(0, ready.length);
   }
 
+  function earliestTimer() {
+    let earliest = null;
+    for (const op of pending.values()) {
+      if (op.deadline !== null && (!earliest || op.deadline < earliest.deadline)) earliest = op;
+    }
+    return earliest;
+  }
+
   /** Earliest pending timer deadline (Infinity when none). */
   function nextDeadline() {
-    let earliest = Infinity;
-    for (const op of pending.values()) if (op.kind === 'timer' && op.deadline < earliest) earliest = op.deadline;
-    return earliest;
+    return earliestTimer()?.deadline ?? Infinity;
   }
 
   function fireDue(now) {
     const due = [...pending.values()]
-      .filter(op => op.kind === 'timer' && op.deadline <= now)
-      .sort((a, b) => a.deadline - b.deadline || a.seq - b.seq);
+      .filter(op => op.deadline !== null && op.deadline <= now)
+      .sort((a, b) => a.deadline - b.deadline || a.id - b.id);
     for (const op of due) complete(op.id, 0n);
   }
 
   /** Park the loop until some event is ready. A virtual clock jumps straight
    *  to the earliest deadline instead of waiting on wall time. */
   function waitForEvent() {
-    if (ready.length) return Promise.resolve();
+    if (closed || ready.length) return Promise.resolve();
     if (clock.virtual) {
-      let earliest = Infinity;
-      for (const op of pending.values()) if (op.kind === 'timer' && op.deadline < earliest) earliest = op.deadline;
+      const earliest = nextDeadline();
       if (earliest !== Infinity) {
         clock.advanceTo(earliest);
         fireDue(earliest);
@@ -148,7 +177,7 @@ export function createReactor({ clock = realClock(), maxPending = MAX_PENDING_OP
 
   function close() {
     closed = true;
-    for (const op of pending.values()) if (op.timer !== null) clock.clearTimer(op.timer);
+    clearHostTimer();
     pending.clear();
     ready.length = 0;
     signal();

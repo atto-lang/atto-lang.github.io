@@ -4,6 +4,83 @@ const MAX_GUEST_BYTES = 1 << 20;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });
 
+// ATP1 length-framed project request. Paths are canonical ASCII logical
+// project-relative .atto files, not URLs. Never flatten or rewrite source.
+export function encodeProjectV1(files, entry, capacity = 65536) {
+  if (!Number.isSafeInteger(capacity) || capacity < 8 || capacity > 65536)
+    throw new RangeError('E_SOURCE_LIMIT: invalid project capacity');
+  if (!Array.isArray(files) || files.length < 1 || files.length > 16 ||
+      !Number.isInteger(entry) || entry < 0 || entry >= files.length)
+    throw new TypeError('E_PROJECT_FORMAT: invalid file count or entry index');
+  const names = new Set(), records = [];
+  let length = 8;
+  for (const record of files) {
+    if (!Array.isArray(record) || record.length !== 2 ||
+        typeof record[0] !== 'string' || typeof record[1] !== 'string')
+      throw new TypeError('E_PROJECT_FORMAT: expected [path, source] records');
+    const [path, source] = record;
+    if (path.length > 256 || !path.endsWith('.atto') ||
+        path.split('/').some(p => !/^[A-Za-z0-9_.-]+$/.test(p) || p === '.' || p === '..') ||
+        path.split('/').at(-1).length <= 5)
+      throw new TypeError('E_IMPORT_PATH: invalid canonical project file path');
+    if (names.has(path)) throw new TypeError('E_DUPLICATE: duplicate project file path');
+    names.add(path);
+    // A UTF-8 encoding cannot use fewer bytes than UTF-16 code units for a
+    // well-formed string. Reject oversized inputs before allocating a buffer.
+    if (length + 6 + path.length + source.length > capacity)
+      throw new RangeError('E_SOURCE_LIMIT: project request exceeds input capacity');
+    const p = encoder.encode(path), s = encoder.encode(source);
+    // Reject unpaired UTF-16 surrogates rather than silently compiling U+FFFD.
+    // ignoreBOM preserves a leading U+FEFF in the round trip.
+    if (new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(s) !== source)
+      throw new TypeError('E_UTF8: invalid source string');
+    length += 6 + p.length + s.length;
+    if (length > capacity) throw new RangeError('E_SOURCE_LIMIT: project request exceeds input capacity');
+    records.push([p,s]);
+  }
+  const bytes = new Uint8Array(length), view = new DataView(bytes.buffer);
+  bytes.set([65,84,80,49]); view.setUint16(4, records.length, true); view.setUint16(6, entry, true);
+  let offset = 8;
+  for (const [p,s] of records) {
+    view.setUint16(offset, p.length, true); view.setUint32(offset+2, s.length, true);
+    offset += 6; bytes.set(p,offset); offset += p.length;
+    bytes.set(s,offset); offset += s.length;
+  }
+  return bytes;
+}
+
+// Optional ATP1 diagnostic extension: 0 means unknown, otherwise a
+// one-based ordinal in the exact serialized request (not sorted paths).
+export function decodeProjectErrorFileV1(ordinal, count) {
+  if (!Number.isInteger(count) || count < 1 || count > 16 ||
+      !Number.isInteger(ordinal) || ordinal < 0 || ordinal > count)
+    throw new Error('Compiler project diagnostic ordinal out of bounds');
+  return ordinal === 0 ? null : ordinal - 1;
+}
+
+// Rust lexer columns count Unicode scalar values, including tab and CR,
+// with LF as the sole line separator. DOM selection offsets count UTF-16.
+// Return null rather than clamping invalid coordinates to a different token.
+export function projectDiagnosticOffset(source, line, column) {
+  if (typeof source !== 'string' || !Number.isInteger(line) || line < 1 ||
+      !Number.isInteger(column) || column < 1) return null;
+  let start = 0;
+  for (let n = 1; n < line; n++) {
+    const end = source.indexOf('\n', start);
+    if (end === -1) return null;
+    start = end + 1;
+  }
+  const end = source.indexOf('\n', start);
+  const text = source.slice(start, end === -1 ? source.length : end);
+  let offset = start, remaining = column - 1;
+  for (const scalar of text) {
+    if (remaining === 0) return offset;
+    offset += scalar.length;
+    remaining--;
+  }
+  return remaining === 0 ? offset : null;
+}
+
 export function readCompilerError(memory, address) {
   const bytes = new Uint8Array(memory.buffer);
   if (!Number.isSafeInteger(address) || address < 0 || address >= bytes.length) {
@@ -35,14 +112,14 @@ export async function createCompiler(compilerBytes) {
   // A trap inside the compiler leaves its internal state undefined, so an
   // instance that trapped once is never used again.
   let poisoned = null;
-  return {
-    compile(source) {
-      if (poisoned) throw new Error(`Compiler instance unusable after an internal fault (${poisoned})`);
-      if (typeof source !== 'string') throw new TypeError('source must be a string');
-      const bytes = encoder.encode(source);
-      if (bytes.length > capacity) {
-        return { ok: false, diagnostics: [{ line: 1, column: 1, message: `E_SOURCE_LIMIT: source exceeds ${capacity} UTF-8 bytes` }] };
-      }
+  function assertHealthy() {
+    if (poisoned) throw new Error(`Compiler instance unusable after an internal fault (${poisoned})`);
+  }
+  function diagnostic(message) {
+    return { ok: false, diagnostics: [{ line: 1, column: 1, message }] };
+  }
+  function compileBytes(bytes, invoke, projectCount = null) {
+    assertHealthy();
       // Any internal ABI/memory fault invalidates this compiler instance.
       // Ordinary positioned source diagnostics do not poison it.
       try {
@@ -50,7 +127,7 @@ export async function createCompiler(compilerBytes) {
         if (pointer < 0 || pointer + bytes.length >= api.memory.buffer.byteLength) throw new Error('Compiler input memory bounds violated');
         new Uint8Array(api.memory.buffer, pointer, bytes.length).set(bytes);
         let status;
-        try { status = api.compile(bytes.length); }
+        try { status = invoke(bytes.length); }
         catch (error) { poisoned = error.message; throw new Error(`Compiler internal fault: ${error.message}`); }
         if (status !== 0) {
           const diagnostic = {
@@ -59,6 +136,10 @@ export async function createCompiler(compilerBytes) {
             message: readCompilerError(api.memory, api.error_ptr()) || 'E_COMPILER: unspecified compilation error'
           };
           if (api.result_length() !== 0) throw new Error('Compiler published artifact on error');
+          if (projectCount !== null && typeof api.project_error_file_v1 === 'function') {
+            const index = decodeProjectErrorFileV1(api.project_error_file_v1(), projectCount);
+            if (index !== null) diagnostic.fileIndex = index;
+          }
           return { ok: false, diagnostics: [diagnostic] };
         }
         const length = api.result_length();
@@ -73,6 +154,34 @@ export async function createCompiler(compilerBytes) {
         poisoned = error?.message || String(error);
         throw error;
       }
+  }
+  return {
+    supportsProjectV1: typeof api.compile_project_v1 === 'function',
+    supportsProjectTransitiveV1: typeof api.compile_project_v1 === 'function' && typeof api.compile_project_transitive_v1 === 'function',
+    compile(source) {
+      assertHealthy();
+      if (typeof source !== 'string') throw new TypeError('source must be a string');
+      const bytes = encoder.encode(source);
+      if (bytes.length > capacity) return diagnostic(`E_SOURCE_LIMIT: source exceeds ${capacity} UTF-8 bytes`);
+      return compileBytes(bytes, length => api.compile(length));
+    },
+    compileProject(files, entry = 0) {
+      assertHealthy();
+      if (typeof api.compile_project_v1 !== 'function')
+        return diagnostic('E_PROJECT_UNSUPPORTED: pinned compiler has no project file-map ABI');
+      let bytes;
+      try { bytes = encodeProjectV1(files, entry, capacity); }
+      catch (error) { return diagnostic(error.message); }
+      return compileBytes(bytes, length => api.compile_project_v1(length), bytes[4] | (bytes[5] << 8));
+    },
+    compileProjectTransitive(files, entry = 0) {
+      assertHealthy();
+      if (typeof api.compile_project_v1 !== 'function' || typeof api.compile_project_transitive_v1 !== 'function')
+        return diagnostic('E_PROJECT_UNSUPPORTED: pinned compiler has no transitive project ABI');
+      let bytes;
+      try { bytes = encodeProjectV1(files, entry, capacity); }
+      catch (error) { return diagnostic(error.message); }
+      return compileBytes(bytes, length => api.compile_project_transitive_v1(length), bytes[4] | (bytes[5] << 8));
     }
   };
 }
