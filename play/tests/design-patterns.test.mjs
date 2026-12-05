@@ -42,7 +42,15 @@ test('all 23 GoF and extended teaching examples are selectable and explicitly pa
 // A stale historical baseline must not suppress all 68 actual guest checks.
 test('compiler baseline must be independently requalified after a digest change', async () => {
   const receipt = JSON.parse(await read('public/atto_compiler.receipt.json'));
-  assert.equal(receipt.compiler_sha256, catalog.baseline.compiler_sha256, 'requalify the baseline when changing compiler');
+  const q = catalog.requalification;
+  assert.equal(q.source_commit, '53fe3fe4982da2db0d11946e7bc4fd4334d067a2');
+  assert.equal(q.workflow_run, 47570136867);
+  assert.equal(q.workflow_job, 145830835622);
+  assert.equal(receipt.compiler_sha256, q.compiler_sha256, 'requalify the baseline when changing compiler');
+  assert.equal(q.must_execute.length,48);
+  assert.equal(q.structured_rejections.length,20);
+  assert.ok(catalog.baseline.must_execute.every(id=>q.must_execute.includes(id)), 'historical executed floor must not regress');
+  assert.deepEqual([...q.must_execute,...q.structured_rejections].sort(), entries.map(e=>e.id).sort());
 });
 test('try every pattern with the real pinned compiler; check accepted guests and report rejections', async t => {
   const binary = await readFile(new URL('public/atto_compiler.wasm', root));
@@ -54,7 +62,7 @@ test('try every pattern with the real pinned compiler; check accepted guests and
       const source = await read('examples/patterns/'+entry.id+'.atto');
       const result = compiler.compile(source);
       if (!result.ok) {
-        assert.ok(!catalog.baseline.must_execute.includes(entry.id), 'previously executed guest regressed: '+entry.id);
+        assert.ok(!catalog.baseline.must_execute.includes(entry.id) && !catalog.requalification.must_execute.includes(entry.id), 'previously executed guest regressed: '+entry.id);
         assert.equal(Object.hasOwn(result,'wasm'),false);
         assert.match(result.diagnostics?.[0]?.message ?? '', /^E_[A-Z0-9_]+:/);
         assert.ok(result.diagnostics[0].line >= 1 && result.diagnostics[0].column >= 1);
