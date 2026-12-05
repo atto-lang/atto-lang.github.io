@@ -11,6 +11,7 @@ import { pipeGuestAbi } from './guest.js';
 import { createStateRuntime } from './state-runtime.js';
 import { stateGuestProfile } from './state-guest-profile.js';
 import { actorMailmanLane, createOresVM, taskGuestAbi } from './ores-vm.js';
+import { CONTROL_STOP_MESSAGE } from './ores-carrier-channel.js';
 
 // A disposable Worker is a single-use tenant execution boundary. Without
 // this synchronous latch, two postMessage() calls can overlap across the
@@ -18,7 +19,12 @@ import { actorMailmanLane, createOresVM, taskGuestAbi } from './ores-vm.js';
 // hosts, defeating the worker-wide 16-actor and memory admission limits.
 // Never dereference the second payload or expose the first guest's output.
 let acceptedOneGuest = false;
+let supervisor = null;
 self.onmessage = async ({ data }) => {
+  if (data === CONTROL_STOP_MESSAGE) {
+    supervisor?.abort();
+    return;
+  }
   if (acceptedOneGuest) {
     self.postMessage({
       ok: false,
@@ -28,10 +34,16 @@ self.onmessage = async ({ data }) => {
     return;
   }
   acceptedOneGuest = true;
+  supervisor = new AbortController();
+  const { signal } = supervisor;
   const out = { text: '', truncated: false };
   let host = null;
   let stateRuntime = null;
   let scheduler = null;
+  const checkStopped = () => {
+    if (signal.aborted) throw new Error('E_STOPPED: supervisor CONTROL stopped the tenant');
+  };
+  signal.addEventListener('abort', () => host?.close(), { once: true });
   const reply = message => self.postMessage({ ...message, stdout: out.text, truncated: out.truncated, actors: host?.count ?? 0,
     ...(scheduler ? { scheduler } : {}) });
   try {
@@ -49,6 +61,7 @@ self.onmessage = async ({ data }) => {
     // Admission happens BEFORE compiling or instantiating guest code.
     admitWasm32Memory(wasm);
     const module = await WebAssembly.compile(wasm);
+    checkStopped();
     requireGuestAbiV2(module);
     // A partial state import must never silently acquire an incomplete lease
     // lifecycle. Actor-state and pipeline-state guest protocols are separate.
@@ -64,6 +77,7 @@ self.onmessage = async ({ data }) => {
     if (names.length) host = createActorHost({ module, names, out });
     const { imports, bind } = guestImports(module, out, host, null, { state: stateRuntime });
     const instance = await WebAssembly.instantiate(module, imports);
+    checkStopped();
     bind(instance);
     // A supervisor-owned CONTROL/completion channel (optional). Only a
     // SharedArrayBuffer is admitted; it never carries guest bytes.
@@ -75,7 +89,7 @@ self.onmessage = async ({ data }) => {
       // carrier (synchronous loop, Atomics.wait parking) when shared memory
       // is available; otherwise the explicit event-loop driver runs it.
       if (taskGuestAbi(module)) {
-        const vm = createOresVM({ instance, lanes: host ? [actorMailmanLane(host)] : [], scheduler: 'auto', channel });
+        const vm = createOresVM({ instance, lanes: host ? [actorMailmanLane(host)] : [], scheduler: 'auto', channel, signal });
         scheduler = vm.mode;
         result = (vm.mode === 'carrier' ? vm.runSync() : await vm.run()).value;
       } else {
@@ -91,8 +105,10 @@ self.onmessage = async ({ data }) => {
     // A successful guest must return with *all* critical tickets released.
     // Registering a container is not a leaked capability: complete retires it.
     stateRuntime?.complete();
+    stateRuntime = null;
     // main has returned: wait until every actor has handled all of its mail
     const fault = host ? await host.drain() : null;
+    checkStopped();
     host?.close();
     if (fault) reply({ ok: false, message: fault, value: result.toString() });
     else reply({ ok: true, value: result.toString() });

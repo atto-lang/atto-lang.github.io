@@ -2,8 +2,8 @@
  *
  * Browser and Node profile of the OresVM carrier-thread scheduler. On the
  * JVM/Graal, .NET and LLVM backends a bounded pool of OS carrier threads runs
- * actor and task turns while a separate NIO reactor thread (selector, IOCP,
- * epoll/kqueue) only posts completions. A browser tenant gets one dedicated
+ * actor and task turns while the NIO reactor (selector, IOCP, epoll/kqueue)
+ * publishes completions. A browser tenant gets one dedicated
  * Worker thread instead, and Node one worker_thread; this module turns that
  * thread into a real carrier:
  *
@@ -47,13 +47,13 @@ export function runCarrier({ scheduler, reactor, channel, clock, slice = CARRIER
     stats.completions++;
     reactor.complete(op, value, failed ? `E_IO: host operation ${op} failed` : null);
   };
-  scheduler.start();
   for (;;) {
-    // CONTROL lane: strictly before any new DATA turn.
+    // Check priority CONTROL before root admission and every bounded DATA slice.
     stats.controlChecks++;
     const control = ring.control();
     if (control & CONTROL_STOP) throw new TaskFault('E_STOPPED: supervisor CONTROL stopped the tenant');
     if (control & CONTROL_CANCEL) throw new TaskFault('E_CANCELLED: supervisor CONTROL cancelled the tenant');
+    if (stats.slices === 0) scheduler.start();
     ring.drain(sink);
     stats.slices++;
     const state = scheduler.runSlice(slice);
