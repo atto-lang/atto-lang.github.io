@@ -420,7 +420,7 @@
       "name": "function-pipeline",
       "expect": "exec",
       "return": "121",
-      "stdout": "121\n"
+      "stdout": "42\n121\n"
     },
     {
       "name": "actor-pipeline",
@@ -591,6 +591,10 @@
       "expect": "exec",
       "return": "8",
       "stdout": "Atto\n"
+    },
+    {
+      "name": "checked-arithmetic-division",
+      "expect": "preview-only"
     },
     {
       "name": "actor-pipeline-bang-aliases",

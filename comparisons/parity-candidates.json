@@ -5,7 +5,7 @@
     "repository": "atto-lang/atto-lang.github.io",
     "commit": "961fffc28a4eebbd39ea1c15d4d6c2fdbf2c13ce",
     "tree": "0221e8bebff46dac691ac780d29508aeb5b10def",
-    "profile_blob": "5c2580229ae1fd5182c0b863bc1218b098127333"
+    "profile_blob": "bc31c52cb88cf853031385815b6d26dfa9838a06"
   },
   "browser_compiler": {
     "source_head": "0070575f3f48997988a02c230eb3a21114fb187a",
@@ -293,14 +293,14 @@
     {
       "name": "function-pipeline",
       "path": "play/examples/preview/function-pipeline.atto",
-      "blob": "a29743b5ca5c415fd5896186cdeb88e2eb406dcf",
+      "blob": "24953e75d8c46c586d425d0fe8473caa9509dbd2",
       "return": "121",
-      "stdout": "121\n"
+      "stdout": "42\n121\n"
     },
     {
       "name": "trap",
       "path": "play/examples/preview/trap.atto",
-      "blob": "d58da3fb80e726daee2f66a87191d367d122d23a",
+      "blob": "b854a88c0bd3f3ea706525ef1f84a3ce70f058bf",
       "return": "7",
       "stdout": "5\nid must be nonnegative\nan ordinary throw was caught\n"
     },
@@ -356,7 +356,7 @@
     {
       "name": "operator-spellings",
       "path": "play/examples/preview/operator-spellings.atto",
-      "blob": "c647a83d3b4a5ff041750263cb616d50cdddc0a4",
+      "blob": "d0810329ac65cd326f67a67c15ff7c7d1e7a7d86",
       "return": "8",
       "stdout": "Atto\n"
     },
