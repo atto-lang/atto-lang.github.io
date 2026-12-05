@@ -6,13 +6,13 @@ define struct Particle {
   y: int;
   velocity: int;
 }
-pub fnc main(): int {
+fnc main() -> int {
   let particles: Array<Particle, layout=aosoa(4)> = [
     Particle(x=20, y=1, velocity=2),
     Particle(x=2, y=3, velocity=4),
     Particle(x=3, y=4, velocity=5),
     Particle(x=4, y=5, velocity=6),
-    Particle(x=22, y=6, velocity=7)
+    Particle(x=42, y=6, velocity=7)
   ];
-  return particles.columns.x[0] + particles.columns.x[4];
+  return particles.columns.x[4];
 }

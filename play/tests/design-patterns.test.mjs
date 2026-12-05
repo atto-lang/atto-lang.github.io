@@ -12,9 +12,11 @@ test('all 23 GoF and extended teaching examples are selectable and explicitly pa
   assert.equal(catalog.status, 'unverified');
   assert.equal(catalog.groups.slice(0,3).flatMap(g=>g.patterns).filter(e=>!['command-interface','observer-subject','visitor-multi-element'].includes(e.id)).length, 23);
   assert.equal(entries.length, 68);
-  assert.equal(catalog.baseline.must_execute.length, 36);
-  assert.equal(new Set(catalog.baseline.must_execute).size, 36);
+  assert.equal(catalog.baseline.must_execute.length, 44);
+  assert.equal(new Set(catalog.baseline.must_execute).size, 44);
   assert.ok(catalog.baseline.must_execute.every(id => entries.some(e=>e.id===id)));
+  assert.equal(catalog.baseline.source_commit, '3fc2e500bfa8fd6ef0a9ef316a4eb4d4a8e76428');
+  assert.equal(catalog.baseline.workflow_run, 46537770066);
   const ids = entries.map(e=>e.id);
   assert.equal(new Set(ids).size, ids.length);
   assert.deepEqual((await readdir(new URL('examples/patterns/', root))).sort(), ids.map(id=>id+'.atto').sort());
@@ -31,7 +33,7 @@ test('all 23 GoF and extended teaching examples are selectable and explicitly pa
     assert.equal(release.split("'"+path+"'").length-1,1);
     const source = await read(path);
     assert.match(source, /^\/\/ DESIGN PATTERN — unverified teaching example/);
-    assert.match(source, /pub fnc main\(\): int/);
+    assert.match(source, /(?:pub )?fnc main\(\)\s*(?::|->)\s*int/);
     assert.ok(source.includes(entry.description));
   }
   assert.match(app, /const verifiedExample = EXECUTABLE_PREVIEWS\.has\(linkedExample\)/);
