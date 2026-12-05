@@ -25,15 +25,26 @@ with trusted browser/Node Worker references. None is the vendored Pages
 compiler.
 
 The candidate compiler receipt identifies guest ABI `atto.browser.guest.v2` and
-compiler ABI 2. The SHA-pinned release is built from the merged Rust
-`atto-lang/atto-source.rs` commit `0958858e3ec753a7241173dc7ee3883f0ff1b161`
-(tree `12faf599d726020f1e80ef0cafbede25784d0c6c`, Rust 1.85.1).
-The independently tested raw wasm32 build was 1,107,227 bytes, exceeding the
-protected site's 1 MiB compiler-byte budget. A reproducible
-`CARGO_PROFILE_RELEASE_OPT_LEVEL=z` rebuild produced **1,020,626 bytes**
-with SHA-256 `d2a02cef9f22ef5482a4ce0346e0ce7f5d9d5be8333db471f909948179254ec5`.
-Both variants passed native-vs-browser guest parity. The smaller artifact remains
-subject to independent SHA-256 approval and the protected Pages release; a
+compiler ABI 2. The SHA-pinned release is built from the merged `atto-lang/atto-source.rs`
+commit `619d450ab10077a85c9123cfb0b3564e2a967603` (merge of PR #861)
+(tree `866ed96a8ff57c9651508360cea7bc1c3efd6692`, Rust 1.85.1). It includes the `atto.task.v1` susp/await/task lowering
+from PR #842 (docs/TASK_ABI_V1.md in that repository), bounded local `Pointer<int>` from PR #419,
+and statement-leading `^ value;` return from PR #861 (atto-spec #151).
+It is built with `CARGO_PROFILE_RELEASE_OPT_LEVEL=z` and the CI recipe
+`cargo rustc --release --lib --target wasm32-unknown-unknown --crate-type cdylib -- -C link-arg=--max-memory=67108864`;
+two independent clean rebuilds reproduce **2,078,928 bytes** with SHA-256
+`8511ffb428c21a21b63fec0f091d449b9c4880180e23a7b2978318a5610fc887`.
+
+**Compiler byte budget.** atto-source.rs `main` no longer fits the former 1 MiB
+cap even at `opt-level = z`, and each admitted language feature grows it. The
+release scripts therefore give `public/atto_compiler.wasm` its own bounded
+budget of **4 MiB** (`MAX_COMPILER_BYTES` in `.github/scripts/package-playground.mjs`);
+every other release asset keeps the 1 MiB cap. As served by GitHub Pages this
+artifact is about 0.35 MiB gzip. The browser still refuses any compiler whose
+bytes do not match `src/compiler-pin.js`.
+
+The artifact remains subject to independent SHA-256 approval and the protected
+Pages release; a
 GitHub PR, successful staging or merged source commit is not proof of deployment.
 
 **Executable language examples (25 of 62 language previews).** The pinned compiler compiles
@@ -112,6 +123,8 @@ The `Account` program in `examples/preview/classes-deferred-final.atto` now comp
 ## Canonical trap-to-Result migration (not yet published)
 
 The normative [trap-to-Result contract](https://github.com/atto-lang/atto-spec/blob/main/language/trap-result-v1.md) supersedes the earlier `trap`-to-`Option` experiments. A normal `T` produces `Result<T, Error>`; an existing `Result<T,E>` remains one `Result<T,E'>` with checked error joining; `Option<T>` produces `Result<Option<T>, Error>`. Caught ordinary `throw Error` becomes `Err(Error)`, not `None`. `raise`, `panic`, cancellation, and fatal host conditions bypass `trap`.
+
+**Picker presentation:** The historical executable `trap` preset is explicitly labeled **legacy Option**. The canonical `trap-result` preset is labeled **Result contract (preview only)** and demonstrates `Result<T,Error>` without an outer Option or nested Result, including an `Option<T>` success payload. Its `throw!` spelling also follows the staged exception-control syntax; it remains a source-only preview until the pinned toolchain can execute it. The page deliberately does not reinterpret legacy compiler bytes as Result semantics.
 
 **Publication boundary:** The publicly pinned browser compiler currently executes the older Option-returning `examples/preview/trap.atto` source, backed by an executable oracle. That pinned behavior is historically accurate but **does not conform** to the new language contract. The separate `examples/preview/trap-result.atto` file is a **syntax-only proposal** and must not be marked executable until the compiler, runner, conformance suite, Wasm guest tests, and public release admission are approved together. Historical candidate receipts and published hashes are evidence of older behavior, never proof of the new Result contract. Do not alter pinned compiler bytes or silently run a compiler that lowers the obsolete contract.
 

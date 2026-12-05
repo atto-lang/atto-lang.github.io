@@ -105,7 +105,8 @@ test('invalid programs fail closed and never return wasm', () => {
     [main('  val x = 1;\n  val x = 2;\n  return x;'), 'E_DUPLICATE'],
     [main('  return 42;') + ' malicious', 'E_TOPLEVEL'],
     [main('  return 9223372036854775808;'), 'E_INTEGER_RANGE'],
-    [main('  return 7 / 2;'), 'E_UNSUPPORTED'],
+    // Division must be statically proven safe (nonzero, no MIN / -1).
+    [main('  val z = 0;\n  return 1 / z;'), 'E_UNSUPPORTED'],
     [main('  if 1 then\n    return 1;\n  fi\n  return 0;'), 'E_TYPE'],
     [main('  return 0;') + '\u0000', 'E_NUL'],
     ['fnc helper(): int { return 1; }', 'E_ENTRY'],
@@ -164,13 +165,14 @@ test('checked arithmetic panics with a language-level message', async () => {
   assert.match(r.message, /^E_PANIC: (stack exhausted|integer overflow)/);
 });
 
-test('documented compiler panic codes 4-7 are language panics, but unknown traps stay runtime errors', () => {
+test('documented compiler panic codes 4-8 are language panics, but unknown traps stay runtime errors', () => {
   const unreachable = new WebAssembly.RuntimeError('unreachable');
   const instance = code => ({ exports: { panic_code: { value: code } } });
   assert.equal(describePanic(instance(4), unreachable), 'E_PANIC: invalid generator handle/state');
   assert.equal(describePanic(instance(5), unreachable), 'E_PANIC: generator dispatch budget exhausted');
   assert.equal(describePanic(instance(6), unreachable), 'E_PANIC: stack exhausted (recursion too deep)');
-  assert.equal(describePanic(instance(7), unreachable), 'E_PANIC: shift distance out of range (expected 0..63)');
+  assert.equal(describePanic(instance(7), unreachable), 'E_PANIC: invalid task handle/state');
+  assert.equal(describePanic(instance(8), unreachable), 'E_PANIC: shift distance out of range (expected 0..63)');
   assert.equal(describePanic(instance(0), unreachable), 'E_RUNTIME: unreachable',
     'raw unreachable without an ABI panic code must never be misclassified as stack exhaustion');
   assert.equal(describePanic(instance(99), unreachable), 'E_RUNTIME: unreachable',
@@ -346,4 +348,14 @@ test('published backend documentation follows the pinned guest-v2 receipt and wo
   assert.match(actorHost, /ONE execution worker per tenant/);
   assert.match(build, /one disposable tenant Web Worker/);
   assert.doesNotMatch(build, /each spawned actor runs in its own dedicated Web Worker/i);
+});
+
+test('statically proven checked division truncates toward zero', async () => {
+  for (const [body, want] of [['return 7 / 2;', 3n], ['val a = -7;\n  return a / 2;', -3n]]) {
+    const r = compiler.compile(main('  ' + body));
+    assert.equal(r.ok, true, JSON.stringify(r.diagnostics));
+    const module = await WebAssembly.compile(r.wasm);
+    const instance = await WebAssembly.instantiate(module, {});
+    assert.equal(instance.exports.main(), want, body);
+  }
 });

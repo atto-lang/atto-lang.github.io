@@ -3,6 +3,7 @@
 # This prevents obvious non-release files from being copied by the legacy
 # branch publisher, but MUST NOT be treated as release authorization.
 exclude:
+  - survey-apps-script
   - README.md
   - play/tests
   - play/package.json
@@ -15,6 +16,7 @@ exclude:
   - play/docs/CLOSURES_RELEASE_GATE.md
   - play/docs/EXAMPLE_BACKEND_PARITY.md
   - play/docs/CANONICAL_ARITHMETIC_AND_OPERATOR_ADMISSION.md
+  - play/docs/CONTRACT_CONFORMANCE_MATRIX.md
   - play/docs/STDOUT_ADMISSION.md
   - play/docs/BROWSER_FETCH_ABI.md
   - play/src/browser-fetch-capability.js

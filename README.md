@@ -42,6 +42,26 @@ The static route /play/ is implemented on the main branch and is published at [A
 
 The [playground compiler contract](play/docs/COMPILER_CONTRACT.md) describes the supported subset, compiler and guest ABIs, actor worker behavior, and security constraints.
 
+### Collection and product syntax previews
+
+The `/play/` program picker has a **Collections: Map entries, Pair, Record, List**
+syntax-only example. It distinguishes quoted versus evaluated Map keys,
+parenthesized and braced Records, typed empty collections, inferred Lists and
+contextual Arrays, and the separate Pair/Entry products. The example, and the
+other collection-target previews, remain diagnostic-only until the pinned
+Rust/Wasm compiler actually emits and executes guest modules for their exact
+sources; they are **not** links in the executable `/play/showcase/` gallery.
+See the [backend parity ledger](play/docs/EXAMPLE_BACKEND_PARITY.md) for the
+specification decisions and admission requirements.
+
+Six additional **Immutable collections** examples teach `const Vector<int>`, typed
+empty vectors, nonmutating `appended` / `updated`, `const`/`val`/`let` binding
+rights, `List.prepended`, persistent Map/Set updates and functional pipelines.
+They are **syntax-only** with the current public compiler, despite separately
+verified bounded Rust-branch guests. Select them in the `/play/` picker to see
+source and pinned compiler diagnostics; no published compiler binary or
+executable-showcase status is changed.
+
 ### Executable showcase admission
 
 The `/play/showcase/` gallery is release-gated, not a substitute for compiler support. Only entries with `expect: "exec"` and independently checked return/stdout oracles in `play/example-backend-profile.json` may advertise browser execution. A preview that does not compile and execute actual Atto-generated WebAssembly must remain visibly marked **syntax only**; never simulate success in JavaScript. Navigation links with `?example=preview/<slug>&run=1` must load only allowlisted executable examples. Unrecognized slugs, advanced syntax-only examples, and arbitrary `#code` shares must never trigger autorun.
@@ -92,6 +112,23 @@ then rerun `--check-site`. The private compiler repository has separate
 GitHub-plan restrictions and is deliberately excluded by `--apply-site`.
 These source changes do not themselves modify the GitHub Pages settings,
 review other authors' PRs, approve binary disclosure, or deploy.
+
+## Publish a reviewed deck or playground update
+
+A merged PR only changes the public repository's `main` source; it does **not**
+automatically publish the new `/deck/` or `/play/` assets. Once exact-head CI
+and independent main-branch review have passed:
+
+1. Open the [GitHub Actions workflow page](https://github.com/atto-lang/atto-lang.github.io/actions/workflows/approved-playground-pages.yml) (**not** the YAML source view or an old failed run). Select **Run workflow** on `main`.
+2. In `approved_compiler_sha256`, **paste the reviewed 64-character lowercase SHA-256 digest value**, matching the independently controlled `ATTO_PUBLIC_COMPILER_SHA256` repository variable and the actual pinned compiler bytes. Do **not** type the literal field name `approved_compiler_sha256`.
+3. Select `yes` for `confirm_public_disclosure` only after verifying the intended public compiler and reviewed source commit; submit a **new** workflow run. Rerunning an earlier failure reuses its bad inputs.
+4. After the release build passes, an authorized reviewer handles any `github-pages` deployment approval. Avoid approving redundant, waiting releases if an earlier run has already successfully deployed the same commit.
+5. Require the deploy job and its **live HTTPS postflight** to pass. Confirm the manifest identifies the merged `main` commit and the live `/deck/` route hashes to the reviewed `deck/index.html`. A green PR build alone is not release certification.
+
+The workflow performs a no-token early input check and repeats compiler-byte
+attestation both before packaging and after deployment admission. It never
+changes reviewer settings, bypasses branch protections, or authorizes disclosure
+on the operator's behalf.
 
 ## Pages publishing mode is a separate release gate
 

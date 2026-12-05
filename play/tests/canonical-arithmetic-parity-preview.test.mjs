@@ -60,8 +60,9 @@ test('pinned Rust/Wasm compiler must reject obsolete semantics and execute the c
   // violates one contract. A single early caret failure must not hide a
   // second, potentially dangerous masked-shift or integer-division bug.
   const forbidden = [
-    ['float division must not narrow into int return',
-      'pub fnc main(): int { return 5 / 2; }'],
+    ['unproven generic divisor cannot lower checked division to float',
+      'fnc half(int numerator, int denominator): float { return numerator / denominator; }\n' +
+      'pub fnc main(): int { if half(5, 2) eq 2.5 then return 42; fi return 1; }'],
     ['single infix caret is not integer XOR',
       'pub fnc main(): int { return 12 ^ 10; }'],
     ['boolean double caret is not XOR',
@@ -90,10 +91,8 @@ test('pinned Rust/Wasm compiler must reject obsolete semantics and execute the c
       'pub fnc main(): int { return 12 ^^ 10; }', 6n],
     ['signed i64 shift at distance 63',
       'pub fnc main(): int { return 1 <<< 63; }', -9223372036854775808n],
-    ['int/int division produces a real floating result',
-      'fnc half(int numerator, int denominator): float { return numerator / denominator; }\n' +
-      'pub fnc main(): int { if half(5, 2) eq 2.5 then return 42; fi return 1; }',
-      42n]
+    ['checked integer division truncates toward zero',
+      'pub fnc main(): int { return 7 / 2; }', 3n]
   ];
   for (const [name, source, expected] of canonical) {
     await t.test('compiled Wasm guest: ' + name, () => {
@@ -126,7 +125,7 @@ test('pinned Rust/Wasm compiler must reject obsolete semantics and execute the c
     const instance = new WebAssembly.Instance(module, { atto: {} });
     assert.throws(() => instance.exports.main(), WebAssembly.RuntimeError,
       'computed 64 must trap instead of silently becoming count zero');
-    assert.equal(instance.exports.panic_code?.value, 7,
+    assert.equal(instance.exports.panic_code?.value, 8,
       'shift-distance fault is a language panic, not a masked result');
   });
 

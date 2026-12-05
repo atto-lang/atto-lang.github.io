@@ -12,7 +12,9 @@ const root = resolve(new URL('..', import.meta.url).pathname);
 const mime = { '.js': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.wasm': 'application/wasm', '.md': 'text/plain; charset=utf-8' };
 const server = createServer(async (req, res) => {
   try {
-    const rel = decodeURIComponent(new URL(req.url, 'http://localhost').pathname).replace(/^\/+/, '') || 'index.html';
+    const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    if (!path.startsWith('/play/')) throw new Error('outside playground');
+    const rel = path.slice('/play/'.length) || 'index.html';
     const abs = resolve(root, rel);
     if (abs !== root && !abs.startsWith(root + sep)) {res.writeHead(403);res.end();return;}
     if (!(await stat(abs)).isFile()) throw new Error('Not a file');
@@ -67,7 +69,7 @@ try {
   }),5000,method);
   await send('Page.enable');await send('Runtime.enable');
   async function navigateAndWait(query, expectation){
-    const navigation=await send('Page.navigate',{url:`http://127.0.0.1:${serverPort}/?smoke=${query}`});
+    const navigation=await send('Page.navigate',{url:`http://127.0.0.1:${serverPort}/play/?smoke=${query}`});
     if(navigation?.errorText) throw new Error(`Chromium navigation denied: ${navigation.errorText}`);
     let last='';
     for(let i=0;i<100;i++){

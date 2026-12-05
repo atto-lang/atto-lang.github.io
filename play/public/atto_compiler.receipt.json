@@ -1,12 +1,13 @@
 {
   "schema": "atto.browser.compiler.vendor.v1",
   "source_repository": "atto-lang/atto-source.rs",
-  "source_head": "0958858e3ec753a7241173dc7ee3883f0ff1b161",
-  "source_tree": "12faf599d726020f1e80ef0cafbede25784d0c6c",
+  "source_head": "0070575f3f48997988a02c230eb3a21114fb187a",
+  "source_tree": "f9c402d0b23a4eaaf1845cb60eedfebb98081047",
   "toolchain": "rustc 1.85.1 (4eb161250 2025-03-15)",
   "target": "wasm32-unknown-unknown",
   "compiler_abi": 2,
   "guest_abi": "atto.browser.guest.v2",
-  "compiler_sha256": "d2a02cef9f22ef5482a4ce0346e0ce7f5d9d5be8333db471f909948179254ec5",
-  "compiler_bytes": 1020626
+  "compiler_sha256": "28b6ac3b382edebf72cea203fa7ecbff9cdd59036fb40dd31f6114f07d92d849",
+  "compiler_bytes": 2686885,
+  "project_abi": 1
 }

@@ -34,3 +34,4 @@ jobs:
           export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
           npm run test:browser
           npm run test:e2e
+          npm run test:project
