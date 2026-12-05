@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {captureOperation,planMutation,encodeLibraryBackup,encodeLibraryBackupParts,planLegacyRecovery,createLegacyObservationFence,createBackupManifest,verifyBackupManifest,createEditorLibrarySession,readProgramLibraryForRecovery,readDraftSnapshot,planDraftMutation} from '../src/program-library-idb.js';
+import {captureOperation,planMutation,encodeLibraryBackup,encodeLibraryBackupParts,planLegacyRecovery,createLegacyObservationFence,createBackupManifest,verifyBackupManifest,createEditorLibrarySession,readProgramLibraryForRecovery,readDraftSnapshot,planDraftMutation,inspectProgramLibraryActivation,decodeStorageAuthority,planStorageCutover,decodeRecoveryBundle,previewRecoveryBundle,MAX_RECOVERY_BUNDLE_BYTES} from '../src/program-library-idb.js';
 const names=['A','B','C'], values=['','🚀'];
 const entry=(name,source,updatedAt=1)=>({name,source,updatedAt});
 const backup=programs=>JSON.stringify({format:'atto.playground.programs.v1',programs});
@@ -535,4 +535,122 @@ test('draft checkpoint state machine preserves snapshots and rejects stale revis
   assert.throws(()=>put(removed,draft(ids[0]),updated.revision),/revision conflict/);
   assert.equal(put(removed,draft(ids[8])).drafts.length,8);
   console.log(JSON.stringify({draftCheckpointTransitions:checked}));
+});
+
+test('activation preflight classifies legacy, missing and existing stores without mutation',async()=>{
+  const raw=JSON.stringify([entry('A','🚀')]);
+  const hash=async raw=>{
+    const units=raw===null?[]:Array.from({length:raw.length},(_,i)=>raw.charCodeAt(i));
+    const bytes=Uint8Array.of(raw===null?0:1,...units.flatMap(u=>[u&255,u>>>8]));
+    return Buffer.from(await crypto.subtle.digest('SHA-256',bytes)).toString('hex');
+  };
+  const record={revision:4,legacy:await hash(raw),legacyEpoch:1,raw};
+  function fake(scenario,value){
+    const trace=[],request={};
+    const db={close(){trace.push('close');},transaction(store,mode){
+      trace.push([store,mode]);assert.equal(mode,'readonly');
+      const tx={objectStore(){return {get(key){
+        assert.equal(key,'current');
+        const read={result:structuredClone(value)};
+        queueMicrotask(()=>{read.onsuccess();if(!tx.aborted)tx.oncomplete();});
+        return read;
+      }}},abort(){tx.aborted=true;queueMicrotask(()=>tx.onabort());}};
+      return tx;
+    }};
+    return {trace,indexedDB:{open(){queueMicrotask(()=>{
+      if(scenario==='missing'){
+        request.transaction={abort(){trace.push('abort upgrade');queueMicrotask(()=>request.onerror());}};
+        request.onupgradeneeded();return;
+      }
+      if(scenario==='blocked'){request.onblocked();request.result=db;request.onsuccess();return;}
+      if(scenario==='unavailable'){request.error=Error('unavailable');request.onerror();return;}
+      request.result=db;request.onsuccess();
+    });return request;}}};
+  }
+  let checked=0;
+  for(const scenario of ['missing','existing','incomplete','corrupt','blocked','unavailable'])
+    for(const legacyRaw of [raw,null,'[]','{bad']){
+      const value=scenario==='incomplete'?undefined:scenario==='corrupt'?{...record,raw:'bad'}:record;
+      const m=fake(scenario,value),before=structuredClone(value);
+      const options={indexedDB:m.indexedDB,legacyRaw,readLegacy:()=>legacyRaw};
+      if(['corrupt','blocked','unavailable'].includes(scenario))
+        await assert.rejects(inspectProgramLibraryActivation(options));
+      else {
+        const got=await inspectProgramLibraryActivation(options);
+        assert.equal(got.kind,scenario==='incomplete'?'incomplete-library':legacyRaw==='{bad'?'invalid-legacy':
+          scenario==='missing'?'migration-required':legacyRaw===raw?'ready':'legacy-diverged');
+        assert.equal(got.legacyProgramCount,legacyRaw==='{bad'?null:legacyRaw===raw?1:0);
+        assert.equal('programs' in got,false);
+        assert.equal('source' in got,false);
+        if(scenario==='existing'){assert.equal(got.revision,4);assert.equal(got.programCount,1);}
+      }
+      assert.deepEqual(value,before);
+      if(scenario==='missing')assert.deepEqual(m.trace,['abort upgrade']);
+      else if(scenario==='blocked')assert.deepEqual(m.trace,['close']);
+      else if(scenario==='unavailable')assert.deepEqual(m.trace,[]);
+      else assert.deepEqual(m.trace,[['library','readonly'],'close']);
+      checked++;
+    }
+  assert.equal(checked,24);
+  for(const scenario of ['missing','existing']){
+    const m=fake(scenario,record);
+    let reads=0;
+    await assert.rejects(inspectProgramLibraryActivation({indexedDB:m.indexedDB,legacyRaw:raw,
+      readLegacy:()=>reads++===0?raw:'changed'}),/inspect again/);
+  }
+});
+
+test('cutover planner exhaustively blocks ambiguous or interrupted authority states',()=>{
+  const id='00000000-0000-0000-0000-000000000001',other='00000000-0000-0000-0000-000000000002';
+  const fp='a'.repeat(64),different='b'.repeat(64);
+  const journal=(phase,legacyFingerprint=fp)=>({version:1,phase,id,legacyFingerprint});
+  const cases=[null,JSON.stringify(journal('pending')),JSON.stringify(journal('active')),
+    JSON.stringify(journal('pending',different)),JSON.stringify(journal('active',different)),'','{}','null',
+    JSON.stringify({...journal('pending'),unexpected:true})];
+  let checked=0;
+  for(const raw of cases)for(const kind of ['migration-required','ready','invalid-legacy','legacy-diverged','incomplete-library'])
+    for(const cutoverId of [null,id,other])for(const revision of [0,1,2])for(const legacyEpoch of [0,1]){
+      const observation={kind,cutoverId,revision,legacyEpoch,legacyFingerprint:fp};
+      const before=JSON.stringify(observation),actual=planStorageCutover(raw,observation);
+      let expected='blocked';
+      if(kind==='migration-required'){
+        if(raw===null)expected='begin';
+        else if(raw===cases[1])expected='resume-create';
+      }
+      if(kind==='ready'&&cutoverId===id&&legacyEpoch===0){
+        if(raw===cases[1]&&revision===0)expected='finalize';
+        if(raw===cases[2])expected='open-active';
+      }
+      assert.equal(actual.kind,expected,JSON.stringify({raw,observation}));
+      if(actual.kind==='finalize')assert.deepEqual(actual.journal,journal('active'));
+      if(actual.kind==='resume-create'||actual.kind==='open-active')assert.equal(actual.journal.id,id);
+      assert.equal(JSON.stringify(observation),before);
+      checked++;
+    }
+  assert.equal(checked,810);
+  assert.equal(decodeStorageAuthority(null),null);
+  assert.deepEqual(decodeStorageAuthority(cases[1]),journal('pending'));
+  for(const raw of cases.slice(5))assert.throws(()=>decodeStorageAuthority(raw));
+  const record={revision:0,raw:'[]',legacy:fp,legacyEpoch:0,cutoverId:id};
+  const next=planMutation(record,{kind:'create',name:'A',source:'x',updatedAt:1});
+  assert.equal(next.cutoverId,id);
+  assert.equal(next.revision,1);
+  assert.throws(()=>planMutation({...record,cutoverId:'bad'},{kind:'create',name:'A',source:'x',updatedAt:1}));
+});
+
+test('recovery bundle preview verifies integrity before reading target revision',async()=>{
+  const parts=[backup([entry('A','🚀'),entry('B','text')])];
+  const manifest=await createBackupManifest(99,parts);
+  const text=JSON.stringify({manifest,parts});
+  let reads=0;
+  const session={async refresh(){reads++;return {revision:7,programs:[entry('B','existing')]};}};
+  assert.deepEqual(await previewRecoveryBundle(text,session),{revision:7,programCount:2,collisions:['B']});
+  for(const bad of ['null','[]','{}',JSON.stringify({manifest,parts,extra:true}),
+    'x'.repeat(MAX_RECOVERY_BUNDLE_BYTES+1),
+    JSON.stringify({manifest:{...manifest,programCount:1},parts}),
+    JSON.stringify({manifest,parts:[backup([entry('A','modified'),entry('B','text')]) ]})]){
+    await assert.rejects(previewRecoveryBundle(bad,session));
+  }
+  assert.equal(reads,1);
+  assert.deepEqual(decodeRecoveryBundle(text),{manifest,parts});
 });

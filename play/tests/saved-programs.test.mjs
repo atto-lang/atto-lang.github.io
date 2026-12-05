@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STORAGE_KEY, MAX_PROGRAMS, MAX_SOURCE_BYTES, readPrograms, saveProgram, deleteProgram, parsePrograms, exportPrograms, decodeBackup, importPrograms, BACKUP_FORMAT, MAX_BACKUP_BYTES, MAX_STORAGE_CODE_UNITS } from '../src/saved-programs.js';
+import { STORAGE_KEY, STORAGE_AUTHORITY_KEY, STORAGE_WRITE_LOCK, withProgramStorageLock, MAX_PROGRAMS, MAX_SOURCE_BYTES, readPrograms, saveProgram, deleteProgram, parsePrograms, exportPrograms, decodeBackup, importPrograms, BACKUP_FORMAT, MAX_BACKUP_BYTES, MAX_STORAGE_CODE_UNITS } from '../src/saved-programs.js';
 function memory() { const m = new Map(); return {getItem:k=>m.get(k)??null, setItem:(k,v)=>m.set(k,v)}; }
 test('save/overwrite/restore/delete custom programs by name', () => {
   const m = memory();
@@ -220,4 +220,65 @@ test('seeded malformed backup mutations never write or alter a valid library', (
     }
   }
   assert.equal(checked,6144);
+});
+
+test('authority marker blocks all legacy mutations but allows inspection and backup',()=>{
+  const m=memory();
+  saveProgram(m,'existing','preserve',1);
+  const before=m.getItem(STORAGE_KEY), backup=exportPrograms(m);
+  const incoming=JSON.stringify({format:BACKUP_FORMAT,programs:[{name:'new',source:'x',updatedAt:2}]});
+  for(const marker of ['indexeddb','migration-pending','unknown-version','','{corrupt']){
+    m.setItem(STORAGE_AUTHORITY_KEY,marker);
+    const original=m.setItem;let writes=0;
+    m.setItem=(k,v)=>{writes++;return original(k,v);};
+    try{
+      for(const action of [
+        ()=>saveProgram(m,'existing','overwrite',2),
+        ()=>saveProgram(m,'new','x',2),
+        ()=>deleteProgram(m,'existing'),
+        ...['reject','keep','replace'].map(onConflict=>()=>importPrograms(m,incoming,{onConflict}))
+      ]) {
+        assert.throws(action,/read-only/);
+        assert.equal(m.getItem(STORAGE_KEY),before);
+        assert.equal(m.getItem(STORAGE_AUTHORITY_KEY),marker);
+        assert.equal(writes,0);
+      }
+      assert.equal(exportPrograms(m),backup);
+      assert.equal(readPrograms(m)[0].source,'preserve');
+    } finally {m.setItem=original;}
+  }
+});
+test('authority observation at commit rejects late marker and unreadable authority',()=>{
+  const raw=JSON.stringify([{name:'existing',source:'preserve',updatedAt:1}]);
+  for(const failure of ['late-marker','unavailable']){
+    let writes=0,readLibrary=false;
+    const m={getItem(key){
+      if(key===STORAGE_KEY){readLibrary=true;return raw;}
+      assert.equal(key,STORAGE_AUTHORITY_KEY);
+      assert.equal(readLibrary,true);
+      if(failure==='unavailable')throw Error('authority unavailable');
+      return 'pending';
+    },setItem(){writes++;}};
+    assert.throws(()=>saveProgram(m,'new','x',2),/read-only|authority unavailable/);
+    assert.equal(writes,0);
+  }
+});
+
+test('coordination requires the same exclusive lock and never falls back after a failed request',async()=>{
+  let calls=0;
+  const action=()=>++calls;
+  assert.equal(await withProgramStorageLock(action,{locks:null}),1);
+  await assert.rejects(withProgramStorageLock(action,{locks:null,requireLock:true}),/requires Web Locks/);
+  const rejecting={request:async(name,options)=>{
+    assert.equal(name,STORAGE_WRITE_LOCK);assert.deepEqual(options,{mode:'exclusive'});
+    throw Error('denied');
+  }};
+  await assert.rejects(withProgramStorageLock(action,{locks:rejecting}),/denied/);
+  await assert.rejects(withProgramStorageLock(action,{locks:{request:async(n,o,cb)=>cb(null)}}),/unavailable/);
+  assert.equal(calls,1);
+  const working={request:async(name,options,callback)=>{
+    assert.equal(name,STORAGE_WRITE_LOCK);assert.equal(options.mode,'exclusive');
+    return callback({name});
+  }};
+  assert.equal(await withProgramStorageLock(action,{locks:working,requireLock:true}),2);
 });
