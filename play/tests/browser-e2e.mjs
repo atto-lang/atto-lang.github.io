@@ -945,6 +945,19 @@ try {
   await js("(()=>{const e=document.querySelector('#source');e.style.removeProperty('height');e.style.removeProperty('min-height');e.style.removeProperty('max-height');})()");
   ok('Rx bridge example loads at line 1 with matching scroll and syntax-highlight geometry');
 
+  // Pattern examples: manually select real source; never inherit autorun.
+  await navigate(base+'?example=patterns%2Fobserver&run=1');
+  assert.equal(await js("document.querySelector('#example').value"), 'hello');
+  assert.ok(!(await view()).output.includes('main() →'));
+  for (const [id,marker] of [['observer','define interface Observer'],['command','define class AddCommand'],['visitor','define interface Visitor']]) {
+    await example('patterns/'+id);
+    assert.equal(await js("document.querySelector('#example-support').dataset.support"), 'preview');
+    assert.ok((await view()).source.includes(marker), id);
+  }
+  await example('patterns/command');
+  await run('success','main() → 42');
+  ok('manual design-pattern selection executes real Wasm and deep links cannot autorun');
+
   // Exercise every dropdown preview, including caller-side trap and Result/Option.
   // The menu is the source of truth, so adding a preview cannot silently skip
   // the browser-level real-compiler attempt and diagnostic regression check.
