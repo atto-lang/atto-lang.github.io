@@ -6,6 +6,7 @@ exclude:
   - survey-apps-script
   - README.md
   - play/tests
+  - play/pattern-catalog.json
   - play/package.json
   - play/package-lock.json
   - play/scripts
