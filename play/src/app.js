@@ -290,12 +290,17 @@ const picker = installProgramPicker({
   onSelectionStart: invalidateArtifact,
   onLoadingChange: loading => { sampleLoading = loading; updateExampleSupport(); },
   exportButton: document.querySelector('#export-custom'), importButton: document.querySelector('#import-custom'),
-  importFile: document.querySelector('#import-file'), librarySession,
-  draftRecovery: {library: recovery, activateButton: document.querySelector('#enable-recovery'),
+  importFile: document.querySelector('#import-file'), librarySession
+});
+const recoveryEnable = document.querySelector('#enable-recovery');
+recoveryEnable.addEventListener('click', () => {
+  if (recoveryEnable.disabled) return;
+  recoveryEnable.disabled = true;
+  picker.attachDraftRecovery({library: recovery,
     list: document.querySelector('#draft-list'), checkpointButton: document.querySelector('#checkpoint-draft'),
     restoreButton: document.querySelector('#restore-draft'), discardButton: document.querySelector('#discard-draft'),
     refreshButton: document.querySelector('#refresh-drafts'), recoveryStatus: document.querySelector('#recovery-status'),
-    autoInput: document.querySelector('#auto-checkpoint'), intervalInput: document.querySelector('#checkpoint-interval')}
+    autoCheckbox: document.querySelector('#auto-checkpoint')});
 });
 window.addEventListener('pagehide',event=>{
   if(!event.persisted){picker.close();librarySession?.close();}
