@@ -10,7 +10,7 @@ define interface Element as
   mtd accept(Visitor visitor): int;
 end
 define class NumberElement implements Element as
-  const int n;
+  final int n;
   constructor(int n) { self.n = n; }
   pub accept(Visitor visitor): int { return visitor.visit_number(self.n); }
 end
