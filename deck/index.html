@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="AttoPL — the Atto Programming Language. A ten-slide vision deck for actor-first, ownership-aware, stateful systems.">
+  <meta name="description" content="AttoPL — the Atto Programming Language. An eleven-slide vision deck for actor-first, ownership-aware, stateful systems.">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#080c16">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'; connect-src 'none'">
@@ -35,7 +35,7 @@
             <div class="eyebrow"><span class="eyebrow-dot"></span> THE ACTOR-FIRST SYSTEMS LANGUAGE</div>
             <h1 id="slide-1-title">Atto<span class="gradient-text">PL</span><span class="title-period">.</span></h1>
             <p class="cover-expansion">Atto <strong>Programming Language</strong></p>
-            <p class="hero-summary">Ownership-aware code.<br><em>True actors.</em><br>Stateful systems by design.</p>
+            <p class="hero-summary"><strong>Ownership-aware.</strong><br><strong><em>True native actors.</em></strong><br>For <strong>Stateful systems.</strong></p>
             <div class="cover-tagline">A different future for the backend — and beyond.</div>
           </div>
           <div class="cover-graphic" aria-hidden="true">
@@ -87,8 +87,8 @@
         <section class="slide" data-slide="4" aria-labelledby="slide-4-title" hidden>
           <div class="slide-main">
             <p class="eyebrow">03 / THE REAL COMPETITIVE FRAME</p>
-            <h2 id="slide-4-title">Rust is the inspiration.<br><span class="gradient-text">Erlang is the challenge.</span></h2>
-            <p class="slide-lead">We are chasing the actor-native strengths of Erlang/OTP while bringing ownership checking and low-GC or zero-GC runtime designs to the equation.</p>
+            <h2 id="slide-4-title">AttoPL is Erlang<br><span class="gradient-text">+ Rust</span></h2>
+            <p class="slide-lead">Our first goal is to <strong>supplant runtimes like Erlang/Elixir, Java, Node.js, Golang, and Python</strong> for backend services by combining Erlang-style fault isolation with Rust-style ownership and borrow checking. Atto will be especially competitive for stateful (not stateless) backend services. As Atto progresses, competing as a systems language for long-running processes is a goal.</p>
             <div class="comparison">
               <div class="comparison-cell"><span class="comparison-title">BORROW FROM RUST</span><strong>Memory ownership</strong><p>Static borrow and lifetime analysis, explicit control over data movement, and strong compile-time boundaries.</p></div>
               <div class="comparison-cell"><span class="comparison-title">LEARN FROM ERLANG</span><strong>Actor resilience</strong><p>Mailbox semantics, per-actor state, supervision, fault containment, and live long-running services.</p></div>
@@ -103,13 +103,13 @@
           <div class="slide-main">
             <p class="eyebrow">04 / CONCURRENCY</p>
             <h2 id="slide-5-title">Many threads.<br><span class="gradient-text">One safety model.</span></h2>
-            <p class="slide-lead">The ambition: run actors across multiple threads <em>and</em> allow carefully checked parallelism in the main control flow — without accidental shared-state races.</p>
+            <p class="slide-lead">Like Erlang, AttoPL is designed with <strong>separate heaps and stacks per actor</strong> for fault isolation and easier hot swapping. The Atto borrow checker aims to support <strong>multiple threads in the main control flow and within actors</strong>, including parallel message processing with checked state access.</p>
             <div class="thread-illustration">
               <div class="thread-label"><span>Traditional JS main loop</span><strong>One JS execution thread</strong><div class="single-loop"><span>EVENT LOOP</span><div class="loop-track"></div></div></div>
               <div class="thread-arrow" aria-hidden="true">→</div>
               <div class="thread-label threads-parallel"><span>Atto design target</span><strong>Checked multicore execution</strong><div class="thread-grid"><div><i></i><span>CORE 01</span></div><div><i></i><span>CORE 02</span></div><div><i></i><span>CORE 03</span></div><div><i></i><span>CORE 04</span></div></div></div>
             </div>
-            <div class="two-pillars"><span><strong>Borrow checking</strong> constrains shared references.</span><span><strong>Actor isolation + runtime checks</strong> enforce tenant, mailbox, and capability boundaries.</span></div>
+            <div class="two-pillars"><span><strong>Borrow checking</strong> constrains shared references across main and actor worker threads.</span><span><strong>Actor isolation + checked state access</strong> govern parallel message processing and protect private heaps.</span></div>
             <p class="fine-print">Node.js can also use worker threads; the comparison concerns the default JavaScript event-loop model, not an absolute Node.js limitation.</p>
           </div>
           <span class="slide-index-bg" aria-hidden="true">05</span>
@@ -146,16 +146,21 @@
           <span class="slide-index-bg" aria-hidden="true">07</span>
         </section>
 
-        <section class="slide" data-slide="8" aria-labelledby="slide-8-title" hidden>
+        <section class="slide slide-security" data-slide="8" aria-labelledby="slide-8-title" hidden>
           <div class="slide-main">
-            <p class="eyebrow">07 / OPINIONATED BY DESIGN</p>
-            <h2 id="slide-8-title">Things we want to<br><span class="gradient-text">move beyond.</span></h2>
-            <p class="slide-lead">Two deliberately provocative examples: <strong>React</strong> and <strong>Python</strong>. Not because they never work — because their tradeoffs aren't our defaults.</p>
-            <div class="opinion-cards">
-              <div class="opinion-card"><span class="opinion-icon">R</span><div><h3>React</h3><p>Complex state orchestration, rendering coordination, and a heavy client application toolchain can obscure the underlying domain model.</p><strong>Atto direction: stateful actors as a clearer unit of composition.</strong></div></div>
-              <div class="opinion-card"><span class="opinion-icon python-icon">Py</span><div><h3>Python</h3><p>Dynamic checks and runtime overhead are often the wrong fit for systems-level, highly concurrent services.</p><strong>Atto direction: compiled contracts and explicit concurrency.</strong></div></div>
+            <p class="eyebrow">07 / SECURITY &amp; PLATFORM VISION</p>
+            <h2 id="slide-8-title">One process.<br><span class="gradient-text">Many isolated worlds.</span></h2>
+            <p class="slide-lead">Our ambition is to host <strong>untrusted guest code</strong> with actor isolation, checked capabilities, and virtual hardware — even when tenants share the same OS process.</p>
+            <div class="security-grid" aria-label="Atto security and platform ambitions">
+              <div class="security-card"><span class="security-kicker">01 / ISOLATION</span><h3>TenantVMs</h3><p>Private actor heaps, validated boundaries, capability-gated I/O, and tenant resource budgets.</p></div>
+              <div class="security-card"><span class="security-kicker">02 / HARDWARE</span><h3>Virtual hardware</h3><p>Constrained guest devices, memory access, and host interfaces designed for safe execution.</p></div>
+              <div class="security-card"><span class="security-kicker">03 / HOSTING</span><h3>Guest-code platforms</h3><p>Run customer actors side by side without granting unrestricted host authority.</p></div>
+              <div class="security-card"><span class="security-kicker">04 / BROWSERS</span><h3>Rethink browsers</h3><p>Dream of faster, more secure browsers with a smaller memory footprint.</p></div>
+              <div class="security-card"><span class="security-kicker">05 / CLOUD</span><h3>Actor-native services</h3><p>A Temporal-like workflow engine and a Cloudflare Durable Objects-like platform.</p></div>
+              <div class="security-card"><span class="security-kicker">06 / SYSTEMS</span><h3>New OSes &amp; microVMs</h3><p>Explore operating systems and microVMs purpose-built to support the actor runtime.</p></div>
             </div>
-            <p class="fine-print">This is a statement of design taste, not a universal performance or usability judgment.</p>
+            <div class="security-north-star"><span>THE NORTH STAR</span><strong>Better than V8 for secure, memory-efficient multi-tenant code running in the same OS process.</strong></div>
+            <p class="fine-print">These are design and product goals, not shipped guarantees. Same-process isolation requires rigorous security review; V8 comparisons require reproducible benchmarks.</p>
           </div>
           <span class="slide-index-bg" aria-hidden="true">08</span>
         </section>
@@ -191,12 +196,70 @@
           </div>
           <span class="slide-index-bg" aria-hidden="true">10</span>
         </section>
+        <section class="slide slide-pl-survey" data-slide="11" aria-labelledby="slide-11-title" hidden>
+          <div class="slide-main">
+            <p class="eyebrow">10 / LANGUAGE DESIGN INFLUENCES</p>
+            <h2 id="slide-11-title">PL <span class="gradient-text">Survey</span></h2>
+            <p class="slide-lead">Familiar ideas, assembled into an actor-first, ownership-aware language. Includes runtime and research precedents; scroll to explore all 44 features.</p>
+            <table class="pl-survey-table" aria-labelledby="slide-11-title">
+              <thead><tr><th scope="col">Feature</th><th scope="col">Atto spelling / concept</th><th scope="col">Inspiration / precedent</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Return shorthand</th><td><code>^ value;</code></td><td><a href="https://www.gnu.org/software/smalltalk/manual/html_node/Syntax.html">Smalltalk</a></td></tr>
+                <tr><th scope="row">Symbols</th><td><code>#ready</code></td><td><a href="https://www.gnu.org/software/smalltalk/manual/html_node/Syntax.html">Smalltalk</a></td></tr>
+                <tr><th scope="row">Ownership &amp; lifetimes</th><td><code>borrow! · take! · share! · set a &lt;- b;</code></td><td><a href="https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html">Rust</a></td></tr>
+                <tr><th scope="row">Lexical shadowing</th><td><code>let x = 1; let x = 2;</code></td><td><a href="https://doc.rust-lang.org/book/ch03-01-variables-and-mutability.html">Rust</a></td></tr>
+                <tr><th scope="row">Typed absence &amp; failure</th><td><code>Option&lt;T&gt; · Result&lt;T,E&gt; · ?</code></td><td><a href="https://doc.rust-lang.org/book/ch06-01-defining-an-enum.html">ML family · Rust</a></td></tr>
+                <tr><th scope="row">Algebraic data types &amp; match</th><td><code>match · on Ok(value)</code></td><td><a href="https://doc.rust-lang.org/book/ch06-02-match.html">ML · Haskell · Rust</a></td></tr>
+                <tr><th scope="row">Functional pipelines</th><td><code>|&gt;</code></td><td><a href="https://learn.microsoft.com/en-us/dotnet/fsharp/language-reference/functions/">F# · Elm · Elixir</a></td></tr>
+                <tr><th scope="row">Native actors, supervision &amp; upgrades</th><td><code>spawn · mailboxes · actor hot-loading</code></td><td><a href="https://www.erlang.org/doc/system/design_principles.html">Erlang / OTP</a></td></tr>
+                <tr><th scope="row">Channels &amp; selection</th><td><code>Channel&lt;T&gt; · select</code></td><td>CSP · Go</td></tr>
+                <tr><th scope="row">Deferred cleanup &amp; recovery</th><td><code>defer · recover</code></td><td><a href="https://go.dev/ref/spec">Go</a></td></tr>
+                <tr><th scope="row">Early-exit guards</th><td><code>guard</code></td><td><a href="https://docs.swift.org/swift-book/documentation/the-swift-programming-language/controlflow/">Swift</a></td></tr>
+                <tr><th scope="row">Checked failure effects</th><td><code>throws · raises · panics</code></td><td>Java (checked throws)</td></tr>
+                <tr><th scope="row">Design by contract</th><td><code>requires · ensures · invariant</code></td><td>Eiffel</td></tr>
+                <tr><th scope="row">Structural record types</th><td><code>type User = {name: string};</code></td><td><a href="https://www.typescriptlang.org/docs/handbook/type-compatibility.html">TypeScript</a></td></tr>
+                <tr><th scope="row">Units of measure</th><td><code>1&lt;Second&gt;</code></td><td><a href="https://learn.microsoft.com/en-us/dotnet/fsharp/language-reference/units-of-measure">F#</a></td></tr>
+                <tr><th scope="row">Type-first declarations</th><td><code>int x = 5;</code></td><td><a href="https://docs.oracle.com/javase/specs/jls/se25/html/jls-14.html#jls-14.4">C / Java</a></td></tr>
+                <tr><th scope="row">Freestanding library layers</th><td><code>core / alloc / std</code></td><td><a href="https://doc.rust-lang.org/core/">Rust</a></td></tr>
+                <tr><th scope="row">Explicit host permissions</th><td><code>--allow-net · --allow-read</code></td><td>Deno (runtime)</td></tr>
+                <tr><th scope="row">Virtual actors</th><td>Stable logical actor IDs; activation lifecycle</td><td><a href="https://learn.microsoft.com/en-us/dotnet/orleans/overview">Microsoft Orleans</a></td></tr>
+                <tr><th scope="row">Actor-local heaps &amp; stacks</th><td>Per-actor memory and execution frames</td><td><a href="https://www.erlang.org/docs/26/efficiency_guide/processes.html">Erlang / BEAM</a></td></tr>
+                <tr><th scope="row">Compile-time borrow checking</th><td>Shared / exclusive loans; lifetime and escape checks</td><td><a href="https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html">Rust</a></td></tr>
+                <tr><th scope="row">Budgeted actor scheduling</th><td>Reduction and time budgets; cooperative checkpoints</td><td><a href="https://www.erlang.org/docs/26/man/erlang.html">Erlang / BEAM</a></td></tr>
+                <tr><th scope="row">Compressed references</th><td>32-bit actor-arena offsets on supported targets</td><td><a href="https://docs.oracle.com/en/java/javase/15/vm/java-hotspot-virtual-machine-performance-enhancements.html">Java / HotSpot compressed oops</a></td></tr>
+                <tr><th scope="row">Structured concurrency</th><td>Owned child tasks; cancellation and cleanup scopes</td><td><a href="https://kotlinlang.org/docs/coroutines-basics.html">Kotlin coroutines</a></td></tr>
+                <tr><th scope="row">Durable actors &amp; execution</th><td>Typed snapshots, recovery, generation fencing; replay, durable timers and retries as design goals</td><td><a href="https://developers.cloudflare.com/durable-objects/concepts/what-are-durable-objects/">Cloudflare Durable Objects</a> · <a href="https://docs.temporal.io/durable-execution">Temporal</a> (platforms)</td></tr>
+                <tr><th scope="row">Live code upgrades</th><td>Actor hot-loading; quiescence, migration and rollback targets</td><td><a href="https://www.erlang.org/doc/system/release_handling.html">Erlang / OTP</a> · <a href="https://docs.oracle.com/en/java/javase/26/docs/specs/jvmti.html">JVM HotSwap (limited)</a></td></tr>
+                <tr><th scope="row">Actor behavior hot-swapping</th><td>Replace message handling at safe actor-turn boundaries (design precedent)</td><td><a href="https://doc.akka.io/libraries/akka-core/current/actors.html">Akka</a></td></tr>
+                <tr><th scope="row">Versioned hot deployments</th><td>Coexisting generations and compatible routing; distinct from in-place code replacement</td><td><a href="https://learn.microsoft.com/en-us/dotnet/orleans/grains/grain-versioning/deploying-new-versions-of-grains">Orleans</a> · <a href="https://docs.temporal.io/best-practices/worker">Temporal</a></td></tr>
+                <tr><th scope="row">TenantVMs</th><td>In-process guest VM isolation, separate memory domains and per-tenant resource budgets (design targets)</td><td><a href="https://www.graalvm.org/dev/security-guide/sandboxing/">GraalVM isolates</a> · <a href="https://developers.cloudflare.com/workers/reference/security-model/">V8 / Cloudflare Workers</a> · <a href="https://docs.wasmtime.dev/security.html">WebAssembly / Wasmtime</a></td></tr>
+                <tr><th scope="row">Isolated guest capabilities</th><td>Explicit host grants and message-mediated domains; isolation is not a security certification</td><td><a href="https://github.com/WebAssembly/WASI/blob/main/docs/Capabilities.md">WASI</a> · <a href="https://api.dart.dev/dart-isolate/">Dart isolates (memory model)</a></td></tr>
+                <tr><th scope="row">Safe message transfer</th><td>Sendable data and checked ownership transfer</td><td><a href="https://doc.rust-lang.org/book/ch16-04-extensible-concurrency-sync-and-send.html">Rust Send / Sync (parallel)</a></td></tr>
+                <tr><th scope="row">Generic lifetime parameters</th><td>Explicit lifetime relations, outlives constraints and higher-ranked callbacks (target)</td><td><a href="https://doc.rust-lang.org/reference/items/generics.html">Rust</a></td></tr>
+                <tr><th scope="row">Reference capabilities</th><td>Statically restricted aliases and actor-owned memory; separate from tenant sandboxing</td><td><a href="https://tutorial.ponylang.org/capabilities/reference-capabilities.html">Pony</a></td></tr>
+                <tr><th scope="row">AOT escape analysis</th><td>Analyze classes, structs and closures; eliminate allocations when safe (target)</td><td><a href="https://docs.oracle.com/en/java/javase/15/vm/java-hotspot-virtual-machine-performance-enhancements.html">Java / HotSpot (optimization precedent)</a></td></tr>
+                <tr><th scope="row">Copy elision</th><td>Construct results in their final storage where semantics permit (target)</td><td><a href="https://en.cppreference.com/cpp/language/copy_elision">C++</a></td></tr>
+                <tr><th scope="row">Closure capture and escape</th><td>Non-escaping versus retained captures; stack, inline, continuation or actor heap placement (target)</td><td><a href="https://docs.swift.org/latest/documentation/the-swift-programming-language/closures/">Swift (escape distinction)</a></td></tr>
+                <tr><th scope="row">First-class pattern descriptors</th><td>Typed Pattern values and reusable match arms (target)</td><td><a href="https://learn.microsoft.com/en-us/dotnet/fsharp/language-reference/active-patterns">F# active patterns (related precedent)</a></td></tr>
+                <tr><th scope="row">Comparison protocols</th><td>Nominal Ord / PartialOrd; checked ordering without general operator overloading (proposal)</td><td><a href="https://doc.rust-lang.org/std/cmp/">Rust</a></td></tr>
+                <tr><th scope="row">Expression debug macro</th><td>Ownership-aware, once-evaluated dbg expression and source location (proposal)</td><td><a href="https://doc.rust-lang.org/std/macro.dbg.html">Rust dbg!</a></td></tr>
+                <tr><th scope="row">Compile-time evaluation</th><td>Resolve comptime, macros and generic specialization before native lowering (target)</td><td><a href="https://ziglang.org/documentation/0.12.1/#comptime">Zig (comptime precedent)</a></td></tr>
+                <tr><th scope="row">Transactional state</th><td>Ref / TRef and retryable STM with checked effects (target)</td><td><a href="https://zio.dev/reference/stm/tref/">Scala / ZIO</a></td></tr>
+                <tr><th scope="row">Reactive streams</th><td>Observable, Stream, Channel and Task interoperation; cancellation and backpressure targets</td><td><a href="https://reactivex.io/documentation/observable.html">ReactiveX</a></td></tr>
+                <tr><th scope="row">Typed AI functions</th><td>Typed LLM inputs and structured output contracts (research target)</td><td><a href="https://docs.boundaryml.com/">BAML</a></td></tr>
+                <tr><th scope="row">Machine-checked contracts</th><td>Proof obligations and refinement checks; no blanket program-correctness claim</td><td><a href="https://dafny.org/dafny/DafnyRef/DafnyRef.html">Dafny (verification precedent)</a></td></tr>
+              </tbody>
+            </table>
+            <p class="fine-print">Selected influences and historical parallels, not claims of first invention or identical semantics. Caret return, Rust-style ownership and borrow checking, Erlang-style actor stacks, Orleans-style virtual actors, and Temporal-style durable execution are explicit influences; other entries identify comparable precedents, including runtime platforms rather than only languages. TenantVM isolation is a security design target, not a certified sandbox. Some features are specification targets, not claims of backend availability; see the <a href="https://github.com/atto-lang/atto-spec">language specification</a> for status.</p>
+          </div>
+          <span class="slide-index-bg" aria-hidden="true">11</span>
+        </section>
       </div>
     </main>
 
     <footer class="deck-controls" aria-label="Slide navigation">
       <div class="controls-left"><span class="status-dot" aria-hidden="true"></span><span>ATTOPL / VISION</span><span class="key-help">← → navigate · F fullscreen</span></div>
-      <div class="controls-center"><div class="progress-track" role="progressbar" aria-label="Presentation progress" aria-valuemin="1" aria-valuemax="10" aria-valuenow="1"><div class="progress-fill"></div></div><span class="slide-count" aria-live="polite">01 <span>/ 10</span></span></div>
+      <div class="controls-center"><div class="progress-track" role="progressbar" aria-label="Presentation progress" aria-valuemin="1" aria-valuemax="11" aria-valuenow="1"><div class="progress-fill"></div></div><span class="slide-count" aria-live="polite">01 <span>/ 11</span></span></div>
       <div class="controls-right"><button id="previous" type="button" aria-label="Previous slide">← <span>Prev</span></button><button id="next" type="button" aria-label="Next slide"><span>Next</span> →</button><button id="fullscreen" type="button" aria-label="Toggle fullscreen" title="Toggle fullscreen">⛶</button></div>
     </footer>
     <nav class="slide-jump" aria-label="Jump to a slide">
@@ -210,6 +273,7 @@
       <a href="#/8" aria-label="Go to slide 8"><span></span></a>
       <a href="#/9" aria-label="Go to slide 9"><span></span></a>
       <a href="#/10" aria-label="Go to slide 10"><span></span></a>
+      <a href="#/11" aria-label="Go to slide 11: PL Survey"><span></span></a>
     </nav>
   </div>
   <noscript><p class="noscript">Enable JavaScript to navigate the slides. The deck remains printable using your browser's print feature.</p></noscript>

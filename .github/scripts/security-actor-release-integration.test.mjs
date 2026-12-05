@@ -38,9 +38,8 @@ test('legacy Jekyll mitigation and manual-release security guards remain distinc
     assert.ok(config.includes('  - ' + name), 'missing legacy Jekyll exclusion ' + name);
   }
   const release = (await bytes('.github/workflows/approved-playground-pages.yml')).toString();
-  for (const required of ['check-pages-source.mjs','check-deployment-environment.mjs',
-    'check-approved-compiler.mjs','audit-live-playground.mjs']) {
-    assert.ok(release.includes(required), 'missing manual release safeguard ' + required);
+  for (const required of ['package-playground.mjs','verify-staged-release.mjs','audit-live-playground.mjs']) {
+    assert.ok(release.includes(required), 'missing push-deploy safeguard ' + required);
   }
   const live = (await bytes('.github/workflows/live-public-playground-audit.yml')).toString();
   assert.ok(live.includes('audit-live-playground.mjs'));

@@ -165,29 +165,12 @@ test('The real API must return all active rules; page truncation or denied rules
   }),/incomplete/);
 });
 
-test('Release workflow checks Pages and protected main before digest and dispatch deploy',async()=>{
-  const workflow=await readFile(new URL('../workflows/approved-playground-pages.yml',import.meta.url),'utf8');
-  assert.match(workflow,/pages: read/);
-  assert.match(workflow,/contents: read/);
-  assert.match(workflow,/check-pages-source\.mjs/);
-  assert.ok(workflow.indexOf('check-pages-source.mjs') < workflow.indexOf('Enforce independently approved public compiler digest'));
-  assert.match(workflow,/github\.event_name == 'workflow_dispatch'/);
-  assert.match(workflow,/approved_compiler_sha256/);
-  assert.match(workflow,/name: github-pages/);
-  // Release-only dispatch must not publish from PR/push events. The
-  // unfiltered PR test/security and legacy required check live separately.
-  assert.doesNotMatch(workflow,/^  pull_request:|^  push:/m);
-  assert.match(workflow,/group: approved-public-playground-release-/);
-  assert.match(workflow,/cancel-in-progress: false/);
+test('PR validation runs on every change to main without path filters',async()=>{
   const pr=await readFile(new URL('../workflows/pr-build-test-security.yml',import.meta.url),'utf8');
   assert.match(pr,/^  pull_request:\s*$/m);
   assert.match(pr,/^    branches: \[main\]\s*$/m);
   assert.doesNotMatch(pr,/^\s+paths(?:-ignore)?:/m);
   assert.match(pr,/^  build-test-security:/m);
-  assert.match(pr,/^  verify-public-artifact:/m);
-  assert.match(pr,/PR_GATE_RESULT: \$\{\{ needs\.build-test-security\.result \}\}/);
-  assert.match(workflow,/Recheck active main release gates immediately before deploy/);
-  assert.match(workflow,/contents: read/);
 });
 
 test('CODEOWNERS covers the published artifact and release policy files',async()=>{

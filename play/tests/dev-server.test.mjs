@@ -41,6 +41,27 @@ test('local preview server serves the homepage, gallery, and an executable Atto 
   assert.equal(linked.status, 200, 'safe deep-link queries serve the same static shell');
 });
 
+test('project and custom-editor routes never resolve to the same shell', async () => {
+  for (const path of ['/play/create', '/play/create/', '/play/create/?create']) {
+    const response = await fetch(origin + path);
+    assert.equal(response.status, 200);
+    const html = await response.text();
+    assert.equal((html.match(/data-project-file=/g) || []).length, 5);
+    assert.doesNotMatch(html, /http-equiv=["']refresh/i);
+    assert.match(html, /<button\b(?=[^>]*\bid="compile-project")(?=[^>]*\bdisabled\b)[^>]*>/);
+  }
+  for (const path of ['/play?create', '/play/?create', '/play/?create=1']) {
+    const response = await fetch(origin + path);
+    assert.equal(response.status, 200);
+    const html = await response.text();
+    assert.match(html, /id="example"/);
+    assert.doesNotMatch(html, /data-project-file=/);
+  }
+  const css = await fetch(origin + '/play/create/styles.css');
+  assert.equal(css.status, 200);
+  assert.match(css.headers.get('content-type'), /text\/css/);
+});
+
 test('compiled browser Wasm is served with correct application/wasm MIME', async () => {
   const response = await fetch(origin + '/play/public/atto_compiler.wasm');
   assert.equal(response.status, 200);
