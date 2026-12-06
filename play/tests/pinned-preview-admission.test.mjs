@@ -74,7 +74,7 @@ test('every published language preview reaches the pinned compiler and never fab
   // print the exact stdout and return the exact value. Every other preview
   // must still be rejected with a positioned diagnostic and no artifact.
   const oracle = new Map(profile.preview.filter(x => x.expect === 'exec').map(x => [x.name, x]));
-  assert.equal(oracle.size, 43, 'executable preview count changed: update the oracle deliberately');
+  assert.equal(oracle.size, 47, 'executable preview count changed: update the oracle deliberately');
   for (const name of previewNames) {
     await t.test(name, async () => {
       const path = 'examples/preview/' + name + '.atto';
@@ -212,4 +212,41 @@ test('opt-z bitwise browser compiler produces guest 188 and fails closed on inva
     assert.match(value.diagnostics?.[0]?.message ?? '', new RegExp('^' + code + ':'));
   }
   assert.equal(compiler.compile(source).ok, true, 'error must not poison compiler');
+});
+
+// Negative counterparts from the pinned Rust compiler fixture suite.
+test('four added guest previews reject invalid counterpart programs', async () => {
+  const compiler = await createCompiler(await readFile(new URL('public/atto_compiler.wasm', root)));
+  const cases = [
+  {
+    "name": "caret-return-guest",
+    "code": "E_SYNTAX",
+    "source": "pub fnc main(): int { ^^ 6; }"
+  },
+  {
+    "name": "result-guard-guest",
+    "code": "E_TYPE",
+    "source": "fnc option(): Option<int> { return Some(4); }\npub fnc main(): int {\n  match option() over\n    on Some(n) when n + 1 -> { return n; }\n    on Some(n) -> { return n; }\n    on None -> { return 0; }\n  end\n}"
+  },
+  {
+    "name": "nested-option-result-guest",
+    "code": "E_TYPE",
+    "source": "fnc nested(): Option<Result<int,string>> { return Some(Ok(\"wrong\")); }\npub fnc main(): int { return 0; }"
+  },
+  {
+    "name": "borrow-nll-copy-guest",
+    "code": "E_BORROW",
+    "source": "define class Person as\n  pub let string name = \"Alice\";\n  pub let int age = 30;\nend\npub fnc main(): int {\n  let person = new Person();\n  val name_view = borrow! person.name;\n  person.name = \"Bob\";\n  if true then\n    stdio.println(name_view);\n  fi\n  return person.age;\n}"
+  }
+];
+  for (const {name, code, source} of cases) {
+    const result = compiler.compile(source);
+    assert.equal(result.ok, false, name);
+    assert.equal(Object.hasOwn(result, 'wasm'), false, name);
+    assert.ok(result.diagnostics?.[0]?.message.startsWith(code + ':'), name + ': ' + JSON.stringify(result.diagnostics));
+    assert.ok(result.diagnostics[0].line >= 1 && result.diagnostics[0].column >= 1, name);
+    const valid = compiler.compile(await read('examples/preview/' + name + '.atto'));
+    assert.equal(valid.ok, true, name + ': recovery');
+    assert.ok(WebAssembly.validate(valid.wasm), name);
+  }
 });
