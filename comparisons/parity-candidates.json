@@ -3,9 +3,9 @@
   "snapshot_date": "2026-11-25",
   "source": {
     "repository": "atto-lang/atto-lang.github.io",
-    "commit": "961fffc28a4eebbd39ea1c15d4d6c2fdbf2c13ce",
-    "tree": "0221e8bebff46dac691ac780d29508aeb5b10def",
-    "profile_blob": "5c2580229ae1fd5182c0b863bc1218b098127333"
+    "commit": "578422beeceb9fb4705167ba4e89bae6127e0c8f",
+    "tree": "2485130234e4412dffb222de0493f6cdd22a3e42",
+    "profile_blob": "c1fcba52dd706e9938a074ad719150b76326b89c"
   },
   "browser_compiler": {
     "source_head": "0070575f3f48997988a02c230eb3a21114fb187a",
@@ -414,6 +414,34 @@
       "path": "play/examples/preview/collection-layout-aosoa-guest.atto",
       "blob": "45cf444e18ebb414cb8e9bcaa1e9c9911566a1f2",
       "return": "5",
+      "stdout": ""
+    },
+    {
+      "name": "caret-return-guest",
+      "path": "play/examples/preview/caret-return-guest.atto",
+      "blob": "549937b67a9a732a213b114b83934a1697ce141b",
+      "return": "42",
+      "stdout": ""
+    },
+    {
+      "name": "result-guard-guest",
+      "path": "play/examples/preview/result-guard-guest.atto",
+      "blob": "b3cac4f41f603f0965ff726def732ea1d110b79a",
+      "return": "42",
+      "stdout": "bad\n"
+    },
+    {
+      "name": "nested-option-result-guest",
+      "path": "play/examples/preview/nested-option-result-guest.atto",
+      "blob": "ca9ffb85fa430325e71c3fa21a4298b605824717",
+      "return": "42",
+      "stdout": ""
+    },
+    {
+      "name": "borrow-nll-copy-guest",
+      "path": "play/examples/preview/borrow-nll-copy-guest.atto",
+      "blob": "b1bfff7a336bc7a64b650334ada5f7d40499641c",
+      "return": "42",
       "stdout": ""
     }
   ]
