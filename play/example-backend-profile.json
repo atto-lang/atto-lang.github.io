@@ -727,6 +727,30 @@
       "expect": "exec",
       "return": "5",
       "stdout": ""
+    },
+    {
+      "name": "caret-return-guest",
+      "expect": "exec",
+      "return": "42",
+      "stdout": ""
+    },
+    {
+      "name": "result-guard-guest",
+      "expect": "exec",
+      "return": "42",
+      "stdout": "bad\n"
+    },
+    {
+      "name": "nested-option-result-guest",
+      "expect": "exec",
+      "return": "42",
+      "stdout": ""
+    },
+    {
+      "name": "borrow-nll-copy-guest",
+      "expect": "exec",
+      "return": "42",
+      "stdout": ""
     }
   ]
 }

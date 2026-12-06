@@ -284,6 +284,10 @@ export const ASSETS = Object.freeze([
   'examples/preview/collection-layout-soa-guest.atto',
   'examples/preview/collection-layout-aos-guest.atto',
   'examples/preview/collection-layout-aosoa-guest.atto',
+  'examples/preview/caret-return-guest.atto',
+  'examples/preview/result-guard-guest.atto',
+  'examples/preview/nested-option-result-guest.atto',
+  'examples/preview/borrow-nll-copy-guest.atto',
   // Only six reviewed browser-side architecture files may ship.
   'architecture/index.html',
   'architecture/styles.css',
