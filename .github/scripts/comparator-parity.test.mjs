@@ -33,5 +33,7 @@ test('rendered matrix has all profiles and exact candidate links, never reports 
   for(const [,id,row] of rows){const b=m.backends.find(x=>x.id===id);assert.ok(row.includes('/tree/'+b.commit));assert.ok(row.includes('data-parity="NOT_VERIFIED_FOR_CORPUS"'));}
   const fixtures=[...html.matchAll(/<tr data-fixture="([^"]+)">([\s\S]*?)<\/tr>/g)];
   assert.deepEqual(fixtures.map(r=>r[1]),m.cases.map(c=>c.name));
+  assert.ok(html.includes('View all '+m.cases.length+' admitted browser candidate sources and exact oracles'));
+  assert.ok(html.includes('/blob/'+m.source.commit+'/play/example-backend-profile.json'));
   for(const [,id,row] of fixtures){const c=m.cases.find(x=>x.name===id);assert.ok(row.includes('/blob/'+m.source.commit+'/'+c.path));assert.ok(row.includes(c.blob.slice(0,12)));assert.ok(row.includes('preview/'+id+'&amp;run=1'));}
 });
