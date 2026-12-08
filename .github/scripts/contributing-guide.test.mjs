@@ -22,13 +22,13 @@ test('all contributor sections are numbered, uniquely addressable and linked', (
 
 test('syntax blocks are escaped and core examples are present', () => {
   const blocks = [...page.matchAll(/<pre tabindex="0"><code>([\s\S]*?)<\/code><\/pre>/g)];
-  assert.ok(blocks.length >= 29);
+  assert.ok(blocks.length >= 36);
   for (const [, source] of blocks) assert.doesNotMatch(source, /[<>]/);
   const examples = blocks.map(m => m[1]).join('\n');
   for (const snippet of ['define actor Counter as', 'declare actor Foo implements Bar',
     'mtd (', 'spawn Reader() pipe', '|&gt;', 'match', '^ seq', 'if ready then',
     'import namespace', 'const x := 5;', '.{', '(:,', '{||}', '.(', '(||)',
-    'fnc int &lt;-', 'rpipe', 'Some(', 'lt! a', 'Borrow&lt;T, lt=a&gt;', 'pub ⧖ fnc', 'pub ∂ fnc', 'Vector&lt;int&gt;', '.appended(11)', '...(3 of int', 'type T = &lt;type=int', 'return maybe', 'defer log(']) assert.ok(examples.includes(snippet), snippet);
+    'fnc int &lt;-', 'rpipe', 'Some(', 'lt! a', 'Borrow&lt;T, lt=a&gt;', 'pub ⧖ fnc', 'pub ∂ fnc', 'Vector&lt;int&gt;', '.appended(11)', '...(3 of int', 'type T = &lt;type=int', 'return maybe', 'defer log(', 'set x = 7;', 'ref! value', 'deref! ptr', 'unref! ptr', 'const fnc exactly_zero', 'type Binary = Fnc&lt;', 'fnc identity&lt;T&gt;', '#user_id', 'connection.on(#complete']) assert.ok(examples.includes(snippet), snippet);
 });
 
 // Execute the actual browser script, not a duplicate filtering implementation.
@@ -139,4 +139,20 @@ test('new examples have explicit evidence boundaries and source links', () => {
   const verification = cards.find(m => m[1] === 'verification')[3];
   assert.match(verification, /Not qualified/);
   assert.match(verification, /feature-family receipt is not an exact-example receipt/i);
+});
+
+test('binding, callable, brand and pipeline additions cite their versioned contracts', () => {
+  for (const [id, path] of [
+    ['ownership-effects', 'spec/27-implicit-const-and-const-mut.md'],
+    ['ownership-effects', 'language/pointer-aot-safety-v1.md'],
+    ['function-pipelines', 'language/lambda-return-types-v1.md'],
+    ['function-pipelines', 'language/generic-callables-v1.md'],
+    ['match-patterns', 'language/markers-brands-and-structural-identity-v1.md'],
+    ['actor-pipelines', 'language/pipe-observers-and-io-pipe-v1.md'],
+    ['imports', 'language/freestanding-library-layers-v1.md'],
+    ['atto-index', 'proposals/incremental-compilation-unit-boundaries-v1.md']
+  ]) {
+    assert.ok(cards.find(m => m[1] === id)?.[3].includes(
+      'https://github.com/atto-lang/atto-spec/blob/main/' + path), path);
+  }
 });
