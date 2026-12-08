@@ -191,6 +191,7 @@
         <p><strong>CLI surface.</strong> <code>atto-index update .</code> indexes (then incrementally re-indexes) a project; query tools include <code>paths</code>, <code>related</code>, <code>slice</code>, <code>callers</code>, <code>effects</code>, <code>actors</code>, <code>impact</code>, and a token-budgeted <code>context</code> (<a href="https://github.com/atto-lang/atto-index.rs/blob/main/docs/QUERIES.md">QUERIES.md</a>). <code>atto-index serve --mcp</code> exposes typed queries to LLM clients; the <code>atto</code> CLI dispatches <code>atto index</code> to this extension (via <code>ATTO_INDEX_CLI</code> override, sibling binary, or PATH).</p>
         <p><strong>Honest status.</strong> This is the first vertical slice: one compiler (single source files), with language coverage, ownership, packages, and the runtime join still on the <a href="https://github.com/atto-lang/atto-index.rs/blob/main/docs/ROADMAP.md">roadmap</a>. Gaps are reported per function rather than hidden.</p>
         <p><strong>Contributor exercise:</strong> Design an index change around stable semantic IDs, exact compiler/build identity, reverse dependency invalidation and crash-safe transactions. Test stale snapshots, duplicate IDs, partial writes and interrupted rebuilds. Keep SQLite and index services outside guest runtime dependencies; use the index to locate evidence, not as the evidence itself.</p>
+        <h3>Incremental compilation and cache validity</h3><p>Semantic indexing is related to, but not equivalent to, a trusted incremental compilation cache. The <a href="https://github.com/atto-lang/atto-spec/blob/main/proposals/incremental-compilation-unit-boundaries-v1.md">incremental unit boundary proposal</a> requires package instance, visibility and dependency identities. Invalidate reverse dependencies when interface, effects, layout, generic specialization or compiler options change; reject incomplete or unauthenticated cache entries. Test warm versus clean builds, changed private body versus exported signature, rename/delete, and corrupted cache. Compare semantic output and artifacts under a declared reproducibility contract.</p>
       </section>
 
       <section class="contrib-card" id="atto-debugger" data-keywords="debugger distributed diagnostics supervisor trees mailbox causality cancellation restarts tracing probes summarize capture tsv mcp">
@@ -355,6 +356,10 @@ val stats: PipeStats = (await connection.get_done())?;
 
 // Alternative spelling in a separate graph setup:
 val reverse_connection = (writable rpipe transform rpipe readable)?;</code></pre><p>Target fragments from <a href="https://github.com/atto-lang/atto-spec/blob/main/language/pipeline-failure-effects-v1.md">checked pipeline failure semantics</a>. Endpoint construction executes once in lexical order; DATA follows source-to-sink order even for rpipe. A successful setup is not successful completion. A caller-side trap cannot catch a later independently scheduled stage failure. Require cancellation to settle outstanding work and release reservations; exercise a full mailbox, failing constructor, stage error and late completion. Stage-local recover and cleanup are lexical effect boundaries, not implicit retries. See <a href="https://github.com/atto-lang/atto-spec/blob/main/language/pipeline-handler-boundaries-v1.md">handler boundaries</a>.</p>
+        <h3>Observers are not consumers or recovery handlers</h3><pre tabindex="0"><code>val connection = (readable pipe transform pipe writable)?;
+connection.on(#error, |err: PipeError| -&gt; { log_error(err); });
+connection.on(#complete, |stats: PipeStats| -&gt; { log_stats(stats); });
+val stats: PipeStats = (await connection.get_done())?;</code></pre><p>Candidate from <a href="https://github.com/atto-lang/atto-spec/blob/main/language/pipe-observers-and-io-pipe-v1.md">pipeline observers and io.pipe</a>. Observers receive terminal notifications; they cannot consume ordinary DATA, turn failure into success, or create an implicit retry. Verify observer registration, terminal settlement, reentrant callback handling and retention bounds. A typed completion result remains the authoritative outcome.</p>
       </section>
       <section class="contrib-card" id="function-pipelines" data-keywords="fnc lambda |&gt; pipeline return type type-first">
         <h2><span class="contrib-num">20</span>Functions, lambdas and value pipelines</h2>
@@ -378,6 +383,20 @@ int • calculate(int x) { return x * 2; }
 int &lt;- calculate(int x) begin return x * 2; end
 fnc reset(): void { }
 fnc guessed() -&gt; infer { return 42; }</code></pre><p>Compare <a href="https://github.com/atto-lang/atto-spec/blob/main/language/return-first-and-begin-callables-v1.md">return-first callable syntax</a> and <a href="https://github.com/atto-lang/atto-spec/blob/main/language/explicit-callable-return-types-v1.md">explicit result types</a>. Test missing annotations and duplicate signatures, not just parsing. Forward and reverse function application are equivalent: <code>x |&gt; f |&gt; g</code> and <code>g &lt;| f &lt;| x</code> call f before g; neither starts an actor.</p>
+        <h3>Explicit lambda results and callable types</h3><pre tabindex="0"><code>const fnc exactly_one = |_| =&gt; int -&gt; 5;
+const fnc exactly_zero = || =&gt; int -&gt; 5;
+const fnc named = |x: int| =&gt; int -&gt; x + 5;
+const fnc typed = |int x| =&gt; int -&gt; x + 5;</code></pre><p>The <a href="https://github.com/atto-lang/atto-spec/blob/main/language/lambda-return-types-v1.md">lambda result contract</a> distinguishes ignored parameter from zero parameters and permits historical result annotation alternatives. A lambda body arrow is not an Entry literal. The newer dotted callable type target also distinguishes one tuple argument from several independent arguments.</p><pre tabindex="0"><code>type F1 = |int|. =&gt; int;
+type F2 = (int). =&gt; int;
+type F3 = (int). -&gt; int;
+type F4 = |int|. -&gt; int;
+
+type Binary = Fnc&lt;int, (int,bool)&gt;;
+type Unary = Fnc&lt;int, ((|int,bool|))&gt;;
+type Zero = Fnc&lt;int, ()&gt;;
+type OneUnit = Fnc&lt;int, (Unit)&gt;;</code></pre><p>See <a href="https://github.com/atto-lang/atto-spec/blob/main/language/unit-tuple-record-v3.md">dotted callable types and parameter tuples</a>. Preserve effect identity, arity and argument evaluation; no automatic tuple packing. For generics, the <a href="https://github.com/atto-lang/atto-spec/blob/main/language/generic-callables-v1.md">generic callable contract</a> requires concrete admitted instantiations before AOT emission.</p><pre tabindex="0"><code>fnc identity&lt;T&gt;(T value): T {
+    return value;
+}</code></pre>
       </section>
       <section class="contrib-card" id="match-patterns" data-keywords="match over on when switch case default Result Option structural">
         <h2><span class="contrib-num">21</span>Match, switch, patterns and algebraic data</h2>
@@ -431,6 +450,20 @@ end;</code></pre><p><a href="https://github.com/atto-lang/atto-spec/blob/main/la
     on List.of(...(3 of 7)) -&gt; &quot;exactly three sevens&quot;,
     on _ -&gt; &quot;other&quot;
 end</code></pre><p>The <a href="https://github.com/atto-lang/atto-spec/blob/main/language/sequence-pattern-matching-v2.md">v2 sequence-pattern proposal</a> supersedes directional rest spellings in v1. Bare ... is an unbounded rest; counted patterns consume exactly the specified width. Tuple patterns retain exact arity. Reject adjacent bare rests, repeated named binders and nested repetition. Conformance requires a deterministic capture oracle and actual guest execution, not a regular-expression approximation.</p>
+        <h3>Structural admission and nominal brands</h3><p>Structural compatibility does not erase nominal brands or grant private-field access. The following is a proposed marker and brand profile, not a released syntax guarantee.</p><pre tabindex="0"><code>define pub brand #user_id;
+define pub brand #order_id;
+
+define struct UserId with brand #user_id as
+    pub int value;
+end
+
+define struct OrderId with brand #order_id as
+    pub int value;
+end
+
+fnc read_user(~UserId id): int {
+    return id.value;
+}</code></pre><p>See <a href="https://github.com/atto-lang/atto-spec/blob/main/language/markers-brands-and-structural-identity-v1.md">marker and brand proposal</a>. Equal field shape alone cannot satisfy a different required brand. Ordinary scalar structural type tests and fixed-layout value patterns have a bounded executed Rust/Wasm subset according to <a href="https://github.com/atto-lang/atto-spec/blob/main/language/structural-tilde-v1.md">structural tilde contract</a>; this does not qualify general structural parameter lowering, brand admission, or all backends.</p>
       </section>
       <section class="contrib-card" id="return-seq" data-keywords="^ return seq seq! comma sequence scope void">
         <h2><span class="contrib-num">22</span>Return with caret and lexical seq expressions</h2>
@@ -478,6 +511,7 @@ import enum Status from std.http;
 import trait Readable from core.io;
 import interface Writable from core.io;
 import * as legacy from &quot;std.http&quot;;</code></pre><p>These are independent examples, not one module: repeated aliases would collide. The wildcard spelling is compatibility-only. Never silently fetch a package, choose an ambiguous import, or infer an export kind from its spelling. Test alias collisions, wrong export kind and offline reproducibility.</p><p><strong>Read next:</strong> <a href="https://github.com/atto-lang/atto-spec/blob/main/language/static-imports-v2.md">Static imports v2</a> · <a href="https://github.com/atto-lang/atto-spec/blob/main/language/constant-imports-v1.md">Typed constant imports</a>.</p>
+        <h3>Library layers and freestanding compilation</h3><p>The <a href="https://github.com/atto-lang/atto-spec/blob/main/language/freestanding-library-layers-v1.md">freestanding library contract</a> defines a dependency direction: std may depend on alloc and core, alloc may depend on core, and core must not depend on hosted services. A freestanding core profile cannot assume a heap, filesystem, scheduler or network. Hosted adapters need explicit capability admission; allocation requires a supplied allocator. A bare-metal link receipt must inspect actual emitted imports and symbols, not just source imports.</p>
       </section>
       <section class="contrib-card" id="aggregate-kinds" data-keywords="record struct tuple pair entry map aggregate structural nominal">
         <h2><span class="contrib-num">25</span>Records, structs, tuples, pairs, entries and maps</h2>
@@ -547,6 +581,14 @@ pub susp fnc f(): int { return await 42; }
 pub suspends fnc f(): int { return await 42; }
 pub ⧖ fnc f(): int { return await 42; }
 pub ∂ fnc f(): int { return await 42; }</code></pre><p>The four spellings denote the same may-suspend effect; duplicate markers are errors, and a suspending callable type differs from a nonsuspending type. Test both immediately-ready and genuinely parked operations. See <a href="https://github.com/atto-lang/atto-spec/blob/main/language/susp-effect-shorthand-v1.md">effect aliases</a>.</p>
+        <h3>Local binding v2: shadowing and explicit rebinding</h3><p>In the newer owner-confirmed local binding target, a type-first immutable constant is the default; repeated let declares a fresh lexical identity, whereas set targets the nearest existing rebindable binding. This is an edition boundary: earlier examples in older profiles use bare assignment, which must not be silently promoted to strict v2.</p><pre tabindex="0"><code>const int y = 10;
+let int x = 1;
+let int x = 2; // new lexical binding
+set x = 7;     // replace the nearest binding
+set x += 2;
+set x++;</code></pre><p>Evaluate initializers and replacement operands once; do not search past a fixed inner binding for an outer writable name. Reject duplicate same-scope const, missing bindings, incompatible replacement and bare local assignment in strict v2. The set! expression result is a separately provisional Copy-only profile. See <a href="https://github.com/atto-lang/atto-spec/blob/main/spec/27-implicit-const-and-const-mut.md">local binding v2 and explicit updates</a>. Ownership moves use take! in the checked ownership profile; a rebinding operation is not itself a grant of referent-write rights.</p><h3>Checked pointers versus ownership and raw addresses</h3><p>The <a href="https://github.com/atto-lang/atto-spec/blob/main/language/pointer-aot-safety-v1.md">Pointer&lt;T&gt; target</a> distinguishes an owning region from a borrowed-local handle. The following three operations require a live, typed local place and an admitted trusted capability profile.</p><pre tabindex="0"><code>val Pointer&lt;int&gt; ptr = ref! value;
+val answer = deref! ptr;
+unref! ptr;</code></pre><p>unref! consumes this handle, not its pointee; other checked-handle families have distinct semantics. Do not serialize pointer tokens or send them across actor domains. Check generation, extent, alignment, integer overflow, exclusive write permission and release exactly once. Raw-pointer syntax and admission in trusted or untrusted profiles need their own edition contract; no general integer-address conversion is implied.</p>
       </section>
       <section class="contrib-card" id="optional-errors" data-keywords="Option Result optional ? match trap named argument error">
         <h2><span class="contrib-num">30</span>Optional values, typed errors and explicit effects</h2>
@@ -584,6 +626,7 @@ end</code></pre><p>See <a href="https://github.com/atto-lang/atto-spec/blob/main
         <h2><span class="contrib-num">31</span>Schedulers, supervision, distributed actors and I/O</h2>
         <p>Contribute to bounded admission, non-reentrant actor turns, cooperative suspension, cancellation and deterministic cleanup before adding higher-level distributed abstractions. Separate ordinary application messages from authenticated supervisor control. Distributed identity, leases, replay, idempotency and fault recovery need explicit contracts; local send acceptance does not prove remote delivery or exactly-once execution.</p><p><strong>Contributor exercise:</strong> Model full queues, expired leases, duplicate delivery, restart with a new incarnation, shutdown races and cancellation of suspended work. Validate a real guest and runtime, not just a source-free scheduler model. Treat deployment, tracing, persistence and proxy integration as separate gates.</p><p><strong>Read next:</strong> <a href="https://github.com/atto-lang/atto-spec/blob/main/spec/05-actors-and-state.md">Actor lifecycle</a> · <a href="https://github.com/atto-lang/atto-spec/blob/main/spec/20-virtual-actors-directory-inspection.md">Virtual actors</a> · <a href="https://github.com/atto-lang/atto-spec/blob/main/spec/27-channel-immediate-probes.md">Immediate channel probes</a>.</p>
         <h3>Immediate channel admission and ownership recovery</h3><p>In the <a href="https://github.com/atto-lang/atto-spec/blob/main/spec/27-channel-immediate-probes.md">immediate channel probe target</a>, <code>try writech ch, take! message</code> returns exactly one of Accepted, Full(original) or Closed(original). The latter two return the original owning payload rather than dropping it or silently parking a sender. Acceptance is admission, not processing completion. Normal readch may suspend; immediate probes do not register waiters. Test both close/write orderings, rendezvous without a receiver, retry, cancellation and no duplicate owner.</p><h3>Distributed supervision and durable delivery</h3><p>Keep supervision separate from placement, durable event logs and external queue delivery. A useful theatre-style architecture has separate supervision, placement/directory, persistence, deployment and telemetry contracts; these are contributor design workstreams, not certified std APIs. For remote dispatch use an incarnation or lease generation, explicit expiry and idempotency keys, and reject stale completions. Test crashes both before and after external commit. Do not claim exactly-once effects from a mailbox acknowledgement.</p>
+        <h3>Persistence, event sourcing and local snapshots</h3><p>For contributors exploring SQLite-backed state or event sourcing, keep durable event identity, sequence and schema version separate from materialized snapshots and in-memory caches. A snapshot must identify the replay boundary and cannot authorize a stale writer. Exercise crash after log append but before snapshot update, duplicate event, replay gap, schema migration, bounded backpressure and cancellation. Network replication needs a separate conflict and authorization policy. These are design requirements, not a claim that a particular Atto SQLite or distributed-state API is deployed.</p>
       </section>
       <section class="contrib-card" id="data-layout" data-keywords="struct layout AoS SoA AoSoA flatten value type alignment">
         <h2><span class="contrib-num">32</span>Data-oriented storage, structs and flattened values</h2>
