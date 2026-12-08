@@ -411,6 +411,26 @@ value |&gt; switch |int x| over
     case 0 -&gt; 1,
     default -&gt; x * x
 end;</code></pre><p><a href="https://github.com/atto-lang/atto-spec/blob/main/language/pipeline-control-subject-patterns-v1.md">Pipeline subject patterns</a>: single evaluation, scoped binders, no accidental fallthrough. Test incompatible results, unreachable arms and failed narrowing.</p>
+        <h3>Sequence patterns: rests, fixed counts and typed binders</h3><pre tabindex="0"><code>pub fnc sum_three(Any values): int {
+    return match&lt;int&gt; values over
+        on List.of(
+            is int as val y,
+            ...,
+            is int as val a,
+            is int as val b,
+            is int as val c,
+            ...,
+            is int as val x
+        ) when a &gt; 0 -&gt; a + b + c,
+        on Tuple.of(1, 2, 3) -&gt; 6,
+        on _ -&gt; 0
+    end;
+}</code></pre><pre tabindex="0"><code>match values over
+    on Array.of(...(3 of int, 3 of bool)) -&gt; &quot;three integers then three booleans&quot;,
+    on List.of(..., ...(3 of int), ...) -&gt; &quot;three contiguous integers anywhere&quot;,
+    on List.of(...(3 of 7)) -&gt; &quot;exactly three sevens&quot;,
+    on _ -&gt; &quot;other&quot;
+end</code></pre><p>The <a href="https://github.com/atto-lang/atto-spec/blob/main/language/sequence-pattern-matching-v2.md">v2 sequence-pattern proposal</a> supersedes directional rest spellings in v1. Bare ... is an unbounded rest; counted patterns consume exactly the specified width. Tuple patterns retain exact arity. Reject adjacent bare rests, repeated named binders and nested repetition. Conformance requires a deterministic capture oracle and actual guest execution, not a regular-expression approximation.</p>
       </section>
       <section class="contrib-card" id="return-seq" data-keywords="^ return seq seq! comma sequence scope void">
         <h2><span class="contrib-num">22</span>Return with caret and lexical seq expressions</h2>
@@ -466,6 +486,16 @@ const t = .(5, &quot;Atto&quot;);
 const Pair&lt;int&gt; p = &quot;count&quot; := 5;
 const Entry&lt;int,string&gt; e = 5 =&gt; &quot;five&quot;;
 let Map&lt;string,int&gt; m = {&quot;count&quot; =&gt; 5};</code></pre><p>Do not infer physical layout, allocation, mutability or implicit conversion from the literal spelling. Struct fields and representation require the separate nominal declaration and layout contract.</p><p><strong>Read next:</strong> <a href="https://github.com/atto-lang/atto-spec/blob/main/language/unit-tuple-record-v3.md">Record/tuple v3</a> · <a href="https://github.com/atto-lang/atto-spec/blob/main/language/pair-literals-and-bindings-v3.md">Pair and Entry</a> · <a href="https://github.com/atto-lang/atto-spec/blob/main/spec/27-collection-layout-named-generics.md">Nominal layouts</a>.</p>
+        <h3>Persistent immutable collections</h3><p>Use immutable values when data should be shared safely without in-place modification. A persistent operation produces a new logical value and preserves the previous value; structural sharing and allocation strategy require independent evidence.</p><pre tabindex="0"><code>const Vector&lt;int&gt; primes = [2, 3, 5, 7];
+val Vector&lt;int&gt; more = primes.appended(11);
+val Vector&lt;int&gt; revised = more.updated(0, 1);
+
+val List&lt;int&gt; xs = [2, 3];
+val List&lt;int&gt; ys = xs.prepended(1);
+
+val Map&lt;string,int&gt; m = {&quot;alpha&quot; =&gt; 1};
+val Map&lt;string,int&gt; m2 = m.updated(&quot;beta&quot;, 2);
+val Map&lt;string,int&gt; m3 = m2.removed(&quot;alpha&quot;);</code></pre><p>The <a href="https://github.com/atto-lang/atto-spec/blob/main/language/persistent-immutable-collections-v1.md">persistent collections target</a> documents a separate narrow Rust/native and browser Wasm proof for scalar Vector literals of at most eight elements and appended/updated. The full registry is not executed; these fragments are not runnable claims for the deployed compiler or for all backends. Test old-value preservation, bounds, allocation failure and ownership. Neither let nor mut authorizes in-place modification of an immutable Vector.</p>
       </section>
       <section class="contrib-card" id="pair-bindings" data-keywords="pair const x := key value Pair.of Entry =&gt;">
         <h2><span class="contrib-num">26</span>Pair declarations and name-derived keys</h2>
@@ -503,6 +533,20 @@ f();     // no arguments</code></pre><p>In the v3 target, contextual parentheses
         <p>Ownership transfer, shared access and borrowed access are separate operations. Keep a borrow tied to its owner and lifetime. Effects describe callable capabilities, including suspension; a loan cannot survive suspension unless the contract permits it and its owner remains live. The <code>susp</code> alias represents the same effect as <code>suspends</code> in the target.</p><p><strong>Contributor exercise:</strong> Add positive and negative CFG cases for a move during a live borrow, branch joins, loop-carried loans, stale generation after cancellation and cleanup of acquired resources. State the lifetime parameters, alias assumptions and failure behavior. Reject unsafe raw-pointer access in untrusted actor profiles.</p><p><strong>Read next:</strong> <a href="https://github.com/atto-lang/atto-spec/blob/main/spec/23-effects-and-lifetimes.md">Effects and lifetimes</a> · <a href="https://github.com/atto-lang/atto-spec/blob/main/language/susp-effect-shorthand-v1.md">Suspension effect aliases</a> · <a href="https://github.com/atto-lang/atto-platform-conformance/blob/main/contracts/implicit-argument-borrow-v1.json">Implicit borrow matrix</a>.</p>
         <h3>Binding rights are not ownership rights</h3><p>Separate compile-time const eligibility, runtime non-rebindable val, and rebindable let from referent-write permission mut. The same binding can hold an owned value or a checked loan. A move must invalidate the previous owning authority; shared readers are not owners. In the v2 class-field profile the implicit binding is val, not let. Do not use raw pointers in untrusted code or infer raw-pointer permission from a lifetime annotation. The older effects chapter deliberately excludes Rust ampersand/star syntax from its canonical ownership profile; later pointer proposals need an explicit edition decision rather than silent conflation.</p><p>See <a href="https://github.com/atto-lang/atto-spec/blob/main/language/class-field-binding-defaults-v2.md">class field defaults v2</a> and <a href="https://github.com/atto-lang/atto-spec/blob/main/spec/23-effects-and-lifetimes.md">effects and lifetime obligations</a>. The latter requires typed CFG/MIR proofs plus admitted effects, flow-sensitive loans and actor-region generation fencing. Suspension must not extend a loan beyond its owner; cancel and drain before reusing storage. Missing summaries or unknown dynamic calls are not proof of safety.</p><h3>Destructuring and a single root anchor</h3><pre tabindex="0"><code>let (a, val r, mut j) = fixtures();
 let (a, r, mut j) as val foo = fixtures();</code></pre><p>Separate target examples from <a href="https://github.com/atto-lang/atto-spec/blob/main/language/tuple-destructuring-v1.md">tuple binding and alias rules</a>; explicit delimiters and singleton classification follow the newer aggregate edition. Evaluate the RHS once, preserve a single owning root, and test partial moves and loan conflicts.</p>
+        <h3>Inferred and explicitly named lifetimes</h3><p>Design target: a lifetime is a proof relation, not a runtime value. Elide it when the return's origin is uniquely inferred; explicitly name it when there are multiple possible owners. The two signatures below illustrate independent lifetime parameters. The returned loan in first may originate only from x, not y.</p><pre tabindex="0"><code>fnc identity&lt;T&gt;(x: Borrow&lt;T&gt;) -&gt; Borrow&lt;T&gt; {
+    return x;
+}
+
+fnc first&lt;T, lt! a, lt! b&gt;(
+    x: Borrow&lt;T, lt=a&gt;,
+    y: Borrow&lt;T, lt=b&gt;
+) -&gt; Borrow&lt;T, lt=a&gt; {
+    return x;
+}</code></pre><p>See <a href="https://github.com/atto-lang/atto-spec/blob/main/spec/27-inferred-lifetimes.md">inferred lifetimes</a>. A named lifetime cannot extend an owner, and expiry of a loan never turns the borrowed binding into an owner. Change return x to return y as a negative test when b is not proven to outlive a. Add branch and loop liveness cases and verify no artifact for rejected accesses.</p><h3>Suspension is a may-effect</h3><pre tabindex="0"><code>// Independent target alternatives:
+pub susp fnc f(): int { return await 42; }
+pub suspends fnc f(): int { return await 42; }
+pub ⧖ fnc f(): int { return await 42; }
+pub ∂ fnc f(): int { return await 42; }</code></pre><p>The four spellings denote the same may-suspend effect; duplicate markers are errors, and a suspending callable type differs from a nonsuspending type. Test both immediately-ready and genuinely parked operations. See <a href="https://github.com/atto-lang/atto-spec/blob/main/language/susp-effect-shorthand-v1.md">effect aliases</a>.</p>
       </section>
       <section class="contrib-card" id="optional-errors" data-keywords="Option Result optional ? match trap named argument error">
         <h2><span class="contrib-num">30</span>Optional values, typed errors and explicit effects</h2>
@@ -520,14 +564,34 @@ end
 describe(&quot;A&quot;, None)
 describe(&quot;A&quot;, Some(&quot;Ace&quot;), city: Some(&quot;Lima&quot;))
 describe(name: &quot;A&quot;, nickname: None, retries: 5)</code></pre><p>Historical v1 target examples from <a href="https://github.com/atto-lang/atto-spec/blob/main/spec/27-optional-and-named-arguments.md">optional and named arguments</a>; the same chapter separately proposes a v2 migration with independent omission and None defaults. Do not flatten these profiles. A required Option parameter cannot simply be omitted; a plain string is not an Option. Check explicit None, omitted arguments, duplicate names and evaluation order. Error paths and cancellation are distinct outcomes.</p>
+        <h3>Structured value failure and lexical cleanup</h3><p>Candidate syntax from the maybe/else contract, not a compiler-certified example. Each successful pattern introduces a binder only on its success path; else handles every failure alternative. This is not an exception handler.</p><pre tabindex="0"><code>define pub fnc load_balance(int id) -&gt; Result[float, Error] as
+  defer log(&quot;balance complete&quot;);
+
+  return maybe
+    Ok(user) ?= fetch_user(id);
+    Ok(account) ?= fetch_account(user);
+    Ok(balance) ?= get_balance(account);
+    Ok(balance)
+  else
+    Err(reason) -&gt; {
+      log_error(reason);
+      Err(reason)
+    };
+  end;
+end</code></pre><p>See <a href="https://github.com/atto-lang/atto-spec/blob/main/language/maybe-else-defer-v1.md">maybe/else and defer</a>. Cleanup in the maybe body precedes entry into its else handler; the enclosing defer has its enclosing scope. Do not interpret ?= as a general assignment or retry. Test early failure at every binding, once-only cleanup and original error identity.</p>
       </section>
       <section class="contrib-card" id="runtime-systems" data-keywords="scheduler mailbox backpressure supervision theatre distributed cancellation io">
         <h2><span class="contrib-num">31</span>Schedulers, supervision, distributed actors and I/O</h2>
         <p>Contribute to bounded admission, non-reentrant actor turns, cooperative suspension, cancellation and deterministic cleanup before adding higher-level distributed abstractions. Separate ordinary application messages from authenticated supervisor control. Distributed identity, leases, replay, idempotency and fault recovery need explicit contracts; local send acceptance does not prove remote delivery or exactly-once execution.</p><p><strong>Contributor exercise:</strong> Model full queues, expired leases, duplicate delivery, restart with a new incarnation, shutdown races and cancellation of suspended work. Validate a real guest and runtime, not just a source-free scheduler model. Treat deployment, tracing, persistence and proxy integration as separate gates.</p><p><strong>Read next:</strong> <a href="https://github.com/atto-lang/atto-spec/blob/main/spec/05-actors-and-state.md">Actor lifecycle</a> · <a href="https://github.com/atto-lang/atto-spec/blob/main/spec/20-virtual-actors-directory-inspection.md">Virtual actors</a> · <a href="https://github.com/atto-lang/atto-spec/blob/main/spec/27-channel-immediate-probes.md">Immediate channel probes</a>.</p>
+        <h3>Immediate channel admission and ownership recovery</h3><p>In the <a href="https://github.com/atto-lang/atto-spec/blob/main/spec/27-channel-immediate-probes.md">immediate channel probe target</a>, <code>try writech ch, take! message</code> returns exactly one of Accepted, Full(original) or Closed(original). The latter two return the original owning payload rather than dropping it or silently parking a sender. Acceptance is admission, not processing completion. Normal readch may suspend; immediate probes do not register waiters. Test both close/write orderings, rendezvous without a receiver, retry, cancellation and no duplicate owner.</p><h3>Distributed supervision and durable delivery</h3><p>Keep supervision separate from placement, durable event logs and external queue delivery. A useful theatre-style architecture has separate supervision, placement/directory, persistence, deployment and telemetry contracts; these are contributor design workstreams, not certified std APIs. For remote dispatch use an incarnation or lease generation, explicit expiry and idempotency keys, and reject stale completions. Test crashes both before and after external commit. Do not claim exactly-once effects from a mailbox acknowledgement.</p>
       </section>
       <section class="contrib-card" id="data-layout" data-keywords="struct layout AoS SoA AoSoA flatten value type alignment">
         <h2><span class="contrib-num">32</span>Data-oriented storage, structs and flattened values</h2>
         <p>Choose physical storage independently of structural type identity. AoS groups fields by element, SoA groups each field across elements, and AoSoA tiles elements into bounded blocks. Flattening a value is a target optimization, not an excuse to remove ownership or lifetime checks.</p><p><strong>Contributor exercise:</strong> Add checked offset/size arithmetic, alignment, tail and empty cases, owner generation checks, immutable read loans and exclusive writes. Test overlapping leases, stale views, structural mutation under a live loan, and equivalence of observable results across layouts.</p><p><strong>Read next:</strong> <a href="https://github.com/atto-lang/atto-spec/blob/main/spec/27-collection-layout-named-generics.md">Collection layouts</a> · <a href="https://github.com/atto-lang/atto-spec/blob/main/language/primitive-object-storage-java-llvm-v1.md">Primitive and object storage target</a> · <a href="https://github.com/atto-lang/atto-platform-conformance/blob/main/contracts/collection-layout-v1/README.md">Layout fixture contract</a>.</p>
+        <h3>Named generic parameters and bundles</h3><p>A compile-time parameter bundle is not a runtime Record. The following target assumes Array declares type and size parameters; the refined bundle changes size without changing the element type.</p><pre tabindex="0"><code>type T = &lt;type=int, size=5&gt;;
+type X = T with {size=6};
+const Array&lt;T&gt; a = [1, 2, 3, 4, 5];
+const Array&lt;X&gt; b = [1, 2, 3, 4, 5, 6];</code></pre><p>See <a href="https://github.com/atto-lang/atto-spec/blob/main/language/parametric-bundles-inference-v1.md">named parametric bundles</a>. Verify unique static parameter binding, conflicting overrides, extent checks and exact instantiated layout. A named size parameter does not itself establish a storage or ABI implementation.</p>
       </section>
       <section class="contrib-card" id="verification" data-keywords="formal verification SMT model negative tests CI evidence parity">
         <h2><span class="contrib-num">33</span>Conformance, differential testing and formal verification</h2>
@@ -535,6 +599,7 @@ describe(name: &quot;A&quot;, nickname: None, retries: 5)</code></pre><p>Histori
 # From the atto-platform-conformance repository.
 # This checks source integrity, not compiler or guest execution.</code></pre><p>For a semantic change, add positive and negative fixtures, intended diagnostics/no artifact for compile rejection, and output or exit oracles for real compiled guests. Use bounded exhaustive checks or SMT for invariants (state the bounds, assumptions and negative controls), then connect model properties to implementation and runtime tests. An UNSAT result proves only the modeled formula under its assumptions.</p><p><strong>Read next:</strong> <a href="https://github.com/atto-lang/atto-platform-conformance/blob/main/fixtures/numeric-guest-v1/manifest.json">Numeric guest manifest</a> · <a href="https://github.com/atto-lang/atto-platform-conformance/blob/main/tests/numeric-guest-source-v1.test.mjs">Source integrity test</a> · <a href="https://github.com/atto-lang/atto-platform-conformance">Conformance repository</a>.</p>
         <h3>Evidence promotion rubric</h3><p>For each feature, publish the exact spec revision, fixture path and blob, backend/profile, compiler tree, toolchain and invocation, observed diagnostic or executed output, and authenticated CI run/job/step. Include a mutation or negative control that demonstrates the oracle rejects a defective implementation. Bounded exhaustive enumeration establishes only the stated bound; an SMT UNSAT result establishes only the encoded property and assumptions. Do not mark a source fragment runnable until the exact program compiles and executes on that backend. A source-only regression suite is useful but is not guest execution.</p>
+        <h3>Per-example compatibility: what may be claimed</h3><div class="table-scroll"><table><thead><tr><th>Example family</th><th>Specification status</th><th>Portable guest evidence in this guide</th></tr></thead><tbody><tr><td>Actor attached state and signatures</td><td>Target</td><td>Not qualified; link to fixture registry</td></tr><tr><td>Record, Tuple and Pair constructors</td><td>Versioned target</td><td>Not qualified; edition-sensitive</td></tr><tr><td>Lifetime relations and suspension aliases</td><td>Target</td><td>Not qualified for all aliases and backend profiles</td></tr><tr><td>Persistent collections</td><td>Partial narrow proof documented by spec</td><td>Not qualified for these exact combined examples</td></tr><tr><td>Sequence patterns and maybe/else</td><td>Proposed target</td><td>Not qualified</td></tr></tbody></table></div><p>A feature-family receipt is not an exact-example receipt. When adding a runnable example, link the source fixture and exact backend evidence; keep target examples non-autorunnable until verified.</p>
       </section>
       <section class="contrib-card" id="review-release" data-keywords="CI NOT_EXECUTED review merge conflict Pages release security">
         <h2><span class="contrib-num">34</span>Review, exact-head CI and responsible release</h2>
