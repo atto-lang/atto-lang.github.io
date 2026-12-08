@@ -367,6 +367,7 @@ export const PUBLICATION_ASSETS = Object.freeze([
   'atto-the-pl/index.html',
   'comparisons/index.html',
   'comparisons/comparisons.css',
+  'contributing/index.html',
   // Reviewed presentation assets, never an entire directory wildcard.
   'deck/index.html',
   'deck/deck.css',
@@ -375,6 +376,8 @@ export const PUBLICATION_ASSETS = Object.freeze([
   'survey/survey.css',
   'survey/survey.js',
   'assets/site.css',
+  'assets/contributing.css',
+  'assets/contributing-search.js',
   'assets/atto-logo.svg',
   'assets/atto-mark.svg',
   'assets/favicon-32x32.png',
@@ -528,6 +531,11 @@ export async function packagePlayground({
         if (inspected.split(trustedTag).length !== 2) throw new Error('Missing or duplicate survey entry script');
         validationHtml = inspected.replace(trustedTag, '');
       }
+      if (name === 'contributing/index.html') {
+        const trustedTag = '<script src="../assets/contributing-search.js" defer></script>';
+        if (inspected.split(trustedTag).length !== 2) throw new Error('Missing or duplicate contributing entry script');
+        validationHtml = inspected.replace(trustedTag, '');
+      }
       if (!/^<!doctype html>/i.test(validationHtml.trimStart()) ||
           /<script\b|<iframe\b|<object\b|<embed\b/i.test(validationHtml) ||
           /<[^>]+\bon[a-z]+\s*=/i.test(validationHtml) ||
@@ -547,9 +555,9 @@ export async function packagePlayground({
       if (/@import\b|url\s*\(/i.test(content)) throw new Error('External CSS dependency is forbidden: ' + name);
     } else if (name.endsWith('.js')) {
       // Restrict executable website JS to this audited, small, offline-only file.
-      if (!['deck/deck.js','survey/survey.js'].includes(name) || bytes.length > 16384 ||
+      if (!['deck/deck.js','survey/survey.js','assets/contributing-search.js'].includes(name) || bytes.length > 16384 ||
           /\b(?:eval|Function)\s*\(|document\.write\s*\(|\.innerHTML\s*=|\bfetch\s*\(|XMLHttpRequest|WebSocket|\bimport\s*\(/.test(content)) {
-        throw new Error('Unsafe deck publication script: ' + name);
+        throw new Error('Unsafe publication script: ' + name);
       }
     }
     publicationEntries.push({name, bytes: releaseBytes});
