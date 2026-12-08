@@ -525,6 +525,23 @@ export const PUBLICATION_ASSETS = Object.freeze([
  * traversal, private source path or duplicate name turn it into a file-copy
  * primitive. Validate BEFORE reading inputs or removing the prior destination.
  */
+// The digest commits to the sorted path-to-byte-hash mapping of every reviewed image.
+export function validateLogoGallery(entries) {
+  const expected = PUBLICATION_ASSETS.filter(p => p.startsWith('logos/images/')).sort();
+  const actual = entries.filter(e => e.name.startsWith('logos/images/')).sort((a,b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+  if (expected.length !== 105 || actual.length !== expected.length ||
+      actual.some((e,i) => e.name !== expected[i])) throw new Error('Logo gallery asset inventory mismatch');
+  const digest = createHash('sha256');
+  for (const {name,bytes} of actual) {
+    if (!Buffer.isBuffer(bytes) || bytes.length < 12 || bytes.length > MAX_ASSET_BYTES ||
+        bytes.toString('ascii',0,4) !== 'RIFF' || bytes.toString('ascii',8,12) !== 'WEBP' ||
+        bytes.readUInt32LE(4) + 8 !== bytes.length) throw new Error('Invalid gallery WebP: ' + name);
+    digest.update(name + ' ' + createHash('sha256').update(bytes).digest('hex') + '\n');
+  }
+  if (digest.digest('hex') !== '718cd0ebe17efb2630cdc59435c2db593fe6713f66d10e5f85123803cb318496')
+    throw new Error('Logo gallery asset digest mismatch');
+}
+
 export function validateReleasePaths(playAssets = ASSETS, publicationAssets = PUBLICATION_ASSETS) {
   for (const [scope, names] of [['play', playAssets], ['publication', publicationAssets]]) {
     if (!Array.isArray(names) || new Set(names).size !== names.length) {
@@ -670,6 +687,7 @@ export async function packagePlayground({
     }
     publicationEntries.push({name, bytes: releaseBytes});
   }
+  validateLogoGallery(publicationEntries);
   const byName = n => entries.find(e => e.name === n).bytes;
   const wasm = byName('public/atto_compiler.wasm');
   const receipt = JSON.parse(byName('public/atto_compiler.receipt.json').toString('utf8'));
