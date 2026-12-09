@@ -28,15 +28,16 @@ test('canonical arithmetic preview is discoverable but cannot masquerade as exec
   assert.equal(html.split('value="preview/' + key + '"').length - 1, 1);
   assert.equal(release.split("'examples/preview/" + key + ".atto'").length - 1, 1);
   assert.match(source, /^\/\/ SYNTAX PREVIEW — NOT browser-lowered/);
-  assert.match(source, /fnc half\(int numerator, int denominator\): float/);
+  assert.match(source, /fnc quotient\(int numerator, int denominator\): int/);
   assert.match(source, /return numerator \/ denominator;/);
   assert.match(source, /return \(numerator \+ 1\) \/ denominator;/);
-  assert.match(source, /val quotient: float = half\(5, 2\)/);
+  assert.match(source, /val positive: int = quotient\(5, 2\)/);
+  assert.match(source, /val negative: int = quotient\(-5, 2\)/);
   assert.match(source, /12 \^\^ 10/);
   assert.match(source, /1 <<< 63/);
   assert.match(source, /Xor\(true, false\)/);
   assert.match(source, /\^ 42;/);
-  for (const negative of ['float cannot implicitly narrow', 'checked fault',
+  for (const negative of ['explicit floating operands', 'checked fault',
     '0..63', 'Boolean XOR', 'NEVER infix XOR', 'not shift']) {
     assert.ok(source.includes(negative), negative);
   }
@@ -62,11 +63,15 @@ test('pinned Rust/Wasm compiler must reject obsolete semantics and execute the c
   // violates one contract. A single early caret failure must not hide a
   // second, potentially dangerous masked-shift or integer-division bug.
   const forbidden = [
-    ['unproven generic divisor cannot lower checked division to float',
-      'fnc half(int numerator, int denominator): float { return numerator / denominator; }\n' +
-      'pub fnc main(): int { if half(5, 2) eq 2.5 then return 42; fi return 1; }'],
-    ['integer quotient cannot implicitly narrow to int',
-      'pub fnc main(): int { return 7 / 2; }'],
+    // Current merged spec: signed int/int truncates toward zero. For this
+    // pinned profile, typed ordinary-error division is not qualified.
+    // A later profile with exact typed-error guest receipts needs its own gate.
+    ['literal zero divisor must fail closed in this pinned profile',
+      'pub fnc main(): int { return 7 / 0; }'],
+    ['literal signed division overflow must fail closed in this pinned profile',
+      'pub fnc main(): int { return -9223372036854775808 / -1; }'],
+    ['unproved divisor must fail closed in this pinned profile',
+      'fnc divide(int x, int y): int { return x / y; } pub fnc main(): int { return divide(7, 0); }'],
     ['single infix caret is not integer XOR',
       'pub fnc main(): int { return 12 ^ 10; }'],
     ['boolean double caret is not XOR',
@@ -89,6 +94,12 @@ test('pinned Rust/Wasm compiler must reject obsolete semantics and execute the c
   }
 
   const canonical = [
+    ['signed literal quotient truncates toward zero', 'pub fnc main(): int { return 7 / 2; }', 3n],
+    ['negative dividend truncates toward zero', 'pub fnc main(): int { return -7 / 2; }', -3n],
+    ['negative divisor truncates toward zero', 'pub fnc main(): int { return 7 / -2; }', -3n],
+    ['two negative operands yield a positive quotient', 'pub fnc main(): int { return -7 / -2; }', 3n],
+    ['signed minimum divided by one', 'pub fnc main(): int { return -9223372036854775808 / 1; }', -9223372036854775808n],
+    ['integer quotient stays exact beyond binary64 precision', 'pub fnc main(): int { return 9007199254740993 / 1; }', 9007199254740993n],
     ['prefix ^ returns from the callable',
       'pub fnc main(): int { ^ 42; }', 42n],
     ['integer ^^ is bitwise XOR',
