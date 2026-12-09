@@ -9,9 +9,9 @@ permalink: /whitepapers/README.html
 This directory contains the published AttoLang white-paper series.
 
 - Public landing page: https://atto-lang.github.io/whitepapers/
-- Publication version: 0.4
+- Publication version: 0.5
 - Initial publication date: 2026-11-08
-- Current collection revision: 0.4 · 11 papers
+- Candidate collection revision: 0.5 · 68 papers (deployment unverified)
 - Repository: https://github.com/atto-lang/atto-lang.github.io
 
 ## Editorial and graphics audit
@@ -31,6 +31,64 @@ See [the latest editorial and graphics audit](AUDIT.md) for findings, correction
 9. [Multi-Tenant Isolation and Security](09-multi-tenant-isolation-and-security.md)
 10. [Performance Engineering and Cross-Backend Conformance](10-performance-and-conformance.md)
 11. [Async Programming and Structured Concurrency](11-async-programming-and-structured-concurrency.md)
+
+12. [The AttoLang Standard Library](12-standard-library.md)
+13. [Generics, Macros and Compile-Time Programming](13-compile-time-programming.md)
+14. [AttoLang in the Browser](14-browser-execution.md)
+15. [Mobile and Desktop Applications](15-mobile-desktop.md)
+16. [Distributed Actor Services: Beyond Microservices and SOA](16-distributed-actor-services.html)
+17. [Atto Theatre: A Distributed Application Platform](17-atto-theatre.md)
+18. [Distributed State, Consistency and Replication](18-distributed-state.md)
+19. [Event Sourcing and CQRS with Durable Actors](19-event-sourcing-cqrs.md)
+20. [Location-Transparent Actors and Distributed Messaging](20-location-transparent-actors.md)
+21. [Fault-Tolerant Computing and Self-Healing Systems](21-fault-tolerance.md)
+22. [The Actor-Based Modular Monolith](22-actor-modular-monolith.md)
+23. [CPU Cache Locality and Actor-Aware Memory Allocation](23-cpu-cache-locality.md)
+24. [Data-Oriented Programming: AoS, SoA and AoSoA](24-data-oriented-layouts.md)
+25. [Deterministic Memory Reclamation Without Garbage Collection](25-deterministic-reclamation.md)
+26. [NUMA-Aware Scheduling and CPU Affinity](26-numa-affinity.md)
+27. [Flattened Value Types and Zero-Copy Data Structures](27-flattened-value-types.md)
+28. [Predictable Tail Latency and Low-Latency Computing](28-tail-latency.md)
+29. [Escape Analysis, Stack Allocation and Allocation Elimination](29-escape-analysis.md)
+30. [Correct by Construction: Formal Methods in AttoLang](30-correct-by-construction.md)
+31. [Formal Verification of Ownership and Borrowing](31-ownership-verification.md)
+32. [Formally Verified Actor Scheduling](32-verified-scheduling.md)
+33. [Deadlock Freedom and Concurrency Safety](33-deadlock-concurrency.md)
+34. [Provably Safe Arithmetic and Compiler Optimizations](34-safe-arithmetic.md)
+35. [Translation Validation Across Compiler Backends](35-translation-validation.md)
+36. [Safety-Critical Software Development with AttoLang](36-safety-critical.md)
+37. [AttoLang for Platform Engineers, SREs and DevOps](37-platform-engineering.md)
+38. [Actor-Level Deployment, Scaling and Orchestration](38-actor-orchestration.md)
+39. [In-Process Observability and Actor-Level Telemetry](39-actor-observability.md)
+40. [Serverless Computing with Long-Lived Actors](40-serverless-actors.md)
+41. [Backpressure, Admission Control and Overload Protection](41-backpressure.md)
+42. [Actor-Level Resource Accounting and Cost Optimization](42-resource-accounting.md)
+43. [Zero-Downtime Deployments and Rolling Actor Upgrades](43-rolling-upgrades.md)
+44. [A Programming Language for AI-Assisted Software Engineering](44-ai-assisted-engineering.md)
+45. [Semantic Code Indexing and AI-Native Compiler Infrastructure](45-semantic-indexing.md)
+46. [Cross-Language Proxy Actors and Polyglot Computing](46-polyglot-proxy-actors.md)
+47. [AI Agents as Durable, Supervised Actors](47-durable-ai-agents.md)
+48. [Incremental Compilation and Intelligent Build Systems](48-incremental-compilation.md)
+49. [AttoLang for High-Performance Financial Systems](49-financial-systems.md)
+50. [Embedded Databases and Actor-Owned Persistent State](50-embedded-state.md)
+51. [Avoiding CPU Cache Thrashing in Actor Systems](51-avoid-cpu-cache-thrashing.md)
+52. [Custom Heap Allocations: Actor-Owned Arenas, Slabs and Pools](52-custom-heap-allocations.md)
+53. [AttoIndex: Compiler-Native Intelligence for Humans and AI](53-atto-index-rs.md)
+54. [AttoLang and Rust: Ownership and Concurrency](54-vs-rust.md)
+55. [AttoLang and Go: Scheduling and Memory](55-vs-go.md)
+56. [AttoLang and Java: AOT, Tasks and Memory](56-vs-java.md)
+57. [AttoLang and Erlang: Fault Tolerance and Actors](57-vs-erlang.md)
+58. [AttoLang and Elixir: Distributed Application Development](58-vs-elixir.md)
+59. [AttoLang and Pony: Reference Capabilities and Actor Safety](59-vs-pony.md)
+60. [AttoLang and Zig: Explicit Allocation and Low-Level Control](60-vs-zig.md)
+61. [AttoLang and C++: Performance and Static Safety](61-vs-cpp.md)
+62. [AttoLang and Akka: Distributed Actor Architecture](62-vs-akka.md)
+63. [AttoLang and Vert.x: Reactive Applications](63-vs-vertx.md)
+64. [AttoLang and Orleans: Virtual Actors](64-vs-orleans.md)
+65. [AttoLang and Kubernetes: Complementary Orchestration](65-vs-kubernetes.md)
+66. [AttoLang and Seastar: Shard-per-Core Execution](66-vs-seastar.md)
+67. [AttoLang and Temporal: Durable Execution](67-vs-temporal.md)
+68. [AttoLang and Ray: Distributed Computing and AI Workloads](68-vs-ray.md)
 
 ## Editorial and evidence policy
 
@@ -66,11 +124,11 @@ The [playground compiler contract](../play/docs/COMPILER_CONTRACT.md) describes 
 
 ## Series roadmap
 
-Planned papers include the canonical standard library, compile-time generics and macros, browser and Web Worker execution, and mobile/desktop application architecture.
+The four formerly planned papers are included as research briefs (12–15). Papers 17–68 extend the series into enterprise architecture, hardware, formal methods, operations, AI, tooling and comparisons. Paper 16 retains its extended treatment.
 
 ## Diagrams and visual assets
 
-The architecture figures are authored as editable SVG source in `assets/`. Each paper embeds its corresponding figure with descriptive alternative text and a caption. Keep figures conceptual unless the caption identifies a verified implementation detail. SVGs should remain text-based, have an accessible title and description, and avoid external script, font, or image dependencies.
+The architecture figures are authored as editable SVG source in `assets/`. Foundational papers and new Markdown research briefs embed their corresponding figures; the extended standalone Paper 16 uses text and tables instead. Each illustrated paper with descriptive alternative text and a caption. Keep figures conceptual unless the caption identifies a verified implementation detail. SVGs should remain text-based, have an accessible title and description, and avoid external script, font, or image dependencies.
 
 ## Documentation validation
 
