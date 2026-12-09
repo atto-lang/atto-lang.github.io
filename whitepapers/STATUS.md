@@ -39,7 +39,7 @@ permalink: /whitepapers/STATUS.html
 | 27 Flattened Value Types and Zero-Copy Data Structures | Candidate (design) | No new implementation, performance or conformance claim |
 | 28 Predictable Tail Latency and Low-Latency Computing | Candidate (design) | No new implementation, performance or conformance claim |
 | 29 Escape Analysis, Stack Allocation and Allocation Elimination | Candidate (design) | No new implementation, performance or conformance claim |
-| 30 Correct by Construction: Formal Methods in AttoLang | Candidate (design) | No new implementation, performance or conformance claim |
+| 30 Correct by Construction: Engineering Methodologies for AttoLang | Candidate (design) | No new implementation, performance or conformance claim |
 | 31 Formal Verification of Ownership and Borrowing | Candidate (design) | No new implementation, performance or conformance claim |
 | 32 Formally Verified Actor Scheduling | Candidate (design) | No new implementation, performance or conformance claim |
 | 33 Deadlock Freedom and Concurrency Safety | Candidate (design) | No new implementation, performance or conformance claim |

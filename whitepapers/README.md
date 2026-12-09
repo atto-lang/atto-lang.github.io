@@ -49,7 +49,7 @@ See [the latest editorial and graphics audit](AUDIT.md) for findings, correction
 27. [Flattened Value Types and Zero-Copy Data Structures](27-flattened-value-types.md)
 28. [Predictable Tail Latency and Low-Latency Computing](28-tail-latency.md)
 29. [Escape Analysis, Stack Allocation and Allocation Elimination](29-escape-analysis.md)
-30. [Correct by Construction: Formal Methods in AttoLang](30-correct-by-construction.md)
+30. [Correct by Construction: Engineering Methodologies for AttoLang](30-correct-by-construction.md)
 31. [Formal Verification of Ownership and Borrowing](31-ownership-verification.md)
 32. [Formally Verified Actor Scheduling](32-verified-scheduling.md)
 33. [Deadlock Freedom and Concurrency Safety](33-deadlock-concurrency.md)
