@@ -31,7 +31,6 @@ See [the latest editorial and graphics audit](AUDIT.md) for findings, correction
 9. [Multi-Tenant Isolation and Security](09-multi-tenant-isolation-and-security.md)
 10. [Performance Engineering and Cross-Backend Conformance](10-performance-and-conformance.md)
 11. [Async Programming and Structured Concurrency](11-async-programming-and-structured-concurrency.md)
-
 12. [The AttoLang Standard Library](12-standard-library.md)
 13. [Generics, Macros and Compile-Time Programming](13-compile-time-programming.md)
 14. [AttoLang in the Browser](14-browser-execution.md)
@@ -128,7 +127,7 @@ The four formerly planned papers are included as research briefs (12–15). Pape
 
 ## Diagrams and visual assets
 
-The architecture figures are authored as editable SVG source in `assets/`. Foundational papers and new Markdown research briefs embed their corresponding figures; the extended standalone Paper 16 uses text and tables instead. Each illustrated paper with descriptive alternative text and a caption. Keep figures conceptual unless the caption identifies a verified implementation detail. SVGs should remain text-based, have an accessible title and description, and avoid external script, font, or image dependencies.
+The architecture figures are authored as editable SVG source in `assets/`. Foundational papers and new Markdown research briefs embed their corresponding figures; the extended standalone Paper 16 uses text and tables instead. Each illustrated paper provides descriptive alternative text and a caption. Keep figures conceptual unless the caption identifies a verified implementation detail. SVGs should remain text-based, have an accessible title and description, and avoid external script, font, or image dependencies.
 
 ## Documentation validation
 

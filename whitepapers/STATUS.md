@@ -21,7 +21,6 @@ permalink: /whitepapers/STATUS.html
 | 09 Multi-Tenant Isolation and Security | Published (design) | Security model; no blanket production sandbox certification |
 | 10 Performance and Conformance | Published (design) | Measurement methodology; no benchmark numbers or parity assertion |
 | 11 Async Programming and Structured Concurrency | Published (design) | Task lifecycle design and guest conformance requirements; backend completion unproven |
-
 | 12 The AttoLang Standard Library | Candidate (design) | No new implementation, performance or conformance claim |
 | 13 Generics, Macros and Compile-Time Programming | Candidate (design) | No new implementation, performance or conformance claim |
 | 14 AttoLang in the Browser | Candidate (design) | No new implementation, performance or conformance claim |

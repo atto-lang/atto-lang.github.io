@@ -25,7 +25,7 @@ Facts carry explicit coverage gaps and EXACT/MAY/UNKNOWN edge certainty. Structu
 
 ## What would establish the claim?
 
-The README records a November 29 baseline of 66 host tests on main cc8f790, not current-head CI or full guest parity. Reproduce with locked cargo tests and fixture ingest/parity; verify fresh producer output and clean-versus-incremental equality. See [AttoIndex source and status](https://github.com/atto-lang/atto-index.rs) and its acceptance criteria.
+The README records a November 29 baseline of 66 host tests on main cc8f790, not current-head CI or full guest parity. Reproduce with locked cargo tests and fixture ingest/parity; verify fresh producer output and clean-versus-incremental equality. See [AttoIndex source and status](https://github.com/atto-lang/atto-index.rs) and [release acceptance criteria](https://github.com/atto-lang/atto-index.rs/blob/main/docs/ACCEPTANCE.md). The [historical baseline revision](https://github.com/atto-lang/atto-index.rs/tree/cc8f790) is identified in the source README.
 
 **Evidence boundary:** Historical host receipts do not certify current compiler integration, guest execution or release readiness.
 
