@@ -50,7 +50,8 @@
     });
 
     chips.forEach(function (chip) {
-      var target = document.querySelector(chip.getAttribute("href"));
+      var anchor = chip.querySelector('a[href^="#"]');
+      var target = anchor ? document.getElementById(anchor.getAttribute("href").slice(1)) : null;
       chip.hidden = target ? target.hidden : false;
     });
 
