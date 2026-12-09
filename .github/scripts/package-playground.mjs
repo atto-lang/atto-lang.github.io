@@ -365,6 +365,114 @@ export function validateBrandPng(bytes, name) {
 export const PUBLICATION_ASSETS = Object.freeze([
   'index.html',
   'atto-the-pl/index.html',
+  // Explicitly reviewed community logo gallery; no directory wildcard.
+  'logos/index.html',
+  'logos/logos.css',
+  'logos/images/s01-source.webp',
+  'logos/images/s01-01.webp',
+  'logos/images/s01-02.webp',
+  'logos/images/s01-03.webp',
+  'logos/images/s01-04.webp',
+  'logos/images/s01-05.webp',
+  'logos/images/s01-06.webp',
+  'logos/images/s01-07.webp',
+  'logos/images/s01-08.webp',
+  'logos/images/s01-09.webp',
+  'logos/images/s02-source.webp',
+  'logos/images/s02-01.webp',
+  'logos/images/s02-02.webp',
+  'logos/images/s02-03.webp',
+  'logos/images/s02-04.webp',
+  'logos/images/s02-05.webp',
+  'logos/images/s02-06.webp',
+  'logos/images/s02-07.webp',
+  'logos/images/s02-08.webp',
+  'logos/images/s02-09.webp',
+  'logos/images/s02-10.webp',
+  'logos/images/s02-11.webp',
+  'logos/images/s02-12.webp',
+  'logos/images/s02-13.webp',
+  'logos/images/s02-14.webp',
+  'logos/images/s02-15.webp',
+  'logos/images/s02-16.webp',
+  'logos/images/s02-17.webp',
+  'logos/images/s02-18.webp',
+  'logos/images/s02-19.webp',
+  'logos/images/s02-20.webp',
+  'logos/images/s03-source.webp',
+  'logos/images/s03-01.webp',
+  'logos/images/s03-02.webp',
+  'logos/images/s03-03.webp',
+  'logos/images/s03-04.webp',
+  'logos/images/s03-05.webp',
+  'logos/images/s03-06.webp',
+  'logos/images/s04-source.webp',
+  'logos/images/s04-01.webp',
+  'logos/images/s04-02.webp',
+  'logos/images/s04-03.webp',
+  'logos/images/s04-04.webp',
+  'logos/images/s04-05.webp',
+  'logos/images/s04-06.webp',
+  'logos/images/s04-07.webp',
+  'logos/images/s04-08.webp',
+  'logos/images/s04-09.webp',
+  'logos/images/s05-source.webp',
+  'logos/images/s05-01.webp',
+  'logos/images/s05-02.webp',
+  'logos/images/s05-03.webp',
+  'logos/images/s05-04.webp',
+  'logos/images/s05-05.webp',
+  'logos/images/s05-06.webp',
+  'logos/images/s05-07.webp',
+  'logos/images/s05-08.webp',
+  'logos/images/s05-09.webp',
+  'logos/images/s06-source.webp',
+  'logos/images/s06-01.webp',
+  'logos/images/s07-source.webp',
+  'logos/images/s07-01.webp',
+  'logos/images/s08-source.webp',
+  'logos/images/s08-01.webp',
+  'logos/images/s09-source.webp',
+  'logos/images/s09-01.webp',
+  'logos/images/s10-source.webp',
+  'logos/images/s10-01.webp',
+  'logos/images/s11-source.webp',
+  'logos/images/s11-01.webp',
+  'logos/images/s11-02.webp',
+  'logos/images/s11-03.webp',
+  'logos/images/s11-04.webp',
+  'logos/images/s11-05.webp',
+  'logos/images/s11-06.webp',
+  'logos/images/s11-07.webp',
+  'logos/images/s11-08.webp',
+  'logos/images/s11-09.webp',
+  'logos/images/s11-10.webp',
+  'logos/images/s11-11.webp',
+  'logos/images/s11-12.webp',
+  'logos/images/s11-13.webp',
+  'logos/images/s11-14.webp',
+  'logos/images/s11-15.webp',
+  'logos/images/s11-16.webp',
+  'logos/images/s12-source.webp',
+  'logos/images/s12-01.webp',
+  'logos/images/s13-source.webp',
+  'logos/images/s13-01.webp',
+  'logos/images/s14-source.webp',
+  'logos/images/s14-01.webp',
+  'logos/images/s15-source.webp',
+  'logos/images/s15-01.webp',
+  'logos/images/s16-source.webp',
+  'logos/images/s16-01.webp',
+  'logos/images/s17-source.webp',
+  'logos/images/s17-01.webp',
+  'logos/images/s18-source.webp',
+  'logos/images/s18-01.webp',
+  'logos/images/s19-source.webp',
+  'logos/images/s19-01.webp',
+  'logos/images/s20-source.webp',
+  'logos/images/s20-01.webp',
+  'logos/images/s21-source.webp',
+  'logos/images/s21-01.webp',
   'comparisons/index.html',
   'comparisons/comparisons.css',
   'contributing/index.html',
@@ -417,6 +525,23 @@ export const PUBLICATION_ASSETS = Object.freeze([
  * traversal, private source path or duplicate name turn it into a file-copy
  * primitive. Validate BEFORE reading inputs or removing the prior destination.
  */
+// The digest commits to the sorted path-to-byte-hash mapping of every reviewed image.
+export function validateLogoGallery(entries) {
+  const expected = PUBLICATION_ASSETS.filter(p => p.startsWith('logos/images/')).sort();
+  const actual = entries.filter(e => e.name.startsWith('logos/images/')).sort((a,b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+  if (expected.length !== 105 || actual.length !== expected.length ||
+      actual.some((e,i) => e.name !== expected[i])) throw new Error('Logo gallery asset inventory mismatch');
+  const digest = createHash('sha256');
+  for (const {name,bytes} of actual) {
+    if (!Buffer.isBuffer(bytes) || bytes.length < 12 || bytes.length > MAX_ASSET_BYTES ||
+        bytes.toString('ascii',0,4) !== 'RIFF' || bytes.toString('ascii',8,12) !== 'WEBP' ||
+        bytes.readUInt32LE(4) + 8 !== bytes.length) throw new Error('Invalid gallery WebP: ' + name);
+    digest.update(name + ' ' + createHash('sha256').update(bytes).digest('hex') + '\n');
+  }
+  if (digest.digest('hex') !== '718cd0ebe17efb2630cdc59435c2db593fe6713f66d10e5f85123803cb318496')
+    throw new Error('Logo gallery asset digest mismatch');
+}
+
 export function validateReleasePaths(playAssets = ASSETS, publicationAssets = PUBLICATION_ASSETS) {
   for (const [scope, names] of [['play', playAssets], ['publication', publicationAssets]]) {
     if (!Array.isArray(names) || new Set(names).size !== names.length) {
@@ -562,6 +687,7 @@ export async function packagePlayground({
     }
     publicationEntries.push({name, bytes: releaseBytes});
   }
+  validateLogoGallery(publicationEntries);
   const byName = n => entries.find(e => e.name === n).bytes;
   const wasm = byName('public/atto_compiler.wasm');
   const receipt = JSON.parse(byName('public/atto_compiler.receipt.json').toString('utf8'));
