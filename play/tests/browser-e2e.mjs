@@ -13,6 +13,19 @@ const previewOracle = new Map(JSON.parse(await readFile(new URL('../example-back
   .preview.filter(x => x.expect === 'exec').map(x => [x.name, x]));
 const root = process.env.ATTO_STATIC_ROOT ? resolve(process.env.ATTO_STATIC_ROOT) : resolve(new URL('..', import.meta.url).pathname);
 const mime = { '.html':'text/html', '.css':'text/css', '.js':'text/javascript', '.wasm':'application/wasm', '.md':'text/plain' };
+// The contributing page has exactly three required static assets plus
+// the existing reviewed logo and icon assets. Do not expose arbitrary
+// sibling files or repository sources from the browser test server.
+const contributorAssets = new Map([
+  ['/contributing/', 'contributing/index.html'],
+  ['/assets/contributing.css', 'assets/contributing.css'],
+  ['/assets/contributing-search.js', 'assets/contributing-search.js'],
+  ['/assets/site.css', 'assets/site.css'],
+  ['/assets/atto-logo.svg', 'assets/atto-logo.svg'],
+  ['/assets/atto-mark.svg', 'assets/atto-mark.svg'],
+  ['/assets/favicon-32x32.png', 'assets/favicon-32x32.png'],
+  ['/assets/apple-touch-icon.png', 'assets/apple-touch-icon.png']
+]);
 const requests = [];
 const server = createServer(async (req, res) => {
   requests.push({method:req.method, url:req.url});
@@ -21,6 +34,15 @@ const server = createServer(async (req, res) => {
     if (parsed.pathname === '/release-manifest.json' && process.env.ATTO_STATIC_ROOT) {
       const bytes = await readFile(resolve(root, '../release-manifest.json'));
       res.writeHead(200, {'Content-Type':'application/json','Cache-Control':'no-store'});
+      res.end(bytes);
+      return;
+    }
+    if (contributorAssets.has(parsed.pathname)) {
+      const name = contributorAssets.get(parsed.pathname);
+      const bytes = await readFile(resolve(root, '..', name));
+      const types = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8',
+        '.js':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.png':'image/png'};
+      res.writeHead(200, {'Content-Type':types[extname(name)],'X-Content-Type-Options':'nosniff','Cache-Control':'no-store'});
       res.end(bytes);
       return;
     }
@@ -123,6 +145,43 @@ try {
   await cdp('Page.enable');
   await cdp('Runtime.enable');
   await cdp('Page.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
+  const guideUrl = new URL('/contributing/', base).href;
+  const guideNavigation = await cdp('Page.navigate', {url:guideUrl});
+  assert.ok(!guideNavigation.errorText, guideNavigation.errorText);
+  await poll(() => js("location.href===" + JSON.stringify(guideUrl) +
+    "&&document.readyState==='complete'&&!!document.querySelector('#contrib-search')"), 'contributing route and deferred script');
+  const guideSnapshot = "(()=>{const cards=[...document.querySelectorAll('#contrib-sections > section.contrib-card')];const chips=[...document.querySelectorAll('.contrib-chip')];return {cards:cards.map(c=>({id:c.id,hidden:c.hidden})),chips:chips.map(c=>({id:c.querySelector('a').hash.slice(1),hidden:c.hidden})),status:document.querySelector('#contrib-status').textContent,query:document.querySelector('#contrib-search').value,focused:document.activeElement?.closest('section')?.id};})()";
+  const guideView = () => js(guideSnapshot);
+  const guideSearch = value => js("(()=>{const e=document.querySelector('#contrib-search');e.value="+JSON.stringify(value)+";e.dispatchEvent(new Event('input',{bubbles:true}));})()");
+  const guideKey = key => js("document.querySelector('#contrib-search').dispatchEvent(new KeyboardEvent('keydown',{key:"+JSON.stringify(key)+",bubbles:true,cancelable:true}))");
+  const initialGuide = await guideView();
+  assert.ok(initialGuide.cards.length >= 34);
+  assert.deepEqual(initialGuide.cards, initialGuide.chips);
+  assert.equal(new Set(initialGuide.cards.map(c=>c.id)).size, initialGuide.cards.length);
+  await guideSearch('  ReCoRd   delimiter  ');
+  const filteredGuide = await guideView();
+  assert.deepEqual(filteredGuide.cards, filteredGuide.chips);
+  const visibleGuide = filteredGuide.cards.filter(c=>!c.hidden);
+  assert.ok(visibleGuide.length > 0 && visibleGuide.length < initialGuide.cards.length);
+  assert.ok(visibleGuide.some(c=>c.id==='record-delimiters'));
+  await guideKey('Enter');
+  assert.equal((await guideView()).focused, visibleGuide[0].id);
+  await guideSearch('not-a-real-section-000000');
+  const emptyGuide = await guideView();
+  assert.ok(emptyGuide.cards.every(c=>c.hidden));
+  assert.ok(emptyGuide.chips.every(c=>c.hidden));
+  assert.equal(emptyGuide.status, 'No matching sections.');
+  await guideKey('Escape');
+  const resetGuide = await guideView();
+  assert.equal(resetGuide.query,'');
+  assert.ok(resetGuide.cards.every(c=>!c.hidden));
+  await guideSearch('record delimiter');
+  await js("document.querySelector('.contrib-chip a[href=\"#record-delimiters\"]').click()");
+  const jumpedGuide = await guideView();
+  assert.equal(jumpedGuide.query,'');
+  assert.ok(jumpedGuide.cards.every(c=>!c.hidden));
+  assert.ok(jumpedGuide.chips.every(c=>!c.hidden));
+  ok('contributing guide actual DOM search, navigation and keyboard regression');
   await navigate(base);
   ok('static site resolves under /play/');
   assert.equal(await js("document.querySelector('#enable-recovery').disabled"),false);
