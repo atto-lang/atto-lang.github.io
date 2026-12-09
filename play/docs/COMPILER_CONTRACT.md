@@ -95,11 +95,7 @@ bounded per actor; a synchronous runaway actor can force the parent
 to terminate its entire tenant Worker, including its healthy actors.
 Browser Workers alone are not OS sandboxes for mutually hostile tenants.
 
-**Language drift:** current AttoLang policy reserves `%`, `^`, and `^^`,
-while some Boolean-operator candidate branches propose `^^` as XOR. Resolve
-the syntax conflict through the shared specification and executed negative
-source→no-artifact tests. Do not infer an artifact's operator behavior from
-stale prose or advertise cross-backend parity before it is verified.
+**Language drift:** the canonical target in [spec #143](https://github.com/atto-lang/atto-spec/pull/143) and [owner decisions #151](https://github.com/atto-lang/atto-spec/pull/151) uses statement-leading `^ expression;` as return, integer `^^` as XOR, Boolean `Xor(bool,bool)`, and triple-angle shifts with checked counts 0..63. It does not silently truncate integer division to an integer. These are target semantics, not claims about the current pinned Wasm binary. The separate canonical arithmetic admission suite must qualify actual emitted guests and reject superseded semantics without an artifact. No host panic-code mapping or public compiler pin changes here; the shift diagnostic ABI requires independent execution evidence.
 
 ## Integrity
 

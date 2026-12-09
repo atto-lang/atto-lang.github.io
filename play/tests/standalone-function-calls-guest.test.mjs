@@ -34,6 +34,8 @@ test('showcase calls a standalone function and pipelines through compiled guest 
   assert.equal(binary.length, receipt.compiler_bytes);
   assert.equal(receipt.source_repository, 'atto-lang/atto-source.rs');
   const source = await read('examples/preview/function-pipeline.atto');
+  assert.equal(createHash('sha1').update('blob ' + Buffer.byteLength(source) + '\0').update(source).digest('hex'),
+    'a29743b5ca5c415fd5896186cdeb88e2eb406dcf', 'preserve historical function-pipeline source identity');
   assert.match(source, /fnc twice\(int x\): int/);
   const result = await actual_guest(source);
   assert.equal(result.kind, 'success');

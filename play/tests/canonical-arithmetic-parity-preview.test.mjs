@@ -41,7 +41,9 @@ test('canonical arithmetic preview is discoverable but cannot masquerade as exec
     assert.ok(source.includes(negative), negative);
   }
   assert.match(canonicalTrap, /trap checked_id\(5\)/);
-  assert.ok(legacyTrap.length > 0, 'retain the exact historical fixture');
+  assert.equal(createHash('sha1').update('blob ' + Buffer.byteLength(legacyTrap) + '\0').update(legacyTrap).digest('hex'),
+    'd58da3fb80e726daee2f66a87191d367d122d23a', 'preserve historical legacy trap source identity');
+  assert.match(legacyTrap, /trap expression.*Option<T>/);
   assert.match(app, /Legacy pinned-compiler demonstration: trap returns Option here/);
 });
 
