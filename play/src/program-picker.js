@@ -1,5 +1,54 @@
 import { readPrograms, saveProgram, deleteProgram, exportPrograms, importPrograms, decodeBackup, MAX_BACKUP_BYTES } from './saved-programs.js';
 
+// A present authority marker must never fall back to legacy storage.
+// Open once on demand; a failed/closed session stays fenced until reload.
+export function deferredEditorLibrarySession(open) {
+  if (typeof open !== 'function') throw new TypeError('Session opener required');
+  let opening, active, unsubscribe, closed = false;
+  const listeners = new Set();
+  const assertOpen = () => { if (closed) throw Error('Program library session closed'); };
+  const notify = state => {
+    if (!closed) for (const listener of [...listeners]) {
+      try { listener(structuredClone(state)); } catch { /* advisory UI notification */ }
+    }
+  };
+  async function get() {
+    assertOpen();
+    if (!opening) opening = Promise.resolve().then(open).then(session => {
+      if (closed) { session.close(); throw Error('Program library session closed'); }
+      try { unsubscribe = session.subscribe(notify); }
+      catch (error) { session.close(); throw error; }
+      active = session;
+      return session;
+    });
+    const session = await opening;
+    assertOpen();
+    return session;
+  }
+  return {
+    subscribe(listener) {
+      assertOpen();
+      if (typeof listener !== 'function') throw new TypeError('Listener required');
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    async refresh() { const session = await get(); assertOpen(); return session.refresh(); },
+    async load(name) { const session = await get(); assertOpen(); return session.load(name); },
+    async exportBackup() { const session = await get(); assertOpen(); return session.exportBackup(); },
+    async commit(operation, revision) {
+      const captured = structuredClone(operation);
+      const session = await get(); assertOpen();
+      return session.commit(captured, revision);
+    },
+    close() {
+      if (closed) return;
+      closed = true;
+      listeners.clear();
+      try { unsubscribe?.(); } finally { active?.close(); }
+    }
+  };
+}
+
 /** Keep native editor and built-in samples; user programs are explicitly saved
  * only to this origin's localStorage, never sent to a program service.
  */

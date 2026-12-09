@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { installProgramPicker } from '../src/program-picker.js';
+import { installProgramPicker, deferredEditorLibrarySession } from '../src/program-picker.js';
 const tick = () => new Promise(resolve => setImmediate(resolve));
 function deferred() {
   let resolve, reject;
@@ -110,4 +110,58 @@ test('new shared initialization clears an in-flight sample gate',async t=>{
   assert.deepEqual(h.states,[true,false]);
   assert.equal(h.selector.value,'custom:new');
   assert.equal(h.editor.value,'');
+});
+
+test('deferred storage opens once, preserves captured revision and isolates notifications', async () => {
+  const d=deferred(); let opens=0, closes=0, notify, commits=[];
+  const session=deferredEditorLibrarySession(()=>{opens++;return d.promise;});
+  const seen=[];
+  session.subscribe(()=>{throw Error('advisory failure');});
+  const remove=session.subscribe(s=>seen.push(s));
+  assert.equal(opens,0);
+  const operation={kind:'create',name:'original',source:'one'};
+  const first=session.commit(operation,7);
+  operation.name='changed';
+  const second=session.refresh();
+  await tick(); assert.equal(opens,1);
+  d.resolve({subscribe(fn){notify=fn;return ()=>{notify=null;};},close(){closes++;},
+    refresh:async()=>({revision:8,programs:[]}),
+    commit:async(op,revision)=>{commits.push({op,revision});return {revision:8};}});
+  await Promise.all([first,second]);
+  assert.deepEqual(commits,[{op:{kind:'create',name:'original',source:'one'},revision:7}]);
+  notify({revision:8,programs:[]});
+  assert.equal(seen.length,1);remove();notify({revision:9,programs:[]});
+  assert.equal(seen.length,1);
+  session.close();session.close();assert.equal(closes,1);
+  await assert.rejects(session.refresh(),/closed/);
+});
+test('failed transactional open never silently retries or falls back', async () => {
+  let opens=0;
+  const session=deferredEditorLibrarySession(async()=>{opens++;throw Error('authority mismatch');});
+  await assert.rejects(session.refresh(),/authority mismatch/);
+  await assert.rejects(session.commit({kind:'delete',name:'a'},1),/authority mismatch/);
+  assert.equal(opens,1);session.close();
+});
+test('closing before deferred open completes retires late session without committing', async () => {
+  const d=deferred();let closes=0,subscribes=0,commits=0;
+  const session=deferredEditorLibrarySession(()=>d.promise);
+  const pending=session.commit({kind:'delete',name:'a'},1);
+  session.close();
+  d.resolve({close(){closes++;},subscribe(){subscribes++;},commit(){commits++;}});
+  await assert.rejects(pending,/closed/);
+  assert.deepEqual([closes,subscribes,commits],[1,0,0]);
+});
+
+// Test the lab transformation against the real current HTML entrypoint.
+test('source-only recovery lab rewrites the exact public module URL once', async () => {
+  const {readFile}=await import('node:fs/promises');
+  const {renderRecoveryLab}=await import('./recovery-lab-server.mjs');
+  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+  const rendered=renderRecoveryLab(html);
+  assert.equal((rendered.match(/src="\/play\/src\/recovery-lab\.js"/g)||[]).length,1);
+  assert.ok(!rendered.includes('src="/play/src/app.js"'));
+  assert.ok(rendered.includes('id="enable-recovery" disabled'));
+  assert.equal((rendered.match(/id="recovery-status"/g)||[]).length,1);
+  assert.equal((rendered.match(/id="recovery-lab-status"/g)||[]).length,1);
+  assert.throws(()=>renderRecoveryLab(html.replace('/play/src/app.js','/unexpected.js')),/anchors changed/);
 });

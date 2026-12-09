@@ -41,8 +41,8 @@ test('canonical arithmetic preview is discoverable but cannot masquerade as exec
     assert.ok(source.includes(negative), negative);
   }
   assert.match(canonicalTrap, /trap checked_id\(5\)/);
-  assert.match(legacyTrap, /LEGACY PINNED COMPILER SEMANTICS/);
-  assert.match(app, /Legacy pinned Rust\/Wasm trap \(Option-based\)/);
+  assert.ok(legacyTrap.length > 0, 'retain the exact historical fixture');
+  assert.match(app, /Legacy pinned-compiler demonstration: trap returns Option here/);
 });
 
 test('pinned Rust/Wasm compiler must reject obsolete semantics and execute the canonical subset', async t => {
@@ -63,6 +63,8 @@ test('pinned Rust/Wasm compiler must reject obsolete semantics and execute the c
     ['unproven generic divisor cannot lower checked division to float',
       'fnc half(int numerator, int denominator): float { return numerator / denominator; }\n' +
       'pub fnc main(): int { if half(5, 2) eq 2.5 then return 42; fi return 1; }'],
+    ['integer quotient cannot implicitly narrow to int',
+      'pub fnc main(): int { return 7 / 2; }'],
     ['single infix caret is not integer XOR',
       'pub fnc main(): int { return 12 ^ 10; }'],
     ['boolean double caret is not XOR',
@@ -90,9 +92,7 @@ test('pinned Rust/Wasm compiler must reject obsolete semantics and execute the c
     ['integer ^^ is bitwise XOR',
       'pub fnc main(): int { return 12 ^^ 10; }', 6n],
     ['signed i64 shift at distance 63',
-      'pub fnc main(): int { return 1 <<< 63; }', -9223372036854775808n],
-    ['checked integer division truncates toward zero',
-      'pub fnc main(): int { return 7 / 2; }', 3n]
+      'pub fnc main(): int { return 1 <<< 63; }', -9223372036854775808n]
   ];
   for (const [name, source, expected] of canonical) {
     await t.test('compiled Wasm guest: ' + name, () => {

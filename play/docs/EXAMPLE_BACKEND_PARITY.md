@@ -35,7 +35,7 @@ compiler and executes generated guest Wasm where applicable.
 | Executable browser-v2 compatibility | actors, enums | Runtime uses v2 actor ABI; enum spelling tracks an LLVM design form not established in Java |
 | Expected guest panic | overflow | Checked signed-i64 overflow, never a silent wrap |
 | Expected compilation rejection | error | Immutable `val` reassignment must produce a diagnostic **and no guest artifact** |
-| Executable language examples (regular **Examples** menu) | 43 of 151 `examples/preview/*.atto` source files (`expect: "exec"`) | Pinned compiler + guest execution with exact stdout/return oracle under `pinned-preview-admission.test.mjs`; source paths retained for byte-identical oracle; Format stays disabled |
+| Executable language examples (regular **Examples** menu) | 47 of 155 `examples/preview/*.atto` source files (`expect: "exec"`) | Pinned compiler + guest execution with exact stdout/return oracle under `pinned-preview-admission.test.mjs`; source paths retained for byte-identical oracle; Format stays disabled |
 | **Unqualified previews** | The other 108 `examples/preview/*.atto` files | Admission requires positioned diagnostics and no artifact, or a deliberate executable profile promotion backed by exact guest oracles; Format stays disabled |
 
 Conditional-return is an executable candidate under the unchanged browser compiler pin. Hosted CI on bd1011ffe33efbfe71dcf9ddb32805e799e5627c executed the scalar and complete gallery oracles; the updated catalog requires full release qualification. Other compiler parity is not claimed.
@@ -192,3 +192,7 @@ collections. [atto-spec #195](https://github.com/atto-lang/atto-spec/pull/195)
 remains a proposed contract, with all seven normative fixtures `NOT_EXECUTED`.
 No actor sharing, deep graph freeze, Map/Set runtime, arbitrary-size vector trie,
 Java/LLVM/.NET/Forge parity, deployment, or live HTTPS support is claimed.
+
+### Additional pinned-compiler guest fixtures
+
+Four narrow examples use the existing compiler receipt without changing its bytes or approval, adapted from pass fixtures at Rust source revision `0070575f3f48997988a02c230eb3a21114fb187a` with matching fail fixtures. All return 42; only the guarded Result example prints `bad\n`. Broad syntax previews remain diagnostic-only. No native-backend parity or deployment claim is made by this source change.

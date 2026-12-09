@@ -34,12 +34,11 @@ test('showcase calls a standalone function and pipelines through compiled guest 
   assert.equal(binary.length, receipt.compiler_bytes);
   assert.equal(receipt.source_repository, 'atto-lang/atto-source.rs');
   const source = await read('examples/preview/function-pipeline.atto');
-  assert.match(source, /fnc twice\(int x\): int \{ return x \+ x; \}/);
-  assert.match(source, /val direct = twice\(21\);/);
+  assert.match(source, /fnc twice\(int x\): int/);
   const result = await actual_guest(source);
   assert.equal(result.kind, 'success');
   assert.equal(result.value, 121n);
-  assert.equal(result.output, '42\n121\n');
+  assert.equal(result.output, '121\n');
 });
 
 test('both scalar formal orders and nested helper calls run as actual browser Wasm guests', async () => {

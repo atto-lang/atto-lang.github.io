@@ -21,7 +21,7 @@
     <div class="intro showcase-intro">
       <div class="eyebrow"><span class="pulse"></span> REAL RUST COMPILER · REAL WASM GUESTS</div>
       <h1>Code that <em>actually runs.</em></h1>
-      <p>These <strong>43 language programs</strong> compile with the exact SHA-pinned Atto Rust/Wasm browser compiler. Choose Compile &amp; execute to load the unchanged Atto source and run the generated guest WebAssembly in a disposable Worker. The output shown here is the expected test oracle, not a prerecorded execution.</p>
+      <p>These <strong>47 language programs</strong> compile with the exact SHA-pinned Atto Rust/Wasm browser compiler. Choose Compile &amp; execute to load the unchanged Atto source and run the generated guest WebAssembly in a disposable Worker. The output shown here is the expected test oracle, not a prerecorded execution.</p>
       <p class="showcase-caveat">This showcase is limited to the pinned browser compiler. It does not establish Java, LLVM, .NET or other backend parity. Unsupported design previews remain separately labeled in the playground and never generate a fake guest.</p>
     </div>
     <section class="showcase-section" aria-labelledby="group-1">
@@ -205,6 +205,30 @@
           <p class="showcase-oracle">Expected main() → <code>63</code></p>
           <p class="showcase-output"><span>STDOUT</span> 84 ↵ 43</p>
           <div class="showcase-actions"><a data-example="preview/borrow-checking" href="../?example=preview%2Fborrow-checking&amp;run=1">Compile &amp; execute</a><a href="../examples/preview/borrow-checking.atto">View Atto source</a></div>
+        </article>
+        <article class="showcase-card">
+          <h3>Caret return: early exits and integer XOR</h3>
+          <p class="showcase-oracle">Expected main() → <code>42</code></p>
+          <p class="showcase-output"><span>STDOUT</span> no output</p>
+          <div class="showcase-actions"><a data-example="preview/caret-return-guest" href="../?example=preview%2Fcaret-return-guest&amp;run=1">Compile &amp; execute</a><a href="../examples/preview/caret-return-guest.atto">View Atto source</a></div>
+        </article>
+        <article class="showcase-card">
+          <h3>Result matching: guarded error payload</h3>
+          <p class="showcase-oracle">Expected main() → <code>42</code></p>
+          <p class="showcase-output"><span>STDOUT</span> bad ↵</p>
+          <div class="showcase-actions"><a data-example="preview/result-guard-guest" href="../?example=preview%2Fresult-guard-guest&amp;run=1">Compile &amp; execute</a><a href="../examples/preview/result-guard-guest.atto">View Atto source</a></div>
+        </article>
+        <article class="showcase-card">
+          <h3>Nested Option and Result: typed guards</h3>
+          <p class="showcase-oracle">Expected main() → <code>42</code></p>
+          <p class="showcase-output"><span>STDOUT</span> no output</p>
+          <div class="showcase-actions"><a data-example="preview/nested-option-result-guest" href="../?example=preview%2Fnested-option-result-guest&amp;run=1">Compile &amp; execute</a><a href="../examples/preview/nested-option-result-guest.atto">View Atto source</a></div>
+        </article>
+        <article class="showcase-card">
+          <h3>Non-lexical borrows: independent copy after last use</h3>
+          <p class="showcase-oracle">Expected main() → <code>42</code></p>
+          <p class="showcase-output"><span>STDOUT</span> no output</p>
+          <div class="showcase-actions"><a data-example="preview/borrow-nll-copy-guest" href="../?example=preview%2Fborrow-nll-copy-guest&amp;run=1">Compile &amp; execute</a><a href="../examples/preview/borrow-nll-copy-guest.atto">View Atto source</a></div>
         </article>
         <article class="showcase-card">
           <h3>Ownership: independent flat-class copy!!</h3>
