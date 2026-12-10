@@ -132,10 +132,7 @@ try {
   assert.equal(narrow.documentWidth, 390);
   await send('Emulation.clearDeviceMetricsOverride');
   console.log('PASS: six editors form two columns and three rows, then stack on narrow screens');
-  const exported = await js(`(async () => {
-    const manifest = document.querySelector('#package-manifest');
-    manifest.value = manifest.value.replace('0.1.0', '0.2.0');
-    manifest.dispatchEvent(new Event('input'));
+  const exportProject = () => js(`(async () => {
     const create = URL.createObjectURL;
     const click = HTMLAnchorElement.prototype.click;
     const revoke = URL.revokeObjectURL;
@@ -145,15 +142,39 @@ try {
       URL.createObjectURL = value => { blob = value; return 'blob:test'; };
       URL.revokeObjectURL = () => {};
       document.querySelector('#export-project').click();
-      return JSON.parse(await blob.text());
+      return {backup: blob ? JSON.parse(await blob.text()) : null,
+        status: document.querySelector('#export-status').textContent};
     } finally {
       URL.createObjectURL = create;
       HTMLAnchorElement.prototype.click = click;
       URL.revokeObjectURL = revoke;
     }
   })()`);
-  assert.equal(exported.files.length, 7);
-  assert.match(exported.files.find(file=>file.path==='.atto.pkg.toml').source, /version = "0\.2\.0"/);
+  const manifestText = await js(`(() => {
+    const manifest = document.querySelector('#package-manifest');
+    manifest.value = manifest.value.replace('0.1.0', '0.2.0') + '\\n# ' + 'x'.repeat(9000);
+    manifest.dispatchEvent(new Event('input'));
+    return manifest.value;
+  })()`);
+  const {backup} = await exportProject();
+  assert.equal(backup.files.length, 7);
+  assert.equal(backup.files.find(file=>file.path==='.atto.pkg.toml').source, manifestText);
+  await js("document.querySelector('#package-manifest').value = 'x'.repeat(524289)");
+  const rejectedBackup = await exportProject();
+  assert.equal(rejectedBackup.backup,null);
+  assert.match(rejectedBackup.status,/exceeds 512 KiB/);
+  await js("document.querySelector('#package-manifest').value = document.querySelector('#package-manifest').defaultValue");
+  const replaceExample = (button, accept) => js(`(() => {
+    const confirm = window.confirm;
+    let prompted = false;
+    try {
+      window.confirm = () => { prompted = true; return ${accept}; };
+      document.querySelector(${JSON.stringify(button)}).click();
+    } finally {
+      window.confirm = confirm;
+    }
+    return prompted;
+  })()`);
   assert.equal(await js("document.querySelector('#compile-project').disabled"),true);
   await js("document.querySelector('#check-project').click()");
   await until("['ready','unsupported','error'].includes(document.querySelector('#project-status')?.dataset.state)",'verified capability');
@@ -253,7 +274,12 @@ try {
       console.log('PASS: typed caller/callee diagnostics select exact original Unicode-aware offsets and retire stale navigation');
     }
     if (expectTransitive) {
-      await js("document.querySelector('#load-transitive').click()");
+      const projectText = "Array.from(document.querySelectorAll('[data-project-file], #package-manifest'), editor => editor.value)";
+      const before = await js(projectText);
+      assert.equal(await replaceExample('#load-transitive',false),true);
+      assert.deepEqual(await js(projectText),before);
+      assert.equal(await js("document.querySelector('#project-profile').value"),'direct');
+      assert.equal(await replaceExample('#load-transitive',true),true);
       assert.equal(await js("document.querySelector('#project-profile').value"),'transitive');
       assert.equal(await js("document.querySelector('#project-output').textContent"),'');
       await js("document.querySelector('#run-project').click()");
@@ -278,11 +304,7 @@ try {
       console.log('PASS: transitive workbench, shared dependency edit, original file diagnostic and recovery');
     }
     if (expectPackage) {
-      await js(`(() => {
-        const confirm = window.confirm;
-        try { window.confirm = () => true; document.querySelector('#load-package').click(); }
-        finally { window.confirm = confirm; }
-      })()`);
+      assert.equal(await replaceExample('#load-package',true),true);
       const runPackage = async () => {
         await js("document.querySelector('#run-project').click()");
         return until("['success','error'].includes(document.querySelector('#project-status').dataset.state) && document.querySelector('#project-output').textContent",'package run');

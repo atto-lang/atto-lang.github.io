@@ -1,5 +1,6 @@
 import { createWorkerTask } from '../src/worker-task.js';
 import { encodeProjectPackageV1, encodeProjectV1, projectDiagnosticOffset } from '../src/compiler.js';
+import { MAX_BACKUP_BYTES } from '../src/saved-programs.js';
 
 // Project source never enters the single-file picker, storage, or network.
 // Each build/run captures the entire current file map and uses fresh workers.
@@ -163,7 +164,7 @@ for (const editor of editors) editor.addEventListener('input', invalidateProject
 manifest.addEventListener('input', invalidateProject);
 profile.addEventListener('change', invalidateProject);
 transitiveExample.addEventListener('click', () => {
-  if (transitiveExample.disabled) return;
+  if (transitiveExample.disabled || !window.confirm('Replace the source files with the transitive example?')) return;
   profile.value = 'transitive';
   editors.forEach((editor,i) => { editor.value = transitiveSources[i]; });
   invalidateProject();
@@ -180,11 +181,15 @@ exportButton.addEventListener('click', () => {
   let url;
   try {
     const files = snapshot();
-    encodeProjectPackageV1(files, 0, manifest.value);
     files.push(['.atto.pkg.toml', manifest.value]);
+    const limitMessage = 'Project backup exceeds 512 KiB';
+    const textLength = files.reduce((total, [path, source]) => total + path.length + source.length, 0);
+    if (textLength > MAX_BACKUP_BYTES) throw new Error(limitMessage);
     const json = JSON.stringify({format:'atto.project.v1',entry:files[0][0],
       files:files.map(([path,source])=>({path,source}))},null,2);
-    url = URL.createObjectURL(new Blob([json],{type:'application/json'}));
+    const backup = new Blob([json], {type:'application/json'});
+    if (backup.size > MAX_BACKUP_BYTES) throw new Error(limitMessage);
+    url = URL.createObjectURL(backup);
     const link = document.createElement('a');
     link.href = url;
     link.download = 'demo.atto-project.json';
