@@ -3,6 +3,7 @@ export const COMPILER_ABI = 2;
 const MAX_GUEST_BYTES = 1 << 20;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });
+const roundTrip = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
 // ATP1 length-framed project request. Paths are canonical ASCII logical
 // project-relative .atto files, not URLs. Never flatten or rewrite source.
@@ -32,7 +33,7 @@ export function encodeProjectV1(files, entry, capacity = 65536) {
     const p = encoder.encode(path), s = encoder.encode(source);
     // Reject unpaired UTF-16 surrogates rather than silently compiling U+FFFD.
     // ignoreBOM preserves a leading U+FEFF in the round trip.
-    if (new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(s) !== source)
+    if (roundTrip.decode(s) !== source)
       throw new TypeError('E_UTF8: invalid source string');
     length += 6 + p.length + s.length;
     if (length > capacity) throw new RangeError('E_SOURCE_LIMIT: project request exceeds input capacity');
@@ -47,6 +48,24 @@ export function encodeProjectV1(files, entry, capacity = 65536) {
     bytes.set(s,offset); offset += s.length;
   }
   return bytes;
+}
+
+// ATM1 embeds the editable manifest as UTF-8 plus the original ATP1 frame.
+export function encodeProjectPackageV1(files, entry, manifest, capacity = 65536) {
+  if (typeof manifest !== 'string' || manifest.length > 8192)
+    throw new TypeError('E_MANIFEST: .atto.pkg.toml must be text no larger than 8 KiB');
+  const metadata = encoder.encode(manifest);
+  if (metadata.length > 8192 || roundTrip.decode(metadata) !== manifest)
+    throw new TypeError('E_MANIFEST: .atto.pkg.toml must be valid UTF-8 no larger than 8 KiB');
+  if (!Number.isSafeInteger(capacity) || capacity > 65536 || capacity < 14 + metadata.length)
+    throw new RangeError('E_SOURCE_LIMIT: project request exceeds input capacity');
+  const frame = encodeProjectV1(files, entry, capacity - 6 - metadata.length);
+  const request = new Uint8Array(6 + metadata.length + frame.length);
+  request.set([65, 84, 77, 49]);
+  new DataView(request.buffer).setUint16(4, metadata.length, true);
+  request.set(metadata, 6);
+  request.set(frame, 6 + metadata.length);
+  return request;
 }
 
 // Optional ATP1 diagnostic extension: 0 means unknown, otherwise a
@@ -158,6 +177,7 @@ export async function createCompiler(compilerBytes) {
   return {
     supportsProjectV1: typeof api.compile_project_v1 === 'function',
     supportsProjectTransitiveV1: typeof api.compile_project_v1 === 'function' && typeof api.compile_project_transitive_v1 === 'function',
+    supportsProjectPackageV1: typeof api.compile_project_package_v1 === 'function',
     compile(source) {
       assertHealthy();
       if (typeof source !== 'string') throw new TypeError('source must be a string');
@@ -182,6 +202,15 @@ export async function createCompiler(compilerBytes) {
       try { bytes = encodeProjectV1(files, entry, capacity); }
       catch (error) { return diagnostic(error.message); }
       return compileBytes(bytes, length => api.compile_project_transitive_v1(length), bytes[4] | (bytes[5] << 8));
+    },
+    compileProjectPackage(files, entry, manifest) {
+      assertHealthy();
+      if (typeof api.compile_project_package_v1 !== 'function')
+        return diagnostic('E_PROJECT_UNSUPPORTED: pinned compiler has no package manifest ABI');
+      let bytes;
+      try { bytes = encodeProjectPackageV1(files, entry, manifest, capacity); }
+      catch (error) { return diagnostic(error.message); }
+      return compileBytes(bytes, length => api.compile_project_package_v1(length));
     }
   };
 }

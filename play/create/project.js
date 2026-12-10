@@ -1,9 +1,10 @@
 import { createWorkerTask } from '../src/worker-task.js';
-import { encodeProjectV1, projectDiagnosticOffset } from '../src/compiler.js';
+import { encodeProjectPackageV1, encodeProjectV1, projectDiagnosticOffset } from '../src/compiler.js';
 
 // Project source never enters the single-file picker, storage, or network.
 // Each build/run captures the entire current file map and uses fresh workers.
 const editors = [...document.querySelectorAll('textarea[data-project-file]')];
+const manifest = document.querySelector('#package-manifest');
 const check = document.querySelector('#check-project');
 const compile = document.querySelector('#compile-project');
 const run = document.querySelector('#run-project');
@@ -14,24 +15,37 @@ const output = document.querySelector('#project-output');
 const locations = document.querySelector('#project-diagnostics');
 const profile = document.querySelector('#project-profile');
 const transitiveExample = document.querySelector('#load-transitive');
+const packageExample = document.querySelector('#load-package');
 const transitiveSources = [
-  'use namespace demo;\nimport * as math from "./math.atto";\nimport * as fee from "./fee.atto";\npub fnc main(): int { return math.double(20) + fee.amount(); }',
+  'use namespace demo;\nimport * as math from "./math.atto";\nimport * as fee from "./fee.atto";\nimport * as bonus from "./bonus.atto";\npub fnc main(): int { return math.double(20) + fee.amount() + bonus.amount(); }',
   'use namespace math;\nimport * as tax from "./tax.atto";\nfnc twice(int x): int { return x+x; }\npub fnc double(int x): int { return twice(x) + tax.amount(); }',
   'use namespace fee;\nimport * as tax from "./tax.atto";\nimport * as discount from "./discount.atto";\npub fnc amount(): int { return tax.amount()+discount.amount(); }',
   'use namespace tax;\npub fnc amount(): int { return 1; }',
-  'use namespace discount;\npub fnc amount(): int { return 0; }'
+  'use namespace discount;\npub fnc amount(): int { return 0; }',
+  editors[5].defaultValue
 ];
+const packageSources = editors.map(editor => editor.defaultValue);
+packageSources[0] = packageSources[0].replace('import * as bonus from "./bonus.atto";',
+  "import namespace bonus from pkg 'playground-demo';");
+packageSources[1] = 'use namespace math;\n\npub fnc double(int x): int {\n  return x + x;\n}';
 const task = createWorkerTask();
 const compilerURL = new URL('../src/compiler-worker.js', import.meta.url);
 const runnerURL = new URL('../src/runner-worker.js', import.meta.url);
-let supported = false, transitiveSupported = false, busy = false, generation = 0;
+const profiles = {
+  direct: 'project-v1',
+  transitive: 'project-transitive-v1',
+  package: 'project-package-v1'
+};
+const supported = new Set();
+let busy = false, generation = 0;
 function controls() {
   const fenced = task.isFenced();
   check.disabled = busy || fenced;
-  profile.disabled = busy || fenced || !supported;
-  profile.options[1].disabled = !transitiveSupported;
-  transitiveExample.disabled = busy || fenced || !transitiveSupported;
-  compile.disabled = busy || fenced || !supported || (profile.value === 'transitive' && !transitiveSupported);
+  profile.disabled = busy || fenced || !supported.size;
+  for (const option of profile.options) option.disabled = !supported.has(option.value);
+  transitiveExample.disabled = busy || fenced || !supported.has('transitive');
+  packageExample.disabled = busy || fenced || !supported.has('package');
+  compile.disabled = busy || fenced || !supported.has(profile.value);
   run.disabled = compile.disabled;
 }
 function message(state, title, detail = '') {
@@ -71,7 +85,8 @@ function showLocations(result, files, token) {
   }
 }
 async function act(kind) {
-  if (busy || task.isFenced() || (kind !== 'check' && (!supported || (profile.value === 'transitive' && !transitiveSupported)))) return;
+  const selectedProfile = profile.value;
+  if (busy || task.isFenced() || (kind !== 'check' && !supported.has(selectedProfile))) return;
   const token = ++generation;
   busy = true;
   controls();
@@ -79,22 +94,33 @@ async function act(kind) {
   let files;
   try {
     if (kind === 'check') {
-      supported = false;
-      transitiveSupported = false;
+      supported.clear();
       message('checking', 'Checking verified compiler capability…');
       const result = await task.request(compilerURL, {kind:'project-capability-v1'}, 10000, 'Compiler check');
       if (!current()) return;
       if (!result?.ok) throw new Error(diagnostic(result));
-      supported = result.supportsProjectV1 === true;
-      transitiveSupported = supported && result.supportsProjectTransitiveV1 === true;
-      if (!transitiveSupported) profile.value = 'direct';
-      message(supported ? 'ready' : 'unsupported', supported ? 'Project compiler ready.' : 'Pinned compiler has no project-file-map ABI. Syntax preview only.');
+      if (result.supportsProjectV1 === true) supported.add('direct');
+      if (result.supportsProjectTransitiveV1 === true) supported.add('transitive');
+      if (result.supportsProjectPackageV1 === true) supported.add('package');
+      if (!supported.has(selectedProfile)) profile.value = supported.values().next().value ?? 'direct';
+      if (supported.size) {
+        message('ready', supported.has('package') ? 'Project compiler ready.' :
+          'Project compiler ready for file imports. Manifest editing and export are available. Package compilation requires a newer compiler.');
+      } else {
+        message('unsupported', 'Pinned compiler has no project-file-map ABI. Syntax preview only.');
+      }
       return;
     }
     files = snapshot();
-    encodeProjectV1(files, 0); // bounded validation before structured clone
+    const request = {kind: profiles[selectedProfile], files, entry: 0};
+    if (selectedProfile === 'package') {
+      request.manifest = manifest.value;
+      encodeProjectPackageV1(files, 0, request.manifest);
+    } else {
+      encodeProjectV1(files, 0);
+    }
     message('compiling', 'Compiling project…');
-    const compiled = await task.request(compilerURL,{kind:profile.value === 'transitive' ? 'project-transitive-v1' : 'project-v1',files,entry:0},10000,'Project compilation');
+    const compiled = await task.request(compilerURL, request, 10000, 'Project compilation');
     if (!current() || !same(files)) return;
     if (!compiled?.ok) {
       message('error','Project compilation rejected.',diagnostic(compiled));
@@ -134,11 +160,19 @@ function invalidateProject() {
   controls();
 }
 for (const editor of editors) editor.addEventListener('input', invalidateProject);
+manifest.addEventListener('input', invalidateProject);
 profile.addEventListener('change', invalidateProject);
 transitiveExample.addEventListener('click', () => {
-  if (busy || task.isFenced() || !transitiveSupported) return;
+  if (transitiveExample.disabled) return;
   profile.value = 'transitive';
   editors.forEach((editor,i) => { editor.value = transitiveSources[i]; });
+  invalidateProject();
+});
+packageExample.addEventListener('click', () => {
+  if (packageExample.disabled || !window.confirm('Replace the source files and manifest with the package example?')) return;
+  profile.value = 'package';
+  editors.forEach((editor, i) => { editor.value = packageSources[i]; });
+  manifest.value = manifest.defaultValue;
   invalidateProject();
 });
 // Export does not require a compiler, and is separate from compilation state.
@@ -146,7 +180,8 @@ exportButton.addEventListener('click', () => {
   let url;
   try {
     const files = snapshot();
-    encodeProjectV1(files, 0); // same path, UTF-8 and total input budget as build
+    encodeProjectPackageV1(files, 0, manifest.value);
+    files.push(['.atto.pkg.toml', manifest.value]);
     const json = JSON.stringify({format:'atto.project.v1',entry:files[0][0],
       files:files.map(([path,source])=>({path,source}))},null,2);
     url = URL.createObjectURL(new Blob([json],{type:'application/json'}));

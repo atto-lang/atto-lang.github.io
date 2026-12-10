@@ -20,6 +20,7 @@ const expectProject = Boolean(candidate) || receipt.project_abi === 1;
 const compilerModule = await WebAssembly.compile(candidate ?? await readFile(resolve(root,'public/atto_compiler.wasm')));
 const expectLocations = WebAssembly.Module.exports(compilerModule).some(e=>e.name==='project_error_file_v1' && e.kind==='function');
 const expectTransitive = expectProject && WebAssembly.Module.exports(compilerModule).some(e=>e.name==='compile_project_transitive_v1' && e.kind==='function');
+const expectPackage = WebAssembly.Module.exports(compilerModule).some(e=>e.name==='compile_project_package_v1' && e.kind==='function');
 const pin = candidate ? "export const COMPILER_SHA256 = '"+createHash('sha256').update(candidate).digest('hex')+"';\nexport const COMPILER_BYTES = "+candidate.length+";\n" : null;
 const mime = { '.js': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.wasm': 'application/wasm', '.md': 'text/plain; charset=utf-8' };
 const server = createServer(async (req, res) => {
@@ -98,13 +99,36 @@ try {
   }
   const nav=await send('Page.navigate',{url:`http://127.0.0.1:${serverPort}/play/create/`});
   assert.ok(!nav.errorText);
-  await until("document.querySelectorAll('textarea[data-project-file]').length===5",'five editors');
+  await until("document.querySelectorAll('textarea[data-project-file]:enabled:not([readonly])').length===6",'six editable source files');
   await until("document.querySelector('#check-project')?.disabled===false",'project controls initialized');
+  const exported = await js(`(async () => {
+    const manifest = document.querySelector('#package-manifest');
+    manifest.value = manifest.value.replace('0.1.0', '0.2.0');
+    manifest.dispatchEvent(new Event('input'));
+    const create = URL.createObjectURL;
+    const click = HTMLAnchorElement.prototype.click;
+    const revoke = URL.revokeObjectURL;
+    let blob;
+    try {
+      HTMLAnchorElement.prototype.click = () => {};
+      URL.createObjectURL = value => { blob = value; return 'blob:test'; };
+      URL.revokeObjectURL = () => {};
+      document.querySelector('#export-project').click();
+      return JSON.parse(await blob.text());
+    } finally {
+      URL.createObjectURL = create;
+      HTMLAnchorElement.prototype.click = click;
+      URL.revokeObjectURL = revoke;
+    }
+  })()`);
+  assert.equal(exported.files.length, 7);
+  assert.match(exported.files.find(file=>file.path==='.atto.pkg.toml').source, /version = "0\.2\.0"/);
   assert.equal(await js("document.querySelector('#compile-project').disabled"),true);
   await js("document.querySelector('#check-project').click()");
   await until("['ready','unsupported','error'].includes(document.querySelector('#project-status')?.dataset.state)",'verified capability');
   assert.equal(await js("document.querySelector('#load-transitive').disabled"),!expectTransitive);
   assert.equal(await js("document.querySelector('#project-profile').options[1].disabled"),!expectTransitive);
+  assert.equal(await js("document.querySelector('#load-package').disabled"),!expectPackage);
   if (!expectProject) {
     assert.equal(await js("document.querySelector('#project-status').dataset.state"),'unsupported');
     assert.equal(await js("document.querySelector('#run-project').disabled"),true);
@@ -117,6 +141,21 @@ try {
     await js("document.querySelector('#run-project').click()");
     await until("['success','error'].includes(document.querySelector('#project-status')?.dataset.state)",'execute');
     assert.equal(await js("document.querySelector('#project-output').textContent"),'main() → 42');
+    assert.equal(await js(`(() => {
+      const files = [...document.querySelectorAll('[data-project-file]')];
+      for (const file of files) {
+        file.value += '\\n// edited ' + file.dataset.projectFile;
+        file.dispatchEvent(new Event('input'));
+      }
+      const bonus = files[5];
+      bonus.value = bonus.value.replace('return 0', 'return 7');
+      bonus.dispatchEvent(new Event('input'));
+      return files.filter(file => file.value.includes('// edited ' + file.dataset.projectFile)).length;
+    })()`),6);
+    await js("document.querySelector('#run-project').click()");
+    await until("['success','error'].includes(document.querySelector('#project-status')?.dataset.state)",'sixth source edit');
+    assert.equal(await js("document.querySelector('#project-output').textContent"),'main() → 49');
+    await js("(()=>{const f=document.querySelector('#file-5');f.value=f.defaultValue;f.dispatchEvent(new Event('input'));})()");
     await js("(()=>{const f=document.querySelector('[data-project-file=\"fee.atto\"]');f.value=f.value.replace('return 3','return 4');f.dispatchEvent(new Event('input'));})()");
     assert.equal(await js("document.querySelector('#project-output').textContent"),'');
     await js("document.querySelector('#run-project').click()");
@@ -205,9 +244,34 @@ try {
       await js("document.querySelector('#run-project').click()");
       await until("['success','error'].includes(document.querySelector('#project-status').dataset.state)",'transitive recovery');
       assert.equal(await js("document.querySelector('#project-output').textContent"),'main() → 44');
-      console.log('PASS: five-file transitive workbench, shared dependency edit, original file diagnostic and recovery');
+      console.log('PASS: transitive workbench, shared dependency edit, original file diagnostic and recovery');
     }
-    console.log('PASS: actual browser workers compile five edited files, reject private/missing imports and recover; diagnostic navigation capability checked');
+    if (expectPackage) {
+      await js(`(() => {
+        const confirm = window.confirm;
+        try { window.confirm = () => true; document.querySelector('#load-package').click(); }
+        finally { window.confirm = confirm; }
+      })()`);
+      const runPackage = async () => {
+        await js("document.querySelector('#run-project').click()");
+        return until("['success','error'].includes(document.querySelector('#project-status').dataset.state) && document.querySelector('#project-output').textContent",'package run');
+      };
+      assert.equal(await runPackage(),'main() → 42');
+      await js(`(() => {
+        const manifest = document.querySelector('#package-manifest');
+        manifest.value = manifest.value.replace('bonus.atto','missing.atto');
+        manifest.dispatchEvent(new Event('input'));
+      })()`);
+      assert.match(await runPackage(),/E_IMPORT_PATH.*missing\.atto/);
+      await js(`(() => {
+        const manifest = document.querySelector('#package-manifest');
+        manifest.value = manifest.defaultValue;
+        manifest.dispatchEvent(new Event('input'));
+      })()`);
+      assert.equal(await runPackage(),'main() → 42');
+      console.log('PASS: Rust Wasm resolves current manifest, rejects missing provider, and recompiles after manifest repair');
+    }
+    console.log('PASS: six edited sources, manifest export, file visibility and missing imports in real Chromium');
   }
 } finally {
   try{ws?.close();}catch{}
