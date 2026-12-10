@@ -26,6 +26,7 @@ export const FORBIDDEN = Object.freeze([
   '/play/tests/browser-project-e2e.mjs',
   '/play/tests/project-compiler-candidate.mjs',
   '/play/tests/project-compiler-transport.test.mjs',
+  '/play/tests/project-save-bounded.test.mjs',
   '/play/docs/BROWSER_FETCH_ABI.html',
   '/play/docs/BROWSER_FETCH_ABI.md',
   '/play/docs/BROWSER_HTTP_RESUME_V1.html',
