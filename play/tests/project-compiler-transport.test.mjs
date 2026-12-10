@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {createCompiler, encodeProjectV1, decodeProjectErrorFileV1, projectDiagnosticOffset} from '../src/compiler.js';
+import {createCompiler, encodeProjectV1, encodeProjectPackageV1, decodeProjectErrorFileV1, projectDiagnosticOffset} from '../src/compiler.js';
 
 test('ATP1 encodes byte lengths, exact file paths and sources',()=>{
   const files=[['src/main.atto','\ufeff// café 😀\npub fnc main(): int {return 42;}'],['src/math.atto','']];
@@ -30,6 +30,25 @@ test('host rejects path escapes, ambiguous paths, duplicates and oversized or ma
   assert.throws(()=>encodeProjectV1([['a.atto','']],1),/E_PROJECT_FORMAT/);
 });
 const files=[['main.atto','use namespace demo; import * as math from "./math.atto"; pub fnc main(): int {return math.double(21);}'],['math.atto','use namespace math; pub fnc double(int x): int {return x+x;}']];
+test('ATM1 carries exact manifest bytes alongside a bounded source snapshot',async()=>{
+  const manifest = '[package]\nname = "demo"\nversion = "0.1.0"\n';
+  const bytes = Buffer.from(encodeProjectPackageV1(files, 0, manifest));
+  const manifestLength = bytes.readUInt16LE(4);
+  assert.equal(bytes.subarray(0,4).toString(), 'ATM1');
+  assert.equal(bytes.subarray(6,6+manifestLength).toString(), manifest);
+  assert.deepEqual(bytes.subarray(6+manifestLength), Buffer.from(encodeProjectV1(files,0)));
+  assert.throws(()=>encodeProjectPackageV1(files,0,manifest,bytes.length-1),/E_SOURCE_LIMIT/);
+  assert.throws(()=>encodeProjectPackageV1(files,0,'é'.repeat(4097)),/E_MANIFEST/);
+  assert.throws(()=>encodeProjectPackageV1(files,0,'\ud800'),/E_MANIFEST/);
+  const compiler = await createCompiler(await readFile(new URL('../public/atto_compiler.wasm',import.meta.url)));
+  if (!compiler.supportsProjectPackageV1) {
+    const result = compiler.compileProjectPackage(files, 0, manifest);
+    assert.equal(result.ok, false);
+    assert.match(result.diagnostics[0].message, /E_PROJECT_UNSUPPORTED/);
+    assert.equal('wasm' in result, false);
+  }
+});
+
 test('pinned compiler never silently falls back to single-source evaluation',async()=>{
   const c=await createCompiler(await readFile(new URL('../public/atto_compiler.wasm',import.meta.url)));
   const result=c.compileProject(files);
