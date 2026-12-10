@@ -17,6 +17,10 @@ export function projectZip(files) {
   let offset = 0;
   let directorySize = 0;
   for (const [path, text] of files) {
+    // ZIP stores UTF-8; never silently replace an isolated UTF-16 surrogate.
+    if (/[\uD800-\uDFFF]/u.test(path) || /[\uD800-\uDFFF]/u.test(text)) {
+      throw new Error(`Cannot ZIP ${path}: invalid Unicode; save or export JSON to preserve the draft.`);
+    }
     const name = encoder.encode(path);
     const data = encoder.encode(text);
     const checksum = crc32(data);
