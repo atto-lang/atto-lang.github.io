@@ -112,7 +112,8 @@ try {
       });
       return {panes, toolsTop:document.querySelector('.project-tools').getBoundingClientRect().top,
         buildTop:document.querySelector('.project-build').getBoundingClientRect().top,
-        documentWidth:document.documentElement.scrollWidth};
+        documentWidth:document.documentElement.scrollWidth,
+        clientWidth:document.documentElement.clientWidth, viewportWidth:window.innerWidth};
     })()`);
   }
   const desktop = await editorLayout();
@@ -135,7 +136,9 @@ try {
   const narrow = await editorLayout();
   assert.equal(new Set(narrow.panes.map(pane => pane.left)).size, 1);
   assert.equal(new Set(narrow.panes.map(pane => pane.top)).size, 6);
-  assert.equal(narrow.documentWidth, 390);
+  assert.equal(narrow.viewportWidth, 390);
+  assert.equal(narrow.documentWidth, narrow.clientWidth, 'no horizontal document overflow');
+  assert.ok(narrow.clientWidth > 350 && narrow.clientWidth <= narrow.viewportWidth);
   await send('Emulation.clearDeviceMetricsOverride');
   console.log('PASS: six editors form two columns and three rows, then stack on narrow screens');
   assert.equal(await js("document.querySelectorAll('.project-files .tok-keyword').length > 6"),true);
@@ -375,6 +378,7 @@ try {
   const key = 'atto.playground.project.v1';
   assert.equal(await js(`localStorage.getItem('${key}')`),null);
   await js("document.querySelector('#save-project').click()");
+  await until("document.querySelector('#project-file-status').textContent==='Saved in this browser.'", 'async local save');
   const saved = await js(`localStorage.getItem('${key}')`);
   assert.equal(JSON.parse(saved).files.length,10);
   assert.equal(await js("document.querySelector('#project-file-status').textContent"),'Saved in this browser.');

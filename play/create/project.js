@@ -3,6 +3,7 @@ import { encodeProjectPackageV1, encodeProjectV1, MAX_PROJECT_FILES, projectDiag
 import { renderHighlighted, tokenizeToml } from '../src/syntax-highlight.js';
 import { checkNewPath, MANIFEST_PATH, PROJECT_STORAGE_KEY, readProject, serializeProject } from './project-backup.js';
 import { projectZip } from './project-zip.js';
+import { saveProjectAtomically } from './project-save.js';
 
 // Compile the current editor snapshot in workers and save only on explicit request.
 const fileGrid = document.querySelector('#project-files');
@@ -258,17 +259,18 @@ newPath.addEventListener('keydown', event => {
     createFile();
   }
 });
-save.addEventListener('click', () => {
+save.addEventListener('click', async () => {
+  if (save.disabled) return;
+  save.disabled = true;
   try {
     const data = serializeProject(snapshot(), manifest.value);
-    if (localStorage.getItem(PROJECT_STORAGE_KEY) !== savedProject) {
-      throw new Error('Another tab saved this project. Download your edits before reloading.');
-    }
-    localStorage.setItem(PROJECT_STORAGE_KEY, data);
-    savedProject = data;
+    savedProject = await saveProjectAtomically(localStorage, navigator.locks,
+      PROJECT_STORAGE_KEY, savedProject, data);
     fileStatus.textContent = 'Saved in this browser.';
   } catch (error) {
     fileStatus.textContent = 'Could not save the project. ' + error.message;
+  } finally {
+    save.disabled = false;
   }
 });
 function download(blob, filename) {
