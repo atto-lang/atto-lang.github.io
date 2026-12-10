@@ -10,6 +10,11 @@ description: "A technical comparison of agent-native programming languages and A
 **Technical Papers · Paper 12 · Version 0.1 · 10 December 2026**  
 **Status:** Research position paper and engineering roadmap. Comparative descriptions cite primary project documentation; AttoLang proposals are not claims of completed implementation, benchmark leadership, or cross-backend conformance.
 
+<figure class="wp-figure">
+  <img src="/whitepapers/assets/12-agent-verification-pipeline.svg" alt="Pipeline from reviewed requirements through typed agent edits, independent verification, portable AOT targets and executed evidence." width="1200" height="430" loading="lazy" decoding="async">
+  <figcaption>Proposed agent-native assurance pipeline; architecture is aspirational rather than a claim of end-to-end implementation. <a href="/whitepapers/assets/12-agent-verification-pipeline.svg">Open full-size diagram (SVG)</a></figcaption>
+</figure>
+
 ## Abstract
 
 Software-writing agents alter the economics of programming: source code becomes cheap to produce, but requirements, review, security, verification, maintenance, and deployment remain expensive. A language optimized solely for concise generation cannot solve these downstream problems. This paper argues that the stronger target is *evidence-carrying software*: programs whose permitted effects, resource use, ownership, contracts, and compiled semantics can be independently inspected and tested.
