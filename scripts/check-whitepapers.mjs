@@ -13,14 +13,14 @@ const figures = [
   "07-execution-context.svg",
   "08-hot-upgrade.svg",
   "09-tenant-security.svg",
-  "10-performance-evidence.svg", "11-structured-concurrency.svg"
+  "10-performance-evidence.svg", "11-structured-concurrency.svg", "12-agent-verification-pipeline.svg"
 ];
 const slugs = [
   "01-language-design", "02-compiler-architecture",
   "03-memory-ownership-and-zero-gc", "04-actor-runtime-and-concurrency",
   "05-portable-aot-and-backends", "06-type-system-and-static-guarantees",
   "07-execution-context-and-scheduling", "08-durable-actors-and-hot-upgrades",
-  "09-multi-tenant-isolation-and-security", "10-performance-and-conformance", "11-async-programming-and-structured-concurrency"
+  "09-multi-tenant-isolation-and-security", "10-performance-and-conformance", "11-async-programming-and-structured-concurrency", "12-emerging-agent-languages"
 ];
 const required = [
   "whitepapers/index.html", "whitepapers/README.md", "whitepapers/STATUS.md", "whitepapers/AUDIT.md",
@@ -85,8 +85,8 @@ assert.ok(layout.includes('class="wp-skip-link" href="#paper-content"') && layou
 const accessibleCSS = readFileSync(resolve(root, "whitepapers/assets/css/whitepapers.css"), "utf8");
 assert.ok(accessibleCSS.includes("a:focus-visible") && accessibleCSS.includes(".wp-figure figcaption a"), "keyboard focus and diagram links need styles");
 assert.ok(page.includes("distinguish language design goals from implemented behavior"));
-assert.ok(page.includes("Eleven authored papers") && page.includes("11-async-programming-and-structured-concurrency.html"), "landing page must index paper 11");
-assert.ok(page.includes("Topics for subsequent editions · Papers 12–15") && !page.includes("Papers 11–15"), "roadmap must not include a published paper");
+assert.ok(page.includes("Twelve authored papers") && page.includes("11-async-programming-and-structured-concurrency.html"), "landing page must index paper 11");
+assert.ok(page.includes("Topics for subsequent editions · Papers 13–16") && !page.includes("Papers 11–15"), "roadmap must not include a published paper");
 assert.ok(page.includes('class="wp-skip-link" href="#main-content"') && page.includes('id="main-content"'), "landing page must support keyboard skip navigation");
 const paperReadLinks = [...page.matchAll(/Read paper \d{2} ↗/g)];
 assert.equal(paperReadLinks.length, slugs.length, "each paper must have a distinct accessible link label");
