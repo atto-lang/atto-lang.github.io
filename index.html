@@ -3,17 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="AttoLang is an experimental actor-first systems language. Compile a supported language subset directly in your browser.">
+  <meta name="description" content="AttoLang is an experimental actor-native systems programming language: explore its compiler ecosystem, ownership and concurrency design, and 47 runnable browser programs.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#0b1020">
-  <title>AttoLang — An actor-first programming language</title>
+  <title>AttoLang — Actor-native systems programming</title>
   <link rel="icon" type="image/svg+xml" href="./assets/atto-mark.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32x32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="AttoLang">
-  <meta property="og:title" content="AttoLang — An actor-first programming language">
+  <meta property="og:title" content="AttoLang — Actor-native systems programming">
+  <meta property="og:description" content="Actor-native by design. Explore independent compiler projects, evidence-driven engineering and 47 runnable browser programs.">
   <meta property="og:image" content="https://atto-lang.github.io/assets/atto-social-preview.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -33,6 +34,7 @@
       <a href="./contributing/">Contributing</a>
       <a href="./comparisons/">Compare languages</a>
       <a href="./atto-the-pl/">AttoPL 🦙</a>
+      <a href="#numbers">By the numbers</a>
       <a href="#ecosystem">Ecosystem</a>
       <a href="https://github.com/atto-lang/atto-spec" rel="noopener noreferrer">Specification</a>
       <a href="https://github.com/atto-lang" rel="noopener noreferrer">GitHub</a>
@@ -40,10 +42,11 @@
   </header>
   <main id="content">
     <section class="hero wrap">
-      <p class="eyebrow">Actor-first programming · experimental language</p>
-      <h1>Write Atto. <em>Run locally.</em></h1>
-      <p class="lead">Explore AttoLang's actor-first design and try a real source-to-WebAssembly subset compiler in your browser. Source compilation runs in the browser; the published subset and its limitations are documented. Proud member of the &quot;just works&quot; club.</p>
+      <p class="eyebrow">Actor-native systems programming · experimental language</p>
+      <h1>Actor-native by design. <em>Built for what comes next.</em></h1>
+      <p class="lead">AttoLang puts actors at the center of systems programming. The ambition: predictable ownership, isolated state, explicit concurrency and ahead-of-time compilation across diverse targets. Write real Atto and compile a supported subset directly in your browser today. Proud member of the &quot;just works&quot; club.</p>
       <div class="actions"><a class="button" href="./play/">Open the playground</a><a class="minor" href="./play/showcase/">Explore 47 runnable programs</a><a class="minor" href="./whitepapers/">Read the technical papers</a></div>
+      <p class="ecosystem-intro"><strong>Actors are the architectural starting point, not an afterthought.</strong> AttoLang is building toward scalable message-driven services, low-overhead execution and portable semantics. Zero-GC-capable execution, full AOT and cross-backend parity are engineering goals, not universal guarantees.</p>
       <div class="code-card" aria-label="AttoLang example">
         <div class="code-title">main.atto <span>returns 42</span></div>
         <pre><code>pub fnc main(): int {
@@ -51,6 +54,20 @@
   return x * 7;
 }</code></pre>
       </div>
+    </section>
+    <section class="showcase wrap" id="numbers" aria-labelledby="numbers-title">
+      <p class="eyebrow">An ecosystem, not just a language</p>
+      <h2 id="numbers-title">AttoLang by the numbers</h2>
+      <p class="ecosystem-intro">A snapshot of the public project landscape on <time datetime="2026-12-09">December 9, 2026</time>, alongside concrete capabilities of the documented browser subset.</p>
+      <div class="resource-grid">
+        <article class="resource-card"><h3>89 public repositories</h3><p>Public repositories returned by the GitHub organization search on the snapshot date. Includes research, examples, infrastructure and compiler projects.</p><a href="https://github.com/search?q=org%3Aatto-lang+is%3Apublic&amp;type=repositories" rel="noopener noreferrer">Explore the repository inventory</a></article>
+        <article class="resource-card"><h3>8 public compiler projects</h3><p>Java, LLVM, Rust, .NET, WebAssembly, Forge, Cranelift and JavaScript source repositories featured below. Project count is not a parity or production-readiness claim.</p><a href="#compiler-projects">Explore compiler sources</a></article>
+        <article class="resource-card"><h3>47 runnable programs</h3><p>Three showcase categories, each using the published browser compiler subset and an execution oracle.</p><a href="#showcase">Run the examples</a></article>
+        <article class="resource-card"><h3>3 collection layouts</h3><p>Runnable i64 struct-array examples cover AoS, SoA and AoSoA(4). Layout and guest scope are documented in the showcase.</p><a href="#showcase">Explore runnable layouts</a></article>
+        <article class="resource-card"><h3>2 WebAssembly modules</h3><p>One browser-hosted compiler produces a second, executable guest Wasm module. Compilation runs locally.</p><a href="#browser-architecture">See the architecture</a></article>
+        <article class="resource-card"><h3>64-bit checked integers</h3><p>Checked integer arithmetic is part of the documented browser guest subset.</p><a href="./play/">Open the playground</a></article>
+      </div>
+      <p class="showcase-note">Repository counts are a dated inventory, not downloads, users, revenue, benchmarks or certifications. Compiler and runtime capabilities vary by backend.</p>
     </section>
     <section class="showcase wrap" id="showcase" aria-labelledby="showcase-title">
       <p class="eyebrow">Source-to-Wasm · executed in Chromium CI</p>
@@ -118,7 +135,7 @@
       </div>
       <p class="showcase-note">Verified scope: this pinned browser compiler only; not a certification of independent native, Java, LLVM, .NET or other backends.</p>
     </section>
-    <section class="detail wrap">
+    <section class="detail wrap" id="browser-architecture">
       <h2>Two Wasm modules, one browser</h2>
       <p>The static website serves a compiler built to Wasm. It compiles Atto source into a second Wasm module and executes that generated module inside a disposable worker with restricted host imports and execution deadlines.</p>
       <p><strong>Scope:</strong> The browser playground currently supports a subset with functions, recursion, checked 64-bit integers, booleans, control flow and standard output. Actor examples also exercise browser Workers, but these demonstrations are not a guarantee of native backend parity. The canonical compiler contract describes the implemented guest subset.</p>
@@ -134,9 +151,9 @@
       </div>
     </section>
     <section class="ecosystem wrap" id="ecosystem" aria-labelledby="ecosystem-title">
-      <p class="eyebrow">Explore the open source ecosystem</p>
-      <h2 id="ecosystem-title">Find your next AttoLang starting point</h2>
-      <p class="ecosystem-intro">These links lead to source, design, and test repositories. A repository's presence does not certify a feature, backend, release, or cross-backend parity. Check each repository's implementation and current test evidence. Linked source and tooling repositories currently require authorized GitHub access; visitors without permission may see a 404 page.</p>
+      <p class="eyebrow">Build with the actor-native ecosystem</p>
+      <h2 id="ecosystem-title">From language research to real-world systems</h2>
+      <p class="ecosystem-intro">AttoLang is an ambitious engineering ecosystem spanning compilers, language verification, application platforms, machine learning and observability. Explore the public project repositories below. Each project has its own maturity, implementation scope and test evidence; a repository’s presence does not certify a feature, backend, release, or cross-backend parity. Repository existence does not establish production readiness. Some linked source and tooling repositories may require authorized GitHub access; visitors without permission may see a 404 page.</p>
       <div class="resource-grid">
         <article class="resource-card">
           <h3>Language and validation</h3>
@@ -148,7 +165,7 @@
           </ul>
         </article>
         <article class="resource-card">
-          <h3>Compiler sources</h3>
+          <h3 id="compiler-projects">8 featured compiler sources</h3>
           <p>Explore independent backend implementations; support levels and runtime guarantees vary.</p>
           <ul>
             <li><a href="https://github.com/atto-lang/atto-source.java" rel="noopener noreferrer">Java / GraalVM</a></li>
@@ -157,6 +174,8 @@
             <li><a href="https://github.com/atto-lang/atto-source.net" rel="noopener noreferrer">.NET</a></li>
             <li><a href="https://github.com/atto-lang/atto-source.forge" rel="noopener noreferrer">Forge</a></li>
             <li><a href="https://github.com/atto-lang/atto-source.rs" rel="noopener noreferrer">Rust / browser compiler</a></li>
+            <li><a href="https://github.com/atto-lang/atto-source.cranelift" rel="noopener noreferrer">Cranelift</a></li>
+            <li><a href="https://github.com/atto-lang/atto-source.js" rel="noopener noreferrer">JavaScript</a></li>
           </ul>
         </article>
         <article class="resource-card">
@@ -170,6 +189,28 @@
           </ul>
         </article>
       </div>
+    </section>
+    <section class="showcase wrap" id="projects" aria-labelledby="projects-title">
+      <p class="eyebrow">More than a compiler</p>
+      <h2 id="projects-title">6 projects across 3 engineering frontiers</h2>
+      <p class="ecosystem-intro">The next generation of actor-native infrastructure is being explored in public. These descriptions summarize project scope, not a completed feature matrix.</p>
+      <div class="resource-grid">
+        <article class="resource-card"><h3>Correctness and verification</h3><ul><li><a href="https://github.com/atto-lang/atto-borrow-checker.rs" rel="noopener noreferrer">Atto borrow checker</a> — shared ownership verification core and independent conformance.</li><li><a href="https://github.com/atto-lang/atto-static-analysis.rs" rel="noopener noreferrer">Atto static analysis</a> — semantic diagnostics and ownership analysis.</li></ul></article>
+        <article class="resource-card"><h3>Application platforms</h3><ul><li><a href="https://github.com/atto-lang/atto-platform.mobile" rel="noopener noreferrer">Atto mobile</a> — mobile build chains, lifecycle integration and device testing.</li><li><a href="https://github.com/atto-lang/atto-platform.desktop" rel="noopener noreferrer">Atto desktop</a> — native windowing, platform APIs and packaging.</li></ul></article>
+        <article class="resource-card"><h3>Intelligence and observability</h3><ul><li><a href="https://github.com/atto-lang/atto-ml" rel="noopener noreferrer">Atto ML</a> — machine-learning primitives and model execution infrastructure.</li><li><a href="https://github.com/atto-lang/atto-otel" rel="noopener noreferrer">Atto OpenTelemetry</a> — actor-safe telemetry, tracing, metrics and logging integration.</li></ul></article>
+      </div>
+    </section>
+    <section class="showcase wrap" id="evidence" aria-labelledby="evidence-title">
+      <p class="eyebrow">Evidence over promises</p>
+      <h2 id="evidence-title">Engineering ambition, measurable progress</h2>
+      <p class="ecosystem-intro">Build claims should be backed by reproducible execution, independent checks and clearly scoped evidence. Here are three concrete examples of the engineering process.</p>
+      <div class="resource-grid">
+        <article class="resource-card"><h3>5,231 tree entries</h3><p>A merged Java integration PR reports comparing 5,231 leaf path/type/mode/blob entries against the intended union. This measures integration verification, not guest execution or a performance benchmark.</p><a href="https://github.com/atto-lang/atto-source.java/pull/2830" rel="noopener noreferrer">Java integration evidence</a></article>
+        <article class="resource-card"><h3>180 host tests per profile</h3><p>A historical Rust borrow-checker receipt reports 180 passing debug tests and 180 passing release tests on source SHA <code>d133b106</code>. The later head was not qualified by that receipt; no compiler guest parity is implied.</p><a href="https://github.com/atto-lang/atto-borrow-checker.rs/pull/19" rel="noopener noreferrer">Historical verification receipt</a></article>
+        <article class="resource-card"><h3>4 physical layouts under development</h3><p>An LLVM draft describes owner-backed AoS, SoA, AoSoA and SoAoS storage tests. The draft explicitly lacks generated LLVM IR integration and exact-head execution evidence.</p><a href="https://github.com/atto-lang/atto-source.llvm/pull/1875" rel="noopener noreferrer">Follow the draft implementation</a></article>
+      </div>
+      <p class="showcase-note">These are scoped, dated project reports, not independent certifications or proof of complete language correctness. See the linked evidence for exact status.</p>
+      <div class="actions"><a class="button" href="./play/">Build your first Atto program</a><a class="minor" href="https://github.com/atto-lang" rel="noopener noreferrer">Explore the ecosystem on GitHub</a></div>
     </section>
   </main>
   <footer class="wrap site-footer">

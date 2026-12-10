@@ -11,6 +11,21 @@ const repositories = [
   'atto-design-patterns', 'atto-vscode'
 ];
 
+// Only the exact reviewed navigation anchor is exempt: a repository name is not a resource load.
+function assertNoExternalCodeAssets(markup) {
+  const repositoryAnchor = '<a href="https://github.com/atto-lang/atto-source.js" rel="noopener noreferrer">';
+  const remaining = markup.replaceAll(repositoryAnchor, '<a>');
+  assert.doesNotMatch(remaining, /<script\b|https?:\/\/[^" ]+\.(?:js|css)/i);
+}
+test('allow the reviewed JavaScript repository anchor, not external code assets', () => {
+  const url = 'https://github.com/atto-lang/atto-source.js';
+  assert.doesNotThrow(() => assertNoExternalCodeAssets('<a href="' + url + '" rel="noopener noreferrer">JavaScript</a>'));
+  assert.throws(() => assertNoExternalCodeAssets('<script src="' + url + '"></script>'));
+  assert.throws(() => assertNoExternalCodeAssets('<link rel="stylesheet" href="' + url + '">'));
+  assert.throws(() => assertNoExternalCodeAssets('<link rel="stylesheet" href="https://example.invalid/site.css">'));
+  assert.throws(() => assertNoExternalCodeAssets('<a href="https://example.invalid/file.js">Other</a>'));
+});
+
 function inspect(markup) {
   const section = markup.match(/<section class="ecosystem wrap" id="ecosystem" aria-labelledby="ecosystem-title">([\s\S]*?)<\/section>/)?.[1];
   assert.ok(section, 'landmark needs a labelled section');
@@ -39,7 +54,7 @@ test('guide remains responsive and has no new external assets or scripts', () =>
   assert.match(css, /\.resource-grid\{display:grid/);
   assert.match(css, /@media\(max-width:620px\)/);
   assert.match(homepage, /default-src 'none'/);
-  assert.doesNotMatch(homepage, /<script\b|https?:\/\/[^" ]+\.(?:js|css)/i);
+  assertNoExternalCodeAssets(homepage);
 });
 
 test('official atto logo and square mark are present in every public navigation', () => {
