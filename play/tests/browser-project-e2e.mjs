@@ -97,10 +97,41 @@ try {
     for(let i=0;i<160;i++){const value=await js(expression);if(value)return value;await sleep(100);}
     throw new Error(label+' timed out: '+await js("document.querySelector('#project-status')?.textContent+' '+document.querySelector('#project-output')?.textContent"));
   }
+  await send('Emulation.setDeviceMetricsOverride', {width:1440, height:1000, deviceScaleFactor:1, mobile:false});
   const nav=await send('Page.navigate',{url:`http://127.0.0.1:${serverPort}/play/create/`});
   assert.ok(!nav.errorText);
   await until("document.querySelectorAll('textarea[data-project-file]:enabled:not([readonly])').length===6",'six editable source files');
   await until("document.querySelector('#check-project')?.disabled===false",'project controls initialized');
+  async function editorLayout() {
+    return js(`(() => {
+      const editors = [...document.querySelectorAll('[data-project-file]')];
+      const panes = editors.map(editor => {
+        const {left, top, bottom} = editor.closest('article').getBoundingClientRect();
+        const {width, height} = editor.getBoundingClientRect();
+        return {left, top, bottom, width, height};
+      });
+      return {panes, toolsTop:document.querySelector('.project-tools').getBoundingClientRect().top,
+        documentWidth:document.documentElement.scrollWidth};
+    })()`);
+  }
+  const desktop = await editorLayout();
+  const columns = [...new Set(desktop.panes.map(pane => pane.left))];
+  const rows = [...new Set(desktop.panes.map(pane => pane.top))];
+  assert.equal(columns.length, 2);
+  assert.equal(rows.length, 3);
+  desktop.panes.forEach((pane, index) => {
+    assert.equal(pane.left, columns[index % 2]);
+    assert.equal(pane.top, rows[Math.floor(index / 2)]);
+    assert.ok(pane.width > 600 && pane.height >= 320, 'desktop source editors have room for code');
+  });
+  assert.ok(desktop.toolsTop > desktop.panes.at(-1).bottom);
+  await send('Emulation.setDeviceMetricsOverride', {width:390, height:800, deviceScaleFactor:1, mobile:false});
+  const narrow = await editorLayout();
+  assert.equal(new Set(narrow.panes.map(pane => pane.left)).size, 1);
+  assert.equal(new Set(narrow.panes.map(pane => pane.top)).size, 6);
+  assert.equal(narrow.documentWidth, 390);
+  await send('Emulation.clearDeviceMetricsOverride');
+  console.log('PASS: six editors form two columns and three rows, then stack on narrow screens');
   const exported = await js(`(async () => {
     const manifest = document.querySelector('#package-manifest');
     manifest.value = manifest.value.replace('0.1.0', '0.2.0');

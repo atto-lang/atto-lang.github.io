@@ -16,7 +16,7 @@
     <p>Edit six Atto source files and the project’s package manifest.</p>
   </header>
   <main>
-    <section aria-label="Project files" class="project">
+    <section aria-label="Source files" class="project-files">
       <article class="panel"><label for="file-0">main.atto</label><p>Entry point</p><textarea id="file-0" data-project-file="main.atto" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">use namespace demo;
 import * as math from "./math.atto";
 import * as fee from "./fee.atto";
@@ -55,6 +55,8 @@ pub fnc amount(): int {
 pub fnc amount(): int {
   return 0;
 }</textarea></article>
+    </section>
+    <section aria-label="Package manifest and build" class="project-tools">
       <article class="panel"><label for="package-manifest">.atto.pkg.toml</label><p>Package identity and local namespace exports</p><textarea id="package-manifest" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">[package]
 name = "playground-demo"
 version = "0.1.0"

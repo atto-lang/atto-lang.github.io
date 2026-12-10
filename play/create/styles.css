@@ -5,7 +5,27 @@ a { color: #8dcfff; }
 h1 { margin-bottom: .5rem; }
 p { line-height: 1.5; }
 .notice { border: 1px solid #607393; padding: 1rem; border-radius: .5rem; }
-.project { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 1rem; }
+.project-files,
+.project-tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.project-files .panel {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+}
+.project-files .panel p { margin: 0; }
+.project-files textarea {
+  margin-top: auto;
+  min-height: 20rem;
+}
+.project-tools { margin-top: 1.75rem; }
+@media (max-width: 47.99rem) {
+  .project-files,
+  .project-tools { grid-template-columns: minmax(0, 1fr); }
+}
 .panel { min-width: 0; padding: 1rem; border: 1px solid #43516a; border-radius: .65rem; background: #131c30; }
 .panel label, .panel h2 { font-size: 1.15rem; font-weight: 650; margin: 0; }
 .panel p { color: #c2cee0; }
