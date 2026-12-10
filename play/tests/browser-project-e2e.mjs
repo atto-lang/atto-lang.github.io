@@ -2,7 +2,7 @@
  * No virtual-time acceleration: real Web Workers must finish before deadline.
  */
 import { createServer } from 'node:http';
-import { readFile, stat, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, readFile, stat, mkdtemp, rm } from 'node:fs/promises';
 import { resolve, extname, sep, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawn } from 'node:child_process';
@@ -111,6 +111,7 @@ try {
         return {left, top, bottom, width, height};
       });
       return {panes, toolsTop:document.querySelector('.project-tools').getBoundingClientRect().top,
+        buildTop:document.querySelector('.project-build').getBoundingClientRect().top,
         documentWidth:document.documentElement.scrollWidth};
     })()`);
   }
@@ -125,6 +126,11 @@ try {
     assert.ok(pane.width > 600 && pane.height >= 320, 'desktop source editors have room for code');
   });
   assert.ok(desktop.toolsTop > desktop.panes.at(-1).bottom);
+  assert.ok(desktop.buildTop < desktop.panes[0].top);
+  await js('window.scrollTo(0, 600)');
+  const scrolled = await editorLayout();
+  assert.ok(scrolled.buildTop >= 0 && scrolled.buildTop < 24);
+  await js('window.scrollTo(0, 0)');
   await send('Emulation.setDeviceMetricsOverride', {width:390, height:800, deviceScaleFactor:1, mobile:false});
   const narrow = await editorLayout();
   assert.equal(new Set(narrow.panes.map(pane => pane.left)).size, 1);
@@ -132,6 +138,8 @@ try {
   assert.equal(narrow.documentWidth, 390);
   await send('Emulation.clearDeviceMetricsOverride');
   console.log('PASS: six editors form two columns and three rows, then stack on narrow screens');
+  assert.equal(await js("document.querySelectorAll('.project-files .tok-keyword').length > 6"),true);
+  assert.equal(await js("document.querySelector('#package-manifest').previousElementSibling.querySelector('.tok-type').textContent"),'[package]');
   const exportProject = () => js(`(async () => {
     const create = URL.createObjectURL;
     const click = HTMLAnchorElement.prototype.click;
@@ -326,6 +334,91 @@ try {
     }
     console.log('PASS: six edited sources, manifest export, file visibility and missing imports in real Chromium');
   }
+  const addProjectFile = (path, source) => js(`(() => {
+    const path = ${JSON.stringify(path)};
+    const input = document.querySelector('#new-file-path');
+    input.value = path;
+    document.querySelector('#add-project-file').click();
+    const editor = [...document.querySelectorAll('[data-project-file]')]
+      .find(node => node.dataset.projectFile === path && node === document.activeElement);
+    if (!editor) return false;
+    editor.value = ${JSON.stringify(source)};
+    editor.dispatchEvent(new Event('input'));
+    return editor.previousElementSibling.querySelector('.tok-keyword') !== null;
+  })()`);
+  const helper = 'use namespace offset;\n// café 😀\npub fnc seven(): int { return 7; }\n';
+  assert.equal(await addProjectFile('src/offset.atto',helper),true);
+  assert.equal(await addProjectFile('data.atto','pub fnc value(): int { return 1; }'),true);
+  assert.equal(await addProjectFile('extra.atto','pub fnc other(): int { return 2; }'),true);
+  assert.equal(await addProjectFile('../escape.atto',''),false);
+  assert.equal(await addProjectFile('SRC/OFFSET.atto',''),false);
+  assert.equal(await addProjectFile('src/offset.atto/nested.atto',''),false);
+  assert.equal(await js("document.querySelectorAll('[data-project-file]').length"),9);
+  const manifestWithComment = '[package]\nname = "larger-project"\nversion = "0.2.0"\n# saved manifest\n';
+  const withImport = 'use namespace demo;\nimport * as offset from "./src/offset.atto";\npub fnc main(): int { return offset.seven(); }\n';
+  await js(`(() => {
+    const manifest = document.querySelector('#package-manifest');
+    manifest.value = ${JSON.stringify(manifestWithComment)};
+    manifest.dispatchEvent(new Event('input'));
+    const main = document.querySelector('#file-0');
+    main.value = ${JSON.stringify(withImport)};
+    main.dispatchEvent(new Event('input'));
+    const profile = document.querySelector('#project-profile');
+    profile.value = 'direct';
+    profile.dispatchEvent(new Event('change'));
+  })()`);
+  if (expectProject) {
+    await js("document.querySelector('#run-project').click()");
+    await until("document.querySelector('#project-status').dataset.state==='success'",'compile newly added import');
+    assert.equal(await js("document.querySelector('#project-output').textContent"),'main() → 7');
+  }
+  const key = 'atto.playground.project.v1';
+  assert.equal(await js(`localStorage.getItem('${key}')`),null);
+  await js("document.querySelector('#save-project').click()");
+  const saved = await js(`localStorage.getItem('${key}')`);
+  assert.equal(JSON.parse(saved).files.length,10);
+  assert.equal(await js("document.querySelector('#project-file-status').textContent"),'Saved in this browser.');
+  const downloads = join(userDir,'project-downloads');
+  await mkdir(downloads);
+  await send('Page.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
+  await js("document.querySelector('#download-project').click()");
+  let zip;
+  for (let attempt = 0; attempt < 100 && !zip; attempt++) {
+    zip = await readFile(join(downloads,'atto-project.zip')).catch(error => {
+      if (error.code !== 'ENOENT') throw error;
+    });
+    if (!zip) await sleep(100);
+  }
+  assert.ok(zip,'ZIP download did not complete');
+  const entries = [];
+  let offset = 0;
+  while (zip.readUInt32LE(offset) === 0x04034b50) {
+    const fileLength = zip.readUInt32LE(offset + 18);
+    const pathLength = zip.readUInt16LE(offset + 26);
+    const pathStart = offset + 30;
+    const sourceStart = pathStart + pathLength + zip.readUInt16LE(offset + 28);
+    entries.push({path:zip.toString('utf8',pathStart,pathStart+pathLength),
+      source:zip.toString('utf8',sourceStart,sourceStart+fileLength)});
+    offset = sourceStart + fileLength;
+  }
+  assert.deepEqual(entries,JSON.parse(saved).files);
+  assert.equal(zip.readUInt32LE(offset),0x02014b50);
+  assert.equal(zip.readUInt32LE(zip.length-22),0x06054b50);
+  assert.equal(zip.readUInt16LE(zip.length-12),10);
+  await js("document.querySelector('#file-0').value = 'unsaved edit';");
+  await send('Page.reload');
+  await until("document.querySelectorAll('[data-project-file]').length===9 && document.querySelector('#project-file-status').textContent.includes('Restored')",'local project restore');
+  assert.equal(await js("document.querySelector('#file-0').value"),withImport);
+  assert.equal(await js("document.querySelector('#package-manifest').value"),manifestWithComment);
+  assert.equal(await js("document.querySelector('#file-6').value"),helper);
+  assert.equal(await js("document.querySelector('#file-6').previousElementSibling.querySelector('.tok-comment').textContent"),'// café 😀');
+  assert.equal(await js("document.querySelector('#project-status').dataset.state"),'unchecked');
+  for (let index = 9; index < 16; index++) {
+    assert.equal(await addProjectFile(`file${index}.atto`,'pub fnc value(): int { return 0; }'),true);
+  }
+  assert.equal(await js("document.querySelectorAll('[data-project-file]').length"),16);
+  assert.equal(await js("document.querySelector('#add-project-file').disabled"),true);
+  console.log('PASS: original and new editors highlight, nine files compile, ZIP contains every file, Save restores the draft, and sixteen files fit');
 } finally {
   try{ws?.close();}catch{}
   if (chrome.exitCode === null) {

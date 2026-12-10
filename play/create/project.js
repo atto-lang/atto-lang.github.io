@@ -1,11 +1,20 @@
 import { createWorkerTask } from '../src/worker-task.js';
-import { encodeProjectPackageV1, encodeProjectV1, projectDiagnosticOffset } from '../src/compiler.js';
-import { MAX_BACKUP_BYTES } from '../src/saved-programs.js';
+import { encodeProjectPackageV1, encodeProjectV1, MAX_PROJECT_FILES, projectDiagnosticOffset } from '../src/compiler.js';
+import { renderHighlighted, tokenizeToml } from '../src/syntax-highlight.js';
+import { checkNewPath, MANIFEST_PATH, PROJECT_STORAGE_KEY, readProject, serializeProject } from './project-backup.js';
+import { projectZip } from './project-zip.js';
 
-// Project source never enters the single-file picker, storage, or network.
-// Each build/run captures the entire current file map and uses fresh workers.
+// Compile the current editor snapshot in workers and save only on explicit request.
+const fileGrid = document.querySelector('#project-files');
 const editors = [...document.querySelectorAll('textarea[data-project-file]')];
+const starterPaths = editors.map(editor => editor.dataset.projectFile);
 const manifest = document.querySelector('#package-manifest');
+const newPath = document.querySelector('#new-file-path');
+const addFile = document.querySelector('#add-project-file');
+const save = document.querySelector('#save-project');
+const downloadZip = document.querySelector('#download-project');
+const fileStatus = document.querySelector('#project-file-status');
+const redraw = new WeakMap();
 const check = document.querySelector('#check-project');
 const compile = document.querySelector('#compile-project');
 const run = document.querySelector('#run-project');
@@ -39,6 +48,7 @@ const profiles = {
 };
 const supported = new Set();
 let busy = false, generation = 0;
+let savedProject = null;
 function controls() {
   const fenced = task.isFenced();
   check.disabled = busy || fenced;
@@ -48,6 +58,7 @@ function controls() {
   packageExample.disabled = busy || fenced || !supported.has('package');
   compile.disabled = busy || fenced || !supported.has(profile.value);
   run.disabled = compile.disabled;
+  addFile.disabled = newPath.disabled = editors.length >= MAX_PROJECT_FILES;
 }
 function message(state, title, detail = '') {
   status.dataset.state = state;
@@ -160,47 +171,152 @@ function invalidateProject() {
   message('changed','Project changed; build again.');
   controls();
 }
-for (const editor of editors) editor.addEventListener('input', invalidateProject);
-manifest.addEventListener('input', invalidateProject);
+function installHighlight(editor, tokenize) {
+  const wrap = document.createElement('div');
+  wrap.className = 'project-editor';
+  const layer = document.createElement('pre');
+  layer.className = 'project-syntax';
+  layer.setAttribute('aria-hidden', 'true');
+  editor.wrap = 'off';
+  const syncScroll = () => {
+    layer.scrollTop = editor.scrollTop;
+    layer.scrollLeft = editor.scrollLeft;
+  };
+  const render = () => {
+    if (editor.value.length > 65536) layer.textContent = editor.value;
+    else renderHighlighted(editor.value, layer, tokenize);
+    syncScroll();
+  };
+  editor.before(wrap);
+  wrap.append(layer, editor);
+  redraw.set(editor, render);
+  editor.addEventListener('scroll', syncScroll);
+  editor.addEventListener('input', () => {
+    render();
+    invalidateProject();
+  });
+  render();
+}
+function setSource(editor, source) {
+  editor.value = source;
+  redraw.get(editor)();
+}
+function appendFile(path, source = '') {
+  const panel = document.createElement('article');
+  panel.className = 'panel';
+  const label = document.createElement('label');
+  const editor = document.createElement('textarea');
+  editor.id = 'file-' + editors.length;
+  editor.dataset.projectFile = path;
+  editor.spellcheck = false;
+  editor.autocomplete = 'off';
+  editor.autocapitalize = 'off';
+  editor.rows = 12;
+  editor.value = source;
+  label.htmlFor = editor.id;
+  label.textContent = path;
+  panel.append(label, editor);
+  fileGrid.append(panel);
+  installHighlight(editor);
+  editors.push(editor);
+  return editor;
+}
+function createFile() {
+  const path = newPath.value.trim();
+  try {
+    checkNewPath(path, editors.map(editor => editor.dataset.projectFile));
+    const editor = appendFile(path);
+    newPath.value = '';
+    invalidateProject();
+    fileStatus.textContent = `Added ${path}. ${editors.length} of ${MAX_PROJECT_FILES} source files.`;
+    editor.focus();
+  } catch (error) {
+    fileStatus.textContent = error.message;
+  }
+}
+
+for (const editor of editors) installHighlight(editor);
+installHighlight(manifest, tokenizeToml);
+try {
+  savedProject = localStorage.getItem(PROJECT_STORAGE_KEY);
+  if (savedProject !== null) {
+    const stored = readProject(savedProject, starterPaths);
+    stored.files.forEach(([path, source], index) => {
+      if (index < starterPaths.length) setSource(editors[index], source);
+      else appendFile(path, source);
+    });
+    setSource(manifest, stored.manifest);
+    fileStatus.textContent = 'Restored your saved project.';
+  }
+} catch (error) {
+  fileStatus.textContent = 'Could not restore the project. ' + error.message;
+}
+addFile.addEventListener('click', createFile);
+newPath.addEventListener('keydown', event => {
+  if (event.key === 'Enter' && !event.isComposing && !addFile.disabled) {
+    event.preventDefault();
+    createFile();
+  }
+});
+save.addEventListener('click', () => {
+  try {
+    const data = serializeProject(snapshot(), manifest.value);
+    if (localStorage.getItem(PROJECT_STORAGE_KEY) !== savedProject) {
+      throw new Error('Another tab saved this project. Download your edits before reloading.');
+    }
+    localStorage.setItem(PROJECT_STORAGE_KEY, data);
+    savedProject = data;
+    fileStatus.textContent = 'Saved in this browser.';
+  } catch (error) {
+    fileStatus.textContent = 'Could not save the project. ' + error.message;
+  }
+});
+function download(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  try {
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.click();
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+}
+downloadZip.addEventListener('click', () => {
+  try {
+    const files = snapshot();
+    serializeProject(files, manifest.value);
+    download(projectZip([...files, [MANIFEST_PATH, manifest.value]]), 'atto-project.zip');
+    fileStatus.textContent = 'Project ZIP download requested.';
+  } catch (error) {
+    fileStatus.textContent = 'Could not download the project. ' + error.message;
+  }
+});
 profile.addEventListener('change', invalidateProject);
 transitiveExample.addEventListener('click', () => {
-  if (transitiveExample.disabled || !window.confirm('Replace the source files with the transitive example?')) return;
+  if (transitiveExample.disabled || !window.confirm('Replace the starter files with the transitive example?')) return;
   profile.value = 'transitive';
-  editors.forEach((editor,i) => { editor.value = transitiveSources[i]; });
+  transitiveSources.forEach((source, index) => setSource(editors[index], source));
   invalidateProject();
 });
 packageExample.addEventListener('click', () => {
-  if (packageExample.disabled || !window.confirm('Replace the source files and manifest with the package example?')) return;
+  if (packageExample.disabled || !window.confirm('Replace the starter files and manifest with the package example?')) return;
   profile.value = 'package';
-  editors.forEach((editor, i) => { editor.value = packageSources[i]; });
-  manifest.value = manifest.defaultValue;
+  packageSources.forEach((source, index) => setSource(editors[index], source));
+  setSource(manifest, manifest.defaultValue);
   invalidateProject();
 });
 // Export does not require a compiler, and is separate from compilation state.
 exportButton.addEventListener('click', () => {
-  let url;
   try {
-    const files = snapshot();
-    files.push(['.atto.pkg.toml', manifest.value]);
-    const limitMessage = 'Project backup exceeds 512 KiB';
-    const textLength = files.reduce((total, [path, source]) => total + path.length + source.length, 0);
-    if (textLength > MAX_BACKUP_BYTES) throw new Error(limitMessage);
-    const json = JSON.stringify({format:'atto.project.v1',entry:files[0][0],
-      files:files.map(([path,source])=>({path,source}))},null,2);
-    const backup = new Blob([json], {type:'application/json'});
-    if (backup.size > MAX_BACKUP_BYTES) throw new Error(limitMessage);
-    url = URL.createObjectURL(backup);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'demo.atto-project.json';
-    link.click();
+    const json = serializeProject(snapshot(), manifest.value);
+    download(new Blob([json], {type:'application/json'}), 'demo.atto-project.json');
     exportStatus.textContent = 'Project export requested. No source was sent to a server.';
   } catch (error) {
     exportStatus.textContent = 'Export rejected: ' + String(error?.message ?? error);
-  } finally {
-    if (url) setTimeout(() => URL.revokeObjectURL(url),60000);
   }
 });
+save.disabled = downloadZip.disabled = false;
 exportButton.disabled = false;
 check.addEventListener('click', () => act('check'));
 compile.addEventListener('click', () => act('compile'));
