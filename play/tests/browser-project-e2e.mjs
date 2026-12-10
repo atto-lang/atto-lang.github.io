@@ -192,6 +192,7 @@ try {
   assert.equal(await js("document.querySelector('#load-transitive').disabled"),!expectTransitive);
   assert.equal(await js("document.querySelector('#project-profile').options[1].disabled"),!expectTransitive);
   assert.equal(await js("document.querySelector('#load-package').disabled"),!expectPackage);
+  assert.equal(await js("document.querySelector('#load-module').disabled"),!expectPackage);
   if (!expectProject) {
     assert.equal(await js("document.querySelector('#project-status').dataset.state"),'unsupported');
     assert.equal(await js("document.querySelector('#run-project').disabled"),true);
@@ -334,6 +335,24 @@ try {
       })()`);
       assert.equal(await runPackage(),'main() → 42');
       console.log('PASS: Rust Wasm resolves current manifest, rejects missing provider, and recompiles after manifest repair');
+      const priorModuleLoad = await js("document.querySelector('#file-0').value");
+      assert.equal(await replaceExample('#load-module',false),true);
+      assert.equal(await js("document.querySelector('#file-0').value"),priorModuleLoad);
+      assert.equal(await replaceExample('#load-module',true),true);
+      assert.equal(await js("document.querySelector('#project-profile').value"),'package');
+      assert.match(await js("document.querySelector('#file-0').value"),/import module Lib as math/);
+      assert.match(await js("document.querySelector('#file-1').value"),/define module Lib/);
+      assert.equal(await runPackage(),'main() → 42');
+      await js(`(() => {
+        const root = document.querySelector('#file-0');
+        root.value = root.value.replace('math.twice(21)','math.twice(true)');
+        root.dispatchEvent(new Event('input'));
+      })()`);
+      await runPackage();
+      assert.equal(await js("document.querySelector('#project-status').dataset.state"),'error');
+      assert.equal(await replaceExample('#load-module',true),true);
+      assert.equal(await runPackage(),'main() → 42');
+      console.log('PASS: explicit module alias through actual package compiler and recovery');
     }
     console.log('PASS: six edited sources, manifest export, file visibility and missing imports in real Chromium');
   }
