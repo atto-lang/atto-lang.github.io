@@ -70,7 +70,9 @@ const figures = [
   "66-vs-seastar.svg",
   "67-vs-temporal.svg",
   "68-vs-ray.svg",
-  "69-rapid-actor-deployment.svg"
+  "69-rapid-actor-deployment.svg",
+  "70-par-inspired-actor-protocols.svg",
+  "70-par-progress-boundary.svg"
 ];
 const slugs = [
   "01-language-design", "02-compiler-architecture",
@@ -134,7 +136,8 @@ const slugs = [
   "66-vs-seastar",
   "67-vs-temporal",
   "68-vs-ray",
-  "69-rapid-actor-deployment"
+  "69-rapid-actor-deployment",
+  "70-par-inspired-actor-protocols"
 ];
 const required = [
   "whitepapers/index.html", "whitepapers/16-distributed-actor-services.html", "whitepapers/README.md", "whitepapers/STATUS.md", "whitepapers/AUDIT.md",
@@ -193,7 +196,7 @@ assert.ok(page.includes('href="/whitepapers/assets/css/whitepapers.css"'));
 for (const slug of slugs) assert.ok(page.includes(slug + ".html"), "landing page missing paper link: " + slug);
 const extended = readFileSync(resolve(root, "whitepapers/16-distributed-actor-services.html"), "utf8");
 assert.ok(extended.includes("<!doctype html>") && extended.includes("Research proposal") && extended.includes('rel="canonical"') && extended.includes('href="#main-content"') && extended.includes('id="main-content"') && !/<script\b/i.test(extended), "extended paper metadata and accessible static markup");
-assert.equal(new Set([...page.matchAll(/Read paper (\d{2}) ↗/g)].map(m => m[1])).size, 69, "distinct paper numbers");
+assert.equal(new Set([...page.matchAll(/Read paper (\d{2}) ↗/g)].map(m => m[1])).size, 70, "distinct paper numbers");
 const layout = readFileSync(resolve(root, "_layouts/whitepaper.html"), "utf8");
 const workflow = readFileSync(resolve(root, ".github/workflows/whitepapers.yml"), "utf8");
 assert.ok(workflow.includes("actions/jekyll-build-pages@44a6e6beabd48582f863aeeb6cb2151cc1716697") && workflow.includes("node scripts/check-whitepapers-build.mjs"), "workflow must run the actual Jekyll build and rendered-output check");
@@ -202,7 +205,7 @@ assert.ok(layout.includes('class="wp-skip-link" href="#paper-content"') && layou
 const accessibleCSS = readFileSync(resolve(root, "whitepapers/assets/css/whitepapers.css"), "utf8");
 assert.ok(accessibleCSS.includes("a:focus-visible") && accessibleCSS.includes(".wp-figure figcaption a"), "keyboard focus and diagram links need styles");
 assert.ok(page.includes("distinguish language design goals from implemented behavior"));
-assert.ok(page.includes("11 foundational papers · 58 additional research papers") && page.includes("11-async-programming-and-structured-concurrency.html"), "landing page must index paper 11");
+assert.ok(page.includes("11 foundational papers · 59 additional research papers") && page.includes("11-async-programming-and-structured-concurrency.html"), "landing page must index paper 11");
 assert.ok(page.includes("16-distributed-actor-services.html") && !page.includes("Planned research papers"), "index must include the extended paper and no stale roadmap");
 assert.ok(page.includes('class="wp-skip-link" href="#main-content"') && page.includes('id="main-content"'), "landing page must support keyboard skip navigation");
 const paperReadLinks = [...page.matchAll(/Read paper \d{2} ↗/g)];

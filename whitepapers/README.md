@@ -11,7 +11,7 @@ This directory contains the published AttoLang white-paper series.
 - Public landing page: https://atto-lang.github.io/whitepapers/
 - Publication version: 0.6
 - Initial publication date: 2026-11-08
-- Candidate collection revision: 0.6 · 69 papers (deployment unverified)
+- Candidate collection revision: 0.6 · 70 papers (deployment unverified)
 - Repository: https://github.com/atto-lang/atto-lang.github.io
 
 ## Editorial and graphics audit
@@ -90,6 +90,8 @@ See [the latest editorial and graphics audit](AUDIT.md) for findings, correction
 68. [AttoLang and Ray: Distributed Computing and AI Workloads](68-vs-ray.md)
 
 69. [Rapid Deployment Through Hot-Swappable Actors](69-rapid-actor-deployment.md)
+
+70. [What AttoLang Can Learn from Par: Linear Sessions and Protocol-Typed Actors](70-par-inspired-actor-protocols.md)
 
 ## Editorial and evidence policy
 
