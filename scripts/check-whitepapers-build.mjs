@@ -66,7 +66,9 @@ const slugs = [
   "65-vs-kubernetes",
   "66-vs-seastar",
   "67-vs-temporal",
-  "68-vs-ray"
+  "68-vs-ray",
+  "69-rapid-actor-deployment",
+  "70-par-inspired-actor-protocols"
 ];
 const required = [
   "whitepapers/index.html",
@@ -138,14 +140,17 @@ const required = [
   "65-vs-kubernetes.svg",
   "66-vs-seastar.svg",
   "67-vs-temporal.svg",
-  "68-vs-ray.svg"
+  "68-vs-ray.svg",
+  "69-rapid-actor-deployment.svg",
+  "70-par-inspired-actor-protocols.svg",
+  "70-par-progress-boundary.svg"
   ].map(file => "whitepapers/assets/" + file)
 ];
 for (const path of required) {
   assert.ok(existsSync(resolve(root, path)), "Jekyll output missing: " + path);
 }
 const index = readFileSync(resolve(root, "whitepapers/index.html"), "utf8");
-assert.ok(index.includes("11 foundational papers · 57 additional research papers"), "landing page count not rendered");
+assert.ok(index.includes("11 foundational papers · 59 additional research papers"), "landing page count not rendered");
 assert.ok(index.includes("16-distributed-actor-services.html") && !index.includes("Planned research papers"), "index must include all current tracks");
 assert.ok(index.includes('href="#main-content"') && index.includes('id="main-content"'), "index skip link not rendered");
 for (const slug of slugs) {
@@ -176,4 +181,4 @@ for (const name of documentation) {
 }
 console.log("PASS: Jekyll output excludes unapproved internal playground docs.");
 
-console.log("PASS: Jekyll rendered " + required.length + " required assets, 67 paper pages using the shared layout and one standalone paper, figure markup, CSS and landing page.");
+console.log("PASS: Jekyll rendered " + required.length + " required assets, 69 paper pages using the shared layout and one standalone paper, figure markup, CSS and landing page.");

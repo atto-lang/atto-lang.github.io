@@ -26,7 +26,10 @@ export function inventorySelfTest() {
     [[...baseline,{name:"03-UPPER.MD",regular:true}],expected,"invalid numbered paper"],
     [baseline,[...expected,"02-other.md"],"duplicate expected inventory"],
     [[...baseline,{name:"1-short.md",regular:true}],expected,"invalid numbered paper"],
-    [[...baseline,{name:"02-beta.md",regular:true}],expected,"duplicate paper number"]
+    [[...baseline,{name:"02-beta.md",regular:true}],expected,"duplicate paper number"],
+    [[...baseline,{name:"70-par-inspired-actor-protocols.md",regular:true}],expected,"unlisted paper"],
+    [[...baseline,{name:"00-malformed_.html",regular:true}],expected,"invalid numbered paper"],
+    [[...baseline,{name:"03-orphan.HTML",regular:false}],expected,"invalid numbered paper"]
   ];
   for (const [entries,want,diagnostic] of controls) {
     let message="";try{assertPaperInventory(entries,want)}catch(error){message=String(error.message)}
