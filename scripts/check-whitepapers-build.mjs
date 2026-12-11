@@ -10,7 +10,8 @@ const slugs = [
   "05-portable-aot-and-backends", "06-type-system-and-static-guarantees",
   "07-execution-context-and-scheduling", "08-durable-actors-and-hot-upgrades",
   "09-multi-tenant-isolation-and-security", "10-performance-and-conformance",
-  "11-async-programming-and-structured-concurrency"
+  "11-async-programming-and-structured-concurrency",
+  "12-agent-native-programming"
 ];
 const required = [
   "whitepapers/index.html",
@@ -25,15 +26,16 @@ const required = [
     "05-backend-conformance.svg", "06-type-guarantees.svg",
     "07-execution-context.svg", "08-hot-upgrade.svg",
     "09-tenant-security.svg", "10-performance-evidence.svg",
-    "11-structured-concurrency.svg"
+    "11-structured-concurrency.svg",
+    "12-agent-correctness.svg"
   ].map(file => "whitepapers/assets/" + file)
 ];
 for (const path of required) {
   assert.ok(existsSync(resolve(root, path)), "Jekyll output missing: " + path);
 }
 const index = readFileSync(resolve(root, "whitepapers/index.html"), "utf8");
-assert.ok(index.includes("Eleven authored papers"), "landing page count not rendered");
-assert.ok(index.includes("Papers 12–15"), "planned papers range is stale");
+assert.ok(index.includes("Twelve authored papers"), "landing page count not rendered");
+assert.ok(index.includes("Papers 13–16"), "planned papers range is stale");
 assert.ok(index.includes('href="#main-content"') && index.includes('id="main-content"'), "index skip link not rendered");
 for (const slug of slugs) {
   const html = readFileSync(resolve(root, "whitepapers", slug + ".html"), "utf8");
@@ -61,4 +63,4 @@ for (const name of documentation) {
 }
 console.log("PASS: Jekyll output excludes unapproved internal playground docs.");
 
-console.log("PASS: Jekyll rendered " + required.length + " required assets, 11 paper pages using the shared layout, figure markup, CSS and landing page.");
+console.log("PASS: Jekyll rendered " + required.length + " required assets, 12 paper pages using the shared layout, figure markup, CSS and landing page.");

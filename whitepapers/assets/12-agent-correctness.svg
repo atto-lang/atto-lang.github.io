@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 490" role="img" aria-labelledby="title desc">
+<title id="title">Agent-native correctness by construction</title>
+<desc id="desc">A pipeline from left to right: an agent expresses intent and specifications; the language and compiler absorb contracts, types, ownership and effects; the verified standard library and proof objects carry reusable evidence; tooling such as the semantic index and MCP exposes that evidence. The bottom bar states that correctness obligations move from generated code into the language and toolchain.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0a1526"/><stop offset="1" stop-color="#101f32"/></linearGradient>
+  <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10" fill="none" stroke="#80cfc3" stroke-width="1.5"/></marker>
+</defs>
+<rect width="1200" height="490" rx="24" fill="url(#bg)"/>
+<text x="44" y="62" fill="#e8f0f7" font-family="Inter,Arial,sans-serif" font-size="30" font-weight="700">Correctness by construction for agents</text>
+<text x="44" y="96" fill="#a9bacd" font-family="Inter,Arial,sans-serif" font-size="17">Agent intent flows into a toolchain that carries the proof obligations</text>
+<rect x="40" y="132" width="1120" height="238" rx="18" fill="#122239" stroke="#40566e" stroke-width="1.5"/>
+<rect x="68" y="191" width="210" height="126" rx="14" fill="#163344" stroke="#73d7c7" stroke-width="1.5"/>
+<text x="173" y="227" text-anchor="middle" fill="#f2f6fb" font-family="Inter,Arial,sans-serif" font-size="22" font-weight="700">Agent</text>
+<text x="173" y="261" text-anchor="middle" fill="#bdcada" font-family="Inter,Arial,sans-serif" font-size="16">Intent / specs</text>
+<text x="173" y="286" text-anchor="middle" fill="#bdcada" font-family="Inter,Arial,sans-serif" font-size="16">Structured edits</text>
+<path d="M278 254 H365" stroke="#80cfc3" stroke-width="3" fill="none" marker-end="url(#arrow)"/>
+<rect x="375" y="185" width="245" height="138" rx="13" fill="#1b3048" stroke="#91b8ff" stroke-width="1.5"/>
+<text x="497" y="217" text-anchor="middle" fill="#f2f6fb" font-family="Inter,Arial,sans-serif" font-size="20" font-weight="700">Language + compiler</text>
+<text x="497" y="248" text-anchor="middle" fill="#bdcada" font-family="Inter,Arial,sans-serif" font-size="15">Contracts · types · effects</text>
+<text x="497" y="274" text-anchor="middle" fill="#bdcada" font-family="Inter,Arial,sans-serif" font-size="15">Ownership · refinement</text>
+<text x="497" y="300" text-anchor="middle" fill="#bdcada" font-family="Inter,Arial,sans-serif" font-size="15">Machine-readable diagnostics</text>
+<path d="M620 254 H690" stroke="#80cfc3" stroke-width="3" fill="none" marker-end="url(#arrow)"/>
+<rect x="700" y="185" width="235" height="138" rx="13" fill="#203e37" stroke="#73d7c7" stroke-width="1.5"/>
+<text x="817" y="217" text-anchor="middle" fill="#b9f4e8" font-family="Inter,Arial,sans-serif" font-size="19" font-weight="700">Verified stdlib + proofs</text>
+<text x="817" y="248" text-anchor="middle" fill="#a9e5db" font-family="Inter,Arial,sans-serif" font-size="14">Proof-carrying packages</text>
+<text x="817" y="274" text-anchor="middle" fill="#a9e5db" font-family="Inter,Arial,sans-serif" font-size="14">Reusable certificates</text>
+<text x="817" y="300" text-anchor="middle" fill="#a9e5db" font-family="Inter,Arial,sans-serif" font-size="14">Compositional evidence</text>
+<path d="M935 254 H985" stroke="#e1b36e" stroke-width="3" fill="none" marker-end="url(#arrow)"/>
+<rect x="995" y="185" width="145" height="138" rx="13" fill="#3a3040" stroke="#e1b36e" stroke-width="1.5"/>
+<text x="1067" y="217" text-anchor="middle" fill="#fff2df" font-family="Inter,Arial,sans-serif" font-size="17" font-weight="700">Tooling</text>
+<text x="1067" y="248" text-anchor="middle" fill="#e0c7aa" font-family="Inter,Arial,sans-serif" font-size="13">Semantic index</text>
+<text x="1067" y="272" text-anchor="middle" fill="#e0c7aa" font-family="Inter,Arial,sans-serif" font-size="13">MCP + LSP</text>
+<text x="1067" y="296" text-anchor="middle" fill="#e0c7aa" font-family="Inter,Arial,sans-serif" font-size="13">Proof-aware edits</text>
+<path d="M817 323 V397 H497 V370" stroke="#e1b36e" stroke-width="2.5" stroke-dasharray="7 6" fill="none" marker-end="url(#arrow)"/>
+<text x="560" y="390" fill="#e9c58e" font-family="Inter,Arial,sans-serif" font-size="14">Evidence flows back → agents verify edits against existing proofs before committing</text>
+<rect x="40" y="422" width="1120" height="42" rx="10" fill="#122b35" stroke="#37635f"/>
+<text x="600" y="449" text-anchor="middle" fill="#a9e5db" font-family="Inter,Arial,sans-serif" font-size="16" font-weight="600">Correctness obligations move from agent-written code into the language, standard library, and verification toolchain.</text>
+</svg>

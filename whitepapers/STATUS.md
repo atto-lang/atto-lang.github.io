@@ -6,7 +6,7 @@ permalink: /whitepapers/STATUS.html
 
 # White-paper publication status
 
-**Snapshot:** 2026-11-10 · Series 0.4 · Public site deployed
+**Snapshot:** 2026-12-10 · Series 0.5 · Public site deployed
 
 | Paper | Status | Evidence boundary |
 |---|---|---|
@@ -21,6 +21,7 @@ permalink: /whitepapers/STATUS.html
 | 09 Multi-Tenant Isolation and Security | Published (design) | Security model; no blanket production sandbox certification |
 | 10 Performance and Conformance | Published (design) | Measurement methodology; no benchmark numbers or parity assertion |
 | 11 Async Programming and Structured Concurrency | Published (design) | Task lifecycle design and guest conformance requirements; backend completion unproven |
+| 12 Agent-Native Programming and Correctness by Construction | Published (research capture) | December-2026 landscape survey; survey dates and counts are claims, not independently verified facts |
 
 ## Evidence labels
 
@@ -44,7 +45,7 @@ It also does not assert that Web Workers are an operating-system sandbox or that
 
 The editorial audit and figure inventory are documented in [AUDIT.md](AUDIT.md).
 
-All eleven technical papers now embed a source-controlled SVG architecture figure and declare the shared responsive `whitepaper` layout. The diagrams communicate conceptual relationships and must not be read as proof that every depicted runtime component is implemented. The released HTML is rendered by GitHub Pages; later candidate revisions require their own exact-head Jekyll test.
+All twelve technical papers now embed a source-controlled SVG architecture figure and declare the shared responsive `whitepaper` layout. The diagrams communicate conceptual relationships and must not be read as proof that every depicted runtime component is implemented. The released HTML is rendered by GitHub Pages; later candidate revisions require their own exact-head Jekyll test.
 
 ## Publication and validation receipt
 

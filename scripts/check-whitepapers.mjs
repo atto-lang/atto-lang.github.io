@@ -13,14 +13,16 @@ const figures = [
   "07-execution-context.svg",
   "08-hot-upgrade.svg",
   "09-tenant-security.svg",
-  "10-performance-evidence.svg", "11-structured-concurrency.svg"
+  "10-performance-evidence.svg", "11-structured-concurrency.svg",
+  "12-agent-correctness.svg"
 ];
 const slugs = [
   "01-language-design", "02-compiler-architecture",
   "03-memory-ownership-and-zero-gc", "04-actor-runtime-and-concurrency",
   "05-portable-aot-and-backends", "06-type-system-and-static-guarantees",
   "07-execution-context-and-scheduling", "08-durable-actors-and-hot-upgrades",
-  "09-multi-tenant-isolation-and-security", "10-performance-and-conformance", "11-async-programming-and-structured-concurrency"
+  "09-multi-tenant-isolation-and-security", "10-performance-and-conformance", "11-async-programming-and-structured-concurrency",
+  "12-agent-native-programming"
 ];
 const required = [
   "whitepapers/index.html", "whitepapers/README.md", "whitepapers/STATUS.md", "whitepapers/AUDIT.md",
@@ -85,13 +87,15 @@ assert.ok(layout.includes('class="wp-skip-link" href="#paper-content"') && layou
 const accessibleCSS = readFileSync(resolve(root, "whitepapers/assets/css/whitepapers.css"), "utf8");
 assert.ok(accessibleCSS.includes("a:focus-visible") && accessibleCSS.includes(".wp-figure figcaption a"), "keyboard focus and diagram links need styles");
 assert.ok(page.includes("distinguish language design goals from implemented behavior"));
-assert.ok(page.includes("Eleven authored papers") && page.includes("11-async-programming-and-structured-concurrency.html"), "landing page must index paper 11");
-assert.ok(page.includes("Topics for subsequent editions · Papers 12–15") && !page.includes("Papers 11–15"), "roadmap must not include a published paper");
+assert.ok(page.includes("Twelve authored papers") && page.includes("11-async-programming-and-structured-concurrency.html"), "landing page must index paper 11");
+assert.ok(page.includes("Topics for subsequent editions · Papers 13–16") && !page.includes("Papers 12–16"), "roadmap must not include a published paper");
 assert.ok(page.includes('class="wp-skip-link" href="#main-content"') && page.includes('id="main-content"'), "landing page must support keyboard skip navigation");
 const paperReadLinks = [...page.matchAll(/Read paper \d{2} ↗/g)];
 assert.equal(paperReadLinks.length, slugs.length, "each paper must have a distinct accessible link label");
 const paper11 = readFileSync(resolve(root, "whitepapers/11-async-programming-and-structured-concurrency.md"), "utf8");
 assert.ok(paper11.includes("Cancellation is a protocol") && paper11.includes("Backend conformance matrix"), "paper 11 must cover cancellation protocol and conformance");
+const paper12 = readFileSync(resolve(root, "whitepapers/12-agent-native-programming.md"), "utf8");
+assert.ok(paper12.includes("Levels of correctness") && paper12.includes("Competitive positioning"), "paper 12 must cover correctness levels and competitive positioning");
 const audit = readFileSync(resolve(root, "whitepapers/AUDIT.md"), "utf8");
 assert.ok(audit.includes("Graphics inventory") && audit.includes("Published baseline and deployment receipt") && audit.includes("Verification policy"), "audit report should document diagrams and publication gates");
 console.log("PASS: " + required.length + " files, " + mdFiles.length + " Markdown documents, " +

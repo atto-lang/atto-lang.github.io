@@ -9,9 +9,9 @@ permalink: /whitepapers/README.html
 This directory contains the published AttoLang white-paper series.
 
 - Public landing page: https://atto-lang.github.io/whitepapers/
-- Publication version: 0.4
+- Publication version: 0.5
 - Initial publication date: 2026-11-08
-- Current collection revision: 0.4 · 11 papers
+- Current collection revision: 0.5 · 12 papers
 - Repository: https://github.com/atto-lang/atto-lang.github.io
 
 ## Editorial and graphics audit
@@ -31,6 +31,7 @@ See [the latest editorial and graphics audit](AUDIT.md) for findings, correction
 9. [Multi-Tenant Isolation and Security](09-multi-tenant-isolation-and-security.md)
 10. [Performance Engineering and Cross-Backend Conformance](10-performance-and-conformance.md)
 11. [Async Programming and Structured Concurrency](11-async-programming-and-structured-concurrency.md)
+12. [Agent-Native Programming and Correctness by Construction](12-agent-native-programming.md)
 
 ## Editorial and evidence policy
 
