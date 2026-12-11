@@ -79,7 +79,7 @@ permalink: /whitepapers/STATUS.html
 | 67 AttoLang and Temporal: Durable Execution | Candidate (design) | No new implementation, performance or conformance claim |
 | 68 AttoLang and Ray: Distributed Computing and AI Workloads | Candidate (design) | No new implementation, performance or conformance claim |
 
-| 69 Rapid Deployment Through Hot-Swappable Actors | Candidate (design) | Actor artifact provenance, canaries, compatibility admission and rollback; no new implementation or proof claim |
+| 69 Rapid Deployment Through Hot-Swappable Actors | Candidate (design) | `atto deploy` design: prior art, base-plus-manifest composition, compatibility checks, canary routing, handover and code retirement; no implementation or benchmark claim |
 
 ## Evidence labels
 
