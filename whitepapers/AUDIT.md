@@ -87,4 +87,4 @@ Adds 56 short illustrated Markdown briefs and retains the existing Paper 16 stan
 
 ## Series 0.6 candidate addendum (10 December 2026)
 
-Paper 69 adds an illustrated proposal for actor-granular rollout, mixed-revision provenance, compatibility admission and fenced rollback. Its source, rendered page and SVG are added to the existing explicit inventories; deployment and runtime verification remain separate and unclaimed.
+Paper 69 (v0.2) describes the proposed `atto deploy` command: documented prior art (Erlang/OTP, Sigma, Linux livepatch, Orleans, Cloudflare Durable Objects, Temporal, JVM/.NET), the base-plus-manifest composition model, compatibility checks, routing, handover and code retirement. Its source, rendered page and SVG remain in the explicit inventories; deployment and runtime verification remain separate and unclaimed.

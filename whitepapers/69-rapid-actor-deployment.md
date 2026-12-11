@@ -2,172 +2,214 @@
 layout: whitepaper
 title: "Rapid Deployment Through Hot-Swappable Actors"
 permalink: /whitepapers/69-rapid-actor-deployment.html
-description: "Deploy actor versions rather than processes, with selective canaries, content-addressed provenance, compatibility contracts and generation-safe rollback."
+description: "How atto deploy ships one actor into running processes: what Erlang, Cloudflare, Orleans, Temporal, Facebook Sigma and Linux livepatch do in practice, and the base-plus-manifest model that records exactly which commits are running."
 ---
 
 # Rapid Deployment Through Hot-Swappable Actors
 
-**Technical Papers · Paper 69 · Version 0.1 · 10 December 2026**  
-**Status:** Architecture proposal and evaluation plan. No production hot-loading, performance, or cross-backend parity claim is made.
+**Technical Papers · Paper 69 · Version 0.2 · 10 December 2026**  
+**Status:** Design proposal for the `atto deploy` command. Nothing described here is implemented on any backend yet; the prior-art sections describe other systems as documented by their maintainers.
 
-## Abstract
+## Summary
 
-A pull request that changes one actor should not necessarily require replacing the operating-system process that hosts it. AttoLang proposes a deployment model in which independently built actor artifacts can coexist in a long-lived runtime, receive selectively routed traffic, and be replaced or rolled back without restarting unrelated actors. This changes the unit of deployment from a process image to a versioned actor and its compatible dependency closure.
+`atto deploy` replaces the code of one actor type inside processes that are already running. It does not start new production processes. It builds the changed actor into a signed artifact and pushes it to every process in the target service. Each process loads the artifact next to the current version and sends a chosen slice of traffic to it. The new version is then promoted, or the operator rolls back by routing traffic away from it.
 
-The central challenge is not loading another binary. It is preserving identity, state, ownership, protocol semantics, and provenance while different source revisions interact in the same address space. This paper proposes a signed artifact registry, a versioned deployment graph, compatibility admission, cohort routing and a generation-fenced handover protocol. An actor becomes independently deployable only when those boundaries are demonstrably enforceable.
+Erlang/OTP has offered in-process code replacement for decades, and Facebook ran it for Sigma. The Linux kernel uses it for live patches. Most teams that could use it still prefer rolling restarts, because the hard parts are state conversion, compatibility between versions and unloading old code. This paper describes how other systems handle those parts and the rules `atto deploy` adopts. It also sets out the model that answers "which commits are running in this process?"
 
 <figure class="wp-figure">
-  <img src="/whitepapers/assets/69-rapid-actor-deployment.svg" alt="One long-lived OS process hosts a stable supervisor and router, 99 percent of eligible traffic goes to actor version A and 1 percent to version B. Both versions use versioned contracts and a deployment ledger." width="1200" height="560" loading="lazy" decoding="async">
-  <figcaption>Conceptual same-process canary: distinct artifacts, separate actor activations, a stable control plane and immutable provenance. <a href="/whitepapers/assets/69-rapid-actor-deployment.svg" aria-label="Open full-size diagram for paper 69">Open full-size diagram (SVG)</a></figcaption>
+  <img src="/whitepapers/assets/69-rapid-actor-deployment.svg" alt="One running process built from base build a91c0e2 with deployment manifest number 18. The router sends 99 percent of pricing traffic to the stable pricing artifact from commit 3e0b7a1 and 1 percent to the candidate from commit c42d9f0. Inventory still runs from the base build. The manifest records which artifact each actor type runs." width="1200" height="560" loading="lazy" decoding="async">
+  <figcaption>A process is a base build plus an ordered manifest of actor overlays. The canary runs inside the existing process. <a href="/whitepapers/assets/69-rapid-actor-deployment.svg" aria-label="Open full-size diagram for paper 69">Open full-size diagram (SVG)</a></figcaption>
 </figure>
 
-## 1. Deploy the change, not the box
+## 1. What `atto deploy` does
 
-In a conventional rolling deployment, a change to a pricing calculation can require rebuilding and replacing an entire application image. The deployment may recreate connection pools, caches, schedulers and unrelated services, even when none of their code changed. Process rolling updates and container orchestration remain useful; the proposal is to add a smaller release unit inside them.
+Suppose a pull request changes only the `Pricing` actor in a checkout service. Production runs 12 processes of that service, all built from commit `a91c0e2`. (All hashes and output below are illustrative.)
 
-Consider a checkout application with HTTP ingress, a pricing actor, an inventory actor, a payment actor and supervisors. A PR modifies the pricing actor. A compiler-assisted build identifies the changed semantic dependency closure and produces a new pricing artifact. The runtime stages that artifact while the existing ingress, inventory and payment actors continue handling work. Old and new pricing activations coexist; a feature flag changes which implementation receives eligible requests. The OS process ID need not change.
+```text
+$ atto deploy pricing --service checkout --env prod --ramp 1%
+build     pricing @ c42d9f0           artifact sha256:7be1…  (inventory, payment, ingress unchanged)
+check     protocol pricing.v4         compatible (additive field: discount_code)
+check     state schema                unchanged
+check     runtime ABI 3 / control 2   compatible with base a91c0e2
+sign      manifest #18 = #17 + pricing@c42d9f0 (candidate, 1%)
+push      12/12 processes loaded artifact, candidate activations ready
+route     epoch 18: 1% of pricing keys → c42d9f0, 99% → 3e0b7a1
+```
 
-This is not in-place mutation of arbitrary machine code or live stack frames. A new actor activation is built from an immutable artifact and routed through a stable logical reference. The process is a placement and isolation unit; the actor is a potential release unit.
+```text
+$ atto deploy status --service checkout --env prod
+manifest #18   base a91c0e2   12/12 processes converged
+actor       version   commit    traffic   activations
+pricing     stable    3e0b7a1   99%       4,812
+pricing     candidate c42d9f0    1%          51
+inventory   base      a91c0e2   100%      9,330
+payment     base      a91c0e2   100%      1,207
 
-| Property | Process-level rollout | Actor-level rollout (proposed) |
+$ atto deploy promote pricing --ramp 25%     # then 100%
+$ atto deploy rollback pricing               # route 100% back to 3e0b7a1
+```
+
+The steps, in order:
+
+1. **Build.** The compiler works out which actors are affected by the change, using resolved symbols, inlining, generic instantiations and type layouts rather than the text diff. If a change to a shared helper reaches `Inventory`, then `Inventory` is part of the deploy. If the compiler cannot bound the change, the deploy is refused and an ordinary release is required.
+2. **Check.** The new artifact is compared against the version it replaces and against every actor that calls it or that it calls (Section 5). A failed check stops the deploy before any running process is touched.
+3. **Push.** Each process verifies the signature and digest, loads the artifact beside the current version, and starts candidate activations with no traffic.
+4. **Route.** The router publishes a new routing epoch. Stateless requests are split by a hash of a stable key. Stateful actors are split by actor identity (Section 6).
+5. **Promote or roll back.** Changing the traffic share is a routing change. Retiring the old version waits until nothing references its code (Section 7).
+
+No process restarts. Connections, caches and the other actors keep running.
+
+## 2. How other systems do it in practice
+
+| System | Unit swapped | Where the switch happens | Versions at once | State conversion | What records "what is running" |
+|---|---|---|---|---|---|
+| Erlang/OTP release handler | Module | Next fully qualified call into the module | 2 per module (current, old) | `code_change/3` while the process is suspended | Release version → set of application versions; `RELEASES` file |
+| Facebook Sigma (Haskell) | Whole policy shared object | New requests use new object | Old and new while requests drain | None; requests are stateless | Host binary plus loaded object version |
+| Linux livepatch | Functions | Per task, when no patched function is on its stack | 1 patch in transition | None; data layout must not change | Cumulative patch replaces earlier patches |
+| Orleans | Grain class (per silo build) | New activations only | Many silo builds in one cluster | None in-process; storage must stay compatible | Version attribute per grain interface |
+| Cloudflare Durable Objects | Worker version | Per object, fixed for the deployment | At most 2 per gradual deployment | Migrations not allowed during gradual deploys | Deployment = versions + percentages |
+| Temporal Worker Versioning | Worker deployment version | Pinned workflows never switch; auto-upgrade workflows switch | Current plus ramping | Workflow code must replay deterministically | Deployment name + build ID |
+| JVM / .NET | Class loader / collectible `AssemblyLoadContext` | Application-defined | Unbounded; leaks are common | Application-defined | Application-defined |
+
+**Erlang/OTP.** This is the closest prior art. The VM keeps at most two versions of a module. A process switches to the new version on its next fully qualified call (`Module:function`). Local calls stay in the old code, so long-running loops call `?MODULE:loop` on purpose. For a `gen_server` whose state shape changes, the release handler suspends the process with `sys:suspend`, runs its `code_change/3` callback to convert the state, then resumes it. Loading a third version purges the oldest. Any process still running purged code is killed (`brutal_purge`), or the upgrade fails (`soft_purge`). A *release* names one version of each application. An *appup* file per application lists the upgrade instructions, and a *relup* file per from→to release pair sequences them. In practice, appups are often hand-edited and are where upgrades break. The OTP-aligned guides (*Learn You Some Erlang*, Distillery's documentation) advise rolling restarts unless there is a strong reason not to. Most Erlang and Elixir teams follow that advice.
+
+**Facebook Sigma.** Sigma runs anti-abuse policy code written in Haskell. The policy code is compiled into a shared object and loaded by a long-running host process through GHC's runtime linker, then replaced as policy changes are pushed. New requests use the new object and in-flight requests finish on the old one. The old object is freed once the garbage collector finds no references into it. Two details matter here. First, the whole policy closure is swapped as a unit, never a single function. Second, unloading only worked after GHC changes that stopped top-level values from pinning the old object (the `ghc-hotswap` sample and Simon Marlow's 2017 write-up describe this).
+
+**Linux livepatch.** A task switches to patched code only when none of the patched functions is on its stack. Tasks that never reach that state switch at the kernel/user boundary. Only one patch can be in transition at a time. Patches can be cumulative ("atomic replace"): each new patch contains every earlier fix and replaces them, so the running kernel is base kernel plus one patch rather than an unknown stack of overlays. Forcing a stuck transition is allowed, but the kernel documentation then recommends planning a reboot.
+
+**Orleans.** Nothing is replaced in-process. Silos built from different builds join the same cluster during a rolling upgrade. Each grain interface carries a version number. A compatibility strategy (backward-compatible by default) and a version selector decide which silo version hosts a *new* activation. Existing activations stay on their version until they deactivate.
+
+**Cloudflare Durable Objects.** A gradual deployment splits traffic between at most two Worker versions. Each Durable Object is assigned one version for the life of the deployment, because a uniquely addressed object can only run one version at a time. Raising the percentage moves additional objects and never moves objects back. Storage-class migrations cannot be combined with a gradual deployment.
+
+**Temporal.** Each workflow type is marked *pinned* or *auto-upgrade*. A pinned execution finishes on the build it started on, and auto-upgrade executions move to the new build. A new version can take a ramping percentage before it becomes current. A pinned workflow moves to new code by continue-as-new or by an explicit operator command.
+
+**JVM and .NET.** JVM HotSwap (JVMTI class redefinition) only changes method bodies and is used in development, not for production releases. Production systems that load code at runtime (OSGi, application servers) use one class loader per module. A class loader is unloaded only when nothing references it, and leaked loaders are a long-standing failure mode. .NET's collectible `AssemblyLoadContext` behaves the same way. `Unload()` only starts unloading, which finishes when no thread has the context's code on its stack and no static field or GC handle points into it. .NET NativeAOT cannot load new managed assemblies at all.
+
+## 3. Rules `atto deploy` takes from this
+
+1. **Switch only at message boundaries.** Erlang and livepatch never rewrite a running frame. An actor between turns has no frames of its own code on any stack, which makes the turn boundary a natural safe point. Turns that are suspended in `await` either finish on the old version or are drained before the switch.
+2. **At most two versions of an actor type per process.** Erlang and Cloudflare both cap it. A third deploy of the same actor waits until one of the two existing versions has been retired.
+3. **One version per stateful identity.** As with Durable Objects and Orleans, a given actor identity runs exactly one version at a time. Moving it to another version is a fenced handover (Section 6). It is never a per-message coin toss.
+4. **Long-running work is pinned.** As with Temporal, durable workflows and long sagas stay on the version they started with unless their type is declared upgradeable at a defined checkpoint.
+5. **The manifest is cumulative.** As with livepatch atomic replace and Erlang releases, every deploy writes a complete manifest of the process, not a delta (Section 4).
+6. **The compiler generates the checks.** Hand-written appups are the weak point in Erlang upgrades. Atto derives protocol, state and ABI compatibility from types and refuses what it cannot check (Section 5).
+7. **Unloading is tracked, and leaking is the fallback.** If an old artifact cannot be proven unreferenced, it stays loaded under a memory budget and the process is replaced at its next ordinary restart (Section 7).
+8. **Restarts stay normal.** `atto deploy` adds a smaller release unit. Kernel upgrades, runtime upgrades, host failures and ordinary rolling releases still restart processes.
+
+## 4. Which commits are running: base plus manifest
+
+A process started by an ordinary release runs one commit: the **base build** (runtime, standard library and every actor at that commit). Each `atto deploy` adds or replaces **overlays**: actor types whose code comes from a different commit. The **manifest** lists, for every actor type, which artifact runs and with what traffic share:
+
+```text
+manifest #18  (parent #17, base a91c0e2, signed by deploy-bot, approved in PR #4127)
+runtime     a91c0e2   sha256:19c4…   ABI 3, control protocol 2
+pricing     3e0b7a1   sha256:52aa…   stable     99%   (from manifest #15)
+pricing     c42d9f0   sha256:7be1…   candidate   1%
+inventory   a91c0e2   (base)
+payment     a91c0e2   (base)
+ingress     a91c0e2   (base)
+composition-id sha256:e0f3…   (hash of the canonical manifest)
+```
+
+The model follows these rules:
+
+- **Every deploy writes a full manifest.** Manifest #18 is #17 with one line changed, and it states every entry. Reading one manifest tells you everything a process runs, without replaying a history of deltas. This is how Erlang releases and cumulative livepatches work.
+- **Concurrent deploys are serialized.** A deploy names the manifest it starts from (`parent #17`), and the registry accepts it only if #17 is still the latest. Two people deploying different actors at the same moment cannot silently overwrite each other; the second rebases and is checked again.
+- **Restarted and new processes match their siblings.** A process that crashes or scales out starts from the base build and applies the current manifest. It does not start from the latest `main`, which may contain changes that have not been deployed.
+- **Overlays are folded back regularly.** The next ordinary release of the service picks a commit containing all promoted overlays as the new base, and the manifest returns to "everything at base". This keeps the number of commits in one process small. It also means a crash dump usually needs only the base symbols plus a few overlay symbol files.
+- **Desired and observed state are recorded separately.** The registry stores the desired manifest. Each process reports the manifest it has actually applied, its boot ID and its loaded artifact digests. `atto deploy status` shows both, and a deploy is complete only when every process reports the new composition ID.
+
+A Git commit identifies source. An artifact digest identifies the bytes that were built from it with a particular toolchain. The manifest records both, so "which commit is pricing running in process 7?" and "which bytes is it executing?" each have one answer.
+
+## 5. What is checked before anything loads
+
+The artifact contains its own interface description: message protocols provided and used, state schema, runtime ABI version, supervisor control protocol version, required capabilities and dependency digests. The deploy checker compares that description with the manifest it would join.
+
+| Check | Passes when | Otherwise |
 |---|---|---|
-| Release unit | Executable or container image | Actor artifact and compatible closure |
-| Canary selection | Often replica, connection or request | Request, tenant, session or logical actor |
-| Startup cost | Process initialization and readiness | Module admission, activation and state preparation |
-| Rollback | Replace or reroute replicas | Reroute to a retained compatible actor generation |
-| Failure isolation | OS/container boundary available | Actor boundary; shared runtime and process risks remain |
-| Provenance | Image digest plus configuration | Runtime digest plus versioned actor/dependency graph |
+| Runtime ABI | Artifact ABI equals the base runtime ABI | Ordinary release (new process) |
+| Messages it receives | Every message an existing caller can send is still accepted with the same meaning; new fields are optional with defaults | Refused, or deploy the callers first |
+| Messages it sends | Every message the new version sends is accepted by the version of the receiver in the manifest | Refused, or deploy the receiver first |
+| State schema | Unchanged, or a typed `migrate(old) -> new` function is present, and the old version can still read what the new one writes during the rollback window | Refused |
+| Shared types | Any type that crosses the actor boundary has the same layout digest on both sides; otherwise it is copied through the message codec | Refused |
+| Supervisor control protocol | Child and supervisor share a control protocol version | Refused, or deploy the supervisor first |
+| Capabilities and FFI | No new capability or native library beyond the policy; no FFI library change | Refused, or ordinary release |
 
-The savings are hypotheses, not universal facts. Existing platforms can already route precisely at request level. Actor-level deployment reduces the scope of code and lifecycle changes; it does not eliminate operational coordination or the need for redundant processes.
+Both directions are checked, because the old and new versions run side by side and call each other during the rollout. A change that needs both a caller and a callee to change is shipped in two deploys (expand, then contract) or as a group deploy that checks both artifacts together.
 
-## 2. From PR to independently deployable artifact
+These checks are structural. They cannot see a change from cents to dollars, different rounding, or a retryable error becoming a permanent one. Only the canary, contract tests and review catch those. The checker proves that the versions can exchange messages; it does not prove that they agree on what the messages mean.
 
-A textual diff touching one actor is not proof that only that actor changes. An inline helper, generic specialization, macro expansion, global constant, FFI library, generated codec, compiler upgrade or changed ownership contract can affect other actors. The build should use resolved symbols, effects, type/layout fingerprints, and dependency edges to compute a conservative affected closure. Unknown edges enlarge the closure or reject independent release.
+## 6. Routing, handover and rollback
 
-Use an immutable artifact per actor implementation, including private dependencies or explicitly pinned imports. Bind the artifact to a manifest containing:
+**Stateless actors.** The router hashes a stable key (tenant, session or request key) together with the rollout ID into 10,000 buckets and sends buckets below the threshold to the candidate. A 1% ramp is 1% of keys. Traffic volume per key varies, so the router reports the request share it actually measured, per version. Changing the threshold publishes a new routing epoch, and rollback is the same operation with the threshold at 0.
 
-- Repository identity, full source commit and tree, PR/review reference and build recipe.
-- Artifact content digest, compiler/toolchain digest, target, runtime ABI and dependency digests.
-- Provided and required message protocols, supervision contract, state schema and migration digests.
-- Capability requirements, resource envelope, native/FFI dependencies, debug-symbol digest and test attestations.
+**Stateful actors.** A ramp assigns actor *identities* to the candidate, and an identity stays assigned while the ramp only increases (the Durable Objects rule). Moving one identity from version A to version B is a handover:
 
-The build system can cache and reuse unchanged artifacts by content digest, so one source commit may produce several actor artifacts and one unchanged artifact may be reused across several releases. A Git SHA identifies source history, not executable bytes or runtime compatibility. A signed manifest binds both; the loader verifies the actual bytes and admission policy before activating anything. Build once, promote the same digest, and retain the exact old digest for rollback. Do not deploy unreviewed PR binaries into production simply because the change is small.
+1. Stop admitting new messages to the A activation. Messages queue at the router within a quota; past the quota they are rejected with a retryable error.
+2. Let the current turn finish. Drain or cancel suspended turns by a deadline. Cancel the activation's timers and subscriptions and re-register them for B.
+3. Persist A's state, then run `migrate` if the schema changed.
+4. Start the B activation with a new generation number and a new storage fencing token. Any write the A generation attempts after this point is rejected by storage.
+5. Point the identity at B and release the queued messages.
 
-## 3. A process is a composition, not a Git commit
+Rolling a stateful identity back is the same handover in the other direction. It needs B's state to be readable by A, which is why the state check above requires it for the whole rollback window.
 
-The question “Which commit is running on this box?” becomes insufficient. The process has a base runtime revision, and each actor type and active generation has its own origin. Record both desired and observed state; they diverge during rollout, restart, or partition.
+**Things a rollback cannot undo.** If the candidate charged a card, sent an email, or wrote an event that the old version cannot read, routing back does not reverse it. Atto's guidance is to keep effects behind an outbox with idempotency keys, to keep schemas readable by both versions until the deploy is promoted, and to fix forward when rollback is unsafe.
 
-An illustrative deployment inventory (digest and commit labels are abbreviated placeholders, not real identifiers):
+**Promotion gates.** `atto deploy promote` refuses to raise a ramp until the candidate has met a minimum sample size and duration. Its error rate, latency, timeouts and domain checks must also be no worse than the stable version on the same traffic. A 1% canary cannot rule out rare failures, and it can still exhaust a resource that all actors share. Candidates therefore get their own CPU and memory budget inside the process.
 
-| Component | Source | Artifact | Contract | Active traffic |
-|---|---|---|---|---|
-| Runtime + supervisor | commit R | runtime-r1 | control v3 | all |
-| HTTP ingress | commit A | ingress-a1 | ingress v2 | all |
-| Pricing stable | commit B | pricing-b1 | pricing v4 | 99% eligible |
-| Pricing candidate | commit C | pricing-c1 | pricing v4 | 1% eligible |
-| Inventory | commit D | inventory-d1 | inventory v2 | all |
+## 7. Retiring old code
 
-A release snapshot is a canonical, immutable graph: runtime and artifact digests, resolved dependency and adapter edges, configuration version, routing rules, state-schema compatibility, rollout identifier and policy revision. Hash the canonical serialization to produce a composition ID. Separately record the actual process boot ID, host, logical actor ID, activation generation, loaded artifact, state schema, observed routing epoch and readiness. Use compact per-process dictionaries or interned digest identifiers for telemetry; the full inventory stays queryable in the registry. A process with ten source commits is not inherently unhealthy; an undocumented or incompatible combination is.
+An old artifact can be unloaded only when the process holds nothing that points into it. That means no activations, no suspended turns, no closures or callbacks registered with timers or I/O, no values whose destructors live in its code, and no interned strings or static data still in use. Every system that tries this finds leaks in the last two categories: GHC needed runtime changes, the JVM has class-loader leaks, and .NET unloading is blocked by any surviving static or GC handle.
 
-The release controller maintains an append-only audit ledger of approvals, staged artifacts, observed readiness, routing changes, migrations, rollback events and retirement. Reconcile the actual runtime inventory against desired state. Recreate a failed process from a known admissible graph, not merely from the latest main branch. Retain artifact bytes and symbols for as long as active deployments, rollback windows or incident-retention policy require. Never assume a signature alone establishes safety.
+`atto deploy` therefore tags each heap object, callback registration and suspended turn with the artifact that created it, and counts references per artifact. When the count reaches zero after promotion and the rollback window has closed, the artifact is unloaded. If the count does not reach zero by a deadline, the artifact stays loaded, `atto deploy status` reports it as *retained*, and it is released at the process's next ordinary restart. A process that exceeds its retained-code budget is flagged for replacement.
 
-## 4. The seam is the contract
+## 8. Debugging a process that runs several commits
 
-A hot-loadable actor must not expose its mutable object layout, raw pointers, function addresses, vtables or allocator internals across a replaceable boundary. Its callers should use a stable logical ActorRef plus an explicit, versioned message protocol. Ownership transfer needs a stable runtime representation and matching lifetime/deallocation rules; serialize or copy across incompatible layouts. Sealed actor state helps make the boundary meaningful, but it does not prove behavioral compatibility.
+Every trace span and log record includes the artifact digest and activation generation of the code that produced it. Metrics are labelled with the actor type and the version role (`stable`, `candidate`, `base`), never with actor IDs or full commit lists, so label cardinality stays bounded. Crash dumps record the loaded-artifact list so symbols can be fetched per digest. Operators can then answer these questions directly from the manifest and traces:
 
-Compatibility has multiple dimensions:
+- Which code produced this error: the new pricing artifact or the unchanged inventory code?
+- Which version owns customer 8812's cart right now, and since which generation?
+- Which processes have not applied manifest #18, and why?
+- Is the rollback target still loaded, and is it compatible with the current state schema?
 
-| Seam | Admission requirement |
-|---|---|
-| Runtime / loader | Supported target, calling convention, ABI, symbols, resource ownership |
-| Caller / actor | Message IDs, request and response schemas, errors, ownership and effects |
-| Supervisor / child | Spawn and readiness handshake, lifecycle transitions, failure notices, cancellation, restart and health semantics |
-| Actor / dependency | Required service versions, ordering, timeout, retry and idempotency assumptions |
-| Actor / storage | Read/write compatibility, migration, fencing and rollback policy |
-| Actor / policy | Allowed capabilities, tenant boundary, resource quotas and configuration |
+## 9. Backend support
 
-A structural schema match is necessary but insufficient. A pricing actor could keep the same request and response types yet switch from cents to dollars, change rounding, turn a retriable rejection into a terminal error, or reorder events. Contracts need documented units, preconditions, postconditions, permitted effects and behavioral fixtures. Compatibility is directional: old callers to new actors and new callers to old actors are separate claims. Use additive fields with agreed defaults, explicit unknown-case behavior, and adapters only when their behavior and lifetime are verified. Do not treat every new enum variant as backward compatible.
+Each Atto backend uses a different loading mechanism, and not all of them can support `atto deploy`. The table shows the expected mechanism, not current support.
 
-For the supervisor seam, separate a stable, privileged control-plane ABI from application message protocols. A child supplies a runtime-validated descriptor listing supported control protocol versions and required facilities. The supervisor negotiates a common version and validates readiness, stop/quiesce, health, failure notification and restart behavior before exposing the child. Failure and priority CONTROL delivery remain runtime-owned; a candidate must not redefine or intercept its own supervisor panic notice. If no compatible control version exists, leave the old actor active and reject the update.
+| Backend | Expected mechanism | Main constraint |
+|---|---|---|
+| Java (JVM) | One class loader per artifact | Unloading depends on the loader becoming unreachable |
+| .NET (JIT) | One collectible `AssemblyLoadContext` per artifact | Unloading is cooperative and easily blocked |
+| .NET NativeAOT | Not supported | Cannot load new code; use an ordinary release |
+| LLVM (native) | `dlopen` of a position-independent artifact with private symbols | Unsafe to `dlclose` while anything references its code; retained by default |
+| Wasm | New module instance with explicit imports | Easiest isolation; memory is per instance, so state crossing instances is copied |
+| Static embedded / hard real-time | Not supported | No dynamic code loading; ship prelinked alternatives or reflash |
 
-If a PR changes both supervisor and child incompatibly, release a compatible supervisor first (expand, migrate, contract), or stage an explicitly validated supervisor/child group with a coordinated handover. A supervisor upgrade may need a higher stable supervisor or a process rollout. Do not let arbitrary child code overwrite the authority that manages its recovery.
+On any backend, `atto deploy` refuses to deploy and requires an ordinary release when the change touches the runtime or its ABI, the supervisor tree structure, an FFI or native library, or the process's security boundary. Untrusted native code is not isolated by being placed in an actor; it needs a process or sandbox boundary.
 
-## 5. Compatibility is a graph property
+## 10. What will show this works
 
-Represent actors, supervisor contracts, shared storage, imported libraries and adapters as versioned nodes and directed requirement edges. Before admission, evaluate all reachable edges of the proposed composition, including old and new versions coexisting during rollout and rollback. A new actor compatible with its immediate supervisor may still be incompatible with a downstream actor or a shared database.
+Each backend that claims `atto deploy` support should provide recorded evidence for:
 
-Use a conservative compatibility solver with a finite allowed set of artifact combinations. Check version constraints, negotiated protocols, dependency digests, state readers/writers and effect requirements. Cycles or coupled invariants may force a release group. Two individually admissible releases can form an inadmissible composition; serialize conflicting graph updates with compare-and-swap on the expected graph revision. Test the actual candidate composition, not only the source branch in isolation.
+- **Process continuity.** PID and boot ID are unchanged, connections survive, and the throughput and p99 latency of actors that were not deployed are unchanged.
+- **Speed.** Time from merge to candidate ready, from promote to 100%, and from rollback to 0%, compared with a rolling restart of the same service.
+- **Correctness under failure.** Crashes injected at each handover step, a controller lost mid-deploy, concurrent deploys, stale-generation writes, incompatible schema changes, irreversible effects, and a process restarted from base plus manifest.
+- **Memory.** Code and heap growth across repeated deploys, and confirmation that retired artifacts are actually unloaded or reported as retained.
 
-A coordinated routing epoch can pin a request or workflow to a compatible graph slice. Propagate this context through internal actor messages, timers and durable workflow records as appropriate; a nested call must not silently jump to an incompatible dependency version. Pinning does not require keeping every global graph ever created alive: use explicitly retained compatible closures, limits on concurrent versions, bounded drain windows and an explicit compatibility horizon. Require convergent recovery for interrupted multi-host rollout, not instantaneous global atomicity.
-
-## 6. A 1% actor canary without a new OS process
-
-Stage the candidate in the same runtime under separate activation identity and budget. Verify artifact provenance, ABI, contract compatibility, resource admission and health. Initially route no production traffic. For stateless requests, select a deterministic bucket from a stable key and rollout identifier, using an unbiased hash into 10,000 buckets. A threshold of 100 selects approximately 1% of eligible keys; the actual share of requests can differ because tenants and sessions have different traffic volumes.
-
-The flag selects an artifact, not a conditional branch compiled into every version of the application. A feature flag can also select behavior inside an artifact; keep those two mechanisms distinct and track both versions. Increase thresholds only after minimum sample and time windows, correctness and SLO checks, plus resource and dependency health gates. A sample sequence is 0%, 1%, 5%, 25%, 50%, 100%; these percentages are illustrative, not mandatory. On failure, stop admitting new candidate work immediately by publishing a new routing epoch. In-flight work still needs a drain or cancellation policy.
-
-For stateful actors, assign the logical actor ID or tenant to a cohort, not each individual message. Only one generation owns mutable state and leases for a given identity. Promote a cohort through the fenced handover below; never send simultaneous live writes to old and new copies of the same identity. Shadow execution requires read-only or isolated copies and suppressed external effects. Long-lived workflows should retain a compatible version until an explicit safe upgrade boundary.
-
-Observe the actual routing ratio, error and timeout rates, domain invariants, queue latency, p99 latency, CPU, memory, cancellation and downstream amplification per version. A 1% canary can still trigger a shared resource failure, and a 1% sample is insufficient to exclude rare errors. Require guardrails and representative cohorts, not blind percentage escalation.
-
-## 7. Handover, rollback and memory reclamation
-
-For stateless work with compatible dependencies, rollback can be a fast routing change to the already loaded stable artifact. For durable or resource-owning actors, rollback is another controlled activation transition, not time travel.
-
-1. Prepare the new artifact and verify the graph before changing healthy traffic.
-2. Fence new admission for the old generation at a defined mailbox boundary; buffer within a quota, backpressure or reject explicitly.
-3. Drain or cancel in-flight turns and owned tasks by deadline. Resolve timers, subscriptions, external I/O and borrows; do not rewrite suspended frames to execute new code.
-4. Commit a typed checkpoint and record accepted-message disposition and deduplication state. Migrate state in a recoverable transaction or use an explicitly compatible representation.
-5. Acquire a fresh activation generation and storage fencing token; make the new activation ready. Publish the routing/ownership transition using a durable compare-and-swap or equivalent protocol. Old-generation writes must fail at commit, including external resource boundaries.
-6. Observe, commit rollout or revert by a new generation with a compatible artifact. Retire old code only after frames, callbacks, handles, shared values and dependency references have drained and no rollback retention policy requires the module.
-
-An admission acknowledgment is not the same as durable completion. Preserve the declared message-delivery contract through every transition: a durable accepted message must be recoverable, completed or explicitly failed according to policy. Use transactional outbox and deduplication where appropriate; neither a mailbox nor an idempotency key alone guarantees exactly-once effects at arbitrary external services.
-
-Keep expand/contract database migrations reversible during the rollback horizon. Old code must read data written by new code, or there must be a verified down-migration or compensating process. If the candidate writes a new incompatible event, charges a card, sends an email or otherwise commits an irreversible side effect, a code rollback cannot undo that action. Stop routing, fence writes, preserve evidence, compensate where possible and use a forward repair if rollback is unsafe. Never silently restore an earlier snapshot and discard acknowledged transactions.
-
-Do not unload a native library just because no actor appears in the routing table: outstanding continuations, indirect references, destructors or callbacks can still refer to it. Use generation-bound references and quiescence/refcount/epoch reclamation as appropriate. If safe reclamation cannot be established, retain the module under a memory budget and schedule a process recycle.
-
-## 8. Debugging a mixed-revision production system
-
-A trace should carry the execution identity of every hop: logical actor ID (subject to privacy policy), activation generation, artifact digest, source commit mapping, deployment graph and routing epoch, negotiated contract, state schema and correlation ID. Capture failure attribution at the execution boundary, not solely at ingress. Logs can distinguish a new pricing error from an unrelated old inventory failure or an adapter problem.
-
-Avoid putting unbounded actor IDs or full commit sets into metric labels. Use bounded artifact/cohort labels for aggregate metrics and detailed IDs in sampled traces, structured logs or an indexed deployment ledger. Retain debug symbols keyed by artifact digest and correlate crash dumps with the loaded-module inventory, not only the base executable. A replay manifest should identify configuration, inputs and graph versions, while acknowledging that nondeterministic external effects may prevent exact replay.
-
-Operators should be able to ask: Which actors from this PR are loaded? Which versions are receiving work? Which version called which dependency? Which active generation owns this durable identity? Which combination first violated the SLO? Which rollback target is both present and admissible? A deployment graph makes these questions answerable without pretending the process has one source revision.
-
-## 9. Backend and failure-domain limits
-
-AOT compilation and hot loading are compatible in principle when the target supports separately compiled modules and a stable loader ABI. They are not equivalent to runtime source evaluation. Native dynamic loading requires symbol isolation, compatible relocation, controlled allocator boundaries and safe code retirement. JVM class-loader isolation and native-image closed-world compilation have different constraints; .NET NativeAOT does not provide ordinary managed assembly hot loading. Wasm hosts may instantiate new modules with explicit imports and memory boundaries, subject to host and resource policy. Browser workers are not OS processes or a general security boundary. Static embedded images and hard-real-time targets may prohibit dynamic code loading or require bounded, preinstalled alternatives.
-
-These are architectural constraints, not assertions that specific Atto backends already implement this mechanism. Each target should declare support for staged modules, coexistence, routing, state migration, rollback and unloading separately. Where a loader cannot satisfy the contract, use prelinked alternative versions or an ordinary process-level rollout. A runtime/kernel/FFI ABI change, security trust-boundary change, or shared-library incompatibility may also require a new process. Arbitrary untrusted native code must not be treated as safely isolated merely because it is called an actor. Keep process or stronger sandbox boundaries where required.
-
-Actor-level deployment complements host redundancy, container orchestration, kernel updates and disaster recovery. It does not prevent a native fault, runtime defect, resource exhaustion or host crash from affecting co-located actors. Enforce separate budgets for candidates and reserve control-plane capacity. Periodically converge long-lived processes to a coherent baseline and cap accumulated versions, adapters and retired modules.
-
-## 10. Formal obligations and evaluation
-
-Model the rollout as a finite transition system with Stage, Admit, Route, Quiesce, Migrate, Activate, Revert and Retire operations. Proposed safety invariants include:
-
-- At most one generation can commit mutable writes for a logical identity.
-- Every admitted message targets a compatible, live or explicitly draining generation; every acknowledged durable message has a recoverable disposition.
-- No graph edge is admitted without a satisfied contract or a qualified adapter; no stale graph update overwrites a newer routing epoch.
-- A code artifact cannot be reclaimed while reachable execution, callbacks or destruction paths still reference it.
-- Rollback is allowed only to an artifact compatible with the current state, effects and dependency graph.
-- The candidate cannot escalate capabilities or bypass supervisor authority by changing its implementation.
-
-Liveness requires additional assumptions: bounded work, fair scheduling, available storage, eventually responsive control plane and a defined timeout/escalation path. Specify those assumptions rather than equating safety with progress. Model-check interleavings of cancellation, mailbox admission, migration, late callbacks, supervisor crash, concurrent deployments, partial routing publication and rollback. Use executable refinement tests to connect the model to guest/runtime behavior; bounded proofs are not universal proof.
-
-Compare identical workloads with ordinary process rolling deployment and actor-level deployment on each supported target. Measure PR-to-ready latency, activation and rollback latency, process PID/boot continuity, unrelated actor throughput and connection continuity, tail latency, memory/code duplication and resource use. Exercise old/new caller-supervisor-dependency matrices, additive and incompatible schema changes, deliberately broken semantic seams, irreversible effects, stale writes, loss of controller and restart from the ledger. Record exact source/tree, artifact digest, graph ID, toolchain, target, guest execution and observed outcomes. No benchmark or completed formal proof is presented in this paper.
-
-## Conclusion
-
-The deployment unit should match the application's meaningful isolation and ownership boundary whenever possible. Instead of replacing an entire process for a one-actor change, AttoLang aims to stage a versioned artifact, admit it against explicit contracts, route a small cohort to it, observe it and roll back only that change when safe. Mixed-version execution is a feature only when composition is explicit, verifiable and recoverable. The objective is faster, smaller releases with fewer unrelated disruptions, not unrestricted hot patching or a promise that processes never need to restart.
+Each result should record the exact source commit, artifact digests, manifest composition ID, toolchain and target. None of these measurements exist yet.
 
 ## Related papers and references
 
-- [Paper 08 — Durable Actors, Supervision, and Hot Upgrades](08-durable-actors-and-hot-upgrades.html)
+- [Paper 08 — Durable Actors, Supervision, and Hot Upgrades](08-durable-actors-and-hot-upgrades.html) (generation fencing and the handover protocol)
 - [Paper 38 — Actor-Level Deployment, Scaling and Orchestration](38-actor-orchestration.html)
 - [Paper 39 — In-Process Observability and Actor-Level Telemetry](39-actor-observability.html)
 - [Paper 43 — Zero-Downtime Deployments and Rolling Actor Upgrades](43-rolling-upgrades.html)
-- [Paper 48 — Incremental Compilation and Intelligent Build Systems](48-incremental-compilation.html)
-- [AttoLang specification](https://github.com/atto-lang/atto-spec) and [platform conformance](https://github.com/atto-lang/atto-platform-conformance)
-- [Editorial evidence policy](README.html) and [publication status](STATUS.html)
+- [Paper 48 — Incremental Compilation and Intelligent Build Systems](48-incremental-compilation.html) (affected-closure computation)
+- Erlang/OTP: [Release Handling](https://www.erlang.org/doc/system/release_handling.html), [Appup Cookbook](https://www.erlang.org/doc/system/appup_cookbook.html), [Learn You Some Erlang: Relups](https://learnyousomeerlang.com/relups), [Distillery: Upgrades and Downgrades](https://hexdocs.pm/distillery/1.5.0/upgrades-and-downgrades.html)
+- Facebook Sigma: [ghc-hotswap](https://github.com/fbsamples/ghc-hotswap), [Simon Marlow, “Hotswapping Haskell” (2017)](https://simonmar.github.io/posts/2017-10-17-hotswapping-haskell.html)
+- [Linux kernel livepatch documentation](https://docs.kernel.org/livepatch/livepatch.html)
+- Orleans: [Grain interface versioning](https://learn.microsoft.com/dotnet/orleans/grains/grain-versioning/grain-versioning), [Version selector strategy](https://learn.microsoft.com/dotnet/orleans/grains/grain-versioning/version-selector-strategy)
+- Cloudflare: [Gradual deployments](https://developers.cloudflare.com/workers/versions-and-deployments/gradual-deployments/), [Gradual deployments with Durable Objects](https://developers.cloudflare.com/workers/versions-and-deployments/gradual-deployments/with-durable-objects/)
+- Temporal: [Worker Versioning](https://docs.temporal.io/production-deployment/worker-deployments/worker-versioning)
+- .NET: [Assembly unloadability](https://learn.microsoft.com/dotnet/standard/assembly/unloadability)
+- [AttoLang specification](https://github.com/atto-lang/atto-spec), [platform conformance](https://github.com/atto-lang/atto-platform-conformance), [editorial evidence policy](README.html) and [publication status](STATUS.html)
