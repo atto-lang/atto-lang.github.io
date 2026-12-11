@@ -84,3 +84,7 @@ Keep CI receipts tied to the exact source head and Git tree. Do not treat `steps
 ## Series 0.5 candidate addendum (9 December 2026)
 
 Adds 56 short illustrated Markdown briefs and retains the existing Paper 16 standalone extended article. The candidate index groups all 68 papers into research tracks. Source and build checks and the protected documentation allowlist enumerate the new pages and SVGs explicitly. This is a documentation-only expansion, not a new compiler qualification or benchmark receipt. No deployment or rendered-output receipt is asserted until actually observed.
+
+## Series 0.6 candidate addendum (10 December 2026)
+
+Paper 69 adds an illustrated proposal for actor-granular rollout, mixed-revision provenance, compatibility admission and fenced rollback. Its source, rendered page and SVG are added to the existing explicit inventories; deployment and runtime verification remain separate and unclaimed.
