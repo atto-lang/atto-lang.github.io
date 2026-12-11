@@ -471,6 +471,7 @@ export const PUBLICATION_ASSETS = Object.freeze([
   'whitepapers/67-vs-temporal.html',
   'whitepapers/68-vs-ray.html',
   'whitepapers/69-rapid-actor-deployment.html',
+  'whitepapers/70-par-inspired-actor-protocols.html',
   'whitepapers/assets/12-standard-library.svg',
   'whitepapers/assets/13-compile-time-programming.svg',
   'whitepapers/assets/14-browser-execution.svg',
@@ -528,6 +529,8 @@ export const PUBLICATION_ASSETS = Object.freeze([
   'whitepapers/assets/67-vs-temporal.svg',
   'whitepapers/assets/68-vs-ray.svg',
   'whitepapers/assets/69-rapid-actor-deployment.svg',
+  'whitepapers/assets/70-par-inspired-actor-protocols.svg',
+  'whitepapers/assets/70-par-progress-boundary.svg',
 ]);
 
 /**

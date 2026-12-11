@@ -88,3 +88,8 @@ Adds 56 short illustrated Markdown briefs and retains the existing Paper 16 stan
 ## Series 0.6 candidate addendum (10 December 2026)
 
 Paper 69 (v0.2) describes the proposed `atto deploy` command: documented prior art (Erlang/OTP, Sigma, Linux livepatch, Orleans, Cloudflare Durable Objects, Temporal, JVM/.NET), the base-plus-manifest composition model, compatibility checks, routing, handover and code retirement. Its source, rendered page and SVG remain in the explicit inventories; deployment and runtime verification remain separate and unclaimed.
+
+
+## Candidate extension: paper 70
+
+Paper 70 proposes protocol-typed actors inspired by Par, with two accessible SVG diagrams, primary references, formal proof obligations and backend acceptance fixtures. It is included in source and rendered validation inventories and the explicit documentation packaging allowlist. No deployment, proof or implementation receipt is claimed.
