@@ -35,46 +35,36 @@ Par's documented goals apply to its own semantics and restrictions, not automati
 
 <figure class="wp-figure">
   <img src="/whitepapers/assets/70-par-inspired-actor-protocols.svg" alt="A client sends OpenFile, receives OpenResult, enters the ready state on success or ends on failure, then may read chunks repeatedly and close with an acknowledgement. The server has the opposite send and receive actions." width="1000" height="520" loading="lazy" decoding="async">
-  <figcaption>Figure 1. One session graph, two complementary roles. The example describes message order, not a guarantee of delivery. <a href="/whitepapers/assets/70-par-inspired-actor-protocols.svg">Open full-size diagram (SVG)</a></figcaption>
+  <figcaption>Figure 1. A richer future session graph with separate send, receive and result-dependent states. The unary source pilot in Section 2 compresses successful request/reply pairs into one declared transition; the figure is conceptual, not a guarantee of delivery. <a href="/whitepapers/assets/70-par-inspired-actor-protocols.svg">Open full-size diagram (SVG)</a></figcaption>
 </figure>
 
 ## 2. Protocol declarations that fit Atto
 
-A protocol should describe a role from its own perspective. The opening declaration below establishes the intended surface vocabulary; the body is illustrative state-machine syntax, not an adopted grammar. The compiler must check that every declared action is actually used and directionally consistent.
+A protocol declaration describes a role from its own perspective. The canonical target spelling below follows the owner-selected direction in [atto-spec #665](https://github.com/atto-lang/atto-spec/pull/665): reserve `define` for file-level declarations such as `define protocol`. Within that declaration, use `state Name as ... end` without a nested `define`. The grammar and compiler qualification remain pending.
 
 ```atto
 define protocol FileSession
-    sends OpenFile, ReadChunk, CloseFile
-    receives OpenResult, ChunkResult, Closed
+    sends OpenFile, ReadFile, CloseFile
+    receives OpenResult, ReadResult, CloseResult
 as
-    initial Opening
+    initial Unopened
 
-    state Opening
-        send OpenFile -> AwaitOpen
+    state Unopened as
+        on OpenFile -> Opened replies OpenResult
+    end
 
-    state AwaitOpen
-        receive OpenResult
-            Ok -> Ready
-            Err -> End
+    state Opened as
+        on ReadFile -> Opened replies ReadResult
+        on CloseFile -> Closed replies CloseResult
+    end
 
-    state Ready
-        send ReadChunk -> AwaitChunk
-        send CloseFile -> Closing
-
-    state AwaitChunk
-        receive ChunkResult
-            Data -> Ready
-            Eof -> Ready
-            Err -> Ready
-
-    state Closing
-        receive Closed -> End
-
-    terminal End
+    state Closed as
+        terminal
+    end
 end
 ```
 
-An OpenResult is a tagged sum, not an untyped status code. In this example all chunk outcomes leave the file session closable; if an I/O failure destroys the resource, the protocol must instead specify a terminal or recovery branch. Payload definitions are omitted for clarity.
+The header is an inventory, not an ordering constraint. The local states and their transitions establish the order. The terminal marker must be the sole item in its state body; the earlier shorthand `terminal state Closed` can normalize to the same graph. The self-loop permits repeated reads without implying progress or termination. The unary pilot advances only after a successful correlated commit and reply. Distinct result-dependent successor branches (such as Figure 1's success/error branches) remain a richer session-graph research extension, not pilot source syntax.
 
 The server's complementary role is generated from the same canonical graph rather than written a second time. A client send is a server receive; a client receive is a server send. A branch chosen by one role is observed by the other. Both roles agree on payload types, labels and termination. This duality is about the communication contract, not the server's internal implementation.
 
@@ -86,11 +76,11 @@ An endpoint's type denotes the next permitted action. In mathematical notation, 
 
 ```text
 send:    E(P, client, Opening) x OpenFile
-         -> Accepted(E(P, client, AwaitOpen))
+         -> Accepted(Pending(P, client, AwaitOpen))
           | Rejected(E(P, client, Opening), OpenFile, AdmissionError)
           | Terminated(SessionFailure)
 
-receive: E(P, client, AwaitOpen)
+receive: Pending(P, client, AwaitOpen)
          -> Opened(E(P, client, Ready), FileInfo)
           | Refused(OpenError)
           | Terminated(SessionFailure)
@@ -98,22 +88,21 @@ receive: E(P, client, AwaitOpen)
 
 These signatures are semantic pseudocode rather than library API commitments. Admission is a local ownership transfer, not proof that the server has performed an operation. On accepted send the runtime owns the message; on rejection it returns the original owned message if still recoverable. A failure with uncertain remote outcome must be represented separately from a confirmed rejection, and must never manufacture a second copy of a transferred resource.
 
-A possible explicit source-level flow is:
+A possible explicit source-level flow using the existing affine typestate proposal is:
 
 ```atto
-// Illustrative proposed syntax; not a runnable Atto fixture.
-let opening = files.open_session()
-let waiting = opening.send(OpenFile(path))?
-match waiting.receive() over
-    Opened(ready, info) ->
-        let closing = ready.send(CloseFile())?
-        closing.receive()
-    Refused(error) ->
-        handle_error(error)
-    Terminated(error) ->
-        handle_failure(error)
-end
+// Illustrative static source, not a verified guest fixture.
+val unopened = await spawn FileServer()
+val opening = unopened.call(OpenFile(path))
+val (result, opened) = await opening?
+val reading = opened.call(ReadFile())
+val (data, still_opened) = await reading?
+val closing = still_opened.call(CloseFile())
+val (closed_result, closed) = await closing?
+closed.complete_protocol()
 ```
+
+This assumes an actor implementation that establishes the declared sealed-state correspondence. The pending call is not a usable successor endpoint: admission alone cannot establish that the file opened.
 
 The example abbreviates admission handling: the proposed question-mark operator must not erase a returned live endpoint or payload. Its use is legal only if the enclosing return type carries the complete rejection obligation, or an explicit cleanup transition discharges it. Otherwise the compiler must reject the code. The precise integration with Atto's ownership syntax requires a language-specification decision.
 
@@ -123,7 +112,7 @@ The important distinction is that memory ownership and communication ownership r
 
 | Misuse | Expected diagnostic category |
 |---|---|
-| ReadChunk while Opening | Illegal protocol action |
+| ReadFile while Unopened | Illegal protocol action |
 | CloseFile twice through an old endpoint | Use after move |
 | Copy a live endpoint | Noncopyable session resource |
 | Forget an endpoint in a return branch | Outstanding session obligation |
