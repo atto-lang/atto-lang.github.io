@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { assertPaperInventory, inventorySelfTest } from "./whitepaper-inventory.mjs";
 import { dirname, resolve } from "node:path";
 
 const root = process.cwd();
@@ -139,6 +140,15 @@ const slugs = [
   "69-rapid-actor-deployment",
   "70-par-inspired-actor-protocols"
 ];
+const inventoryControls = inventorySelfTest();
+const expectedPaperSources = [...slugs.map(slug => slug + ".md"), "16-distributed-actor-services.html"];
+const actualPaperCount = assertPaperInventory(
+  readdirSync(resolve(root, "whitepapers"), { withFileTypes: true })
+    .map(entry => ({ name: entry.name, regular: entry.isFile() })),
+  expectedPaperSources
+);
+assert.equal(actualPaperCount, 70, "current numbered source inventory");
+console.log("PASS: " + actualPaperCount + " numbered paper sources; " + inventoryControls + " inventory negative controls.");
 const required = [
   "whitepapers/index.html", "whitepapers/16-distributed-actor-services.html", "whitepapers/README.md", "whitepapers/STATUS.md", "whitepapers/AUDIT.md",
   "scripts/check-whitepapers-build.mjs", ".github/workflows/whitepapers.yml",
