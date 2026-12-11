@@ -7,7 +7,7 @@ description: "Make invalid states unrepresentable, establish invariants before i
 
 # Correct by Construction: Engineering Methodologies for AttoLang
 
-**Technical Papers · Paper 30 · Version 0.2 · 9 December 2026**  
+**Technical Papers · Paper 30 · Version 0.3 · 11 December 2026**  
 **Status:** Research methodology and proposed engineering discipline. This is not a claim that AttoLang or its compilers are fully verified.
 
 ## Abstract
@@ -15,7 +15,7 @@ description: "Make invalid states unrepresentable, establish invariants before i
 The cheapest defect is the one the architecture cannot express. Correct by construction means designing a system so that specified properties follow from its representation and permitted operations, rather than relying on downstream testing to discover violations. It does not mean that a program automatically satisfies every user requirement.
 
 <figure class="wp-figure">
-  <img src="/whitepapers/assets/30-correct-by-construction.svg" alt="Specification and invariants lead to constrained construction, then verified refinement and executable evidence." width="1200" height="250" loading="lazy" decoding="async">
+  <img src="/whitepapers/assets/30-correct-by-construction.svg" alt="Contracts from specification to executed evidence: Domain invariants; Typed and verified transformations; Guest and deployment evidence. Prevent invalid states; Validate assumptions and limitations." width="1200" height="420" loading="lazy" decoding="async">
   <figcaption>Correctness is a chain of obligations, not a single test or solver result. <a href="/whitepapers/assets/30-correct-by-construction.svg" aria-label="Open full-size SVG diagram for paper 30">Open full-size diagram (SVG)</a></figcaption>
 </figure>
 
@@ -75,3 +75,119 @@ The objective is not to stop testing. It is to make incorrect behavior harder to
 - [Paper 31: Ownership verification](31-ownership-verification.html), [Paper 32: Verified scheduling](32-verified-scheduling.html), [Paper 35: Translation validation](35-translation-validation.html).
 
 **Evidence boundary:** This paper defines a methodology and an illustrative invariant; it reports no new solver execution or production proof. See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
+
+## Design extension and worked example
+
+An inventory service is designed so an accepted reservation cannot make available stock negative. A typed command, ownership boundary and checked arithmetic can restrict invalid transitions. A state-machine model explores reserve, release and retry interactions. Guest-level and persistence tests then check whether the implementation matches those assumptions; no single layer proves the complete system.
+
+## Invariants
+
+Correctness begins with a property stated over observable state and operations.
+
+- **Design obligation:** Define initial conditions, allowed transitions and prohibited states.
+- **Failure mode:** A broad statement that code is safe may be impossible to falsify.
+- **Proposed evaluation:** Give positive and negative examples for each invariant.
+
+
+## Types
+
+A type can exclude certain invalid representations or operations.
+
+- **Design obligation:** Choose types that express the domain contract without hiding runtime preconditions.
+- **Failure mode:** A valid type may still contain a business-invalid value.
+- **Proposed evaluation:** Test construction and boundary validation.
+
+
+## Ownership
+
+Ownership and borrowing restrict aliasing and lifetime misuse.
+
+- **Design obligation:** Specify transfer, borrow and destruction rules and their exceptions.
+- **Failure mode:** A source-level discipline may be weakened by an unsafe foreign boundary.
+- **Proposed evaluation:** Use compile-fail fixtures and targeted FFI tests.
+
+
+## Effects
+
+A function's state changes, failure and external actions affect reasoning.
+
+- **Design obligation:** Describe effects where the language contract permits and separate pure computation.
+- **Failure mode:** A seemingly pure transformation may perform hidden I/O.
+- **Proposed evaluation:** Compare effects and observable outputs.
+
+
+## Protocols
+
+Actor interaction has legal sequences as well as payload types.
+
+- **Design obligation:** Specify message outcomes, ordering scope, admission and terminal conditions.
+- **Failure mode:** Type-correct messages can still arrive in an invalid protocol state.
+- **Proposed evaluation:** Model accepted and rejected transitions.
+
+
+## Arithmetic
+
+Numeric operations may overflow or require defined conversion.
+
+- **Design obligation:** Choose checked operations or another explicit arithmetic contract.
+- **Failure mode:** Host-language overflow can produce backend divergence.
+- **Proposed evaluation:** Run exact boundary arithmetic fixtures.
+
+
+## Model checking
+
+Finite models can explore controlled interleavings and transitions.
+
+- **Design obligation:** State bounds, fairness assumptions and abstractions explicitly.
+- **Failure mode:** A bounded result may be mistaken for an unbounded proof.
+- **Proposed evaluation:** Publish model configuration and counterexample traces.
+
+
+## Proof obligations
+
+A proof is only as strong as its assumptions and abstraction relation.
+
+- **Design obligation:** Connect verified rules to actual implementation structures.
+- **Failure mode:** An omitted cancellation or native effect may invalidate the argument.
+- **Proposed evaluation:** Review assumptions against real execution paths.
+
+
+## Compiler validation
+
+Lowering and optimization must preserve source semantics.
+
+- **Design obligation:** Check observable outcomes or translation obligations at each selected boundary.
+- **Failure mode:** A verified source type checker does not prove optimizer correctness.
+- **Proposed evaluation:** Compare optimized and reference guest execution.
+
+
+## Testing
+
+Tests complement static reasoning by exercising real integrations and assumptions.
+
+- **Design obligation:** Include failure paths, concurrency races and resource limits.
+- **Failure mode:** A happy-path suite may never exercise the safety property.
+- **Proposed evaluation:** Use mutation tests or deliberate violations to show oracle sensitivity.
+
+
+## Operational assurance
+
+Deployment conditions can invalidate assumptions about storage or resource availability.
+
+- **Design obligation:** Record target capabilities, configuration and recovery procedures.
+- **Failure mode:** A correct model may assume durability that is disabled in deployment.
+- **Proposed evaluation:** Inject failures under representative deployed configuration.
+
+
+## Evidence governance
+
+Design, proof, host test, guest execution and production evidence are distinct.
+
+- **Design obligation:** Publish exact revisions, assumptions, coverage and unresolved limitations.
+- **Failure mode:** Combining unrelated receipts can create a false parity claim.
+- **Proposed evaluation:** Require an independently checkable evidence ledger.
+
+## Research acceptance boundary
+
+These are proposed design and evaluation requirements, not executed results. A report must identify workload, target, toolchain, source revision, expected outcomes and actual execution receipts. A result on one backend does not establish parity.
+

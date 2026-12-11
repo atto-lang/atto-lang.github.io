@@ -1,9 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 250" role="img" aria-labelledby="t d">
-<title id="t">Correct by construction methodology</title><desc id="d">Four stages: specification and invariants, constrained construction, refinement verification, and executable evidence. Conceptual, not an implementation proof.</desc>
-<rect width="1200" height="250" rx="18" fill="#101b2c"/>
-<rect x="24" y="62" width="260" height="126" rx="12" fill="#20354a" stroke="#8bd5ca"/><text x="154" y="111" text-anchor="middle" font-family="system-ui,sans-serif" font-size="24" font-weight="bold" fill="#e8eef7">Specify</text><text x="154" y="145" text-anchor="middle" font-family="system-ui,sans-serif" font-size="16" fill="#e8eef7">Contracts and invariants</text>
-<rect x="320" y="62" width="260" height="126" rx="12" fill="#20354a" stroke="#8bd5ca"/><text x="450" y="111" text-anchor="middle" font-family="system-ui,sans-serif" font-size="24" font-weight="bold" fill="#e8eef7">Construct</text><text x="450" y="145" text-anchor="middle" font-family="system-ui,sans-serif" font-size="16" fill="#e8eef7">Types and transitions</text>
-<rect x="616" y="62" width="260" height="126" rx="12" fill="#20354a" stroke="#8bd5ca"/><text x="746" y="111" text-anchor="middle" font-family="system-ui,sans-serif" font-size="24" font-weight="bold" fill="#e8eef7">Verify</text><text x="746" y="145" text-anchor="middle" font-family="system-ui,sans-serif" font-size="16" fill="#e8eef7">Proof and refinement</text>
-<rect x="912" y="62" width="260" height="126" rx="12" fill="#20354a" stroke="#8bd5ca"/><text x="1042" y="111" text-anchor="middle" font-family="system-ui,sans-serif" font-size="24" font-weight="bold" fill="#e8eef7">Execute</text><text x="1042" y="145" text-anchor="middle" font-family="system-ui,sans-serif" font-size="16" fill="#e8eef7">Tests and receipts</text>
-<path d="M284 125h32m-10 -8 10 8 -10 8 M580 125h32m-10 -8 10 8 -10 8 M876 125h32m-10 -8 10 8 -10 8" fill="none" stroke="#8bd5ca" stroke-width="3"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" role="img" aria-labelledby="t d">
+<title id="t">Contracts from specification to executed evidence</title><desc id="d">Domain invariants; Typed and verified transformations; Guest and deployment evidence; Prevent invalid states; Validate assumptions and limitations. Conceptual design.</desc>
+<rect width="1200" height="420" rx="18" fill="#101b2c"/>
+<text x="600" y="45" text-anchor="middle" font-family="system-ui,sans-serif" font-size="29" fill="#e8eef7">Contracts from specification to executed evidence</text>
+<rect x="30" y="90" width="350" height="118" rx="12" fill="#20354a" stroke="#8bd5ca"/><text x="205" y="155" text-anchor="middle" font-family="system-ui,sans-serif" font-size="20" fill="#e8eef7">Domain invariants</text>
+<rect x="425" y="90" width="350" height="118" rx="12" fill="#20354a" stroke="#8bd5ca"/><text x="600" y="155" text-anchor="middle" font-family="system-ui,sans-serif" font-size="20" fill="#e8eef7">Typed and verified transformations</text>
+<rect x="820" y="90" width="350" height="118" rx="12" fill="#20354a" stroke="#8bd5ca"/><text x="995" y="155" text-anchor="middle" font-family="system-ui,sans-serif" font-size="20" fill="#e8eef7">Guest and deployment evidence</text>
+<path d="M380 150h45m-12 -8 12 8 -12 8M775 150h45m-12 -8 12 8 -12 8" stroke="#8bd5ca" stroke-width="3" fill="none"/>
+<rect x="30" y="266" width="555" height="104" rx="12" fill="#172b40" stroke="#647c99"/><text x="307" y="324" text-anchor="middle" font-family="system-ui,sans-serif" font-size="21" fill="#e8eef7">Prevent invalid states</text>
+<rect x="615" y="266" width="555" height="104" rx="12" fill="#172b40" stroke="#647c99"/><text x="892" y="324" text-anchor="middle" font-family="system-ui,sans-serif" font-size="21" fill="#e8eef7">Validate assumptions and limitations</text>
 </svg>
