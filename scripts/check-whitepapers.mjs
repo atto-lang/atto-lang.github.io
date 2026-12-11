@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { assertPaperInventory, inventorySelfTest } from "./whitepaper-inventory.mjs";
 import { dirname, resolve } from "node:path";
 
 const root = process.cwd();
@@ -134,6 +135,10 @@ const slugs = [
   "67-vs-temporal",
   "68-vs-ray"
 ];
+inventorySelfTest();
+assertPaperInventory(readdirSync(resolve(root, "whitepapers"), { withFileTypes: true })
+  .map(entry => ({ name: entry.name, regular: entry.isFile() })),
+  [...slugs.map(slug => slug + ".md"), "16-distributed-actor-services.html"]);
 const required = [
   "whitepapers/index.html", "whitepapers/16-distributed-actor-services.html", "whitepapers/README.md", "whitepapers/STATUS.md", "whitepapers/AUDIT.md",
   "scripts/check-whitepapers-build.mjs", ".github/workflows/whitepapers.yml",
