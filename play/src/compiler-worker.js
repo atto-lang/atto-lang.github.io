@@ -17,14 +17,18 @@ self.onmessage = async ({ data }) => {
     }
     const compiler = await compilerPromise;
     if (data?.kind === 'project-capability-v1') {
-      self.postMessage({ ok: true, supportsProjectV1: compiler.supportsProjectV1, supportsProjectTransitiveV1: compiler.supportsProjectTransitiveV1 });
+      self.postMessage({ ok: true, supportsProjectV1: compiler.supportsProjectV1,
+        supportsProjectTransitiveV1: compiler.supportsProjectTransitiveV1,
+        supportsProjectPackageV1: compiler.supportsProjectPackageV1 });
       return;
     }
-    const compiled = data?.kind === 'project-v1'
-      ? compiler.compileProject(data.files, data.entry)
-      : data?.kind === 'project-transitive-v1'
-        ? compiler.compileProjectTransitive(data.files, data.entry)
-        : compiler.compile(data.source);
+    let compiled;
+    switch (data?.kind) {
+      case 'project-v1': compiled = compiler.compileProject(data.files, data.entry); break;
+      case 'project-transitive-v1': compiled = compiler.compileProjectTransitive(data.files, data.entry); break;
+      case 'project-package-v1': compiled = compiler.compileProjectPackage(data.files, data.entry, data.manifest); break;
+      default: compiled = compiler.compile(data.source);
+    }
     if (compiled.ok) {
       self.postMessage({ ok: true, wasm: compiled.wasm }, [compiled.wasm.buffer]);
     } else {

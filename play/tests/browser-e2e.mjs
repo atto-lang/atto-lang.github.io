@@ -745,14 +745,14 @@ try {
     }
   }
   const createBefore = await js("localStorage.getItem('atto.playground.saved-programs.v1')");
-  // /play/create/ is the separate five-file project surface; the single-file
+  // /play/create/ is the separate project surface; the single-file
   // draft entry remains /play/?create=1. Never wait for the wrong editor DOM.
   const projectNav = await cdp('Page.navigate',{url:base+'create/'});
   assert.ok(!projectNav.errorText);
-  await poll(()=>js("location.pathname==='/play/create/' && document.querySelectorAll('textarea[data-project-file]').length===5"),'Create route opens project');
+  await poll(()=>js("location.pathname==='/play/create/' && document.querySelectorAll('textarea[data-project-file]').length===6 && document.querySelector('#package-manifest')"),'Create route opens project');
   assert.equal(await js("Boolean(document.querySelector('#source'))"),false);
   assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),createBefore);
-  ok('create route opens isolated five-file project without saved-program writes');
+  ok('create route opens six-file project with manifest and without saved-program writes');
   await navigate(base+'?create=1');
   await poll(async()=>await js("document.querySelector('#example')?.value === 'custom:new'"),'Create query selects custom draft');
   assert.equal((await view()).downloadDisabled,true);

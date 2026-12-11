@@ -110,8 +110,22 @@ export function tokenizeAtto(source) {
   }
   return tokens;
 }
-export function renderHighlighted(source, root) {
-  const tokens = tokenizeAtto(source);
+export function tokenizeToml(source) {
+  const pattern = /(^[ \t]*\[[^\]\r\n]+\])|("(?:\\[^\r\n]|[^"\\\r\n])*"|'[^'\r\n]*')|(#.*$)|(^[ \t]*[A-Za-z0-9_.-]+(?=[ \t]*=))|(\b(?:true|false)\b)|([+-]?\b[0-9][0-9_.-]*)/gm;
+  const kinds = ['type', 'string', 'comment', 'keyword', 'literal', 'number'];
+  const tokens = [];
+  let offset = 0;
+  for (const match of source.matchAll(pattern)) {
+    if (match.index > offset) tokens.push({text: source.slice(offset, match.index), kind: null});
+    tokens.push({text: match[0], kind: kinds[match.slice(1).findIndex(value => value !== undefined)]});
+    offset = match.index + match[0].length;
+  }
+  if (offset < source.length) tokens.push({text: source.slice(offset), kind: null});
+  return tokens;
+}
+
+export function renderHighlighted(source, root, tokenize = tokenizeAtto) {
+  const tokens = tokenize(source);
   if (tokens.length > 12000) {
     root.replaceChildren(document.createTextNode(source)); return;
   }

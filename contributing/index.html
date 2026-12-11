@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="How to contribute to AttoLang: compilers, actors, ownership, AOT, tooling, CLI, and actor types — 34 sections with syntax, conformance, search and quick links.">
+  <meta name="description" content="How to contribute to AttoLang: compilers, actors, ownership, AOT, tooling, CLI, actor types and define declarations — 37 sections with syntax, conformance, search and quick links.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#0b1020">
@@ -39,9 +39,9 @@
   </header>
   <main id="content">
     <section class="contrib-hero wrap">
-      <p class="eyebrow">Contributor guide · 34 sections</p>
+      <p class="eyebrow">Contributor guide · 37 sections</p>
       <h1>Contributing to <em>AttoLang</em></h1>
-      <p class="lead">Everything a new contributor needs: how the <code>atto-source.*</code> compiler family compares, how actors own heaps and stacks, ownership and borrow checking, the AOT-first execution story, the tooling repos (index, debugger, profiler, coverage), zed-pkg dependency management, the <code>atto</code> CLI, and the actor type system. New contributors can start with <a href="#first-contribution">section 16</a>, explore the <a href="#actor-definition">language syntax track</a>, or read the <a href="#verification">verification guidance</a>. Syntax examples are target fragments unless independently qualified. Search below or jump straight to a section.</p>
+      <p class="lead">Everything a new contributor needs: how the <code>atto-source.*</code> compiler family compares, how actors own heaps and stacks, ownership and borrow checking, the AOT-first execution story, the tooling repos (index, debugger, profiler, coverage), zed-pkg dependency management, the <code>atto</code> CLI, the actor type system, and the define declaration family for dimensions, units and protocols. New contributors can start with <a href="#first-contribution">section 16</a>, explore the <a href="#actor-definition">language syntax track</a>, or read the <a href="#verification">verification guidance</a>. Syntax examples are target fragments unless independently qualified. Search below or jump straight to a section.</p>
 
       <div class="contrib-search">
         <label for="contrib-search">Search sections</label>
@@ -68,22 +68,25 @@
         <li class="contrib-chip"><a href="#first-contribution">16 · Your first contribution: choose a narrow, reviewable change</a></li>
         <li class="contrib-chip"><a href="#actor-definition">17 · Define actors, sealed state and typed messaging</a></li>
         <li class="contrib-chip"><a href="#actor-declaration">18 · Declare actors, implements contracts and attached mtd methods</a></li>
-        <li class="contrib-chip"><a href="#actor-pipelines">19 · Actor pipelines, graphs and backpressure</a></li>
-        <li class="contrib-chip"><a href="#function-pipelines">20 · Functions, lambdas and value pipelines</a></li>
-        <li class="contrib-chip"><a href="#match-patterns">21 · Match, switch, patterns and algebraic data</a></li>
-        <li class="contrib-chip"><a href="#return-seq">22 · Return with caret and lexical seq expressions</a></li>
-        <li class="contrib-chip"><a href="#if-forms">23 · Imperative if/do/else/fi versus expression if/then/else/fi</a></li>
-        <li class="contrib-chip"><a href="#imports">24 · Imports, namespaces and package resolution</a></li>
-        <li class="contrib-chip"><a href="#aggregate-kinds">25 · Records, structs, tuples, pairs, entries and maps</a></li>
-        <li class="contrib-chip"><a href="#pair-bindings">26 · Pair declarations and name-derived keys</a></li>
-        <li class="contrib-chip"><a href="#record-delimiters">27 · Record delimiters: .{}, (:), and {| |}</a></li>
-        <li class="contrib-chip"><a href="#tuple-unit">28 · Tuple delimiters, Unit and call arity</a></li>
-        <li class="contrib-chip"><a href="#ownership-effects">29 · Ownership, lifetimes, suspension and cancellation</a></li>
-        <li class="contrib-chip"><a href="#optional-errors">30 · Optional values, typed errors and explicit effects</a></li>
-        <li class="contrib-chip"><a href="#runtime-systems">31 · Schedulers, supervision, distributed actors and I/O</a></li>
-        <li class="contrib-chip"><a href="#data-layout">32 · Data-oriented storage, structs and flattened values</a></li>
-        <li class="contrib-chip"><a href="#verification">33 · Conformance, differential testing and formal verification</a></li>
-        <li class="contrib-chip"><a href="#review-release">34 · Review, exact-head CI and responsible release</a></li>
+        <li class="contrib-chip"><a href="#define-dimension">19 · Define dimensions — derived quantity kinds</a></li>
+        <li class="contrib-chip"><a href="#define-unit">20 · Define units — exact scales on a dimension</a></li>
+        <li class="contrib-chip"><a href="#define-protocol">21 · Define protocols — interaction contracts with roles and states</a></li>
+        <li class="contrib-chip"><a href="#actor-pipelines">22 · Actor pipelines, graphs and backpressure</a></li>
+        <li class="contrib-chip"><a href="#function-pipelines">23 · Functions, lambdas and value pipelines</a></li>
+        <li class="contrib-chip"><a href="#match-patterns">24 · Match, switch, patterns and algebraic data</a></li>
+        <li class="contrib-chip"><a href="#return-seq">25 · Return with caret and lexical seq expressions</a></li>
+        <li class="contrib-chip"><a href="#if-forms">26 · Imperative if/do/else/fi versus expression if/then/else/fi</a></li>
+        <li class="contrib-chip"><a href="#imports">27 · Imports, namespaces and package resolution</a></li>
+        <li class="contrib-chip"><a href="#aggregate-kinds">28 · Records, structs, tuples, pairs, entries and maps</a></li>
+        <li class="contrib-chip"><a href="#pair-bindings">29 · Pair declarations and name-derived keys</a></li>
+        <li class="contrib-chip"><a href="#record-delimiters">30 · Record delimiters: .{}, (:), and {| |}</a></li>
+        <li class="contrib-chip"><a href="#tuple-unit">31 · Tuple delimiters, Unit and call arity</a></li>
+        <li class="contrib-chip"><a href="#ownership-effects">32 · Ownership, lifetimes, suspension and cancellation</a></li>
+        <li class="contrib-chip"><a href="#optional-errors">33 · Optional values, typed errors and explicit effects</a></li>
+        <li class="contrib-chip"><a href="#runtime-systems">34 · Schedulers, supervision, distributed actors and I/O</a></li>
+        <li class="contrib-chip"><a href="#data-layout">35 · Data-oriented storage, structs and flattened values</a></li>
+        <li class="contrib-chip"><a href="#verification">36 · Conformance, differential testing and formal verification</a></li>
+        <li class="contrib-chip"><a href="#review-release">37 · Review, exact-head CI and responsible release</a></li>
       </ul>
     </section>
 
@@ -348,8 +351,36 @@ pub mtd (Sensor self) ping(): int {
     return self.value;
 }</code></pre><p><a href="https://github.com/atto-lang/atto-spec/blob/main/language/implements-receiver-conformance-v1.md">Interface and trait receiver conformance</a>. Negative control: an implementation missing ping must not produce an executable artifact under the admitted target profile.</p>
       </section>
+      <section class="contrib-card" id="define-dimension" data-keywords="define dimension derived quantity speed force length time mass exponent vector dimensionless scale budget">
+        <h2><span class="contrib-num">19</span>Define dimensions — derived quantity kinds</h2>
+        <p><code>define dimension</code> names a physical quantity kind. Base dimensions resolve to qualified identities, not bare strings; derived dimensions are finite exponent vectors over them, normalized at compile time — multiplication adds exponents, division subtracts, zero components disappear. The dimensionless kind is the empty exponent vector, not the Unit type inhabited by (). Bounded budgets stay in force: 128 declarations, exponents in -64..64 and 256-bit reduced scale components.</p><pre tabindex="0"><code>define dimension Length;
+define dimension Time;
+define dimension Mass;
+define dimension Speed = Length / Time;
+define dimension Force = Mass * Length / Time^2;</code></pre><p>Addition of Length and Time rejects; Time/Time is dimensionless; 36 km/h equals 10 m/s in exact rational reference arithmetic. Cycles and duplicate bases reject, and a reassociation whose intermediate expression exceeds the active limit is not accepted on the basis of algebraic equality alone. General derived-dimension syntax requires a versioned extension over the existing profile.</p><p><strong>Evidence status:</strong> Requested declaration kind; NOT_EXECUTED on compilers. Source: <a href="https://github.com/atto-lang/atto-spec/blob/main/language/unified-define-declarations-v1.md">unified define declarations v1</a>.</p>
+      </section>
+      <section class="contrib-card" id="define-unit" data-keywords="define unit meter kilometer second hour scale conversion to_unit millis quantity affine offset log rational">
+        <h2><span class="contrib-num">20</span>Define units — exact scales on a dimension</h2>
+        <p><code>define unit</code> binds a named measurement scale to a dimension. A base unit without an initializer establishes the dimension's reference scale; further units declare exact positive rational scales relative to existing units, checked at compile time. At most 32 dimensions per unit. Offset and log units (Celsius absolute versus temperature difference, decibels) need a separate affine/nonlinear contract — they are not silently multiplicative scales.</p><pre tabindex="0"><code>define unit meter : Length;
+define unit kilometer : Length = 1000 * meter;
+define unit centimeter : Length = meter / 100;
+define unit second : Time;
+define unit hour : Time = 3600 * second;
+define unit meters_per_second : Speed = meter / second;</code></pre><p>Existing quantity forms remain: contiguous <code>5000&lt;Millis&gt;</code> literals and exact <code>.to_unit&lt;Second&gt;()</code> conversions. Same-dimension same-scale addition/subtraction only in the bounded i64 profile — no automatic rounding, fractional conversions or out-of-range results; do not erase a non-unit scale merely because dimensions cancel. Unit conversions preserve dimensional identity and require a declared numeric rounding/overflow policy.</p><p><strong>Evidence status:</strong> Requested declaration kind; NOT_EXECUTED on compilers. Source: <a href="https://github.com/atto-lang/atto-spec/blob/main/proposals/verified-core-quantities-v1.md">verified core quantities v1</a>.</p>
+      </section>
+      <section class="contrib-card" id="define-protocol" data-keywords="define protocol interaction contract roles states transitions session mailbox connection requestreply interface trait deadlock">
+        <h2><span class="contrib-num">21</span>Define protocols — interaction contracts with roles and states</h2>
+        <p>A protocol is a nominal interaction contract: it governs allowed communication order and role/state obligations. An interface governs available operations; a trait may supply behavior — the three are distinct. The Verified Core profile spells protocols as state graphs terminated by <code>end</code>; a proposed multiparty extension adds braces, explicit roles and per-state message edges. Static limits: 64 protocols per file, 128 states and 256 edges per protocol, 16 fields per edge.</p><pre tabindex="0"><code>define protocol Connection as
+    initial Disconnected;
+    Disconnected -&gt; Connecting on connect(int timeout);
+    Connecting -&gt; Connected on ready;
+    Connecting -&gt; Failed on fail;
+    Connected -&gt; Disconnected on disconnect;
+    terminal Failed;
+end</code></pre><p>Exactly one initial state; terminal states have no outgoing application edges; (source state, message tag) transitions are unique. Reject send/receive in the wrong state, wrong role, wrong message type, use-after-terminal, ambiguous transitions and unknown effects. Actor mailbox admission alone is not protocol completion, and deadlock freedom is not claimed without explicit assumptions and proof.</p><p><strong>Evidence status:</strong> Requested declaration kind; NOT_EXECUTED on compilers. Source: <a href="https://github.com/atto-lang/atto-spec/blob/main/proposals/verified-core-protocol-declarations-v1.md">verified core protocol declarations v1</a>.</p>
+      </section>
       <section class="contrib-card" id="actor-pipelines" data-keywords="actor pipe spawn Reader Transformer Writer Actor.pipe Actor.connect cancellation">
-        <h2><span class="contrib-num">19</span>Actor pipelines, graphs and backpressure</h2>
+        <h2><span class="contrib-num">22</span>Actor pipelines, graphs and backpressure</h2>
         <p>Use the infix pipe to connect typed actors. It is not an ordinary function application. The proposed factory API separates constructing an unstarted graph plan from publishing it; its start operation must check resources and type compatibility.</p><pre tabindex="0"><code>val graph_result = spawn Reader() pipe spawn Transformer() pipe spawn Writer();
 val builder = Actor.pipe(Reader(), Transformer(), Writer());
 val result = builder.start();</code></pre><p>Reader, Transformer and Writer are illustrative actor types supplied elsewhere. Require Reader output to equal Transformer input and Transformer output to equal Writer input. Preserve ownership, bounded capacity, order within the declared contract, cancellation and partial-start rollback.</p><p><strong>Contributor exercise:</strong> Test a full downstream mailbox, failed activation, an incompatible edge and a stopped consumer; do not count graph construction as guest execution.</p><p><strong>Read next:</strong> <a href="https://github.com/atto-lang/atto-spec/blob/main/spec/14-actor-pipeline-factories.md">Actor pipeline factories</a> · <a href="https://github.com/atto-lang/atto-spec/blob/main/language/pipeline-handler-boundaries-v1.md">Pipeline failure boundaries</a>.</p>
@@ -364,7 +395,7 @@ connection.on(#complete, |stats: PipeStats| -&gt; { log_stats(stats); });
 val stats: PipeStats = (await connection.get_done())?;</code></pre><p>Candidate from <a href="https://github.com/atto-lang/atto-spec/blob/main/language/pipe-observers-and-io-pipe-v1.md">pipeline observers and io.pipe</a>. Observers receive terminal notifications; they cannot consume ordinary DATA, turn failure into success, or create an implicit retry. Verify observer registration, terminal settlement, reentrant callback handling and retention bounds. A typed completion result remains the authoritative outcome.</p>
       </section>
       <section class="contrib-card" id="function-pipelines" data-keywords="fnc lambda |&gt; pipeline return type type-first">
-        <h2><span class="contrib-num">20</span>Functions, lambdas and value pipelines</h2>
+        <h2><span class="contrib-num">23</span>Functions, lambdas and value pipelines</h2>
         <p>A function pipeline passes a typed value through computations. The canonical lambda arrow is ->; distinguish it from the Entry arrow =>. A value pipeline is not an actor graph and does not imply asynchronous transport.</p><pre tabindex="0"><code>fnc twice(int x): int { return x * 2; }
 fnc add_two(int x): int { return x + 2; }
 
@@ -401,7 +432,7 @@ type OneUnit = Fnc&lt;int, (Unit)&gt;;</code></pre><p>See <a href="https://githu
 }</code></pre>
       </section>
       <section class="contrib-card" id="match-patterns" data-keywords="match over on when switch case default Result Option structural">
-        <h2><span class="contrib-num">21</span>Match, switch, patterns and algebraic data</h2>
+        <h2><span class="contrib-num">24</span>Match, switch, patterns and algebraic data</h2>
         <p>Match selects a pattern and may bind values; switch uses case/default in the pipeline-subject target. A value match must produce compatible result types and be exhaustive where required. A statement match uses braced or arm-local end-delimited bodies.</p><pre tabindex="0"><code>return match&lt;int&gt; x over
     on 1 -&gt; 10,
     on _ -&gt; 20
@@ -468,7 +499,7 @@ fnc read_user(~UserId id): int {
 }</code></pre><p>See <a href="https://github.com/atto-lang/atto-spec/blob/main/language/markers-brands-and-structural-identity-v1.md">marker and brand proposal</a>. Equal field shape alone cannot satisfy a different required brand. Ordinary scalar structural type tests and fixed-layout value patterns have a bounded executed Rust/Wasm subset according to <a href="https://github.com/atto-lang/atto-spec/blob/main/language/structural-tilde-v1.md">structural tilde contract</a>; this does not qualify general structural parameter lowering, brand admission, or all backends.</p>
       </section>
       <section class="contrib-card" id="return-seq" data-keywords="^ return seq seq! comma sequence scope void">
-        <h2><span class="contrib-num">22</span>Return with caret and lexical seq expressions</h2>
+        <h2><span class="contrib-num">25</span>Return with caret and lexical seq expressions</h2>
         <p>Caret is a contextual return in statement position; it is not a generic infix operator. A sequence evaluates items in order, binds local intermediates within its lexical scope and yields its last expression. A tuple preserves multiple values instead.</p><pre tabindex="0"><code>fnc square(int x): int { ^ x * x; }
 
 fnc calculate(int n): int {
@@ -482,7 +513,7 @@ const int a = seq! (1, 2, 42);
 const int b = (&gt; 1, 2, 42);</code></pre><p>The sequence example is intended to return 15 for n = 4; the two explicit sequence forms yield 42. Test scope leakage, type mismatches, side-effect order and cleanup at early exit.</p><p><strong>Evidence status:</strong> Proposed normative syntax with separate caret and sequence admission gates.</p><p><strong>Read next:</strong> <a href="https://github.com/atto-lang/atto-spec/blob/main/language/return-shorthand-and-sequences-v1.md">Caret and sequences</a> · <a href="https://github.com/atto-lang/atto-spec/blob/main/language/seq-adversarial-conformance-v1.md">Adversarial sequence tests</a>.</p>
       </section>
       <section class="contrib-card" id="if-forms" data-keywords="if do then else fi elif unless ifnot control flow">
-        <h2><span class="contrib-num">23</span>Imperative if/do/else/fi versus expression if/then/else/fi</h2>
+        <h2><span class="contrib-num">26</span>Imperative if/do/else/fi versus expression if/then/else/fi</h2>
         <p>Use an expression conditional to obtain a value; both value arms must exist and type-check. Use an imperative conditional to perform statements or control transfer. An imperative else is optional. The strict target also supports braced statement bodies.</p><pre tabindex="0"><code>val int selected = if ready then 7 else 9 fi;
 
 if ready do
@@ -497,7 +528,7 @@ loop {
 }</code></pre><p>Negative controls: <code>if ready then 7 fi</code> lacks a value arm; <code>if complete then break; fi</code> is not a strict imperative conditional. Do not use a migration parser acceptance as proof of strict semantics.</p><p><strong>Read next:</strong> <a href="https://github.com/atto-lang/atto-spec/blob/main/spec/27-value-conditionals-and-do-if.md">Strict conditional grammar</a>.</p>
       </section>
       <section class="contrib-card" id="imports" data-keywords="import namespace fnc const module class actor enum type trait interface pkg std core alloc">
-        <h2><span class="contrib-num">24</span>Imports, namespaces and package resolution</h2>
+        <h2><span class="contrib-num">27</span>Imports, namespaces and package resolution</h2>
         <p>The v2 target favors namespace-first imports. Built-in namespaces, quoted sources, local paths and package identities have distinct resolution rules; a typed selector declares the expected exported kind.</p><pre tabindex="0"><code>import namespace http from std.http;
 import http from std.http;
 import namespace std.http;
@@ -516,7 +547,7 @@ import * as legacy from &quot;std.http&quot;;</code></pre><p>These are independe
         <h3>Library layers and freestanding compilation</h3><p>The <a href="https://github.com/atto-lang/atto-spec/blob/main/language/freestanding-library-layers-v1.md">freestanding library contract</a> defines a dependency direction: std may depend on alloc and core, alloc may depend on core, and core must not depend on hosted services. A freestanding core profile cannot assume a heap, filesystem, scheduler or network. Hosted adapters need explicit capability admission; allocation requires a supplied allocator. A bare-metal link receipt must inspect actual emitted imports and symbols, not just source imports.</p>
       </section>
       <section class="contrib-card" id="aggregate-kinds" data-keywords="record struct tuple pair entry map aggregate structural nominal">
-        <h2><span class="contrib-num">25</span>Records, structs, tuples, pairs, entries and maps</h2>
+        <h2><span class="contrib-num">28</span>Records, structs, tuples, pairs, entries and maps</h2>
         <p>A Record is structural and field-labelled; a Struct is nominal and has a declared type/layout contract. A Tuple is positional and ordered. A Pair&lt;V&gt; carries a string key and typed value; an Entry&lt;K,V&gt; carries an evaluated typed key/value. A Map is a key-indexed collection with checked lookup and key equality. Records use labelled fields (including Pair-based construction in the target); they are not runtime maps or tuples of arbitrary entries.</p><pre tabindex="0"><code>const r = .{name=&quot;Atto&quot;, count=5};
 const t = .(5, &quot;Atto&quot;);
 const Pair&lt;int&gt; p = &quot;count&quot; := 5;
@@ -534,7 +565,7 @@ val Map&lt;string,int&gt; m2 = m.updated(&quot;beta&quot;, 2);
 val Map&lt;string,int&gt; m3 = m2.removed(&quot;alpha&quot;);</code></pre><p>The <a href="https://github.com/atto-lang/atto-spec/blob/main/language/persistent-immutable-collections-v1.md">persistent collections target</a> documents a separate narrow Rust/native and browser Wasm proof for scalar Vector literals of at most eight elements and appended/updated. The full registry is not executed; these fragments are not runnable claims for the deployed compiler or for all backends. Test old-value preservation, bounds, allocation failure and ownership. Neither let nor mut authorizes in-place modification of an immutable Vector.</p>
       </section>
       <section class="contrib-card" id="pair-bindings" data-keywords="pair const x := key value Pair.of Entry =&gt;">
-        <h2><span class="contrib-num">26</span>Pair declarations and name-derived keys</h2>
+        <h2><span class="contrib-num">29</span>Pair declarations and name-derived keys</h2>
         <p>In the Pair v3 target, <code>const x := 5;</code> binds a Pair, not an integer. The identifier before := is a literal lexical key, not a variable read. These three declarations are equivalent in separate scopes.</p><pre tabindex="0"><code>const x := 5;
 // Equivalent in separate scopes:
 const x = x := 5;
@@ -543,7 +574,7 @@ const x = Pair.of(&quot;x&quot;, 5);
 const Entry&lt;int,string&gt; e = 5 =&gt; &quot;five&quot;;</code></pre><p>The first three produce a key of "x" and a value of 5. Computed keys use explicit constructors; the value expression evaluates once. A Record can collapse labelled Pair items in an admitted Record constructor, but a standalone Pair and an Entry remain distinct products.</p><p><strong>Read next:</strong> <a href="https://github.com/atto-lang/atto-spec/blob/main/language/pair-literals-and-bindings-v3.md">Name-derived Pair bindings</a> · <a href="https://github.com/atto-lang/atto-spec/blob/main/language/unit-tuple-record-v3.md">Explicit Record constructors</a>.</p>
       </section>
       <section class="contrib-card" id="record-delimiters" data-keywords="record .{} (:) (:, {||} static fields capture explicit">
-        <h2><span class="contrib-num">27</span>Record delimiters: .{}, (:), and {| |}</h2>
+        <h2><span class="contrib-num">30</span>Record delimiters: .{}, (:), and {| |}</h2>
         <p>The v3 target provides explicit Record markers that avoid guessing from surrounding types. These nonempty forms describe the same closed shape; the empty variants are distinct from an empty Tuple and Unit.</p><pre tabindex="0"><code>const a = .{name=&quot;Atto&quot;, count=5};
 const b = (:, name=&quot;Atto&quot;, count=5);
 const c = {|name=&quot;Atto&quot;, count=5|};
@@ -553,7 +584,7 @@ const f = {||};
 const g = (:, count := 5);</code></pre><p>Static field labels are not assignments. Reject duplicate decoded labels, ambiguous mixed item kinds and invalid captures. Use explicit markers in new teaching examples: older recursive-product and collection profiles disagree on unmarked braces/parentheses and on empty literal defaults. Do not silently migrate existing code or reinterpret legacy (:v) capture.</p><p><strong>Evidence status:</strong> Owner-directed v3 target; newer amendments and older profiles are versioned. Portable compiled execution is separately gated.</p><p><strong>Read next:</strong> <a href="https://github.com/atto-lang/atto-spec/blob/main/language/unit-tuple-record-v3.md">Explicit delimiters and newer amendments</a> · <a href="https://github.com/atto-lang/atto-spec/blob/main/language/recursive-product-literals-v1.md">Earlier recursive-product profile</a>.</p>
       </section>
       <section class="contrib-card" id="tuple-unit" data-keywords="tuple .() (||) (| |) unit (.) singleton contextual">
-        <h2><span class="contrib-num">28</span>Tuple delimiters, Unit and call arity</h2>
+        <h2><span class="contrib-num">31</span>Tuple delimiters, Unit and call arity</h2>
         <p>Explicit dot and paired-bar tuple constructors preserve arity. Empty Tuple, empty Record, Unit, void and None are different language concepts even if some have no physical payload.</p><pre tabindex="0"><code>const a = .(5, &quot;hi&quot;);
 const b = (|5, &quot;hi&quot;|);
 const empty1 = .();
@@ -565,7 +596,7 @@ f(.());  // one empty Tuple argument
 f();     // no arguments</code></pre><p>In the v3 target, contextual parentheses and brackets can form a Tuple only under an independently resolved expected shape; do not teach unmarked anonymous (a,b) as universally valid. Test exact arity, nested shapes and the distinction between no argument and one Unit argument.</p><p><strong>Read next:</strong> <a href="https://github.com/atto-lang/atto-spec/blob/main/language/unit-tuple-record-v3.md">Unit and contextual tuple rules</a> · <a href="https://github.com/atto-lang/atto-spec/blob/main/language/tuple-destructuring-v1.md">Tuple destructuring</a>.</p>
       </section>
       <section class="contrib-card" id="ownership-effects" data-keywords="ownership move borrow lt! susp suspends pointer cancellation">
-        <h2><span class="contrib-num">29</span>Ownership, lifetimes, suspension and cancellation</h2>
+        <h2><span class="contrib-num">32</span>Ownership, lifetimes, suspension and cancellation</h2>
         <p>Ownership transfer, shared access and borrowed access are separate operations. Keep a borrow tied to its owner and lifetime. Effects describe callable capabilities, including suspension; a loan cannot survive suspension unless the contract permits it and its owner remains live. The <code>susp</code> alias represents the same effect as <code>suspends</code> in the target.</p><p><strong>Contributor exercise:</strong> Add positive and negative CFG cases for a move during a live borrow, branch joins, loop-carried loans, stale generation after cancellation and cleanup of acquired resources. State the lifetime parameters, alias assumptions and failure behavior. Reject unsafe raw-pointer access in untrusted actor profiles.</p><p><strong>Read next:</strong> <a href="https://github.com/atto-lang/atto-spec/blob/main/spec/23-effects-and-lifetimes.md">Effects and lifetimes</a> · <a href="https://github.com/atto-lang/atto-spec/blob/main/language/susp-effect-shorthand-v1.md">Suspension effect aliases</a> · <a href="https://github.com/atto-lang/atto-platform-conformance/blob/main/contracts/implicit-argument-borrow-v1.json">Implicit borrow matrix</a>.</p>
         <h3>Binding rights are not ownership rights</h3><p>Separate compile-time const eligibility, runtime non-rebindable val, and rebindable let from referent-write permission mut. The same binding can hold an owned value or a checked loan. A move must invalidate the previous owning authority; shared readers are not owners. In the v2 class-field profile the implicit binding is val, not let. Do not use raw pointers in untrusted code or infer raw-pointer permission from a lifetime annotation. The older effects chapter deliberately excludes Rust ampersand/star syntax from its canonical ownership profile; later pointer proposals need an explicit edition decision rather than silent conflation.</p><p>See <a href="https://github.com/atto-lang/atto-spec/blob/main/language/class-field-binding-defaults-v2.md">class field defaults v2</a> and <a href="https://github.com/atto-lang/atto-spec/blob/main/spec/23-effects-and-lifetimes.md">effects and lifetime obligations</a>. The latter requires typed CFG/MIR proofs plus admitted effects, flow-sensitive loans and actor-region generation fencing. Suspension must not extend a loan beyond its owner; cancel and drain before reusing storage. Missing summaries or unknown dynamic calls are not proof of safety.</p><h3>Destructuring and a single root anchor</h3><pre tabindex="0"><code>let (a, val r, mut j) = fixtures();
 let (a, r, mut j) as val foo = fixtures();</code></pre><p>Separate target examples from <a href="https://github.com/atto-lang/atto-spec/blob/main/language/tuple-destructuring-v1.md">tuple binding and alias rules</a>; explicit delimiters and singleton classification follow the newer aggregate edition. Evaluate the RHS once, preserve a single owning root, and test partial moves and loan conflicts.</p>
@@ -593,7 +624,7 @@ val answer = deref! ptr;
 unref! ptr;</code></pre><p>unref! consumes this handle, not its pointee; other checked-handle families have distinct semantics. Do not serialize pointer tokens or send them across actor domains. Check generation, extent, alignment, integer overflow, exclusive write permission and release exactly once. Raw-pointer syntax and admission in trusted or untrusted profiles need their own edition contract; no general integer-address conversion is implied.</p>
       </section>
       <section class="contrib-card" id="optional-errors" data-keywords="Option Result optional ? match trap named argument error">
-        <h2><span class="contrib-num">30</span>Optional values, typed errors and explicit effects</h2>
+        <h2><span class="contrib-num">33</span>Optional values, typed errors and explicit effects</h2>
         <p>Optional types and named arguments are independent concepts. Use a typed success/failure value rather than silently discarding errors. A trap target preserves existing Result or Option layers and catches ordinary throws as an error; it is not a general fault-isolation guarantee.</p><pre tabindex="0"><code>fnc evaluate(Result&lt;int, Error&gt; result): int {
     ^ match result over
         on Ok(value) -&gt; value * 2
@@ -625,13 +656,13 @@ describe(name: &quot;A&quot;, nickname: None, retries: 5)</code></pre><p>Histori
 end</code></pre><p>See <a href="https://github.com/atto-lang/atto-spec/blob/main/language/maybe-else-defer-v1.md">maybe/else and defer</a>. Cleanup in the maybe body precedes entry into its else handler; the enclosing defer has its enclosing scope. Do not interpret ?= as a general assignment or retry. Test early failure at every binding, once-only cleanup and original error identity.</p>
       </section>
       <section class="contrib-card" id="runtime-systems" data-keywords="scheduler mailbox backpressure supervision theatre distributed cancellation io">
-        <h2><span class="contrib-num">31</span>Schedulers, supervision, distributed actors and I/O</h2>
+        <h2><span class="contrib-num">34</span>Schedulers, supervision, distributed actors and I/O</h2>
         <p>Contribute to bounded admission, non-reentrant actor turns, cooperative suspension, cancellation and deterministic cleanup before adding higher-level distributed abstractions. Separate ordinary application messages from authenticated supervisor control. Distributed identity, leases, replay, idempotency and fault recovery need explicit contracts; local send acceptance does not prove remote delivery or exactly-once execution.</p><p><strong>Contributor exercise:</strong> Model full queues, expired leases, duplicate delivery, restart with a new incarnation, shutdown races and cancellation of suspended work. Validate a real guest and runtime, not just a source-free scheduler model. Treat deployment, tracing, persistence and proxy integration as separate gates.</p><p><strong>Read next:</strong> <a href="https://github.com/atto-lang/atto-spec/blob/main/spec/05-actors-and-state.md">Actor lifecycle</a> · <a href="https://github.com/atto-lang/atto-spec/blob/main/spec/20-virtual-actors-directory-inspection.md">Virtual actors</a> · <a href="https://github.com/atto-lang/atto-spec/blob/main/spec/27-channel-immediate-probes.md">Immediate channel probes</a>.</p>
         <h3>Immediate channel admission and ownership recovery</h3><p>In the <a href="https://github.com/atto-lang/atto-spec/blob/main/spec/27-channel-immediate-probes.md">immediate channel probe target</a>, <code>try writech ch, take! message</code> returns exactly one of Accepted, Full(original) or Closed(original). The latter two return the original owning payload rather than dropping it or silently parking a sender. Acceptance is admission, not processing completion. Normal readch may suspend; immediate probes do not register waiters. Test both close/write orderings, rendezvous without a receiver, retry, cancellation and no duplicate owner.</p><h3>Distributed supervision and durable delivery</h3><p>Keep supervision separate from placement, durable event logs and external queue delivery. A useful theatre-style architecture has separate supervision, placement/directory, persistence, deployment and telemetry contracts; these are contributor design workstreams, not certified std APIs. For remote dispatch use an incarnation or lease generation, explicit expiry and idempotency keys, and reject stale completions. Test crashes both before and after external commit. Do not claim exactly-once effects from a mailbox acknowledgement.</p>
         <h3>Persistence, event sourcing and local snapshots</h3><p>For contributors exploring SQLite-backed state or event sourcing, keep durable event identity, sequence and schema version separate from materialized snapshots and in-memory caches. A snapshot must identify the replay boundary and cannot authorize a stale writer. Exercise crash after log append but before snapshot update, duplicate event, replay gap, schema migration, bounded backpressure and cancellation. Network replication needs a separate conflict and authorization policy. These are design requirements, not a claim that a particular Atto SQLite or distributed-state API is deployed.</p>
       </section>
       <section class="contrib-card" id="data-layout" data-keywords="struct layout AoS SoA AoSoA flatten value type alignment">
-        <h2><span class="contrib-num">32</span>Data-oriented storage, structs and flattened values</h2>
+        <h2><span class="contrib-num">35</span>Data-oriented storage, structs and flattened values</h2>
         <p>Choose physical storage independently of structural type identity. AoS groups fields by element, SoA groups each field across elements, and AoSoA tiles elements into bounded blocks. Flattening a value is a target optimization, not an excuse to remove ownership or lifetime checks.</p><p><strong>Contributor exercise:</strong> Add checked offset/size arithmetic, alignment, tail and empty cases, owner generation checks, immutable read loans and exclusive writes. Test overlapping leases, stale views, structural mutation under a live loan, and equivalence of observable results across layouts.</p><p><strong>Read next:</strong> <a href="https://github.com/atto-lang/atto-spec/blob/main/spec/27-collection-layout-named-generics.md">Collection layouts</a> · <a href="https://github.com/atto-lang/atto-spec/blob/main/language/primitive-object-storage-java-llvm-v1.md">Primitive and object storage target</a> · <a href="https://github.com/atto-lang/atto-platform-conformance/blob/main/contracts/collection-layout-v1/README.md">Layout fixture contract</a>.</p>
         <h3>Named generic parameters and bundles</h3><p>A compile-time parameter bundle is not a runtime Record. The following target assumes Array declares type and size parameters; the refined bundle changes size without changing the element type.</p><pre tabindex="0"><code>type T = &lt;type=int, size=5&gt;;
 type X = T with {size=6};
@@ -639,7 +670,7 @@ const Array&lt;T&gt; a = [1, 2, 3, 4, 5];
 const Array&lt;X&gt; b = [1, 2, 3, 4, 5, 6];</code></pre><p>See <a href="https://github.com/atto-lang/atto-spec/blob/main/language/parametric-bundles-inference-v1.md">named parametric bundles</a>. Verify unique static parameter binding, conflicting overrides, extent checks and exact instantiated layout. A named size parameter does not itself establish a storage or ABI implementation.</p>
       </section>
       <section class="contrib-card" id="verification" data-keywords="formal verification SMT model negative tests CI evidence parity">
-        <h2><span class="contrib-num">33</span>Conformance, differential testing and formal verification</h2>
+        <h2><span class="contrib-num">36</span>Conformance, differential testing and formal verification</h2>
         <p>The specification defines intended behavior; the conformance repository holds portable sources and independently checked expectations. A parser pass, host model, SMT result, real guest and release qualification are different evidence levels. Preserve exact source bytes and expected results across backends; never rewrite fixtures to conceal divergence.</p><pre tabindex="0"><code>node --test tests/numeric-guest-source-v1.test.mjs
 # From the atto-platform-conformance repository.
 # This checks source integrity, not compiler or guest execution.</code></pre><p>For a semantic change, add positive and negative fixtures, intended diagnostics/no artifact for compile rejection, and output or exit oracles for real compiled guests. Use bounded exhaustive checks or SMT for invariants (state the bounds, assumptions and negative controls), then connect model properties to implementation and runtime tests. An UNSAT result proves only the modeled formula under its assumptions.</p><p><strong>Read next:</strong> <a href="https://github.com/atto-lang/atto-platform-conformance/blob/main/fixtures/numeric-guest-v1/manifest.json">Numeric guest manifest</a> · <a href="https://github.com/atto-lang/atto-platform-conformance/blob/main/tests/numeric-guest-source-v1.test.mjs">Source integrity test</a> · <a href="https://github.com/atto-lang/atto-platform-conformance">Conformance repository</a>.</p>
@@ -647,7 +678,7 @@ const Array&lt;X&gt; b = [1, 2, 3, 4, 5, 6];</code></pre><p>See <a href="https:/
         <h3>Per-example compatibility: what may be claimed</h3><div class="table-scroll"><table><thead><tr><th>Example family</th><th>Specification status</th><th>Portable guest evidence in this guide</th></tr></thead><tbody><tr><td>Actor attached state and signatures</td><td>Target</td><td>Not qualified; link to fixture registry</td></tr><tr><td>Record, Tuple and Pair constructors</td><td>Versioned target</td><td>Not qualified; edition-sensitive</td></tr><tr><td>Lifetime relations and suspension aliases</td><td>Target</td><td>Not qualified for all aliases and backend profiles</td></tr><tr><td>Persistent collections</td><td>Partial narrow proof documented by spec</td><td>Not qualified for these exact combined examples</td></tr><tr><td>Sequence patterns and maybe/else</td><td>Proposed target</td><td>Not qualified</td></tr></tbody></table></div><p>A feature-family receipt is not an exact-example receipt. When adding a runnable example, link the source fixture and exact backend evidence; keep target examples non-autorunnable until verified.</p>
       </section>
       <section class="contrib-card" id="review-release" data-keywords="CI NOT_EXECUTED review merge conflict Pages release security">
-        <h2><span class="contrib-num">34</span>Review, exact-head CI and responsible release</h2>
+        <h2><span class="contrib-num">37</span>Review, exact-head CI and responsible release</h2>
         <p>Keep draft PRs explicit about missing evidence, overlapping work and dependencies. Resolve Git conflicts semantically; re-run tests on the actual integration candidate. Require the repository’s effective review and branch rules, current-head material executed CI and any explicit safety holds. A green zero-step job or missing runner is NOT_EXECUTED.</p><p>If runner capacity is unavailable, use only an independently authorized private carrier with verified capacity and source/export approval; mirror exact tree identity without secrets or cross-org checkout. No unauthorized disclosure. Document what was and was not executed. For this public website, a source merge is not a deployment: use the reviewed Pages workflow and live HTTPS audit, without bypassing publication protections.</p><p><strong>Read next:</strong> <a href="https://github.com/atto-lang/.github/blob/main/AGENTS.md">Current organization contribution policy</a> · <a href="https://github.com/atto-lang/atto-lang.github.io#github-pages-secure-publishing-cutover-administrator-action">Site release instructions</a>.</p>
       </section>
     </div>

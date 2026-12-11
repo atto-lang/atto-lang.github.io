@@ -1,9 +1,21 @@
 import { createWorkerTask } from '../src/worker-task.js';
-import { encodeProjectV1, projectDiagnosticOffset } from '../src/compiler.js';
+import { encodeProjectPackageV1, encodeProjectV1, MAX_PROJECT_FILES, projectDiagnosticOffset } from '../src/compiler.js';
+import { renderHighlighted, tokenizeToml } from '../src/syntax-highlight.js';
+import { checkNewPath, MANIFEST_PATH, PROJECT_STORAGE_KEY, readProject, serializeProject } from './project-backup.js';
+import { projectZip } from './project-zip.js';
+import { saveProjectAtomically } from './project-save.js';
 
-// Project source never enters the single-file picker, storage, or network.
-// Each build/run captures the entire current file map and uses fresh workers.
+// Compile the current editor snapshot in workers and save only on explicit request.
+const fileGrid = document.querySelector('#project-files');
 const editors = [...document.querySelectorAll('textarea[data-project-file]')];
+const starterPaths = editors.map(editor => editor.dataset.projectFile);
+const manifest = document.querySelector('#package-manifest');
+const newPath = document.querySelector('#new-file-path');
+const addFile = document.querySelector('#add-project-file');
+const save = document.querySelector('#save-project');
+const downloadZip = document.querySelector('#download-project');
+const fileStatus = document.querySelector('#project-file-status');
+const redraw = new WeakMap();
 const check = document.querySelector('#check-project');
 const compile = document.querySelector('#compile-project');
 const run = document.querySelector('#run-project');
@@ -14,25 +26,40 @@ const output = document.querySelector('#project-output');
 const locations = document.querySelector('#project-diagnostics');
 const profile = document.querySelector('#project-profile');
 const transitiveExample = document.querySelector('#load-transitive');
+const packageExample = document.querySelector('#load-package');
 const transitiveSources = [
-  'use namespace demo;\nimport * as math from "./math.atto";\nimport * as fee from "./fee.atto";\npub fnc main(): int { return math.double(20) + fee.amount(); }',
+  'use namespace demo;\nimport * as math from "./math.atto";\nimport * as fee from "./fee.atto";\nimport * as bonus from "./bonus.atto";\npub fnc main(): int { return math.double(20) + fee.amount() + bonus.amount(); }',
   'use namespace math;\nimport * as tax from "./tax.atto";\nfnc twice(int x): int { return x+x; }\npub fnc double(int x): int { return twice(x) + tax.amount(); }',
   'use namespace fee;\nimport * as tax from "./tax.atto";\nimport * as discount from "./discount.atto";\npub fnc amount(): int { return tax.amount()+discount.amount(); }',
   'use namespace tax;\npub fnc amount(): int { return 1; }',
-  'use namespace discount;\npub fnc amount(): int { return 0; }'
+  'use namespace discount;\npub fnc amount(): int { return 0; }',
+  editors[5].defaultValue
 ];
+const packageSources = editors.map(editor => editor.defaultValue);
+packageSources[0] = packageSources[0].replace('import * as bonus from "./bonus.atto";',
+  "import namespace bonus from pkg 'playground-demo';");
+packageSources[1] = 'use namespace math;\n\npub fnc double(int x): int {\n  return x + x;\n}';
 const task = createWorkerTask();
 const compilerURL = new URL('../src/compiler-worker.js', import.meta.url);
 const runnerURL = new URL('../src/runner-worker.js', import.meta.url);
-let supported = false, transitiveSupported = false, busy = false, generation = 0;
+const profiles = {
+  direct: 'project-v1',
+  transitive: 'project-transitive-v1',
+  package: 'project-package-v1'
+};
+const supported = new Set();
+let busy = false, generation = 0;
+let savedProject = null;
 function controls() {
   const fenced = task.isFenced();
   check.disabled = busy || fenced;
-  profile.disabled = busy || fenced || !supported;
-  profile.options[1].disabled = !transitiveSupported;
-  transitiveExample.disabled = busy || fenced || !transitiveSupported;
-  compile.disabled = busy || fenced || !supported || (profile.value === 'transitive' && !transitiveSupported);
+  profile.disabled = busy || fenced || !supported.size;
+  for (const option of profile.options) option.disabled = !supported.has(option.value);
+  transitiveExample.disabled = busy || fenced || !supported.has('transitive');
+  packageExample.disabled = busy || fenced || !supported.has('package');
+  compile.disabled = busy || fenced || !supported.has(profile.value);
   run.disabled = compile.disabled;
+  addFile.disabled = newPath.disabled = editors.length >= MAX_PROJECT_FILES;
 }
 function message(state, title, detail = '') {
   status.dataset.state = state;
@@ -71,7 +98,8 @@ function showLocations(result, files, token) {
   }
 }
 async function act(kind) {
-  if (busy || task.isFenced() || (kind !== 'check' && (!supported || (profile.value === 'transitive' && !transitiveSupported)))) return;
+  const selectedProfile = profile.value;
+  if (busy || task.isFenced() || (kind !== 'check' && !supported.has(selectedProfile))) return;
   const token = ++generation;
   busy = true;
   controls();
@@ -79,22 +107,33 @@ async function act(kind) {
   let files;
   try {
     if (kind === 'check') {
-      supported = false;
-      transitiveSupported = false;
+      supported.clear();
       message('checking', 'Checking verified compiler capability…');
       const result = await task.request(compilerURL, {kind:'project-capability-v1'}, 10000, 'Compiler check');
       if (!current()) return;
       if (!result?.ok) throw new Error(diagnostic(result));
-      supported = result.supportsProjectV1 === true;
-      transitiveSupported = supported && result.supportsProjectTransitiveV1 === true;
-      if (!transitiveSupported) profile.value = 'direct';
-      message(supported ? 'ready' : 'unsupported', supported ? 'Project compiler ready.' : 'Pinned compiler has no project-file-map ABI. Syntax preview only.');
+      if (result.supportsProjectV1 === true) supported.add('direct');
+      if (result.supportsProjectTransitiveV1 === true) supported.add('transitive');
+      if (result.supportsProjectPackageV1 === true) supported.add('package');
+      if (!supported.has(selectedProfile)) profile.value = supported.values().next().value ?? 'direct';
+      if (supported.size) {
+        message('ready', supported.has('package') ? 'Project compiler ready.' :
+          'Project compiler ready for file imports. Manifest editing and export are available. Package compilation requires a newer compiler.');
+      } else {
+        message('unsupported', 'Pinned compiler has no project-file-map ABI. Syntax preview only.');
+      }
       return;
     }
     files = snapshot();
-    encodeProjectV1(files, 0); // bounded validation before structured clone
+    const request = {kind: profiles[selectedProfile], files, entry: 0};
+    if (selectedProfile === 'package') {
+      request.manifest = manifest.value;
+      encodeProjectPackageV1(files, 0, request.manifest);
+    } else {
+      encodeProjectV1(files, 0);
+    }
     message('compiling', 'Compiling project…');
-    const compiled = await task.request(compilerURL,{kind:profile.value === 'transitive' ? 'project-transitive-v1' : 'project-v1',files,entry:0},10000,'Project compilation');
+    const compiled = await task.request(compilerURL, request, 10000, 'Project compilation');
     if (!current() || !same(files)) return;
     if (!compiled?.ok) {
       message('error','Project compilation rejected.',diagnostic(compiled));
@@ -133,34 +172,153 @@ function invalidateProject() {
   message('changed','Project changed; build again.');
   controls();
 }
-for (const editor of editors) editor.addEventListener('input', invalidateProject);
+function installHighlight(editor, tokenize) {
+  const wrap = document.createElement('div');
+  wrap.className = 'project-editor';
+  const layer = document.createElement('pre');
+  layer.className = 'project-syntax';
+  layer.setAttribute('aria-hidden', 'true');
+  editor.wrap = 'off';
+  const syncScroll = () => {
+    layer.scrollTop = editor.scrollTop;
+    layer.scrollLeft = editor.scrollLeft;
+  };
+  const render = () => {
+    if (editor.value.length > 65536) layer.textContent = editor.value;
+    else renderHighlighted(editor.value, layer, tokenize);
+    syncScroll();
+  };
+  editor.before(wrap);
+  wrap.append(layer, editor);
+  redraw.set(editor, render);
+  editor.addEventListener('scroll', syncScroll);
+  editor.addEventListener('input', () => {
+    render();
+    invalidateProject();
+  });
+  render();
+}
+function setSource(editor, source) {
+  editor.value = source;
+  redraw.get(editor)();
+}
+function appendFile(path, source = '') {
+  const panel = document.createElement('article');
+  panel.className = 'panel';
+  const label = document.createElement('label');
+  const editor = document.createElement('textarea');
+  editor.id = 'file-' + editors.length;
+  editor.dataset.projectFile = path;
+  editor.spellcheck = false;
+  editor.autocomplete = 'off';
+  editor.autocapitalize = 'off';
+  editor.rows = 12;
+  editor.value = source;
+  label.htmlFor = editor.id;
+  label.textContent = path;
+  panel.append(label, editor);
+  fileGrid.append(panel);
+  installHighlight(editor);
+  editors.push(editor);
+  return editor;
+}
+function createFile() {
+  const path = newPath.value.trim();
+  try {
+    checkNewPath(path, editors.map(editor => editor.dataset.projectFile));
+    const editor = appendFile(path);
+    newPath.value = '';
+    invalidateProject();
+    fileStatus.textContent = `Added ${path}. ${editors.length} of ${MAX_PROJECT_FILES} source files.`;
+    editor.focus();
+  } catch (error) {
+    fileStatus.textContent = error.message;
+  }
+}
+
+for (const editor of editors) installHighlight(editor);
+installHighlight(manifest, tokenizeToml);
+try {
+  savedProject = localStorage.getItem(PROJECT_STORAGE_KEY);
+  if (savedProject !== null) {
+    const stored = readProject(savedProject, starterPaths);
+    stored.files.forEach(([path, source], index) => {
+      if (index < starterPaths.length) setSource(editors[index], source);
+      else appendFile(path, source);
+    });
+    setSource(manifest, stored.manifest);
+    fileStatus.textContent = 'Restored your saved project.';
+  }
+} catch (error) {
+  fileStatus.textContent = 'Could not restore the project. ' + error.message;
+}
+addFile.addEventListener('click', createFile);
+newPath.addEventListener('keydown', event => {
+  if (event.key === 'Enter' && !event.isComposing && !addFile.disabled) {
+    event.preventDefault();
+    createFile();
+  }
+});
+save.addEventListener('click', async () => {
+  if (save.disabled) return;
+  save.disabled = true;
+  try {
+    const data = serializeProject(snapshot(), manifest.value);
+    savedProject = await saveProjectAtomically(localStorage, navigator.locks,
+      PROJECT_STORAGE_KEY, savedProject, data);
+    fileStatus.textContent = 'Saved in this browser.';
+  } catch (error) {
+    fileStatus.textContent = 'Could not save the project. ' + error.message;
+  } finally {
+    save.disabled = false;
+  }
+});
+function download(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  try {
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.click();
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+}
+downloadZip.addEventListener('click', () => {
+  try {
+    const files = snapshot();
+    serializeProject(files, manifest.value);
+    download(projectZip([...files, [MANIFEST_PATH, manifest.value]]), 'atto-project.zip');
+    fileStatus.textContent = 'Project ZIP download requested.';
+  } catch (error) {
+    fileStatus.textContent = 'Could not download the project. ' + error.message;
+  }
+});
 profile.addEventListener('change', invalidateProject);
 transitiveExample.addEventListener('click', () => {
-  if (busy || task.isFenced() || !transitiveSupported) return;
+  if (transitiveExample.disabled || !window.confirm('Replace the starter files with the transitive example?')) return;
   profile.value = 'transitive';
-  editors.forEach((editor,i) => { editor.value = transitiveSources[i]; });
+  transitiveSources.forEach((source, index) => setSource(editors[index], source));
+  invalidateProject();
+});
+packageExample.addEventListener('click', () => {
+  if (packageExample.disabled || !window.confirm('Replace the starter files and manifest with the package example?')) return;
+  profile.value = 'package';
+  packageSources.forEach((source, index) => setSource(editors[index], source));
+  setSource(manifest, manifest.defaultValue);
   invalidateProject();
 });
 // Export does not require a compiler, and is separate from compilation state.
 exportButton.addEventListener('click', () => {
-  let url;
   try {
-    const files = snapshot();
-    encodeProjectV1(files, 0); // same path, UTF-8 and total input budget as build
-    const json = JSON.stringify({format:'atto.project.v1',entry:files[0][0],
-      files:files.map(([path,source])=>({path,source}))},null,2);
-    url = URL.createObjectURL(new Blob([json],{type:'application/json'}));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'demo.atto-project.json';
-    link.click();
+    const json = serializeProject(snapshot(), manifest.value);
+    download(new Blob([json], {type:'application/json'}), 'demo.atto-project.json');
     exportStatus.textContent = 'Project export requested. No source was sent to a server.';
   } catch (error) {
     exportStatus.textContent = 'Export rejected: ' + String(error?.message ?? error);
-  } finally {
-    if (url) setTimeout(() => URL.revokeObjectURL(url),60000);
   }
 });
+save.disabled = downloadZip.disabled = false;
 exportButton.disabled = false;
 check.addEventListener('click', () => act('check'));
 compile.addEventListener('click', () => act('compile'));
