@@ -9,9 +9,9 @@ permalink: /whitepapers/README.html
 This directory contains the published AttoLang white-paper series.
 
 - Public landing page: https://atto-lang.github.io/whitepapers/
-- Publication version: 0.5
+- Publication version: 0.6
 - Initial publication date: 2026-11-08
-- Candidate collection revision: 0.5 · 68 papers (deployment unverified)
+- Candidate collection revision: 0.6 · 69 papers (deployment unverified)
 - Repository: https://github.com/atto-lang/atto-lang.github.io
 
 ## Editorial and graphics audit
@@ -89,6 +89,8 @@ See [the latest editorial and graphics audit](AUDIT.md) for findings, correction
 67. [AttoLang and Temporal: Durable Execution](67-vs-temporal.md)
 68. [AttoLang and Ray: Distributed Computing and AI Workloads](68-vs-ray.md)
 
+69. [Rapid Deployment Through Hot-Swappable Actors](69-rapid-actor-deployment.md)
+
 ## Editorial and evidence policy
 
 These papers distinguish design proposals from implemented and verified behavior. Every public claim must be scoped to a specific language subset, backend, runtime, and source revision.
@@ -123,7 +125,7 @@ The [playground compiler contract](../play/docs/COMPILER_CONTRACT.md) describes 
 
 ## Series roadmap
 
-The four formerly planned papers are included as research briefs (12–15). Papers 17–68 extend the series into enterprise architecture, hardware, formal methods, operations, AI, tooling and comparisons. Paper 16 retains its extended treatment.
+The four formerly planned papers are included as research briefs (12–15). Papers 17–68 extend the series into enterprise architecture, hardware, formal methods, operations, AI, tooling and comparisons. Paper 16 retains its extended treatment. Paper 69 adds a detailed actor-level deployment architecture proposal.
 
 ## Diagrams and visual assets
 

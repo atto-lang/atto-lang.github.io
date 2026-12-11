@@ -6,7 +6,7 @@ permalink: /whitepapers/STATUS.html
 
 # White-paper publication status
 
-**Candidate snapshot:** 2026-12-09 · Series 0.5 · Deployment not yet verified; historical receipt below is for series 0.4.
+**Candidate snapshot:** 2026-12-10 · Series 0.6 · Deployment not yet verified; historical receipt below is for series 0.4.
 
 | Paper | Status | Evidence boundary |
 |---|---|---|
@@ -79,6 +79,8 @@ permalink: /whitepapers/STATUS.html
 | 67 AttoLang and Temporal: Durable Execution | Candidate (design) | No new implementation, performance or conformance claim |
 | 68 AttoLang and Ray: Distributed Computing and AI Workloads | Candidate (design) | No new implementation, performance or conformance claim |
 
+| 69 Rapid Deployment Through Hot-Swappable Actors | Candidate (design) | Actor artifact provenance, canaries, compatibility admission and rollback; no new implementation or proof claim |
+
 ## Evidence labels
 
 - **Specified:** a normative contract is documented.
@@ -117,4 +119,4 @@ A public paper is not thereby a backend-conformance result. Feature-level claims
 
 ## Next publication work
 
-The expanded candidate adds papers 12–68. Verify exact-head source and Jekyll output, package only the explicit reviewed allowlist, obtain required approvals, and record actual Pages deployment before describing the new series as live. Every new implementation claim must cite exact source revisions and executed evidence.
+The expanded candidate adds papers 12–69. Verify exact-head source and Jekyll output, package only the explicit reviewed allowlist, obtain required approvals, and record actual Pages deployment before describing the new series as live. Every new implementation claim must cite exact source revisions and executed evidence.
