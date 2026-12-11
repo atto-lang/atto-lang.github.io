@@ -1,8 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 250" role="img" aria-labelledby="t d">
-<title id="t">Event Sourcing and CQRS with Durable Actors: design relationship</title><desc id="d">Command to Event log to Projection. Conceptual, not implementation evidence.</desc>
-<rect width="1200" height="250" rx="18" fill="#101b2c"/>
-<rect x="30" y="66" width="360" height="110" rx="12" fill="#20354a" stroke="#8bd5ca"/><text x="210" y="128" text-anchor="middle" font-family="system-ui,sans-serif" font-size="24" fill="#e8eef7">Command</text>
-<rect x="420" y="66" width="360" height="110" rx="12" fill="#20354a" stroke="#8bd5ca"/><text x="600" y="128" text-anchor="middle" font-family="system-ui,sans-serif" font-size="24" fill="#e8eef7">Event log</text>
-<rect x="810" y="66" width="360" height="110" rx="12" fill="#20354a" stroke="#8bd5ca"/><text x="990" y="128" text-anchor="middle" font-family="system-ui,sans-serif" font-size="24" fill="#e8eef7">Projection</text>
-<path d="M390 121h30m-10 -8 10 8 -10 8M780 121h30m-10 -8 10 8 -10 8" fill="none" stroke="#8bd5ca" stroke-width="3"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" role="img" aria-labelledby="t d">
+<title id="t">Durable event streams and read models</title><desc id="d">Command handler; Durable event log; Projection and query; Authoritative event history; Projection may lag. Conceptual design.</desc>
+<rect width="1200" height="420" rx="18" fill="#101b2c"/>
+<text x="600" y="45" text-anchor="middle" font-family="system-ui,sans-serif" font-size="29" fill="#e8eef7">Durable event streams and read models</text>
+<rect x="30" y="90" width="350" height="118" rx="12" fill="#20354a" stroke="#8bd5ca"/><text x="205" y="155" text-anchor="middle" font-family="system-ui,sans-serif" font-size="20" fill="#e8eef7">Command handler</text>
+<rect x="425" y="90" width="350" height="118" rx="12" fill="#20354a" stroke="#8bd5ca"/><text x="600" y="155" text-anchor="middle" font-family="system-ui,sans-serif" font-size="20" fill="#e8eef7">Durable event log</text>
+<rect x="820" y="90" width="350" height="118" rx="12" fill="#20354a" stroke="#8bd5ca"/><text x="995" y="155" text-anchor="middle" font-family="system-ui,sans-serif" font-size="20" fill="#e8eef7">Projection and query</text>
+<path d="M380 150h45m-12 -8 12 8 -12 8M775 150h45m-12 -8 12 8 -12 8" stroke="#8bd5ca" stroke-width="3" fill="none"/>
+<rect x="30" y="266" width="555" height="104" rx="12" fill="#172b40" stroke="#647c99"/><text x="307" y="324" text-anchor="middle" font-family="system-ui,sans-serif" font-size="21" fill="#e8eef7">Authoritative event history</text>
+<rect x="615" y="266" width="555" height="104" rx="12" fill="#172b40" stroke="#647c99"/><text x="892" y="324" text-anchor="middle" font-family="system-ui,sans-serif" font-size="21" fill="#e8eef7">Projection may lag</text>
 </svg>
