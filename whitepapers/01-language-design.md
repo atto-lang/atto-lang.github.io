@@ -6,7 +6,7 @@ permalink: /whitepapers/01-language-design.html
 
 # AttoLang: Language Design and Philosophy
 
-**Technical Papers · Paper 01 · Version 0.2 · 8 November 2026**  
+**Technical Papers · Paper 01 · Version 0.4 · 12 December 2026**  
 **Status:** Research and architecture paper; not a declaration that every described feature is implemented.
 
 <figure class="wp-figure">
@@ -125,6 +125,24 @@ This paper describes design principles. It does not certify full-language implem
 ## 9. Open questions
 
 The evolving specification must continue to settle representation and equality rules, generic and macro boundaries, effect checking, exception and cancellation cleanup, ownership across FFI, and the exact guarantees expected from each backend. Every resolved decision should have a normative specification section and positive and negative conformance fixtures.
+
+## Semantic design review: what a language decision must preserve
+
+A design proposal should identify the observable contract before selecting syntax. For example, a call that may suspend changes more than a signature: its caller must account for continuation lifetime, scheduling, failure and any live borrow. A convenience syntax is acceptable only if the expanded behavior preserves the same visible obligations. This is not an argument for hiding suspension behind implicit conversions or making every function suspendable. Explicit suspension coloring and explicit suspension sites remain important design constraints.
+
+Consider a pure transformation of a typed value, followed by a command to an actor. The transformation can be reasoned about using its inputs and result. The command adds admission, ownership disposition, possible suspension and an independently defined completion contract. Combining them with a concise notation must not collapse those different obligations. If admission fails, the caller needs the specified error and ownership outcome; if it succeeds, that does not establish handler completion.
+
+| Design decision | Required counterexample to investigate |
+|---|---|
+| Default binding and ownership behavior | A local alias survives an invalidating transfer |
+| Explicit failure outcomes | A convenient expression silently discards an error |
+| Suspension coloring | A non-suspending path indirectly invokes a suspending operation |
+| Actor encapsulation | A reference bypasses the actor's state authority |
+| Portable semantics | Identical source produces conflicting specified outcomes |
+
+The acceptance process should record the approved semantic rule, unresolved alternatives, positive and negative examples, and target obligations before changing the compiler or formatter. A formatting rule cannot establish type soundness. A syntax parser cannot establish runtime semantics. See [Paper 30](30-correct-by-construction.html) and [Paper 35](35-translation-validation.html) for refinement and validation methods.
+
+**Research boundary:** These are proposed design-review criteria, not new implementation, benchmark or proof results.
 
 ## Conclusion
 

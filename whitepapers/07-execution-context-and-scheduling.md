@@ -6,7 +6,7 @@ permalink: /whitepapers/07-execution-context-and-scheduling.html
 
 # ExecutionContext: Threads, Tasks, and Scheduling in AttoLang
 
-**Technical Papers · Paper 07 · Version 0.2 · 8 November 2026**  
+**Technical Papers · Paper 07 · Version 0.4 · 12 December 2026**  
 **Status:** Runtime architecture paper. The scheduling model is a design target; do not infer complete implementation from the existence of an ExecutionContext API or host scheduler.
 
 <figure class="wp-figure">
@@ -106,6 +106,18 @@ A capability report should state which features are native, emulated, limited, o
 ExecutionContext is part of the broader AttoLang runtime architecture. This paper does not claim that all scheduler pools, TLS/Task-LS/ALS, task migration, timer accounting, or native thread APIs are implemented consistently across every backend.
 
 Tests should record task identity, thread identity, actor generation, tenant identity, scheduler pool, and suspension/resume transitions. They should validate non-blocking waits, bounded queues, cleanup on cancellation, no context leakage, fair admission, and recovery after carrier loss where supported.
+
+## Context migration and scheduler ownership
+
+A logical task may resume on a different eligible carrier. Task-local state must therefore follow task identity, while OS-thread-local state remains attached to the physical thread. Actor-local state remains governed by actor authority, not by whichever carrier happened to execute the most recent turn. An adapter that uses a thread-affine handle must record that restriction and cannot silently resume its dependent operation on an incompatible carrier.
+
+A proposed scheduling lease authorizes one serialized actor turn at a time where the actor profile requires serialization. A suspended continuation retains its own lifetime obligations even when it relinquishes a carrier. Resuming an obsolete activation after closure must not restore authority. A timer or I/O completion needs the correct task and activation identity, not simply a reusable address.
+
+For a hypothetical cooperative scheduler with a work budget of 100 reductions, a turn reaching the budget can yield only at a permitted boundary. This is a logical work budget, not a guaranteed 100-microsecond execution bound. A single foreign call or unchecked loop can undermine elapsed-time responsiveness. Report separate work, time, blocking and preemption assumptions.
+
+Propose a model with two carriers, one task, an actor generation and delayed timer events. Assert unique eligible execution, stable logical context and no resume after retirement. Mutate the model to use carrier-local identity for a migrating task or allow a stale completion to schedule a new generation. Compare actual guest traces across supported scheduler profiles. See [Paper 26](26-numa-affinity.html), [Paper 32](32-verified-scheduling.html) and [Paper 28](28-tail-latency.html).
+
+**Research boundary:** No scheduling implementation or real-time guarantee is established here.
 
 ## Conclusion
 

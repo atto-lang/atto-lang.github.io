@@ -6,7 +6,7 @@ permalink: /whitepapers/05-portable-aot-and-backends.html
 
 # Portable AOT: One Language Across Multiple Execution Backends
 
-**Technical Papers · Paper 05 · Version 0.2 · 8 November 2026**  
+**Technical Papers · Paper 05 · Version 0.4 · 12 December 2026**  
 **Status:** Target architecture and conformance methodology; not a certification of parity across all named backends.
 
 <figure class="wp-figure">
@@ -137,6 +137,24 @@ A statement such as "AttoLang has full semantic parity across five AOT backends"
 The public browser/Wasm route has a published compiler contract, artifact receipt, supported examples, and tests. The contract expressly narrows the supported language subset and records divergent or unsupported constructs. It is therefore the strongest public example in this paper series of an evidence-backed compiler target.
 
 The other backend families remain part of the architectural target. Their implementation and parity must be assessed independently against exact commits and guest-level tests. This paper does not infer completion from repository existence, host tests, or design documents.
+
+## Portability requires equivalent observable outcomes, not identical machinery
+
+A conformance profile should name the semantic revision, supported constructs, host capabilities, numeric model and execution mode. Native code, managed AOT, Wasm and other targets may use different physical representations. Their shared contract is expressed through output, errors, effects, resource disposition and required diagnostics. A target-specific extension must be visibly outside the portable subset.
+
+For a checked arithmetic fixture, the input and expected mathematical result are fixed by the normative contract. One backend may use a hardware overflow flag and another a checked helper. Both must produce the same specified outcome at boundary inputs. A host exception or wraparound is not equivalent merely because the successful cases agree. If the required error channel is unavailable, the profile needs an explicit rejection rule for unsupported inputs.
+
+| Qualification phase | Required identity |
+|---|---|
+| Source admission | Fixture, specification and compiler revision |
+| Artifact production | Target, toolchain, configuration and output digest |
+| Guest execution | Exact emitted artifact and actual result |
+| Negative case | Expected rejection/failure and observed disposition |
+| Release | Reviewed artifact, target and deployed identity |
+
+A candidate evidence aggregator should reject receipts from different heads, unrelated artifacts, zero-step jobs or unsupported cases labeled as successes. A matching artifact digest is useful for identity but cannot establish the semantic correctness of its contents. Mutation controls substitute an artifact or expected failure category and require detection. See [Paper 10](10-performance-and-conformance.html) and [Paper 35](35-translation-validation.html).
+
+**Research boundary:** No additional backend has been qualified by this extension.
 
 ## Conclusion
 

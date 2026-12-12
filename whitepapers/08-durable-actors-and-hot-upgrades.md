@@ -6,7 +6,7 @@ permalink: /whitepapers/08-durable-actors-and-hot-upgrades.html
 
 # Durable Actors, Supervision, and Hot Upgrades
 
-**Technical Papers · Paper 08 · Version 0.2 · 8 November 2026**  
+**Technical Papers · Paper 08 · Version 0.4 · 12 December 2026**  
 **Status:** Architecture proposal and design constraints. It is not a claim of end-to-end durable actor support.
 
 <figure class="wp-figure">
@@ -124,6 +124,18 @@ A test that invokes a host supervisor method does not prove that compiled actor 
 The stable-reference, generation-fencing, durable identity, supervisor, and hot-upgrade architecture described here is a target design. This paper does not claim that all such mechanisms are integrated across Java/GraalVM, LLVM, .NET NativeAOT, Wasm, and Forge/Cranelift.
 
 Implementation reports should identify the exact repository, commit and tree, storage adapter, runtime ABI version, guest fixtures, failure-injection results, and the recovery guarantees actually proven.
+
+## Separate durable authority from executable generation
+
+A replacement can publish new code without migrating persistent state, or migrate an actor to a new state representation without supporting in-process executable unloading. These are separate protocols. The logical actor identity, activation epoch, schema version and executable generation must be tracked independently. An old code lease may remain valid for an in-flight invocation even after its activation loses write authority.
+
+Consider an actor at state version 20. An operation commits version 21 and records its outcome, but the caller never receives the reply. A staged replacement must restore that committed version and the relevant operation ledger before becoming ready. A retry must reconcile the original identity. Restoring only a snapshot at version 20 would lose acknowledged state under any contract that promised durability for the committed operation.
+
+A proposed authority transition uses a conditional durable update. Before commitment, an aborted staging attempt may leave the old owner authoritative. After commitment, an ambiguous outcome requires inspecting the authority record. Rollback is a new compatible transition with a newer epoch, not resurrection of obsolete authority. Existing callback or frame leases must settle before code and storage are physically released.
+
+Model two activations, a durable commit, a snapshot and an old callback. Inject crash before and after authority change and delay the old callback. Assert preservation of committed outcomes, rejection of stale writes and no access to reclaimed executable resources. Test the actual persistence and loaded-code paths separately. See [Paper 19](19-event-sourcing-cqrs.html), [Paper 43](43-rolling-upgrades.html) and [Paper 69](69-rapid-actor-deployment.html).
+
+**Research boundary:** No new durable storage, hot-upgrade or code-reclamation execution is claimed.
 
 ## Conclusion
 

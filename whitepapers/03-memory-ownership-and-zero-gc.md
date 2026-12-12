@@ -6,7 +6,7 @@ permalink: /whitepapers/03-memory-ownership-and-zero-gc.html
 
 # Memory Ownership, Actor Heaps, and the Path to Zero-GC Execution
 
-**Technical Papers · Paper 03 · Version 0.2 · 8 November 2026**  
+**Technical Papers · Paper 03 · Version 0.4 · 12 December 2026**  
 **Status:** Design and research paper. Zero-GC execution is a goal; it is not claimed as a completed property of all AttoLang programs.
 
 <figure class="wp-figure">
@@ -132,6 +132,18 @@ Before zero-GC can be described as implemented for a target, the evidence should
 7. Cross-backend fixtures for equivalent lifetime behavior.
 
 A passing allocator unit test is useful but insufficient if the compiler does not generate or invoke the allocator correctly from guest programs.
+
+## Reclamation obligations across memory domains
+
+A zero-GC claim needs a named execution profile and an accounting boundary. Distinguish logical object lifetime, backing allocation, host-runtime metadata and external resource lifetime. An actor arena can release storage in bulk only if no valid reference, continuation or foreign callback remains. A managed host may still allocate and collect host objects even when a guest profile avoids tracing collection for its own values.
+
+For an illustrative actor with 64 KiB of live payload, 256 KiB of reserved arena capacity and 32 KiB retained by an outstanding host operation, do not report only the live payload as the complete memory footprint. The precise total depends on whether the host buffer is already included in the arena charge. Record separate nonoverlapping categories and reconciliation rules.
+
+A proposed transfer moves authority over the referent, not merely a variable's spelling. A mutable loan prevents incompatible access; a transfer to another domain needs compatible backing lifetime or a safe copy. Cancellation does not end a foreign operation's physical access. Reclamation must wait for a valid settlement witness, and a stale duplicate acknowledgement cannot free a reused allocation.
+
+Construct a bounded model with two regions, two owners and one retained callback. Explore transfer, borrow, suspension, owner termination and delayed completion. Assert no use after retirement, unique disposal and conservation of outstanding charges. Remove a loan check or reclaim on logical cancellation as negative controls. Independently measure actual guest allocation, retained bytes, host allocations, collection events where applicable and cleanup under fault. See [Paper 25](25-deterministic-reclamation.html), [Paper 31](31-ownership-verification.html) and [Paper 52](52-custom-heap-allocations.html).
+
+**Research boundary:** This proposal adds no new evidence of zero-GC execution or formal proof.
 
 ## Conclusion
 

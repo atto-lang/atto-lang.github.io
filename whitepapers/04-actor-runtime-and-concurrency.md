@@ -6,7 +6,7 @@ permalink: /whitepapers/04-actor-runtime-and-concurrency.html
 
 # The AttoLang Actor Runtime and Concurrency Model
 
-**Technical Papers · Paper 04 · Version 0.2 · 8 November 2026**  
+**Technical Papers · Paper 04 · Version 0.4 · 12 December 2026**  
 **Status:** Combines documented browser actor behavior with broader runtime design requirements. These must not be confused.
 
 <figure class="wp-figure">
@@ -123,6 +123,18 @@ The runtime should grant only the host capabilities required by the guest. The b
 The actor conformance suite should cover independent state, per-actor FIFO, interleaved publishers, queue limits, invalid references, invalid payloads, actor termination during publication, close-versus-publish races, cancellation under backpressure, restart and resubscription, stale-generation fencing, and deterministic cleanup.
 
 Tests should include both positive and negative fixtures. They should run compiled guest programs, not only host-side mocks. The same fixtures should be executed on each backend that claims the corresponding actor capability.
+
+## Admission and execution are separate linearization obligations
+
+For a proposed bounded mailbox, track queued messages, reserved slots, in-service work and terminal dispositions separately. A producer first obtains admission under the capacity and closure contract, then publishes a payload. If reservation fails, its ownership outcome must follow the specified send contract. A consumer cannot observe partially published data. Closing the mailbox must resolve outstanding reservations and accepted work rather than erase them.
+
+Suppose a mailbox has four slots, three queued messages and one reservation whose producer has not published yet. A fifth send must not be admitted merely because the consumer sees only three visible messages. If the reserving producer cancels, the slot can be released only through the appropriate settlement transition. An actor's pending execution notification must also survive an enqueue racing with the scheduler's idle transition.
+
+A separate bounded and authenticated control path can preserve supervision and closure progress during data saturation. This does not justify unlimited control traffic or bypassing access policy. Model the DATA and CONTROL obligations separately, including the permitted ordering and failure notice semantics.
+
+Propose a finite model with two producers, one consumer, one scheduler lease and capacity two. Enumerate reserve, publish, reject, close, cancel and dispatch. Check capacity, ownership disposition, exclusive serialized execution and discoverability of accepted work. Mutate the reservation check and idle notification transition to test the model's sensitivity. Run matching actual guest fixtures under concurrency and target memory-model tooling where supported.
+
+See [Paper 32](32-verified-scheduling.html), [Paper 41](41-backpressure.html) and [Paper 21](21-fault-tolerance.html). **Research boundary:** These are proposed obligations, not executed runtime tests or new backend claims.
 
 ## Conclusion
 
