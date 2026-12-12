@@ -7,7 +7,7 @@ description: "Seastar emphasizes shard-per-core asynchronous design. Actor-local
 
 # AttoLang and Seastar: Shard-per-Core Execution
 
-**Technical Papers · Paper 66 · Version 0.3 · 11 December 2026**  
+**Technical Papers · Paper 66 · Version 0.4 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,16 @@ A shard-per-core comparison is workload and hardware dependent.
 - **Design or comparison obligation:** Publish exact versions, flags, affinity, allocation strategy and workload traces.
 - **Failure mode:** A conceptual scheduling diagram is treated as benchmark evidence.
 - **Proposed evaluation:** Repeat executed tests and report both throughput and tail latency.
+
+## Locality versus elasticity under controlled load
+
+Seastar's shard-per-core approach provides a relevant comparison for reducing shared mutable traffic and exploiting locality. Atto's actor-oriented design can investigate sticky placement, actor-local allocation and dynamic balancing. These mechanisms have different trade-offs: a fixed shard can preserve locality, while migration or stealing may relieve skew at the cost of cold state and cross-core communication.
+
+Consider a hypothetical four-shard service with equal capacity of 1,000 operations per second per shard. An offered distribution of 1,400, 600, 600 and 600 operations per second totals 3,200, below aggregate capacity, yet overloads the first shard by 400 per second. Independent keyed work might be repartitioned, but a single serialized hot key cannot simply gain parallel write authority. The workload must distinguish these cases.
+
+Compare static shard placement, local-preference scheduling and an adaptive policy on the same hardware and workload. Record actual CPU eligibility, page locality, queue residence, cross-core transfer, copied bytes and completed operations. Vary hot working-set size and skew while preserving ownership, numeric and delivery behavior. Include remote frees and pending I/O in the resource accounting.
+
+A migration protocol must transfer scheduling authority without creating simultaneous incompatible turns. A bounded model can explore enqueue, steal, close and delayed completion; mutate the handoff to grant two owners and require a counterexample. Actual race and guest tests remain necessary. See [Paper 23](23-cpu-cache-locality.html), [Paper 26](26-numa-affinity.html) and [Paper 51](51-avoid-cpu-cache-thrashing.html). This is a proposed comparison, not a performance result.
 
 ## Research acceptance boundary
 
