@@ -1,4 +1,6 @@
-// PREVIEW ONLY: package linking, scoped using, timeout and suspension need compiler/runtime support.
+// LANGUAGE PREVIEW — compiles and runs in this browser playground.
+// Runs on the pinned Rust/Wasm compiler; Java/LLVM parity is not claimed.
+// Browser compilation uses a bounded built-in span and sleep profile.
 // The span remains alive during await; cleanup must occur exactly once on every scope exit.
 import span from pkg "core.telemetry";
 import sleep from pkg "std.time";

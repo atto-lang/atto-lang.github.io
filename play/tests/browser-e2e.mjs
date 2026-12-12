@@ -1566,6 +1566,17 @@ try {
   }, 'showcase direct lambda guest execution');
   assert.match(deepLink.output, /^42\n42\n42\nmain\(\) → 126/);
   ok('showcase deep link compiles and executes pinned Atto guest with exact result');
+  for (const name of ['caret-return', 'use-using-with', 'with-scoped-deadlines']) {
+    const fixture = previewOracle.get(name);
+    await navigate(base + '?example=preview/' + name + '&run=1');
+    const completed = await poll(async () => {
+      const state = await view();
+      return state?.kind === 'success' && !state.runDisabled ? state : null;
+    }, name + ' compiled browser guest');
+    assert.equal(await js("document.querySelector('#example').value"), 'preview/' + name);
+    assert.ok(completed.output.startsWith(fixture.stdout + 'main() → ' + fixture.return + '\n'), name);
+  }
+  ok('caret return and both scoped-resource examples execute with exact browser output');
   await navigate(base + '?example=preview/collection-literal-shapes&run=1');
   await poll(async () => {
     const state = await view();

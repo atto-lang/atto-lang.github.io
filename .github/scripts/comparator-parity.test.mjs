@@ -7,7 +7,7 @@ const m=JSON.parse(read('comparisons/parity-candidates.json'));
 const html=read('comparisons/index.html').toString();
 const profile=JSON.parse(read('play/example-backend-profile.json'));
 // Preserve the immutable profile bound to the historical corpus commit.
-const historicalProfileBytes=read('.github/fixtures/comparator-profile-578422beeceb.json');
+const historicalProfileBytes=read('.github/fixtures/comparator-profile-d22099e2868c.json');
 const historicalProfile=JSON.parse(historicalProfileBytes);
 const receipt=JSON.parse(read('play/public/atto_compiler.receipt.json'));
 const blob=b=>createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');
@@ -17,8 +17,8 @@ function verify(x){
   assert.equal(x.schema,'atto.comparator.parity-candidates.v1');
   assert.equal(x.source.repository,'atto-lang/atto-lang.github.io');
   assert.match(x.source.commit,sha);assert.match(x.source.tree,sha);
-  assert.equal(x.source.commit,'578422beeceb9fb4705167ba4e89bae6127e0c8f');
-  assert.equal(x.source.tree,'2485130234e4412dffb222de0493f6cdd22a3e42');
+  assert.equal(x.source.commit,'d22099e2868c4c119de59f4a0fb8b754be7fd6dd');
+  assert.equal(x.source.tree,'cb38659cbfa1820c00f9c8726275968c99b60784');
   assert.equal(x.source.profile_blob,blob(historicalProfileBytes));
   assert.deepEqual(profile.preview.filter(p=>p.expect==='exec'),historicalProfile.preview.filter(p=>p.expect==='exec'),'live executable profile must match pinned historical corpus');
   assert.deepEqual(x.browser_compiler,{source_head:receipt.source_head,source_tree:receipt.source_tree,compiler_sha256:receipt.compiler_sha256,target:receipt.target});

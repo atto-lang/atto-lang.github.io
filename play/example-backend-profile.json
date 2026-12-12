@@ -162,11 +162,15 @@
     },
     {
       "name": "use-using-with",
-      "expect": "preview-only"
+      "expect": "exec",
+      "return": "0",
+      "stdout": "span retained over suspension\n"
     },
     {
       "name": "with-scoped-deadlines",
-      "expect": "preview-only"
+      "expect": "exec",
+      "return": "0",
+      "stdout": ""
     },
     {
       "name": "with-refined-integers",
@@ -496,7 +500,9 @@
     },
     {
       "name": "caret-return",
-      "expect": "preview-only"
+      "expect": "exec",
+      "return": "42",
+      "stdout": ""
     },
     {
       "name": "conditional-return",

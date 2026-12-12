@@ -1,4 +1,5 @@
-// SYNTAX PREVIEW — NOT browser-lowered; no cross-backend execution claim.
+// LANGUAGE PREVIEW — compiles and runs in this browser playground.
+// Runs on the pinned Rust/Wasm compiler; Java/LLVM parity is not claimed.
 // Smalltalk-style ^ exits enclosing callable with normal defer/ownership checks.
 fnc require_positive(int x): Result<int, string> {
   guard x > 0 { ^ Err("must be positive"); }

@@ -1,16 +1,16 @@
 {
   "schema": "atto.comparator.parity-candidates.v1",
-  "snapshot_date": "2026-11-25",
+  "snapshot_date": "2026-12-12",
   "source": {
     "repository": "atto-lang/atto-lang.github.io",
-    "commit": "578422beeceb9fb4705167ba4e89bae6127e0c8f",
-    "tree": "2485130234e4412dffb222de0493f6cdd22a3e42",
-    "profile_blob": "c1fcba52dd706e9938a074ad719150b76326b89c"
+    "commit": "d22099e2868c4c119de59f4a0fb8b754be7fd6dd",
+    "tree": "cb38659cbfa1820c00f9c8726275968c99b60784",
+    "profile_blob": "6b46b728aca62a0ba882c2f89b4545886b384141"
   },
   "browser_compiler": {
-    "source_head": "0070575f3f48997988a02c230eb3a21114fb187a",
-    "source_tree": "f9c402d0b23a4eaaf1845cb60eedfebb98081047",
-    "compiler_sha256": "28b6ac3b382edebf72cea203fa7ecbff9cdd59036fb40dd31f6114f07d92d849",
+    "source_head": "b66761aa5fa12b1b2fd11194641a936b194d1b4c",
+    "source_tree": "48ae8d2b22184e41fb709955f6ce860524aa789d",
+    "compiler_sha256": "eefe7eb262cce5cbc855651e30ff475d84036dbee23b2afe11b104c62019940c",
     "target": "wasm32-unknown-unknown"
   },
   "backends": [
@@ -179,6 +179,20 @@
       "stdout": "positive integer\n"
     },
     {
+      "name": "use-using-with",
+      "path": "play/examples/preview/use-using-with.atto",
+      "blob": "54c18b6b0a85b5308359b342d04dd30c0bd250d9",
+      "return": "0",
+      "stdout": "span retained over suspension\n"
+    },
+    {
+      "name": "with-scoped-deadlines",
+      "path": "play/examples/preview/with-scoped-deadlines.atto",
+      "blob": "f72e55b1eab60e1dd5ef8f49ae0a8adeb97fe81a",
+      "return": "0",
+      "stdout": ""
+    },
+    {
       "name": "modules",
       "path": "play/examples/preview/modules.atto",
       "blob": "36f194e443ab599c99945dc94dabf3e849e7b0bb",
@@ -324,6 +338,13 @@
       "blob": "76b3f91f27711be7c77a6b23ee0a3ef937631d73",
       "return": "0",
       "stdout": "8080\n"
+    },
+    {
+      "name": "caret-return",
+      "path": "play/examples/preview/caret-return.atto",
+      "blob": "54aa26052eb2396eccc285b650f675d48db0e5ec",
+      "return": "42",
+      "stdout": ""
     },
     {
       "name": "conditional-return",

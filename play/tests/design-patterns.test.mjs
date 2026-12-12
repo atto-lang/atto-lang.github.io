@@ -44,9 +44,9 @@ test('all 23 GoF and extended teaching examples are selectable and explicitly pa
 test('compiler baseline must be independently requalified after a digest change', async () => {
   const receipt = JSON.parse(await read('public/atto_compiler.receipt.json'));
   const q = catalog.requalification;
-  assert.equal(q.source_commit, '53fe3fe4982da2db0d11946e7bc4fd4334d067a2');
-  assert.equal(q.workflow_run, 47570136867);
-  assert.equal(q.workflow_job, 145830835622);
+  assert.equal(q.source_commit, '98bbfbfa88f49d0785c4236c88cca501f6a41f58');
+  assert.equal(q.workflow_run, 48991568672);
+  assert.equal(q.workflow_job, 150687105560);
   assert.equal(receipt.compiler_sha256, q.compiler_sha256, 'requalify the baseline when changing compiler');
   assert.equal(q.must_execute.length,48);
   assert.equal(q.structured_rejections.length,20);
