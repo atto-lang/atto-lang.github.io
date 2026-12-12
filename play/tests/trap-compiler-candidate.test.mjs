@@ -34,7 +34,7 @@ test('trap compiler has source-tree-identical provenance from executed CI',()=>{
 test('stage is not a binary publish or a silent compiler-pin change',()=>{
   assert.notEqual(candidate.compiler_sha256,pinned.compiler_sha256);
   assert.notEqual(candidate.source_head,pinned.source_head);
-  assert.equal(pinned.compiler_sha256,'28b6ac3b382edebf72cea203fa7ecbff9cdd59036fb40dd31f6114f07d92d849',
+  assert.equal(pinned.compiler_sha256,'eefe7eb262cce5cbc855651e30ff475d84036dbee23b2afe11b104c62019940c',
     'every public compiler promotion must update this explicit approval sentinel');
   assert.ok(!ASSETS.some(x=>x.startsWith('release-candidates/')));
   assert.ok(!PUBLICATION_ASSETS.some(x=>x.includes('release-candidates')));
