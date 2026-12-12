@@ -7,7 +7,7 @@ description: "A rolling upgrade should preserve acknowledged work and prevent ol
 
 # Zero-Downtime Deployments and Rolling Actor Upgrades
 
-**Technical Papers · Paper 43 · Version 0.2 · 11 December 2026**  
+**Technical Papers · Paper 43 · Version 0.4 · 11 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -152,6 +152,40 @@ Report interruptions, unsupported rollback and backend limitations explicitly.
 No zero-downtime guarantee, complete implementation, benchmark or formal proof is asserted.
 
 Further reading: [Paper 08](08-durable-actors-and-hot-upgrades.html), [Paper 38](38-actor-orchestration.html), [Paper 69](69-rapid-actor-deployment.html).
+
+## Distinguish code publication, state activation and executable retirement
+
+A runtime may support publishing a new executable generation while existing invocations still execute the old one. That is a different guarantee from transferring authoritative actor state to a new activation. Publishing a function table, switching a logical route, migrating a schema and releasing executable pages have distinct linearization and lifetime requirements. A system may safely support one operation without supporting all four.
+
+For a candidate native runtime, let an immutable executable generation own its mapped code, associated metadata and resource disposal authority. A dispatch operation acquires a valid generation lease before accessing an entry point. Publication changes which generation new dispatches select. Retirement prevents new leases on the old generation, but existing leases, callbacks and frames remain valid until their obligations settle. Only then may the mapping be released. An unsynchronized load of a function pointer followed by a lease acquisition can race with retirement; acquisition must be protected by a coherent registry or another justified safe reclamation mechanism.
+
+| Object | Required lifetime witness |
+|---|---|
+| Entry point and executable mapping | Active dispatch or callback lease |
+| Code-specific metadata | Every dependent frame, unwind or diagnostic use |
+| Actor state representation | Compatible schema and current authority |
+| Pending foreign callback | Registration and completion/cancellation fence |
+| Retired code | No remaining access before physical unload |
+
+A visitor can invoke loaded code outside a registry lock if its generation remains leased across the entire call and all retained access is independently tracked. Holding the lock throughout arbitrary code execution can impede progress or deadlock when code calls back into the registry. Releasing the lock without a lease risks use-after-unmap. A managed backend may use a different representation and retention mechanism; a native lease model cannot simply be asserted to prove managed class unloading.
+
+## Worked interleaving: concurrent invocation and cutover
+
+Thread A obtains a lease on generation 10 and begins executing. Thread B stages generation 11, validates its interface and publishes it for future invocations. Thread C dispatches and selects generation 11. Generation 10 is retired for new dispatches but cannot be unmapped while A retains its lease. A completes, settles any callback or exception-related metadata obligations, and releases the lease. The unique disposal authority can now reclaim generation 10 if no other retained use exists.
+
+A cancellation request sent to A does not itself end native execution. A delayed callback may still need generation 10 even after the original call returns. Likewise an asynchronous result must not be interpreted using an incompatible schema merely because the current generation has changed. The generation identity belongs to the work that created it; disposal and routing use the appropriate identity independently.
+
+If the publication also changes persistent state, the runtime needs the separate fenced activation protocol described earlier. Old executable code may legitimately finish a read-only or otherwise permitted invocation while no longer holding write authority. Its late writes must obey the current authority boundary. Do not infer that safe executable reclamation establishes safe schema migration.
+
+## Compatibility and rollout experiment
+
+Define a compatibility matrix over old/new producer, consumer, state reader and writer versions. A compatible request schema does not guarantee compatible response semantics, error handling or durable events. For a transition requiring old readers, preserve their supported representations or stop them before introducing incompatible writes. Test rollback against state produced by the new code, not just a copy of the old checkpoint.
+
+Suppose a hypothetical rollout stages 20 actors at once, each with 16 MiB of old retained state and 24 MiB of new staged state. The additional staged state alone is 480 MiB; simultaneous old and new state totals 800 MiB before code, migration buffers and queued work. Concurrency limits must include such overlap. A canary that succeeds for one actor does not establish capacity at fleet scale.
+
+Propose a bounded model of two code generations, two visitors, one callback and a publication registry, alongside a separate state-activation model. Assert no execution after release, at most one disposal per generation, no new old-generation lease after retirement, and no stale authoritative commit. Remove lease acquisition, reclaim on cancellation, or permit a retired generation to become authoritative without a new epoch as negative controls. Run actual loaded-code execution with overlapping publication, failure and reclamation on each qualified target; retain toolchain, sanitizer/race-tool coverage and observed invocation and disposal counts. See [Paper 25](25-deterministic-reclamation.html) and [Paper 35](35-translation-validation.html).
+
+The model and proposed experiments do not establish that any existing compiler or runtime implements these APIs. Fully AOT environments may require explicitly supported replacement boundaries or process-level rollout instead of dynamic code loading.
 
 ## What would establish the claim?
 
