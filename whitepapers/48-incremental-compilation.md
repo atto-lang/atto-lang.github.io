@@ -7,7 +7,7 @@ description: "Recompiling everything wastes work; reusing stale semantic state i
 
 # Incremental Compilation and Intelligent Build Systems
 
-**Technical Papers · Paper 48 · Version 0.3 · 11 December 2026**  
+**Technical Papers · Paper 48 · Version 0.4 · 11 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,45 @@ A build cache needs correctness tests as well as timing results.
 - **Design obligation:** Compare clean and incremental diagnostics, artifacts and executed guest behavior.
 - **Failure mode:** A cache hit rate does not demonstrate correctness.
 - **Proposed evaluation:** Publish input revisions, toolchains and independent result comparisons.
+
+## A dependency graph of semantic queries
+
+An incremental compiler should cache results of named queries, not merely compiled files. Candidate queries include parse, resolve declaration, infer type, validate effects, compute ownership summary, instantiate generic, evaluate constant, lower typed IR, verify obligation and emit target artifact. Each result records the relevant input identity and the identities of dependencies it actually used. The graph must include negative lookups: adding a declaration can change a formerly unresolved name or alter overload selection even when no previous positive dependency existed.
+
+A conservative cache key binds a query schema/version, compiler identity, source or semantic input digest, relevant language options, dependency identities and target configuration where applicable. Different stages need different dependencies: target CPU flags may not affect parsing, but they affect code emission. A public semantic fingerprint must include any exported fact that can change callers, including generic defaults, contracts, effects, ownership behavior and inline bodies where relevant. Hash equality establishes identity under the chosen encoding and trust assumptions; it does not establish that the dependency set is complete.
+
+| Edit | Expected invalidation boundary |
+|---|---|
+| Comment or whitespace change | Source maps and formatting; semantics only if affected |
+| Private body change | Local analysis/code generation and dependent summaries |
+| Public generic default change | Instantiations and callers using the default |
+| New competing declaration | Name resolution and overload-dependent queries |
+| Retaining callback introduced | Escape summaries and dependent storage optimizations |
+| Target or ABI change | Affected lowering, linking and artifact receipts |
+
+An edit that removes an import or declaration must remove obsolete facts, not merely add new results beside them. For dependency cycles, either reject the cycle under the language rules or analyze its strongly connected component using an appropriate fixed-point algorithm. Monotonicity, convergence and termination of such a computation need explicit justification for the chosen query domain.
+
+## Worked example: stable signature, changed semantics
+
+Imagine a library callable that takes a generic parameter with a default type and supplies an effect summary stating that a callback does not escape. A caller omits the type argument and uses a temporary allocation that the compiler places in its frame. The library later changes the default and its callback behavior. Recompiling only the library can leave the caller using a stale specialization and a stack address that no longer satisfies the lifetime contract.
+
+Even if exported names and arity are unchanged, the dependent instantiation, type inference, ownership/escape facts and lowered artifact may need rebuilding. The safe incremental answer matches the clean compilation outcome: either a valid representation, a conservative fallback or the required diagnostic. A proof-cache result from the earlier version is equally stale. See [Paper 29](29-escape-analysis.html) and [Paper 35](35-translation-validation.html).
+
+## Transactional publication and cache trust
+
+Construct a candidate build snapshot against one immutable source revision and configuration. Queries can compute concurrently but should publish a consistent result generation only after validating their dependencies. A newer source snapshot must not consume a partially published older graph as current. A generation compare-and-swap or transactional manifest can provide a publication linearization point; readers pin a snapshot until their operation completes. Crash recovery must distinguish orphaned intermediate blobs from committed manifests and garbage-collect only unreferenced, safely retired objects.
+
+Content-addressed remote caching is useful only with authorization and artifact validation. A matching digest does not authenticate the producer, prove the query correct or authorize disclosure of private inputs. Cache identity should bind target, toolchain, build configuration and dependency closure; trust policy determines acceptable producers and whether independent reproduction is required. Reject mismatched or unsupported metadata, and never export source or derived confidential content merely to obtain a cache hit.
+
+Proof evidence requires additional identity: canonical obligation, semantics version, checker, assumptions and relevant dependency digests. Changing a precondition, effect contract or optimization may invalidate downstream proofs without changing textual signatures. Do not reuse an unsatisfiable result from a different formula. A trusted checker must validate the actual candidate obligation, not an editable pass field in a receipt.
+
+## A differential and mutation-driven validation plan
+
+For each edit sequence, compare incremental compilation with a clean reference build of the identical source and configuration. Compare stable diagnostics, resolved declarations, typed facts, applicable IR equivalence and actual guest outcomes. Require byte equality only for artifacts whose reproducibility contract demands it; explain permitted differences such as nonsemantic debug metadata. Compare failures too, including a successful edit followed by a newly invalid one.
+
+Proposed tests include renamed and removed declarations, generic defaults, negative name lookups, changed environment inputs declared by compile-time evaluation, changed optimization flags, interrupted cache publication, stale generations and concurrent readers. Deliberately delete a dependency edge for a generic default or callback summary, then require the clean-versus-incremental oracle to detect the difference. Mutate snapshot publication to expose partial results and test the reader contract. A cache hit rate is a performance metric, not evidence of correctness.
+
+Measure clean builds, no-change builds, leaf edits, interface edits and broad toolchain changes with the same workload. Report invalidated query count, latency distributions, peak memory, cache size, remote transfer and verification overhead. The [pinned compiler/runtime draft](https://github.com/atto-lang/atto-language-specs.md/blob/17056c6719e852f1cf3be8b868bf536915c7af14/spec/compiler-runtime-contract.md) provides a portable design baseline, not a completed incremental compiler. Each actual backend requires its own exact-revision evidence.
 
 ## Research acceptance boundary
 
