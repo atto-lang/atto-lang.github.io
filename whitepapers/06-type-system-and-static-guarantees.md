@@ -6,7 +6,7 @@ permalink: /whitepapers/06-type-system-and-static-guarantees.html
 
 # AttoLang's Type System and Static Guarantees
 
-**Technical Papers · Paper 06 · Version 0.2 · 8 November 2026**  
+**Technical Papers · Paper 06 · Version 0.4 · 12 December 2026**  
 **Status:** Language-design and specification overview. It does not claim complete implementation across all compilers.
 
 <figure class="wp-figure">
@@ -120,6 +120,18 @@ However, a static type guarantee is only meaningful if every compiler backend pr
 The public browser compiler implements a limited type subset and explicitly rejects many language constructs, including strings as general values, floats, imports, lambdas, Option/Result, generic classes, and other features. Its documented enum support is partial relative to the broader language parser story. This paper describes the intended type-system architecture, not a claim that all listed type forms are implemented on every target.
 
 Before claiming a static guarantee is implemented, publish the normative rule, positive and negative fixtures, compiler source references, and guest-level execution or rejection evidence for each backend.
+
+## Representation, refinement and effects are distinct proof layers
+
+A nominal type can distinguish two domain concepts represented by the same integer; a refinement can restrict a value to an allowed range; an ownership rule can restrict which references may access the referent. These obligations are complementary. A well-typed integer can still be outside a business range, and a correct range proof does not establish permission to mutate shared state.
+
+Consider a command containing an account identity and a positive bounded amount. A checked constructor can establish positivity and representability. Authorization and available balance depend on current state and therefore need additional checks at the authoritative transition. A successful constructor cannot grant permission to debit an unrelated account. The result type should preserve a defined failure outcome instead of hiding it behind an unchecked conversion.
+
+At a control-flow join, retain only facts justified on every incoming path for unconditional use. If one branch consumes an owner and the other retains it, subsequent access cannot assume the owner is available. If a branch refines a number to a range but another does not, the merged range must conservatively describe both possible values. The compiler may use path-sensitive reasoning where justified; it must not select the most convenient incoming fact.
+
+Propose fixtures for shadowing, exhaustive and nonexhaustive matches, incompatible aliases, use after transfer, non-suspending calls reaching a suspension and contradictory refinement assumptions. Compare the accepted programs and expected diagnostics across target profiles. A proof checker must reject unknown or timed-out obligations when proof is required for admission. See [Paper 30](30-correct-by-construction.html) and [Paper 31](31-ownership-verification.html).
+
+**Research boundary:** This is a design and test plan, not a completed type-soundness proof.
 
 ## Conclusion
 
