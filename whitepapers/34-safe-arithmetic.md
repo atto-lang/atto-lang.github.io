@@ -7,7 +7,7 @@ description: "Optimization must preserve overflow and error behavior, not only m
 
 # Provably Safe Arithmetic and Compiler Optimizations
 
-**Technical Papers · Paper 34 · Version 0.3 · 11 December 2026**  
+**Technical Papers · Paper 34 · Version 0.4 · 11 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,33 @@ Arithmetic parity requires executing the same boundary cases on each backend.
 - **Design obligation:** Record compiler flags, target, oracle and exact guest outcomes.
 - **Failure mode:** Compiling a checked operation does not prove its failure path.
 - **Proposed evaluation:** Publish positive, negative and optimized/unoptimized receipts.
+
+## A precise candidate semantics for checked integers
+
+For a signed w-bit operation, define L = −2^(w−1) and H = 2^(w−1)−1. Interpret operands as mathematical integers in [L,H], compute the mathematical result, and return Value(result) if representable, otherwise Overflow. Division by zero is a separate failure; signed minimum divided by −1 is overflow if the quotient must be representable. Unsigned arithmetic uses [0,2^w−1]. This is a model for an explicitly checked operation, not a decision about AttoLang's default operator, which the pinned [language editor's draft, section 10](https://github.com/atto-lang/atto-language-specs.md/blob/17056c6719e852f1cf3be8b868bf536915c7af14/spec/language.md#10-compatibility-diagnostics-and-unresolved-specification-work) lists as unresolved.
+
+| 8-bit signed example | Checked outcome | Why it matters |
+|---|---|---|
+| 127 + 1 | Overflow | Wrapping would produce −128 |
+| −128 − 1 | Overflow | A truncated result appears positive |
+| −128 × −1 | Overflow | Negation of signed minimum is not representable |
+| −128 / −1 | Overflow | Some host instructions trap |
+| 10 / 0 | DivisionByZero | Do not confuse with overflow |
+| (127 + 1) − 1 | Overflow at addition | Reassociation can erase the first failure |
+
+These tags are abstract observation labels, not prescribed error class spellings. For compound expressions, include evaluation order and any side effects in the reference model. Algebraic equality over mathematical integers does not imply checked-expression equivalence: replacing (x + 1) − 1 by x changes the outcome at H. Similarly, a range proof that holds only on one branch cannot justify check elimination after a join unless the remaining paths are proved safe.
+
+## Solver obligation for check elimination
+
+Let P encode path facts, S be the source checked operation and T the candidate lowering. Query whether an input satisfies P and produces distinct defined observations, or makes the target undefined for a source-defined input. An unsatisfiable query establishes the modeled equivalence only under P and the encoded semantics. A satisfiable query provides a counterexample; unknown or timeout means the optimization is not verified. A separate obligation proves that P itself is valid for all reaching executions. Check satisfiability of P to avoid vacuous success caused by contradictory path facts.
+
+For signed addition, a widened mathematical sum can test the range; a bit-vector encoding can instead compare operand and result sign bits. For example, overflow occurs when both operands share a sign and the wrapped result has the opposite sign. The wrapped result is a validation intermediate, not the checked operation's success value when overflow is detected. Avoid modeling target poison or undefined behavior as an unconstrained but acceptable output.
+
+## Lowering and differential evidence
+
+Possible implementations differ: managed arithmetic may need explicit overflow checks, native LLVM lowering can use overflow-reporting intrinsics, and Wasm fixed-width operations generally wrap unless a check is emitted. A target trap or host exception still needs mapping into the language's specified observable failure contract. Optimizations must preserve observable cleanup and the first required failure rather than merely comparing numeric return values. Floating point needs separate rules for NaNs, signed zero, rounding and permitted reassociation; integer proofs do not certify floating-point transformations.
+
+Begin with exhaustive small-width pairs for addition/subtraction/multiplication, boundary fixtures at production widths, and an independent arbitrary-precision oracle. Include constant-folded, runtime-dependent, optimized and unoptimized forms; record diagnostic and guest error categories separately. For a negative control, delete the overflow check and demand that the same suite detects 127 + 1 in the 8-bit model. Add a side-effect marker before and after a failing operation to detect reordering. Report each backend and mode separately, including unsupported operations and tests that never executed. See [Paper 35](35-translation-validation.html) for receipt binding and validator limits.
 
 ## Research acceptance boundary
 
