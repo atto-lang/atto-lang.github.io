@@ -2,162 +2,62 @@
 layout: whitepaper
 title: "AttoLang and Vert.x: Reactive Applications"
 permalink: /whitepapers/63-vs-vertx.html
-description: "Vert.x uses event-driven execution and asynchronous APIs; Atto proposes actor-owned state and explicit suspension boundaries."
+description: "Vert.x runs verticles on Netty event loops and connects them with an event bus. It keeps handlers single-threaded but does not isolate their data. Atto's actors aim to give the same responsiveness with checked ownership and visible suspension."
 ---
 
 # AttoLang and Vert.x: Reactive Applications
 
-**Technical Papers · Paper 63 · Version 0.4 · 12 December 2026**  
-**Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
+**Technical Papers · Paper 63 · Version 0.5 · 12 December 2026**  
+**Status:** Comparison paper. Statements about the other system come from its official documentation as of December 2026; Atto columns describe the design, not implemented or measured behaviour.
 
-## The thesis
+## Summary
 
-Vert.x uses event-driven execution and asynchronous APIs; Atto proposes actor-owned state and explicit suspension boundaries.
-
-## The AttoLang direction
-
-Compare event-loop blocking constraints, worker pools, backpressure, deployment, failure propagation and isolation. Both need sound external I/O handling.
+Vert.x is a toolkit for reactive JVM services. Each verticle runs on one event-loop thread, so its handlers never run concurrently. Verticles talk through an event bus that can span a cluster. The "golden rule" is never to block an event loop, and a watchdog only warns when code breaks it. Vert.x 5 (2025) dropped callbacks in favour of futures, and since 4.5 verticles can run on Java virtual threads. Atto's actors give a similar one-turn-at-a-time model, and the compiler, not a runtime warning, enforces where code may suspend.
 
 <figure class="wp-figure">
   <img src="/whitepapers/assets/63-vs-vertx.svg" alt="Event-driven services and execution contexts: Vert.x event loops and worker contexts; AttoLang actor execution design; Equivalent asynchronous service. Context affinity and event-driven I/O; Ownership, mailboxes and bounded work." width="1200" height="420" loading="lazy" decoding="async">
   <figcaption>Conceptual relationship, not evidence of implementation. <a href="/whitepapers/assets/63-vs-vertx.svg" aria-label="Open full-size SVG diagram for paper 63">Open full-size diagram (SVG)</a></figcaption>
 </figure>
 
-## Design extension and worked example
+## How Vert.x works
 
-Build an asynchronous HTTP service that validates requests, performs a short computation and waits for a slow dependency. Compare an idiomatic Vert.x implementation with an actually available AttoLang implementation. Use the same request deadlines, concurrency budget and error policy.
+- **Event loops.** By default Vert.x creates two event-loop threads per CPU core. A standard verticle is pinned to one event loop, so its handlers run sequentially on that thread.
+- **Blocked-thread checker.** If a handler runs longer than the limit (2 seconds by default for event loops), Vert.x logs a warning with a stack trace. It does not stop the handler.
+- **Blocking work** goes to worker verticles or `executeBlocking`, which run on a separate worker pool. Since Vert.x 4.5, a verticle can use the *virtual thread* threading model and call `Future.await` (Java 21+); each such verticle still runs one task at a time.
+- **Futures only.** Vert.x 5 removed the callback-style APIs, so every asynchronous operation returns a `Future`. There is no general cancellation of a running future.
+- **Event bus.** Addresses with point-to-point, publish/subscribe and request–reply (default reply timeout 30 seconds). Delivery is at most once. In clustered mode a cluster manager (Hazelcast by default; Infinispan, Ignite or ZooKeeper) shares the address map across nodes.
+- **Backpressure** is per stream. `ReadStream.pause()`/`resume()`, `WriteStream.writeQueueFull()` and `pipeTo` connect them. The event bus itself has no end-to-end flow control.
+- **Shared data.** Local and clustered maps, locks and counters exist. For local delivery, the message codec decides whether an object is copied. The built-in codecs copy `JsonObject` and `Buffer`, but a custom codec can pass the same mutable instance to the receiver.
 
-## Execution model
+## Where Atto's design differs
 
-Vert.x uses event-driven execution with event-loop and worker contexts.
+| Question | Vert.x | Atto design |
+|---|---|---|
+| Handler concurrency | One event loop per verticle | One turn at a time per actor |
+| Blocking detection | Runtime warning after a threshold | `suspends` in the type; non-suspending code cannot call suspending code |
+| Message payloads | Copied or passed through, as the codec decides | Transfer or immutable sharing, checked |
+| Bus overload | No end-to-end flow control | Bounded mailbox with admission result |
+| Cancellation | Not generally available on futures | Cancellation protocol with cleanup |
+| Failure handling | Failed futures; no supervision tree | Actor supervision |
+| Runtime | JVM (Netty) | Native, JVM, .NET and Wasm targets |
 
-- **Design or comparison obligation:** Name the context and thread-affinity rules for every stage in each implementation.
-- **Failure mode:** Blocking work stalls a context that is expected to remain responsive.
-- **Proposed evaluation:** Introduce a controlled slow operation and measure unrelated request delay.
+## Where Vert.x is ahead
 
+Vert.x is fast and mature, with production-grade clients for HTTP, gRPC, SQL databases, Kafka and more. It is easy to embed in an existing Java application and well supported (Red Hat build, Quarkus underneath). Atto has none of that library coverage.
 
-## Service organization
+## A fair test
 
-Verticles are useful deployment and organization units in Vert.x applications.
+Build an API gateway: HTTP in, three backend calls fanned out, results merged.
 
-- **Design or comparison obligation:** Distinguish verticle lifecycle from the proposed state-owning actor lifecycle.
-- **Failure mode:** A deployment unit is assumed to have the same state semantics as an actor.
-- **Proposed evaluation:** Exercise startup, shutdown and multiple instances.
+1. Insert a 50 ms blocking call into one handler. Record Vert.x's warning and latency impact, and whether Atto rejects the code.
+2. Slow one backend. Record queue growth and what upstream callers observe.
+3. Cancel client requests mid-flight and count backend calls that still complete.
+4. Measure throughput and p99 latency at fixed concurrency.
 
+Record Vert.x and JDK versions, threading model, Atto backend and commit. No results exist yet.
 
-## Event bus
+## References
 
-The Vert.x event bus supports messaging patterns including request-reply and publish-subscribe.
-
-- **Design or comparison obligation:** Match the messaging pattern, addressing and delivery assumptions.
-- **Failure mode:** A broadcast is compared with a single-recipient message.
-- **Proposed evaluation:** Record actual recipients and request completion.
-
-
-## Context affinity
-
-Execution context affects how callbacks access local state.
-
-- **Design or comparison obligation:** Document which callbacks may run concurrently and how state is protected.
-- **Failure mode:** A callback mutates data outside the expected context.
-- **Proposed evaluation:** Stress callback completion from different execution paths.
-
-
-## Blocking work
-
-Worker execution is relevant when a dependency does not offer nonblocking operations.
-
-- **Design or comparison obligation:** Use equal worker budgets and explicit overload handling.
-- **Failure mode:** An unbounded worker queue hides slow dependency pressure.
-- **Proposed evaluation:** Saturate the worker budget and observe rejection and latency.
-
-
-## Backpressure
-
-Reactive streams and application-level admission can constrain outstanding work.
-
-- **Design or comparison obligation:** Compare capacity in bytes and operations with documented pause or rejection behavior.
-- **Failure mode:** A successful enqueue is mistaken for completed work.
-- **Proposed evaluation:** Track offered, admitted and completed requests.
-
-
-## Error propagation
-
-Asynchronous failures need explicit translation into application responses.
-
-- **Design or comparison obligation:** Match timeout, dependency error and invalid-input behavior.
-- **Failure mode:** An exception disappears into an unobserved asynchronous result.
-- **Proposed evaluation:** Inject each failure and inspect response and cleanup.
-
-
-## Cancellation
-
-Cancellation semantics depend on the actual operation and library.
-
-- **Design or comparison obligation:** Specify whether upstream cancellation stops underlying work or only discards its result.
-- **Failure mode:** A timed-out request continues to occupy resources.
-- **Proposed evaluation:** Cancel during I/O and verify outstanding-operation counts.
-
-
-## Data ownership
-
-Framework context discipline and language ownership address different dimensions of safety.
-
-- **Design or comparison obligation:** Compare safe payload sharing, mutation and copying under equivalent requirements.
-- **Failure mode:** An unsafe shared buffer produces an apparent throughput advantage.
-- **Proposed evaluation:** Check payload lifetime and independent request results.
-
-
-## Network integration
-
-Vert.x provides mature networking and protocol libraries.
-
-- **Design or comparison obligation:** Compare concrete HTTP and client behavior with the named AttoLang implementation.
-- **Failure mode:** An incomplete protocol implementation is compared with a production-ready stack.
-- **Proposed evaluation:** Exercise headers, connection reuse and dependency errors.
-
-
-## Observability
-
-Event-loop delay, worker saturation and request latency describe different symptoms.
-
-- **Design or comparison obligation:** Collect metrics at equivalent service boundaries.
-- **Failure mode:** Only average request latency is reported despite stalled contexts.
-- **Proposed evaluation:** Report queue depth and latency percentiles under burst and steady traffic.
-
-
-## Evidence
-
-A framework comparison needs actual versions, libraries and workload traces.
-
-- **Design or comparison obligation:** Publish correctness and runtime evidence separately from architectural goals.
-- **Failure mode:** A hypothetical actor scheduler is credited with measured performance.
-- **Proposed evaluation:** Run each available target and mark unsupported scenarios.
-
-## Event-loop responsiveness and ownership are separate properties
-
-Vert.x offers an established reactive application architecture. An event loop can multiplex independent work efficiently, while Atto's proposed actor model adds explicit ownership and lifecycle contracts. A useful comparison examines whether application handlers preserve the required state and scheduling boundaries, not merely how many callbacks or actors can be created.
-
-Consider an HTTP endpoint that validates a request, submits a database operation and produces a response. A slow blocking foreign call on an event-loop or shared carrier can delay unrelated requests. Both implementations need an appropriate bounded execution context for work that cannot be performed nonblockingly. Moving a call to another executor does not eliminate its queue, memory or cancellation obligations.
-
-Suppose a dependency accepts at most 32 outstanding requests. Under an equivalent comparison, both implementations enforce that limit and specify what happens to the next arrival: bounded wait, rejection or another explicitly allowed outcome. An unbounded worker pool is not an equivalent alternative.
-
-Evaluate event-bus or actor messages with matched payload size, ordering scope, validation and failure behavior. Include synchronous blocking, full queues, lost replies, delayed callbacks and shutdown during pending I/O. Measure per-class deadline attainment, event-loop or carrier delay, in-flight work, memory, copied bytes and completed operations. Test actual runtime behavior and independently check guest ownership disposition rather than assuming a successful reactive host fixture proves it.
-
-See [Paper 07](07-execution-context-and-scheduling.html), [Paper 41](41-backpressure.html) and [Paper 46](46-polyglot-proxy-actors.html). No measured relative advantage is asserted.
-
-## Research acceptance boundary
-
-These are proposed design and evaluation requirements, not executed results. A report must identify workload, target, toolchain, source revision, expected outcomes and actual execution receipts. A result on one backend does not establish parity.
-
-## Reference documentation
-
-- [Vert.x Core manual](https://vertx.io/docs/vertx-core/java/)
-
-## What would establish the claim?
-
-Compare equivalent HTTP and message workloads, queue delay and blocking isolation.
-
-**Evidence boundary:** No new tests, benchmarks or formal proofs are reported here. Backend support and production readiness require separate exact-revision receipts.
-
-Related foundation: [Paper 11](11-async-programming-and-structured-concurrency.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
+- [Vert.x core manual](https://vertx.io/docs/vertx-core/java/) (event loops, blocked-thread checker, event bus, streams)
+- [Vert.x virtual threads](https://vertx.io/docs/vertx-core/java/#virtual_threads), [What's new in Vert.x 5](https://vertx.io/blog/whats-new-in-vert-x-5), [Vert.x 5 migration guide](https://vertx.io/docs/guides/vertx-5-migration-guide/)
+- Related: [Paper 07](07-execution-context-and-scheduling.html), [Paper 11](11-async-programming-and-structured-concurrency.html), [Paper 41](41-backpressure.html), [editorial evidence policy](README.html), [publication status](STATUS.html)

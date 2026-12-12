@@ -2,160 +2,63 @@
 layout: whitepaper
 title: "AttoLang and Seastar: Shard-per-Core Execution"
 permalink: /whitepapers/66-vs-seastar.html
-description: "Seastar emphasizes shard-per-core asynchronous design. Actor-local state and affinity offer a related locality hypothesis for Atto."
+description: "Seastar gets extreme throughput by giving each core its own memory, scheduler and I/O and forbidding sharing. Atto can express the same shard-per-core layout with actors, and must show it does not lose the locality that makes Seastar fast."
 ---
 
 # AttoLang and Seastar: Shard-per-Core Execution
 
-**Technical Papers · Paper 66 · Version 0.4 · 12 December 2026**  
-**Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
+**Technical Papers · Paper 66 · Version 0.5 · 12 December 2026**  
+**Status:** Comparison paper. Statements about the other system come from its official documentation as of December 2026; Atto columns describe the design, not implemented or measured behaviour.
 
-## The thesis
+## Summary
 
-Seastar emphasizes shard-per-core asynchronous design. Actor-local state and affinity offer a related locality hypothesis for Atto.
-
-## The AttoLang direction
-
-Compare explicit cross-shard communication, scheduling, allocator locality, load skew and portability. Dynamic balancing can be worth lost locality.
+Seastar, the C++ framework under ScyllaDB and Redpanda, shows how far shared-nothing design can go. Each core runs one thread with its own memory pool, task scheduler and I/O queues. Cross-core work is an explicit message. Nothing is locked because nothing is shared. The price is that the programmer owns everything: partitioning data, balancing skewed load, never blocking, and getting C++ lifetimes right across asynchronous continuations. An Atto actor pinned to a core has the same shape. Atto adds ownership checks and supervision, and still needs to show that it keeps Seastar's locality.
 
 <figure class="wp-figure">
   <img src="/whitepapers/assets/66-vs-seastar.svg" alt="Shard-per-core execution and locality: Seastar shared-nothing architecture; AttoLang actor-local execution design; Shared locality-sensitive workload. Per-shard execution and messages; Actor ownership and scheduling policy." width="1200" height="420" loading="lazy" decoding="async">
   <figcaption>Conceptual relationship, not evidence of implementation. <a href="/whitepapers/assets/66-vs-seastar.svg" aria-label="Open full-size SVG diagram for paper 66">Open full-size diagram (SVG)</a></figcaption>
 </figure>
 
-## Design extension and worked example
+## How Seastar works
 
-Implement a partitioned key-value service with a deterministic hash mapping from keys to workers. Compare a documented Seastar shard-per-core implementation with an available AttoLang configuration. Measure local access separately from cross-worker requests, with equivalent data representation and durability.
+- **Shard per core.** At startup Seastar starts one thread per core (a *shard*), pins it, and divides system memory between shards. Each shard's allocator serves only that shard, with no locks and no cross-core cache traffic in the common case.
+- **Cross-shard calls are messages.** `smp::submit_to(shard, func)` runs a function on another shard and returns a future. Underneath are lock-free single-producer/single-consumer queues between each pair of cores. `foreign_ptr` wraps an object owned by another shard so it is destroyed on its home shard.
+- **Futures and coroutines.** All I/O is asynchronous. Code is written with continuations (`.then()`) or C++20 coroutines.
+- **Cooperative scheduling.** Tasks must yield regularly, and a long-running task stalls every other task on its shard. *Scheduling groups* split CPU time between workload classes by configured shares.
+- **I/O scheduler.** Disk requests are queued per shard and per priority class and dispatched to keep the device near its measured capacity without overloading it. The reactor can use linux-aio, epoll or io_uring, and networking can bypass the kernel with DPDK.
+- **Skew is the application's problem.** A hot partition makes one shard the bottleneck while others idle. ScyllaDB addresses this with shard-aware drivers and data placement (tablets), not with Seastar itself.
 
-## Shard model
+## Where Atto's design differs
 
-Seastar emphasizes a shared-nothing architecture with per-core shards.
+| Question | Seastar | Atto design |
+|---|---|---|
+| Unit of sharding | Core (shard) | Actor, optionally pinned to a core ([Paper 26](26-numa-affinity.html)) |
+| Cross-unit access | `submit_to`, `foreign_ptr` | Messages with checked transfer |
+| Lifetime across continuations | Programmer's responsibility in C++ | Checked borrows across suspension |
+| Blocking | Stalls the shard; detected by stall reports | `suspends` effect; blocking calls go to a separate execution context |
+| Load balancing | Application-specific | Actor placement can move actors between cores at a locality cost |
+| Failure | Exception propagates through futures | Actor supervision |
 
-- **Design or comparison obligation:** Define how state is partitioned and which execution context owns each partition.
-- **Failure mode:** A logical actor is assumed to correspond one-to-one with a physical core.
-- **Proposed evaluation:** Record actor and shard placement throughout a run.
+Moving actors between cores is the main trade-off. It fixes skew but brings back the cache misses and cross-core traffic that Seastar avoids by design. Atto has to make placement explicit and measurable, not automatic.
 
+## Where Seastar is ahead
 
-## Locality
+Seastar has years of production use in databases that run close to hardware limits, a mature I/O scheduler, DPDK support, and detailed stall diagnostics. Atto has no comparable runtime or measurements.
 
-Local state can avoid some cross-core communication and coherence costs.
+## A fair test
 
-- **Design or comparison obligation:** Match working-set size, access patterns and core placement.
-- **Failure mode:** An implementation fits in cache only because it holds less data.
-- **Proposed evaluation:** Sweep working-set sizes and measure actual accesses.
+Implement a key-value store partitioned by key hash across cores, in Seastar and in Atto with one pinned actor per core.
 
+1. Run a uniform workload, then a Zipfian (skewed) one. Measure throughput, p99 latency and per-core utilisation.
+2. Add a 10 ms CPU-bound request and record the effect on other requests on the same core.
+3. Allow Atto to rebalance actors under skew and measure the gain or loss.
+4. Count cross-core messages and LLC misses with `perf`.
 
-## Cross-shard communication
+Record Seastar commit, compiler, reactor backend, Atto backend and commit, and CPU topology. No results exist yet.
 
-Shared-nothing designs use explicit communication for work owned elsewhere.
+## References
 
-- **Design or comparison obligation:** Compare payload representation, batching and completion semantics.
-- **Failure mode:** Cross-core work is silently excluded from one result.
-- **Proposed evaluation:** Measure workloads with several cross-shard request ratios.
-
-
-## Scheduling
-
-Per-shard task scheduling and general actor scheduling can have different fairness and migration policies.
-
-- **Design or comparison obligation:** Pin CPU assignment and state-placement policy for each target.
-- **Failure mode:** Core count or pinning differences dominate the result.
-- **Proposed evaluation:** Run with the same permitted CPUs and mixed task durations.
-
-
-## Asynchronous I/O
-
-Seastar provides an asynchronous programming model for I/O-intensive services.
-
-- **Design or comparison obligation:** Match actual I/O interfaces, queue depth and completion behavior.
-- **Failure mode:** One implementation uses a different storage or network path.
-- **Proposed evaluation:** Measure equivalent dependency operations and errors.
-
-
-## Memory allocation
-
-Allocation and reclamation policies affect locality and resident memory.
-
-- **Design or comparison obligation:** Compare per-worker, per-actor and transferred-buffer lifetimes.
-- **Failure mode:** Cross-worker release cost is omitted from the benchmark.
-- **Proposed evaluation:** Instrument allocation and deallocation on every owner.
-
-
-## Ownership
-
-Shared-nothing programming discipline and static ownership guarantees are not identical.
-
-- **Design or comparison obligation:** Review the actual aliasing and transfer obligations of each implementation.
-- **Failure mode:** A partitioning convention is treated as a formal borrow-checking proof.
-- **Proposed evaluation:** Test positive transfer and invalid alias cases separately.
-
-
-## Load skew
-
-Hash partitioning can produce hotspots when keys have unequal popularity.
-
-- **Design or comparison obligation:** Evaluate skew and document whether rebalancing is supported.
-- **Failure mode:** Uniform traffic conceals a saturated worker.
-- **Proposed evaluation:** Run uniform and skewed request distributions.
-
-
-## Backpressure
-
-A saturated shard or actor must constrain pending work.
-
-- **Design or comparison obligation:** Use equivalent queue limits, rejection policy and offered load.
-- **Failure mode:** Unbounded pending work inflates apparent throughput.
-- **Proposed evaluation:** Measure admitted, completed and rejected requests.
-
-
-## NUMA
-
-Processor sockets and memory placement can affect locality-sensitive workloads.
-
-- **Design or comparison obligation:** Record NUMA topology and memory placement where measurable.
-- **Failure mode:** Cross-socket accesses are attributed solely to the language runtime.
-- **Proposed evaluation:** Compare same-node and cross-node placement.
-
-
-## Engineering cost
-
-Seastar is a C++ framework with specific programming and deployment conventions.
-
-- **Design or comparison obligation:** Include equivalent integration and operational requirements in the comparison.
-- **Failure mode:** A tightly scoped microbenchmark is treated as an application replacement decision.
-- **Proposed evaluation:** Implement a small representative service with errors and metrics.
-
-
-## Evidence
-
-A shard-per-core comparison is workload and hardware dependent.
-
-- **Design or comparison obligation:** Publish exact versions, flags, affinity, allocation strategy and workload traces.
-- **Failure mode:** A conceptual scheduling diagram is treated as benchmark evidence.
-- **Proposed evaluation:** Repeat executed tests and report both throughput and tail latency.
-
-## Locality versus elasticity under controlled load
-
-Seastar's shard-per-core approach provides a relevant comparison for reducing shared mutable traffic and exploiting locality. Atto's actor-oriented design can investigate sticky placement, actor-local allocation and dynamic balancing. These mechanisms have different trade-offs: a fixed shard can preserve locality, while migration or stealing may relieve skew at the cost of cold state and cross-core communication.
-
-Consider a hypothetical four-shard service with equal capacity of 1,000 operations per second per shard. An offered distribution of 1,400, 600, 600 and 600 operations per second totals 3,200, below aggregate capacity, yet overloads the first shard by 400 per second. Independent keyed work might be repartitioned, but a single serialized hot key cannot simply gain parallel write authority. The workload must distinguish these cases.
-
-Compare static shard placement, local-preference scheduling and an adaptive policy on the same hardware and workload. Record actual CPU eligibility, page locality, queue residence, cross-core transfer, copied bytes and completed operations. Vary hot working-set size and skew while preserving ownership, numeric and delivery behavior. Include remote frees and pending I/O in the resource accounting.
-
-A migration protocol must transfer scheduling authority without creating simultaneous incompatible turns. A bounded model can explore enqueue, steal, close and delayed completion; mutate the handoff to grant two owners and require a counterexample. Actual race and guest tests remain necessary. See [Paper 23](23-cpu-cache-locality.html), [Paper 26](26-numa-affinity.html) and [Paper 51](51-avoid-cpu-cache-thrashing.html). This is a proposed comparison, not a performance result.
-
-## Research acceptance boundary
-
-These are proposed design and evaluation requirements, not executed results. A report must identify workload, target, toolchain, source revision, expected outcomes and actual execution receipts. A result on one backend does not establish parity.
-
-## Reference documentation
-
-- [Seastar shared-nothing architecture](https://seastar.io/shared-nothing/)
-
-## What would establish the claim?
-
-Measure cache misses, cross-core transfers, latency and throughput on the same hardware.
-
-**Evidence boundary:** No new tests, benchmarks or formal proofs are reported here. Backend support and production readiness require separate exact-revision receipts.
-
-Related foundation: [Paper 07](07-execution-context-and-scheduling.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
+- [Seastar tutorial](https://github.com/scylladb/seastar/blob/master/doc/tutorial.md) (shards, futures, `submit_to`, `foreign_ptr`, scheduling groups)
+- [Seastar: shared-nothing design](https://seastar.io/shared-nothing/)
+- [ScyllaDB: the new I/O scheduler](https://www.scylladb.com/2021/04/06/scyllas-new-io-scheduler/)
+- Related: [Paper 23](23-cpu-cache-locality.html), [Paper 26](26-numa-affinity.html), [Paper 51](51-avoid-cpu-cache-thrashing.html), [editorial evidence policy](README.html), [publication status](STATUS.html)

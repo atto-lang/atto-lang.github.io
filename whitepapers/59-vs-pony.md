@@ -2,162 +2,65 @@
 layout: whitepaper
 title: "AttoLang and Pony: Reference Capabilities and Actor Safety"
 permalink: /whitepapers/59-vs-pony.html
-description: "Pony's reference capabilities encode safe aliasing and actor communication. Atto explores ownership, borrowing and explicit transfer as a different design route."
+description: "Pony proves data-race freedom with reference capabilities and collects actor heaps without stop-the-world pauses. It is the closest language-level precedent for Atto's actor ownership; this paper compares the two rule sets."
 ---
 
 # AttoLang and Pony: Reference Capabilities and Actor Safety
 
-**Technical Papers · Paper 59 · Version 0.4 · 12 December 2026**  
-**Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
+**Technical Papers · Paper 59 · Version 0.5 · 12 December 2026**  
+**Status:** Comparison paper. Statements about the other system come from its official documentation as of December 2026; Atto columns describe the design, not implemented or measured behaviour.
 
-## The thesis
+## Summary
 
-Pony's reference capabilities encode safe aliasing and actor communication. Atto explores ownership, borrowing and explicit transfer as a different design route.
-
-## The AttoLang direction
-
-Compare capability expressiveness, sendability, isolation and reclamation; avoid equating the type systems without a formal mapping.
+Pony is the most direct precedent for Atto. It is an ahead-of-time-compiled actor language whose type system guarantees that no two actors can race on the same data. Pony does this with six *reference capabilities*. Atto aims at the same guarantee with ownership, borrowing and explicit transfer, and adds supervision, bounded mailboxes and several backends. Pony is a working language with a small user base and no 1.0 release. Atto is earlier.
 
 <figure class="wp-figure">
   <img src="/whitepapers/assets/59-vs-pony.svg" alt="Reference capabilities and actor ownership: Pony reference capabilities; AttoLang ownership and borrowing design; Shared safe-transfer cases. Capability-qualified references; Explicit transfer and lifetime obligations." width="1200" height="420" loading="lazy" decoding="async">
   <figcaption>Conceptual relationship, not evidence of implementation. <a href="/whitepapers/assets/59-vs-pony.svg" aria-label="Open full-size SVG diagram for paper 59">Open full-size diagram (SVG)</a></figcaption>
 </figure>
 
-## Design extension and worked example
+## How Pony works
 
-A producer fills a buffer and passes it to another actor. Compare an isolated transferable value, an immutable shared value and an invalid mutable alias retained by the producer. The comparison should use each language's own safety rules rather than assuming a one-to-one correspondence between capability annotations and ownership keywords.
+- **Reference capabilities.** Every reference has one of six capabilities. `iso` is the only reference that can read or write. `trn` is the only writer, with read-only aliases allowed. `ref` allows mutable aliases inside one actor. `val` is immutable and shareable. `box` is read-only and may alias mutable data in the same actor. `tag` gives identity only, with no read or write. Only `iso`, `val` and `tag` are *sendable* to another actor.
+- **Transfer.** `consume x` ends the life of a local name so an `iso` can be sent. `recover` blocks lift a value to a stronger capability when the compiler can prove no aliases escaped.
+- **Actors and behaviours.** Actors have asynchronous behaviours (`be`), each run to completion. There are no blocking operations and no locks, so Pony programs cannot deadlock on locks, though they can still livelock or wait forever.
+- **Message order.** Pony guarantees *causal* message ordering: if a message causes another, the two are delivered in that order.
+- **ORCA garbage collector.** Each actor collects its own heap between behaviours, with no stop-the-world phase. Objects shared between actors are tracked by reference counts exchanged in messages.
+- **Built-in backpressure.** Mailboxes are unbounded, but the runtime *mutes* actors that send to an overloaded actor until it catches up. There is no API for it, and a program with muted actors does not reach quiescence.
+- **Errors.** Partial functions (marked `?`) can raise `error`, which carries no value and must be handled by the caller. There are no exceptions crossing actors and no supervision trees. A crash in FFI code terminates the whole program.
 
-## Capability model
+## Where Atto's design differs
 
-Pony's reference capabilities encode permitted aliasing and operations through references.
+| Question | Pony | Atto design |
+|---|---|---|
+| Aliasing rules | Six reference capabilities | Ownership with borrow and move; implicit borrow on argument passing |
+| Sendable data | `iso`, `val`, `tag` | Transferred (owned) or immutable shared values |
+| Overload | Runtime muting of senders | Bounded mailbox with an explicit admission result |
+| Failure | No supervision; errors handled locally | Supervisors with restart and escalation |
+| Reclamation | ORCA per-actor tracing GC | Ownership-based reclamation per actor heap |
+| Targets | Native via LLVM | Native, JVM, .NET and Wasm targets |
+| Suspension | None; behaviours never block | `suspends` functions and `await` inside actors |
 
-- **Design or comparison obligation:** Compare concrete capability use cases with documented AttoLang ownership rules.
-- **Failure mode:** A capability is mapped to an ownership keyword without a semantic argument.
-- **Proposed evaluation:** Create a matrix of accepted operations for each tested type.
+The `await` row is a real trade-off. Pony avoids reentrancy hazards by never suspending inside a behaviour. Atto lets an actor turn suspend, so it needs rules for what other messages may run while a turn waits ([Paper 04](04-actor-runtime-and-concurrency.html)).
 
+## Where Pony is ahead
 
-## Isolation
+Pony's capability system has published formal work behind it (the ORCA papers and the "Deny Capabilities" type system), and it has been used in production (Wallaroo). It already runs real programs with a pause-free collector. Atto's ownership rules have no comparable published proof yet.
 
-Isolated mutable data can enable safe transfer when aliases are constrained.
+## A fair test
 
-- **Design or comparison obligation:** State the conditions under which an object graph is transferable.
-- **Failure mode:** A reference to an internal subobject survives transfer.
-- **Proposed evaluation:** Attempt a transfer with an outstanding internal alias.
+Port Pony's standard examples, such as the ring benchmark and a parallel word count, and a producer flooding a slow consumer.
 
+1. Write the same send-after-transfer error in both languages and compare the diagnostics.
+2. Flood the consumer. Compare Pony's muting with Atto's admission results: memory, throughput and producer latency.
+3. Measure p99 behaviour latency and memory under a long run, including GC time for Pony.
+4. Count the annotations needed (capabilities in Pony, ownership markers in Atto) for the same programs.
 
-## Immutable sharing
+Record Pony version, Atto backend and commit, and core count. No results exist yet.
 
-Immutable objects can be shared under appropriate type-system guarantees.
+## References
 
-- **Design or comparison obligation:** Check the exact deep or transitive immutability contract used.
-- **Failure mode:** A superficially immutable outer object contains mutable reachable data.
-- **Proposed evaluation:** Test nested references and mutation attempts.
-
-
-## Borrowing
-
-Borrowing and reference capabilities are different mechanisms for constraining access.
-
-- **Design or comparison obligation:** Compare temporary access and restoration of exclusive rights.
-- **Failure mode:** A temporary alias is permitted beyond its valid scope.
-- **Proposed evaluation:** Use positive and negative scope fixtures.
-
-
-## Message passing
-
-Actor messages must obey the relevant sendability rules.
-
-- **Design or comparison obligation:** Compare payload construction, transfer and subsequent use.
-- **Failure mode:** One implementation copies a value while the other transfers it, altering cost.
-- **Proposed evaluation:** Check post-send access and measure copies.
-
-
-## Actor state
-
-The ability to mutate state must be evaluated through the actor's actual execution contract.
-
-- **Design or comparison obligation:** Compare access from handlers and external references.
-- **Failure mode:** Actor ownership is assumed to enforce every protocol property.
-- **Proposed evaluation:** Test invalid external access separately from protocol sequencing.
-
-
-## Reclamation
-
-Aliasing and reclamation are related but not identical design problems.
-
-- **Design or comparison obligation:** Document each runtime's actual memory-management behavior in the tested configuration.
-- **Failure mode:** Reference safety is confused with a universal allocation strategy.
-- **Proposed evaluation:** Measure lifetime and cleanup with representative graphs.
-
-
-## Foreign calls
-
-Foreign interfaces can introduce trusted obligations outside ordinary safe code.
-
-- **Design or comparison obligation:** Identify raw references and external lifetime requirements.
-- **Failure mode:** A native call retains an otherwise isolated object unexpectedly.
-- **Proposed evaluation:** Exercise documented foreign boundary cases.
-
-
-## Expressiveness
-
-Different type systems may represent a safe program in different ways.
-
-- **Design or comparison obligation:** Compare equivalent programs, including those requiring redesign.
-- **Failure mode:** Only easy examples are chosen to imply complete expressiveness.
-- **Proposed evaluation:** Include nested structures, callbacks and mutable sharing.
-
-
-## Diagnostics
-
-Safety rejection depends on the compiler version and semantic stage.
-
-- **Design or comparison obligation:** Record the actual reason for rejection and accepted alternative.
-- **Failure mode:** A parsing error is reported as a capability guarantee.
-- **Proposed evaluation:** Compile minimal misuse and valid repair fixtures.
-
-
-## Runtime workload
-
-Actor safety does not by itself establish performance or fairness.
-
-- **Design or comparison obligation:** Use equal message payloads, admission and work distribution.
-- **Failure mode:** One system silently drops work to achieve higher throughput.
-- **Proposed evaluation:** Count offered, admitted and completed operations.
-
-
-## Evidence
-
-A formal correspondence would require a semantics and preservation argument.
-
-- **Design or comparison obligation:** Keep this paper at the level of scoped comparisons and proposed tests.
-- **Failure mode:** Terminological similarity is offered as a formal proof.
-- **Proposed evaluation:** Publish exact compiler and workload results when executed.
-
-## Reference capabilities and transfer as a formal relation
-
-Pony's capability discipline is an especially relevant comparison for actor-oriented alias safety. Atto's proposed ownership, borrowing and transfer rules need their own formal interpretation. A relation between the two systems must specify accessible referents, mutation rights, alias sets and lifetime, rather than equate capability names with Atto keywords.
-
-Consider a mutable graph with two internal nodes referring to each other. Transferring one outer reference is safe only if the receiving domain gains the required authority and no incompatible sender alias survives. A shallow wrapper move does not necessarily transfer the complete reachable graph. Immutable sharing and temporary borrowing present different obligations; a formal comparison should preserve those distinctions.
-
-Construct a small corpus of unique mutable transfer, immutable sharing, temporary aliasing, conflicting mutation, captured references and foreign retained access. For each case, define the intended abstract rights and test the idiomatic formulation in both languages. A rejection in one language and acceptance in another is not automatically a bug: the accepted program might rely on a different, sound representation or a documented trusted boundary.
-
-Propose a relation that maps each admissible operation to a state transition over owners, loans and permissions. Check preservation of the abstract no-conflicting-access property, then separately validate actual runtime reclamation. Mutate a transfer rule to retain sender mutation rights and require a counterexample. Measure copied bytes, allocated and retained memory, diagnostics and actual actor throughput under equivalent workload constraints.
-
-See [Paper 31](31-ownership-verification.html) and [Paper 70](70-par-inspired-actor-protocols.html). Neither the proposed relation nor the example claims an existing formal equivalence or measured advantage.
-
-## Research acceptance boundary
-
-These are proposed design and evaluation requirements, not executed results. A report must identify workload, target, toolchain, source revision, expected outcomes and actual execution receipts. A result on one backend does not establish parity.
-
-## Reference documentation
-
-- [Pony tutorial: reference capabilities](https://tutorial.ponylang.io/reference-capabilities/reference-capabilities.html)
-
-## What would establish the claim?
-
-Construct positive and negative ownership cases and measure identical actor workloads.
-
-**Evidence boundary:** No new tests, benchmarks or formal proofs are reported here. Backend support and production readiness require separate exact-revision receipts.
-
-Related foundation: [Paper 03](03-memory-ownership-and-zero-gc.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
+- [Pony tutorial: reference capabilities](https://tutorial.ponylang.io/reference-capabilities/), [backpressure](https://tutorial.ponylang.io/runtime-basics/backpressure)
+- Clebsch et al., [“Deny Capabilities for Safe, Fast Actors”](https://www.ponylang.io/media/papers/fast-cheap.pdf) (AGERE 2015)
+- Clebsch et al., [“Orca: GC and Type System Co-Design for Actor Languages”](https://www.doc.ic.ac.uk/~scd/ORCA_17.pdf) (OOPSLA 2017)
+- Related: [Paper 25](25-deterministic-reclamation.html), [Paper 31](31-ownership-verification.html), [editorial evidence policy](README.html), [publication status](STATUS.html)
