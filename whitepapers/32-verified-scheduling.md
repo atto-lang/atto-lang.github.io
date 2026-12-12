@@ -7,7 +7,7 @@ description: "A scheduler must preserve actor turn semantics even when wakeups, 
 
 # Formally Verified Actor Scheduling
 
-**Technical Papers · Paper 32 · Version 0.3 · 11 December 2026**  
+**Technical Papers · Paper 32 · Version 0.4 · 11 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,39 @@ Verification requires a mapping from formal state to implementation and real tes
 - **Design obligation:** Publish model versions, property results and exact runtime guest receipts.
 - **Failure mode:** Passing a bounded model does not prove the entire scheduler.
 - **Proposed evaluation:** Use counterexample regression fixtures and disclose unverified cases.
+
+## A transition system for dispatch ownership
+
+Use a small model with two workers, one serialized actor and a bounded mailbox. State consists of actor lifecycle, generation, mailbox contents, runnable eligibility and a dispatch lease that is either absent or held by one worker. A generation changes when a lifecycle incarnation is retired. Model a ready notification as a hint; only acquiring a valid lease grants authority to execute a serialized turn.
+
+| Abstract event | Guard | State change |
+|---|---|---|
+| Admit | Admission open and capacity available | Add one accepted envelope; make work discoverable |
+| Claim | Ready, current generation, no dispatch lease | Assign one worker the lease |
+| Suspend | Lease held by caller | Record continuation and release or retain authority according to declared turn policy |
+| Complete | Caller holds current lease | Commit completion once; release lease; re-evaluate eligibility |
+| Cancel | Current nonterminal continuation | Compete for one terminal disposition |
+| Close | Admission open | Fence further admission; handle previously accepted work according to policy |
+
+A runtime may use atomic operations, locks or a scheduler-owned queue to implement these abstract events. The model does not select a universal queue algorithm or assert that every actor type is serialized. Concurrent actor configurations require a separate compatibility relation for simultaneous turns.
+
+Three safety invariants follow as verification targets: at most one current lease for the serialized actor; no stale-generation token can acquire a lease; and each accepted envelope appears in exactly one accounting state (queued, executing, completed or explicitly disposed). The sum of these states equals the accepted count, not the attempted-send count. Rejected admission must not increment that count.
+
+## Lost wakeup: a concrete failure trace
+
+A naive worker checks an empty mailbox, a producer adds a message and sees the worker still running, then the worker publishes Idle. If notification only occurs when the producer observes Idle, no notification remains. The message is accepted but never dispatched. The repair obligation is to make enqueue and idle publication participate in one synchronization protocol: either the producer makes the work discoverable or the worker rechecks pending work before committing to sleep. Merely adding another unsynchronized load does not establish the ordering.
+
+A useful model mutation splits the idle transition into read-empty and publish-idle without a recheck. The checker should find the three-event witness above. A second mutation allows a stolen ready token to claim after another worker acquires a lease; a third allows a cancellation and completion to both publish a terminal outcome. Negative controls matter because an invariant that is never violated even by deliberately incorrect code may be checking the wrong state.
+
+## Safety, liveness and real-time bounds
+
+A safety property rules out a finite bad prefix. Eventual dispatch is liveness: under weak fairness a continuously enabled claim eventually occurs, whereas an intermittently enabled claim can require stronger assumptions. Neither assumption implies a numerical deadline. Strict priority, blocked foreign calls, exhausted budgets and non-cooperative code may invalidate progress assumptions. A bounded-turn model should specify accounting units, yield points and maximum uninterruptible work; time budgets alone cannot prove hard real-time behavior.
+
+Proposed experiments separate no-double-dispatch and no-lost-wakeup safety from per-priority progress and latency under sustained load. Record scheduler policy, number of workers, queue capacities, cancellation source, clock and workload. Measure delay from successful admission to first service, not just elapsed handler time. Report timeouts and censored observations rather than silently removing them.
+
+## From abstract steps to runtime evidence
+
+Start with exhaustive finite interleavings (two producers, two workers, capacity two, a close race and a stale token); then use inductive invariants where the state space can be generalized. An implementation mapping must name the actual atomic linearization events, lock ownership, queue publication and memory-order requirements on each target. Sequentially consistent model checking alone cannot validate a relaxed atomic implementation. Extend the model with a selected memory model or use target-specific litmus tests, stress and instrumentation. The [compiler/runtime editor's draft](https://github.com/atto-lang/atto-language-specs.md/blob/17056c6719e852f1cf3be8b868bf536915c7af14/spec/compiler-runtime-contract.md) is the design baseline, while the proposed model is deliberately narrower. No solver or runtime execution is asserted by this paper.
 
 ## Research acceptance boundary
 

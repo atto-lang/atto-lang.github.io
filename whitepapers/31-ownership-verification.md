@@ -7,7 +7,7 @@ description: "Memory safety requires rules that survive control-flow joins, loop
 
 # Formal Verification of Ownership and Borrowing
 
-**Technical Papers · Paper 31 · Version 0.3 · 11 December 2026**  
+**Technical Papers · Paper 31 · Version 0.4 · 11 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,51 @@ Static diagnostics and runtime ownership behavior need separate receipts.
 - **Design obligation:** Require positive, negative and cleanup fixtures per backend.
 - **Failure mode:** One successful compile cannot establish absence of lifetime faults.
 - **Proposed evaluation:** Record exact source, toolchain, guest outcome and sanitizer coverage where available.
+
+## An operational model of ownership
+
+Model a mutable region by a stable identity r and allocation generation g. A capability identifies a place within that region, its access rights and the lifetime during which those rights may be exercised. The generation is an abstract freshness witness, not a requirement that every backend store a counter in every pointer. Region identity must survive relocation; two different variable names do not imply distinct regions.
+
+| Transition | Necessary precondition | Abstract result |
+|---|---|---|
+| Allocate | Fresh region identity/generation | One owning capability |
+| Read borrow | Live readable region; no conflicting writer | Shared read loan; owner cannot invalidate referent |
+| Write borrow | Live exclusive authority; no overlapping loan | Exclusive loan; conflicting owner access suspended |
+| End loan | Loan live, with no surviving derived loan | Restore rights when remaining constraints allow |
+| Take | Live owner; no incompatible loan | Consume source ownership and establish destination ownership |
+| Reclaim | Destruction authority and no surviving loan | Region retired; old capabilities invalid |
+
+A reborrow derives authority from an existing loan, rather than manufacturing a second independent capability. Distinct fields may be treated as disjoint only when the place analysis can establish non-overlap, including index projections and aliases through dereference. A mutable borrow of a field must not coexist with access to an overlapping aggregate.
+
+For a minimal proof target, maintain the following invariants after every transition: (1) exactly one destruction authority for each live exclusively owned region, including authority temporarily held in transit; (2) overlapping loans never include a writer alongside another independent loan; (3) every usable capability denotes a live generation; (4) retired regions cannot regain authority through stale references. Immutable shared ownership needs a separate model, since its reclamation rule is not unique mutable ownership.
+
+## Flow-sensitive analysis and a counterexample
+
+Consider an abstract control-flow graph (not AttoLang syntax):
+
+```text
+entry: own buffer
+if condition:
+    transfer buffer
+else:
+    inspect buffer
+join:
+    inspect buffer
+```
+
+At the join the possible states include both Owned and Moved. A must-valid analysis rejects the final inspection; a may-own analysis alone is insufficient. Represent initialization per place, merge possible states by union and allow an access only if its preconditions hold for every incoming state. Iterate to a fixed point on loop backedges. If a loop transfers a value, the next iteration must reinitialize it before another access. Exceptional successors, partial moves and destructor paths must participate in the same computation. Conservative rejection is sound for this abstraction but can reject safe code; path refinement is an improvement only when its predicates are justified.
+
+## Suspension and cross-domain transfer
+
+A continuation holding a borrow needs both a live referent and an exclusivity proof throughout suspension. Pinning a frame prevents relocation under an applicable implementation contract; it does not prevent a competing actor turn from modifying the referent. A cancellation edge must retire loans and release owned values without racing a resumed continuation. A foreign callback is another possible escape edge, even if its host type contains no explicit lifetime.
+
+A mailbox transfer should be modeled as a transaction over authority: sender-owned, reserved/in-flight, receiver-owned or a documented failure disposition. Admission and close must agree on which transition wins. A failure result does not automatically imply ownership returned to the sender; that must be defined by the API contract. Test cancellation both before and after the linearization point and require exactly one eventual cleanup authority. Never infer safety from garbage collection, reference counting or a successful copy alone.
+
+## Verification strategy and limits
+
+The proof plan is induction over transitions: check the fresh initial state, assume the invariants before each transition, and show they hold afterward. A finite model with two regions, two actors, nested loans, reuse of a retired slot and one suspended continuation is a useful first counterexample search, not a proof for unbounded heaps. Mutate the model to allow a stale-generation dereference, move with an active loan, or duplicate rejection cleanup; each mutation should be detected. Refine the compiler's place/loan dataflow and runtime transfer linearization to this abstraction before claiming soundness for generated code. FFI and weak-memory behavior require separate assumptions and checks.
+
+The pinned [language editor's draft, section 5](https://github.com/atto-lang/atto-language-specs.md/blob/17056c6719e852f1cf3be8b868bf536915c7af14/spec/language.md#5-ownership-and-memory-safety) and [compiler/runtime contract, section 5](https://github.com/atto-lang/atto-language-specs.md/blob/17056c6719e852f1cf3be8b868bf536915c7af14/spec/compiler-runtime-contract.md#5-ownership-and-allocation-across-managed-and-native-runtimes) motivate referent-level reasoning across managed and native targets. They are proposed contracts, not certificates; this paper's transition system is a research abstraction, not a newly ratified ownership syntax.
 
 ## Research acceptance boundary
 

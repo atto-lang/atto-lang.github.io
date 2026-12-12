@@ -7,7 +7,7 @@ description: "An actor model removes some shared-memory hazards but does not eli
 
 # Deadlock Freedom and Concurrency Safety
 
-**Technical Papers · Paper 33 · Version 0.3 · 11 December 2026**  
+**Technical Papers · Paper 33 · Version 0.4 · 11 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,38 @@ Deadlock freedom is a scoped property under stated assumptions.
 - **Design obligation:** Combine formal checks, negative fixtures, concurrency stress and target receipts.
 - **Failure mode:** A bounded test without a deadlock cannot prove global deadlock freedom.
 - **Proposed evaluation:** Publish graph model, assumptions and counterexample coverage.
+
+## Which graph is being checked?
+
+Define a wait-for graph at a particular logical state: an edge A → B means A cannot take its next required step until B makes a specific transition. Include actor turns, child tasks, locks, mailbox capacity and reply obligations as appropriate nodes or resources. An actor identity alone is too coarse when a suspended turn can release execution authority and a different turn can satisfy its request.
+
+A directed cycle is a deadlock witness only under a closed, conjunctive wait model where every edge in the cycle is required and no external transition can discharge the dependency. A select with alternative enabled branches is a disjunction; recording every alternative as a necessary edge creates false alarms. Timers and cancellation can break a cycle, but only if their handler can actually run and the cancellation protocol releases the resource. A graph obtained from asynchronous telemetry may mix inconsistent snapshots; it is diagnostic evidence, not automatically a proof.
+
+| Scenario | Relevant dependency | Correct interpretation |
+|---|---|---|
+| A awaits B while B awaits A, both retain exclusive turn authority | Closed mandatory cycle | Deadlock in the stated model |
+| A waits on B or an independently serviced timer | Alternative dependency | Cycle alone is insufficient |
+| A remains runnable but priority scheduling ignores it | No required cycle | Starvation |
+| A and B repeatedly retry without useful state change | Enabled transitions | Possible livelock |
+| A holds a lock while awaiting a child that needs the lock | Parent/resource/child cycle | Structured lifetime alone is insufficient |
+
+## A restricted static discipline
+
+Assign resources a rank from a strict, well-founded ordering and require acquisition of a new resource to increase rank relative to all currently held ranked resources. A cycle among these acquisitions would imply a strictly increasing sequence returning to its starting rank, a contradiction. This is a proof sketch for ranked acquisition, not all actor communication. Dynamic resource identities, recursion, foreign locks and callback-induced waits must be modeled, rejected or admitted only under a separately justified contract.
+
+Suspension effects give a second useful analysis axis. Explicit suspension points can mark when a task may cease making progress. The checker can track held critical-region and resource obligations at each such point, including calls whose effect signature permits suspension. It must not treat all non-suspending operations as guaranteed terminating: an unbounded computation or blocking foreign call is a distinct progress problem. Do not infer hidden await insertion from this research proposal.
+
+## Worked protocol repair: reservation without a circular reply
+
+Instead of retaining the order actor's exclusive turn while asking inventory to call back into it, separate the state transition from the asynchronous obligation. First record a pending reservation with a unique operation identity, release the exclusive region, then send a reservation request. Inventory commits or rejects that identity and replies. A later order turn verifies that the pending identity is still current before applying the reply. A timeout changes the local pending state; it does not prove inventory rolled back. Retry uses the same identity when the remote API supports deduplication, or performs explicit reconciliation.
+
+This repair changes the dependency graph and admits interleaving, so stale replies, duplicate replies, cancellation during commit and authorization revocation must be tested. If inventory still needs another unavailable resource, the repair has not established global progress. Protocol types offer an additional scoped route: see [Paper 70](70-par-inspired-actor-protocols.html), which separates linear session obligations from unrestricted distributed liveness.
+
+## Model-checking and failure-injection plan
+
+Construct finite state machines for two actors, a bounded mailbox in each direction, a pending reply and an independently scheduled timer. Explore all enabled transitions to distinguish a terminal success from a stuck state. Test an intentionally cyclic request pair, an acyclic control, an alternative timer that can fire, a timer that cannot run because its worker is blocked, and cancellation after remote commit. For liveness, specify fair scheduling and external response assumptions before checking eventual settlement; bounded absence of a stuck state is not an unbounded liveness theorem.
+
+The [language editor's draft](https://github.com/atto-lang/atto-language-specs.md/blob/17056c6719e852f1cf3be8b868bf536915c7af14/spec/language.md) explicitly leaves parts of scheduling fairness and mailbox behavior open. This paper therefore proposes a restricted dependency analysis and evidence plan without claiming a global deadlock-free guarantee or a new language rule.
 
 ## Research acceptance boundary
 
