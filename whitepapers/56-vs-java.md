@@ -7,7 +7,7 @@ description: "Java offers a mature VM ecosystem, virtual threads and managed mem
 
 # AttoLang and Java: AOT, Tasks and Memory
 
-**Technical Papers · Paper 56 · Version 0.3 · 11 December 2026**  
+**Technical Papers · Paper 56 · Version 0.4 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,23 @@ A Java backend or AOT artifact does not establish identical semantics across tar
 - **Design or comparison obligation:** Pin compiler, runtime, collector, flags and guest tests.
 - **Failure mode:** Host-runtime behavior is generalized to every Atto backend.
 - **Proposed evaluation:** Publish per-target correctness and performance receipts.
+
+## Separate host technology from guest semantics
+
+Java virtual threads, conventional threads and native-image deployment represent distinct configurations. An Atto compiler targeting a Java ecosystem may reuse host scheduling or allocation mechanisms while imposing its own source-language restrictions. This creates two independent questions: whether the host implementation preserves the Atto contract, and whether the resulting deployment is competitive for a particular workload.
+
+Consider a request handler that validates input, waits on an external dependency and updates authoritative state. The Java and Atto implementations should use equivalent cancellation, error, concurrency and persistence rules. A cheap wait does not establish a safe mutation boundary; actor ownership is a semantic constraint rather than an inference from the host thread count.
+
+| Profile | Evidence to retain |
+|---|---|
+| Java managed execution | VM, collector, warmup and thread configuration |
+| Java native-image execution | Native artifact, build configuration and supported reflection/interop |
+| Atto managed target | Guest contract and host allocation/scheduling measurements |
+| Atto native AOT target | Exact emitted guest, ABI and native runtime measurements |
+
+For a hypothetical service, measure cold startup to first valid request, warmed steady-state throughput, p99 latency, memory residency and CPU cost independently. Keep the same resource budgets and persistence guarantees. Report build latency and artifact size separately; a startup gain may involve a larger build or artifact. Add slow foreign calls, allocation pressure and cancellation during I/O. A source-level borrow rule does not prove zero host GC, and a native image does not prove deterministic reclamation of every foreign resource.
+
+See [Paper 05](05-portable-aot-and-backends.html), [Paper 29](29-escape-analysis.html) and [Paper 10](10-performance-and-conformance.html).
 
 ## Research acceptance boundary
 

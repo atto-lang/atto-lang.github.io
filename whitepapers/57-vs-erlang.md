@@ -7,7 +7,7 @@ description: "Erlang/OTP demonstrates practical supervision and isolated process
 
 # AttoLang and Erlang: Fault Tolerance and Actors
 
-**Technical Papers · Paper 57 · Version 0.2 · 9 December 2026**  
+**Technical Papers · Paper 57 · Version 0.4 · 12 December 2026**  
 **Status:** Architecture comparison and proposed evaluation; no new implementation, benchmark or formal proof claim.
 
 ## Atto Theatre vs. Erlang/OTP — fault-tolerant actor systems beyond the virtual machine
@@ -92,6 +92,18 @@ Record exact revision, guest digest, target/toolchain, actual runner steps, outp
 ## Fair comparative evaluation
 
 Pin runtime versions, CPU topology, payload sizes, budgets, offered load and durability guarantees. Measure throughput, p50/p95/p99 latency, peak memory, rejection rate, recovery time and state loss under fault injection. Repeat trials and publish variance and receipts. Compare local and distributed runs separately; do not compare durable and volatile services without disclosing the difference.
+
+## A supervision comparison with explicit failure scope
+
+A useful comparison should isolate actor failure, process failure and host loss. OTP supplies established supervision abstractions; the Theatre proposal should learn from their lifecycle policies without claiming that equivalent names establish equivalent behavior. Restarting an actor cannot reverse an already committed external action, and actor isolation does not eliminate every shared infrastructure failure.
+
+Consider two workers A and B supervised under a defined restart policy. A fails while B retains an outstanding operation. Compare independent restart, coordinated restart and escalation under bounded restart intensity. Each policy needs a precise disposition for B's admitted work, retained resources and old-generation messages. If A had committed a business operation before losing its reply, restarting must reconcile its identity rather than blindly repeat it.
+
+A candidate qualification corpus includes startup failure, repeated crashes, saturated ordinary mailboxes, duplicate supervisor notifications, delayed old-generation writes and failed state restoration. Specify which failure classes the comparison covers. Use actual OTP application execution and separately qualified Atto guests; a finite model can check bounded policy transitions but cannot prove a particular runtime or distributed storage implementation.
+
+Measure detection-to-readiness time, unsuccessful offered work, restart frequency, recovered state, outstanding resources and operator intervention. Keep persistence and delivery guarantees equivalent; in-memory restart is not a fair substitute for durable recovery. Compare idiomatic configurations, including host memory and collector behavior where applicable.
+
+The lesson is to turn failure handling into explicit reusable application structure while retaining precise ownership and resource obligations. See [Paper 17](17-atto-theatre.html), [Paper 21](21-fault-tolerance.html) and [Paper 43](43-rolling-upgrades.html).
 
 ## Conclusion
 

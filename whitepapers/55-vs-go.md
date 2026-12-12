@@ -7,7 +7,7 @@ description: "Go combines goroutines, channels and a managed runtime. Atto targe
 
 # AttoLang and Go: Scheduling and Memory
 
-**Technical Papers · Paper 55 · Version 0.3 · 11 December 2026**  
+**Technical Papers · Paper 55 · Version 0.4 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,22 @@ A fair comparison is specific to implementation, workload and hardware.
 - **Design or comparison obligation:** Publish Go version, GC settings and exact Atto target and revision.
 - **Failure mode:** A single GC setting is generalized to all Go applications.
 - **Proposed evaluation:** Repeat under several documented resource budgets.
+
+## Scheduling and admission as distinct comparison axes
+
+Go's goroutines and channels offer an established managed-runtime approach to concurrency. The Atto design places additional emphasis on actor authority, explicit suspension and lifetime-accounted admission. An equivalent experiment should not compare an unbounded goroutine-per-request implementation with a bounded actor system and attribute all differences to the languages. Both implementations need an explicit workload and resource policy.
+
+Consider a service with a hypothetical sustained capacity of 800 requests per second receiving 1,000 per second for two seconds. If it starts empty and accepts everything, approximately 400 requests accumulate in the simplified fluid model. A bounded queue will instead require a specified wait, rejection or shedding policy. Count unsuccessful and late operations as well as successful throughput. Neither a goroutine nor an actor automatically eliminates overload.
+
+| Axis | Comparison control |
+|---|---|
+| Concurrency | Equivalent outstanding-work limits |
+| Communication | Same payload ownership and closure outcomes |
+| Cancellation | Same logical versus physical settlement contract |
+| Memory | Live, retained and host-runtime allocations separately |
+| Scheduling | Same worker eligibility and offered traffic |
+
+Use idiomatic Go code with documented channel and cancellation behavior, and a qualified Atto target implementing the same contract. Record Go GC settings and resource ceilings rather than generalizing one configuration to all workloads. If the Atto backend uses a managed host, include its collector and runtime footprint as well. Test slow consumers, lost readiness notifications, late completion and cancellation. See [Paper 41](41-backpressure.html), [Paper 28](28-tail-latency.html) and [Paper 07](07-execution-context-and-scheduling.html).
 
 ## Research acceptance boundary
 

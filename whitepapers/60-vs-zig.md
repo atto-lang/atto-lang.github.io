@@ -7,7 +7,7 @@ description: "Zig exposes allocator choice and low-level control. Atto aims to i
 
 # AttoLang and Zig: Explicit Allocation and Low-Level Control
 
-**Technical Papers · Paper 60 · Version 0.3 · 11 December 2026**  
+**Technical Papers · Paper 60 · Version 0.4 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,18 @@ Low-level control and higher-level ownership guarantees are different evaluation
 - **Design or comparison obligation:** Report performance, safety obligations and engineering effort separately.
 - **Failure mode:** One favorable allocator benchmark establishes a universal language ranking.
 - **Proposed evaluation:** Publish workload, flags, budget and actual outcomes.
+
+## Allocation failure and compile-time resource contracts
+
+Zig's explicit allocator-oriented approach offers a useful reference for controlling systems resources. Atto's proposed actor-owned memory adds authority and lifecycle constraints that need qualification independently of allocator choice. Both approaches can be evaluated using a fixed budget and an explicit error/cleanup contract.
+
+Consider constructing a collection of 100 owned records under a deliberately limited allocator. Allocation may fail while creating record 61. A correct partial-initialization protocol settles the first 60 records, retains or releases backing storage according to the operation's contract, and reports the expected error. If the operation updates an existing collection, it must preserve the promised logical state on failure. Simply returning an error does not establish cleanup.
+
+Compare explicit allocation, arena allocation and local-pool implementations where legal. Record which allocations are guest payload, allocator capacity and external resources. A bulk arena reset is not valid while a transferred object or callback still needs the region. Evaluate generated artifact size and target ABI separately from memory management.
+
+Compile-time programming offers another comparison axis. Use equivalent finite specialization or generation tasks, pin exact compiler versions and define authorized inputs and resource limits. Include an invalid generated program and an expansion that exceeds its declared budget. A successful compile-time evaluation does not justify bypassing normal semantic checks.
+
+Run boundary allocation, partial initialization, cleanup and cross-domain transfer fixtures before timing. Use idiomatic Zig implementations and actual compiled Atto guests; avoid ranking allocator policies on incomparable workloads. See [Paper 13](13-compile-time-programming.html) and [Paper 52](52-custom-heap-allocations.html).
 
 ## Research acceptance boundary
 

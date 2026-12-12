@@ -7,7 +7,7 @@ description: "C++ provides mature native control, deterministic destruction and 
 
 # AttoLang and C++: Performance and Static Safety
 
-**Technical Papers · Paper 61 · Version 0.3 · 11 December 2026**  
+**Technical Papers · Paper 61 · Version 0.4 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,24 @@ Static restrictions, runtime cost and practical engineering effort require disti
 - **Design or comparison obligation:** Publish safe source, flags, hardware and executed checks.
 - **Failure mode:** A performance result establishes memory safety or portability.
 - **Proposed evaluation:** Report correctness, diagnostics and performance independently.
+
+## Compare safety contracts without removing native control
+
+C++ offers mature native abstractions, deterministic destruction mechanisms and broad interoperability. The Atto research question is which additional lifetime, aliasing and actor protocol restrictions can be checked mechanically while preserving suitable low-level control. An equivalent experiment should use well-engineered C++ with appropriate RAII and ownership abstractions, not raw-pointer code chosen to create an artificial disadvantage.
+
+Consider a native resource wrapper moved into an asynchronous work queue. A successful move must transfer the disposal obligation; rejection must follow the API's documented disposition. A reference captured by an external callback cannot outlive its backing resource. A destructor can request cancellation without establishing that the external operation has stopped. Both implementations require a correct lifetime contract at this boundary.
+
+| Comparative obligation | Candidate test |
+|---|---|
+| Resource acquisition and failure | Partial initialization and cleanup |
+| Move and borrow validity | Use after transfer and incompatible aliases |
+| Async callback lifetime | Cancellation followed by delayed completion |
+| Numeric behavior | Checked boundary and conversion outcomes |
+| Native interoperability | Calling convention, alignment and deallocation |
+
+Use compile-time negative fixtures where a language contract requires static rejection, and sanitizer or race-tool fixtures for dynamically checked boundaries where applicable. Dynamic tools do not prove absence of all invalid behavior, and a restricted static checker does not automatically qualify foreign code. Run an equivalent data-oriented kernel with the same memory layout freedoms, compiler optimization settings and error semantics. Report actual instructions or allocation effects only from executed measurements.
+
+See [Paper 27](27-flattened-value-types.html), [Paper 34](34-safe-arithmetic.html) and [Paper 46](46-polyglot-proxy-actors.html).
 
 ## Research acceptance boundary
 

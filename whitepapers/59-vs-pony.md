@@ -7,7 +7,7 @@ description: "Pony's reference capabilities encode safe aliasing and actor commu
 
 # AttoLang and Pony: Reference Capabilities and Actor Safety
 
-**Technical Papers · Paper 59 · Version 0.3 · 11 December 2026**  
+**Technical Papers · Paper 59 · Version 0.4 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,18 @@ A formal correspondence would require a semantics and preservation argument.
 - **Design or comparison obligation:** Keep this paper at the level of scoped comparisons and proposed tests.
 - **Failure mode:** Terminological similarity is offered as a formal proof.
 - **Proposed evaluation:** Publish exact compiler and workload results when executed.
+
+## Reference capabilities and transfer as a formal relation
+
+Pony's capability discipline is an especially relevant comparison for actor-oriented alias safety. Atto's proposed ownership, borrowing and transfer rules need their own formal interpretation. A relation between the two systems must specify accessible referents, mutation rights, alias sets and lifetime, rather than equate capability names with Atto keywords.
+
+Consider a mutable graph with two internal nodes referring to each other. Transferring one outer reference is safe only if the receiving domain gains the required authority and no incompatible sender alias survives. A shallow wrapper move does not necessarily transfer the complete reachable graph. Immutable sharing and temporary borrowing present different obligations; a formal comparison should preserve those distinctions.
+
+Construct a small corpus of unique mutable transfer, immutable sharing, temporary aliasing, conflicting mutation, captured references and foreign retained access. For each case, define the intended abstract rights and test the idiomatic formulation in both languages. A rejection in one language and acceptance in another is not automatically a bug: the accepted program might rely on a different, sound representation or a documented trusted boundary.
+
+Propose a relation that maps each admissible operation to a state transition over owners, loans and permissions. Check preservation of the abstract no-conflicting-access property, then separately validate actual runtime reclamation. Mutate a transfer rule to retain sender mutation rights and require a counterexample. Measure copied bytes, allocated and retained memory, diagnostics and actual actor throughput under equivalent workload constraints.
+
+See [Paper 31](31-ownership-verification.html) and [Paper 70](70-par-inspired-actor-protocols.html). Neither the proposed relation nor the example claims an existing formal equivalence or measured advantage.
 
 ## Research acceptance boundary
 
