@@ -7,7 +7,7 @@ description: "Repeated cold initialization can be expensive for workloads that n
 
 # Serverless Computing with Long-Lived Actors
 
-**Technical Papers · Paper 40 · Version 0.3 · 11 December 2026**  
+**Technical Papers · Paper 40 · Version 0.4 · 11 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,39 @@ Serverless portability requires actual platform integration and guest tests.
 - **Design obligation:** Document provider limits, timeout behavior and persistence assumptions.
 - **Failure mode:** A local emulator cannot certify production eviction or billing behavior.
 - **Proposed evaluation:** Run representative cloud or host tests and preserve exact receipts.
+
+## Logical lifetime and physical residency
+
+A serverless actor may have a logical identity that persists longer than any physical invocation or host. Define the activation lifecycle independently of a provider's scheduling policy. A candidate lifecycle includes Absent, Activating, Ready, Passivating and Retired states, with a current authority epoch. Multiple cold requests can share a bounded activation attempt, but only the properly fenced activation may commit authoritative state.
+
+An idle timer is a request to consider passivation, not a proof of quiescence. Admission, pending timers, durable operations, host callbacks and owned tasks can race with the transition. A passivation protocol must either stop new admission at a defined boundary and settle accepted work or transfer those obligations durably to a successor. A new activation verifies state and authority before becoming ready. The [virtual actor candidate contract](https://github.com/atto-lang/atto-language-specs.md/blob/17056c6719e852f1cf3be8b868bf536915c7af14/spec/state-containers-and-virtual-actors.md) supplies relevant design context without qualifying a specific invocation platform.
+
+| Residency strategy | Candidate benefit | Principal cost |
+|---|---|---|
+| Always resident | Warm state and connections | Idle resource use and host capacity |
+| Idle timeout | Retain frequently used actors | Timer races and repeated activation |
+| Immediate passivation | Low idle residency | Restore and connection setup on each burst |
+| Bounded hot cohort | Prefer popular identities within a budget | Eviction policy and skew |
+
+## Illustrative residency trade-off
+
+Consider 1,000 actors each requiring 2 MiB of resident state and runtime charge in a simplified model. Keeping all resident requires about 1.95 GiB before shared host overhead. Retaining only 100 hot actors requires about 200 MiB of the same charge; cold activations and temporary restore buffers must be budgeted separately.
+
+Suppose a cold activation adds 80 ms and a warm request does not incur that cost. If 5% of requests require cold activation, the mean added latency is 4 ms under this simple mixture. That does not establish p99 latency: cold requests are concentrated in the slower portion of the distribution, and activation contention can introduce further delay. Compare offered-work deadline attainment across traffic classes, not only mean latency or billed invocation duration.
+
+A cost comparison needs actual prices and metered units for a specified environment. A conceptual model can include request charges, active compute, retained memory, durable storage operations, network transfer and activation work. Keeping an actor warm may save restoration operations and repeated connection setup while increasing residency. No universal cost advantage follows; measured workload skew and platform limits determine the decision.
+
+## Durable delivery and timers
+
+A queue trigger may deliver a message again when a processing lease expires or a response is lost. Treat the lease as a scoped transport property, not proof of exclusive state authority. A long-running handler can continue after its delivery lease expires; storage must reject obsolete activation writes where appropriate. Bind duplicate attempts to a stable operation identity and persist the result with the business effect. An invocation timeout does not establish that all external work stopped.
+
+A timer intended to survive process eviction needs a durable schedule identity, due condition and occurrence identity. Define what happens when several occurrences become due during an outage: catch up, coalesce, skip or report a failure according to the domain. A local timer retained only in volatile memory cannot support a durable scheduling promise. Retrying timer delivery should not repeat an already committed occurrence under the stated retention contract.
+
+## Proposed lifecycle verification
+
+Model two cold requests, one logical actor, two epochs, a durable timer and a passivation race. Include host loss before commit, loss after commit, delayed timer delivery, eviction during external work and duplicate activation attempts. Assert that only current authority commits, acknowledged durable effects survive the specified failures, no accepted obligation disappears silently and outstanding activation work remains bounded. Mutate the model to authorize writes before restore, release resources while callbacks remain live or discard accepted work on an idle transition.
+
+A target-specific experiment should use actual guest execution and provider or host integration. Measure cold and warm latency, activation concurrency, durable storage overhead, eviction and recovery behavior, pending operations, resource usage and valid deadline outcomes. A local emulator is useful for repeatable fault exploration but cannot qualify a provider's real termination, metering or networking behavior. See [Paper 21](21-fault-tolerance.html), [Paper 38](38-actor-orchestration.html) and [Paper 50](50-embedded-state.html).
 
 ## Research acceptance boundary
 
