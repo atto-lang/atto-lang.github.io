@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {createCompiler} from '../src/compiler.js';
+import {guestImports} from '../src/guest.js';
 const path=process.env.ATTO_RUST_WASM_COMPILER;
 assert.ok(path,'candidate compiler path required');
 const bytes=await readFile(path);
@@ -67,3 +68,35 @@ for (const {clause, call, provider, supported, setup = ''} of importCases) {
   }
 }
 console.log(`PASS: explicit import kinds across real compiler lanes (${runs} executed guests, ${denials} denials)`);
+
+const catalog = JSON.parse(await readFile(new URL('../pattern-catalog.json', import.meta.url)));
+const expectedPatterns = new Set(catalog.requalification.must_execute);
+const deniedPatterns = new Set(catalog.requalification.structured_rejections);
+let patternRuns = 0;
+let patternDenials = 0;
+for (const entry of catalog.groups.flatMap(group => group.patterns)) {
+  const source = await readFile(new URL(`../examples/patterns/${entry.id}.atto`, import.meta.url), 'utf8');
+  const result = compiler.compile(source);
+  if (deniedPatterns.has(entry.id)) {
+    mustReject(result, entry.id);
+    assert.ok(result.diagnostics[0].line >= 1 && result.diagnostics[0].column >= 1, entry.id);
+    assert.equal(compiler.compile('pub fnc main(): int { return 42; }').ok, true, entry.id);
+    patternDenials++;
+    continue;
+  }
+  assert.ok(expectedPatterns.has(entry.id), entry.id);
+  assert.equal(result.ok, true, entry.id + ' ' + JSON.stringify(result.diagnostics));
+  assert.deepEqual(compiler.compile(source).wasm, result.wasm, entry.id);
+  const module = await WebAssembly.compile(result.wasm);
+  const output = {text: '', truncated: false};
+  const {imports, bind} = guestImports(module, output);
+  const instance = await WebAssembly.instantiate(module, imports);
+  bind(instance);
+  assert.equal(String(instance.exports.main()), String(entry.expected), entry.id);
+  assert.equal(output.text, entry.stdout, entry.id);
+  assert.equal(output.truncated, false, entry.id);
+  patternRuns++;
+}
+assert.equal(patternRuns, expectedPatterns.size);
+assert.equal(patternDenials, deniedPatterns.size);
+console.log(`PASS: pattern baseline on candidate (${patternRuns} executed guests, ${patternDenials} denials)`);
