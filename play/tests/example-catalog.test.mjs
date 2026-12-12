@@ -700,7 +700,7 @@ test('named built-ins support scoped using, timeout, and await in the browser pr
   assert.match(source, /await sleep\(1\);/);
   assert.match(source, /stdio\.println\("span retained over suspension"\);/);
   assert.match(source, /\n    }\n  }\n  return 0;\n}\n$/);
-  assert.match(source, /^\/\/ LANGUAGE PREVIEW — browser compilation uses a bounded built-in/);
+  assert.match(source, /^\/\/ Browser compilation uses a bounded built-in/m);
   assert.deepEqual(profile.preview.find(x => x.name === 'use-using-with'), {
     name: 'use-using-with', expect: 'exec', return: '0', stdout: 'span retained over suspension\n'
   });
