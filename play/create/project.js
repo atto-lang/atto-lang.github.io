@@ -27,6 +27,7 @@ const locations = document.querySelector('#project-diagnostics');
 const profile = document.querySelector('#project-profile');
 const transitiveExample = document.querySelector('#load-transitive');
 const packageExample = document.querySelector('#load-package');
+const moduleExample = document.querySelector('#load-module');
 const transitiveSources = [
   'use namespace demo;\nimport * as math from "./math.atto";\nimport * as fee from "./fee.atto";\nimport * as bonus from "./bonus.atto";\npub fnc main(): int { return math.double(20) + fee.amount() + bonus.amount(); }',
   'use namespace math;\nimport * as tax from "./tax.atto";\nfnc twice(int x): int { return x+x; }\npub fnc double(int x): int { return twice(x) + tax.amount(); }',
@@ -39,6 +40,10 @@ const packageSources = editors.map(editor => editor.defaultValue);
 packageSources[0] = packageSources[0].replace('import * as bonus from "./bonus.atto";',
   "import namespace bonus from pkg 'playground-demo';");
 packageSources[1] = 'use namespace math;\n\npub fnc double(int x): int {\n  return x + x;\n}';
+const moduleSources = editors.map(editor => editor.defaultValue);
+moduleSources[0] = 'use namespace demo;\nimport module Lib as math from "./math.atto";\n\npub fnc main(): int { return math.twice(21); }';
+moduleSources[1] = 'export pub module Lib;\ndefine module Lib as\n  pub fnc twice(int x): int { return x+x; }\nend';
+const moduleManifest = '[package]\nname = "playground-demo"\nversion = "0.1.0"\n';
 const task = createWorkerTask();
 const compilerURL = new URL('../src/compiler-worker.js', import.meta.url);
 const runnerURL = new URL('../src/runner-worker.js', import.meta.url);
@@ -57,6 +62,7 @@ function controls() {
   for (const option of profile.options) option.disabled = !supported.has(option.value);
   transitiveExample.disabled = busy || fenced || !supported.has('transitive');
   packageExample.disabled = busy || fenced || !supported.has('package');
+  moduleExample.disabled = packageExample.disabled;
   compile.disabled = busy || fenced || !supported.has(profile.value);
   run.disabled = compile.disabled;
   addFile.disabled = newPath.disabled = editors.length >= MAX_PROJECT_FILES;
@@ -306,6 +312,13 @@ packageExample.addEventListener('click', () => {
   profile.value = 'package';
   packageSources.forEach((source, index) => setSource(editors[index], source));
   setSource(manifest, manifest.defaultValue);
+  invalidateProject();
+});
+moduleExample.addEventListener('click', () => {
+  if (moduleExample.disabled || !window.confirm('Replace the starter files and manifest with the module example?')) return;
+  profile.value = 'package';
+  moduleSources.forEach((source, index) => setSource(editors[index], source));
+  setSource(manifest, moduleManifest);
   invalidateProject();
 });
 // Export does not require a compiler, and is separate from compilation state.
