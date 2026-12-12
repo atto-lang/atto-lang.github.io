@@ -7,7 +7,7 @@ description: "Financial correctness requires explicit arithmetic, ordering and a
 
 # AttoLang for High-Performance Financial Systems
 
-**Technical Papers · Paper 49 · Version 0.3 · 11 December 2026**  
+**Technical Papers · Paper 49 · Version 0.4 · 11 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,41 @@ A language design cannot establish financial-system compliance or production rea
 - **Design obligation:** Record domain rules, target configuration, executed invariants and independent review.
 - **Failure mode:** A favorable throughput result does not certify financial correctness.
 - **Proposed evaluation:** Publish scoped evidence and obtain applicable professional assurance.
+
+## Monetary units and ledger invariants
+
+Represent an amount with its currency, scale and specified rounding rules. Integer minor units can represent many fixed-scale amounts exactly, but conversion, multiplication, division and intermediate values still require an explicit contract. Adding amounts from different currencies without a defined conversion is invalid even when their numeric storage types match. Binary floating point is not inherently prohibited, but it cannot silently substitute for a required exact monetary contract.
+
+For an illustrative fee calculation, 25 basis points of 10,001 minor units is the exact rational amount 25.0025 minor units. Rounding toward zero gives 25; rounding upward gives 26. The correct result depends on the reviewed domain rule, not an optimizer's convenience. Compute intermediate products with a sufficiently wide or checked representation and apply the specified rounding at the specified stage. Reordering arithmetic can change a rounded result. Compare with an independent rational or arbitrary-precision oracle at boundaries.
+
+A double-entry journal can require that the signed sum of postings for each currency in a committed transaction is zero, using a defined sign convention. This invariant is necessary for the illustrative transfer model but insufficient to prove every business rule: unauthorized transfers and postings to incorrect accounts may still balance.
+
+## Worked example: atomic transfer and uncertain reply
+
+Assume accounts A and B have 100 and 40 units of the same currency. An authorized transfer T of 30 units must atomically record postings −30 for A and +30 for B under the journal contract, yielding balances 70 and 70. The combined balance remains 140. The transaction must validate available funds, actor authority, operation identity and any applicable holds. A transfer cannot be considered complete if only the debit commits and the credit is not represented by the specified accounting protocol.
+
+If T commits and its response is lost, retrying the same bound identity must reconcile the recorded outcome within the stated deduplication contract. A different amount with the same identity is a conflict. Independent account actors can serialize their own commands, but their local turns do not establish atomic cross-account posting. Use a suitable transaction or an explicitly modeled clearing/escrow protocol with pending obligations; do not describe separate writes as one atomic transfer.
+
+| Boundary | Required evidence |
+|---|---|
+| Amount conversion | Currency, scale, overflow and rounding fixtures |
+| Authorization | Permitted account and operation scope |
+| Journal commit | Balanced postings, atomic outcome and durable identity |
+| External settlement | Provider acknowledgement or reconciliation evidence |
+| Recovery | Replay and restored ledger invariants |
+| Performance | Equivalent durability and correctness under offered load |
+
+## Latency and ordered work
+
+Low-latency systems may benefit from preallocated buffers, compact records, actor-local state and partitioned processing, but those optimizations must preserve authoritative ordering and resource bounds. Independent instruments or account domains can sometimes be processed concurrently; two operations on the same protected balance may require serialization. A queue order at one worker is not automatically the authoritative order of a distributed market or payment interface.
+
+For a hypothetical service processing 5,000 commands per second, an offered rate of 7,000 per second for 100 ms generates approximately 200 additional commands of backlog if all work is accepted and rates remain constant. A queue limit or deadline may require explicit rejection. Reporting latency only for accepted fast-path commands hides overload. Record persistence, reconciliation and failure outcomes alongside latency. Compare configurations with equivalent durability and authorized behavior; turning off synchronization to improve a benchmark changes the experiment.
+
+## Proposed formal and integration checks
+
+Model two accounts, bounded amounts, operation identities, authorization and atomic journal commit. Assert per-currency posting conservation, correct available-balance rules, no duplicate effect and rejection of obsolete authority. Mutate away the credit posting, the checked arithmetic guard, payload binding or the authorization check. Require detection by independent obligations, including positive examples that show legitimate transfers remain possible.
+
+Run guest-level tests with a real qualified storage adapter, failure injection around commit and reply, duplicate delivery, delayed external confirmation and exact rounding fixtures across backends. Record numeric profile, persistence configuration, fault assumptions, audit access policy and source revisions. A balanced model does not establish regulatory compliance, market performance or production suitability. See [Paper 18](18-distributed-state.html), [Paper 34](34-safe-arithmetic.html) and [Paper 50](50-embedded-state.html).
 
 ## Research acceptance boundary
 
