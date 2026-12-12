@@ -685,7 +685,7 @@ test('ownership and concurrency containers are taught without claiming compiler 
   assert.equal(source.split('\n').filter(line => line.includes('INVALID:')).length, 4);
 });
 
-test('named imports plus nested using/timeout/await match canonical syntax without fake executable admission', async () => {
+test('named built-ins support scoped using, timeout, and await in the browser profile', async () => {
   const source = await read('examples/preview/use-using-with.atto');
   const html = await read('index.html');
   const profile = JSON.parse(await read('example-backend-profile.json'));
@@ -700,10 +700,11 @@ test('named imports plus nested using/timeout/await match canonical syntax witho
   assert.match(source, /await sleep\(1\);/);
   assert.match(source, /stdio\.println\("span retained over suspension"\);/);
   assert.match(source, /\n    }\n  }\n  return 0;\n}\n$/);
-  assert.match(source, /^\/\/ PREVIEW ONLY:/);
-  assert.notEqual(profile.preview.find(x => x.name === 'use-using-with')?.expect, 'exec',
-    'do not promote a syntax-only sample until compiled guest execution passes');
-  assert.match(html, /<option value="preview\/use-using-with">import \/ using \/ with<\/option>/);
+  assert.match(source, /^\/\/ LANGUAGE PREVIEW — browser compilation uses a bounded built-in/);
+  assert.deepEqual(profile.preview.find(x => x.name === 'use-using-with'), {
+    name: 'use-using-with', expect: 'exec', return: '0', stdout: 'span retained over suspension\n'
+  });
+  assert.match(html, /<option value="preview\/use-using-with">Scoped resource across await<\/option>/);
 });
 
 test('canonical trap-result stays syntax-only while published trap retains its exact executable oracle', async () => {

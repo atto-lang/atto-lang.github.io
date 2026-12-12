@@ -26,8 +26,8 @@ const required = {
   'enum-methods': ['define enum', 'is_terminal()', 'INVALID:'],
 };
 
-// Graduated to exact-oracle execution by the atto.task.v1 compiler pin.
-const executable = new Set(['susp-shorthand', 'timers-sleep']);
+// Each executable example has an exact guest oracle in the browser profile.
+const executable = new Set(['susp-shorthand', 'timers-sleep', 'caret-return']);
 
 test('expanded language previews are explicitly unverified and contain documented negative cases', async () => {
   for (const [name, tokens] of Object.entries(required)) {

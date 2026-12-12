@@ -1,4 +1,4 @@
-// PREVIEW ONLY: package linking, scoped using, timeout and suspension need compiler/runtime support.
+// LANGUAGE PREVIEW — browser compilation uses a bounded built-in span and sleep profile.
 // The span remains alive during await; cleanup must occur exactly once on every scope exit.
 import span from pkg "core.telemetry";
 import sleep from pkg "std.time";
