@@ -7,7 +7,7 @@ description: "How atto deploy ships one actor into running processes: what Erlan
 
 # Rapid Deployment Through Hot-Swappable Actors
 
-**Technical Papers · Paper 69 · Version 0.2 · 10 December 2026**  
+**Technical Papers · Paper 69 · Version 0.4 · 12 December 2026**  
 **Status:** Design proposal for the `atto deploy` command. Nothing described here is implemented on any backend yet; the prior-art sections describe other systems as documented by their maintainers.
 
 ## Summary
@@ -197,6 +197,18 @@ Each backend that claims `atto deploy` support should provide recorded evidence 
 - **Memory.** Code and heap growth across repeated deploys, and confirmation that retired artifacts are actually unloaded or reported as retained.
 
 Each result should record the exact source commit, artifact digests, manifest composition ID, toolchain and target. None of these measurements exist yet.
+
+## Candidate deployment receipt and promotion invariants
+
+A base-plus-manifest deployment needs an unambiguous record of both desired and observed state. For each host, bind the base executable digest, actor artifact digest, interface and schema identities, dependency closure, current routing generation, activation epoch and applicable approval evidence. A successful staging result is not evidence of activation. A desired routing percentage is not a measurement of actual offered or completed traffic.
+
+Consider a rollout of an actor artifact from generation 12 to 13. A host acknowledges staging, then disconnects before acknowledging activation. The controller must classify its observed state as uncertain and reconcile it, rather than count it as serving generation 13. If another deployment supersedes the plan, delayed commands from the older desired-state generation must be rejected at the relevant control boundary. A rollback after durable authority changes requires a new compatible epoch; traffic redirection alone cannot undo irreversible new-version effects.
+
+A candidate receipt should distinguish verified artifact, staged, ready, activated, retired and physically reclaimed. The latter requires proof of no remaining executable leases, frames, foreign callbacks or other dependent resources. A completed routing cutover is not a safe-unload witness.
+
+Propose a model with two hosts, two deployment intents, two code generations and delayed observations. Assert exact artifact identity, monotonic authority, no stale promotion and no access to reclaimed code. Mutations should replace a digest after approval, treat an absent observation as success, or unload on route removal. Validate actual concurrent guest execution and platform-specific retirement separately, including a profile that cannot dynamically load code. This is an extension of the proposal, not a report that the deployment command has been implemented.
+
+See [Paper 43](43-rolling-upgrades.html), [Paper 35](35-translation-validation.html) and [Paper 37](37-platform-engineering.html).
 
 ## Related papers and references
 

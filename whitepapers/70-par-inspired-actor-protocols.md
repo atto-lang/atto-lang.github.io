@@ -7,7 +7,7 @@ description: "A proposal for dual session endpoints, protocol-typed actors, owne
 
 # What AttoLang Can Learn from Par: Linear Sessions and Protocol-Typed Actors
 
-**Technical Papers · Paper 70 · Version 0.1 · 11 December 2026**  
+**Technical Papers · Paper 70 · Version 0.4 · 12 December 2026**  
 **Status:** Research and design proposal. The syntax, semantics, implementation stages and proof obligations below are proposed, not verified compiler features. No performance or backend-conformance results are claimed.
 
 ## Abstract
@@ -302,6 +302,16 @@ Measure compile time, code size, allocations per session, throughput, p50/p99 la
 | P6 | Remote transport, versioning and durable sessions | Failure injection, compatibility and recovery evidence |
 
 P0 should settle syntax before parser work spreads across independent compilers. P2 need not wait for global progress proofs. P5 must not weaken general actors or be marketed as universal deadlock freedom. P6 should begin with exact compatibility and typed transport failure; more permissive protocol evolution follows separate verification.
+
+## Additional proof obligation: protocol advancement under failed admission
+
+A session-type checker can establish that the next message is permitted by a protocol state, but a bounded runtime queue can reject that message. The design needs an explicit relationship between static endpoint consumption and the admission transition. A failed admission must not advance the peer's protocol state as if delivery occurred.
+
+Consider a language-neutral client endpoint at state Ready with one permitted Read request. A candidate operation consumes the endpoint and returns either an accepted pending-state endpoint or a rejected result carrying whatever authority the specified failure contract preserves. A retry is legal only when that authority and operation identity remain valid. If the request was admitted but completion is ambiguous, the endpoint must represent a pending or reconciliation obligation rather than silently return to Ready. This sketch is not a proposed final syntax.
+
+Model the pair of dual endpoints, one bounded transport slot and an operation identity. Explore admission failure, successful enqueue, peer cancellation, duplicate reply and close while pending. Assert that no successful transition consumes the same linear endpoint twice, message and endpoint dispositions agree, and a rejected send does not create an unmatched receive obligation. A mutation advancing the sender on rejection should violate the relation. Separately investigate progress under named fairness and topology restrictions; a correctly typed session can still face transport loss or resource exhaustion outside those assumptions.
+
+For durable sessions, persist protocol position and operation outcome together where required by the authority contract. A hot upgrade that changes the next legal message needs a versioned compatibility relation, not only a compatible payload type. See [Paper 18](18-distributed-state.html), [Paper 33](33-deadlock-concurrency.html) and [Paper 43](43-rolling-upgrades.html). No solver execution or implemented session guarantee is claimed by this extension.
 
 ## 12. Conclusion
 

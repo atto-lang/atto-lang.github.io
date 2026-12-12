@@ -7,7 +7,7 @@ description: "Ray provides distributed tasks, actors and resource scheduling for
 
 # AttoLang and Ray: Distributed Computing and AI Workloads
 
-**Technical Papers · Paper 68 · Version 0.3 · 11 December 2026**  
+**Technical Papers · Paper 68 · Version 0.4 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,18 @@ Distributed computation performance depends on workload structure, resources and
 - **Design or comparison obligation:** Publish exact runtime versions, topology, input data and correctness receipts.
 - **Failure mode:** A conceptual actor diagram establishes cluster or accelerator parity.
 - **Proposed evaluation:** Report executed targets and explicitly mark unsupported scenarios.
+
+## Distributed computation and explicit ownership at the data boundary
+
+Ray's distributed tasks, actors and resource scheduling offer an established comparison for compute-intensive workloads. Atto's proposed ownership-aware actors may provide a different way to organize typed data flow and lifetime. A language runtime is not automatically a distributed accelerator platform; scheduling, object storage, device access and existing ML libraries require independent integration evidence.
+
+Consider a pipeline that preprocesses input, runs an inference operation and aggregates results. A large intermediate buffer may be referenced, copied or transferred according to each implementation's storage and execution model. Possessing a distributed object reference does not establish that bytes are resident on the consuming machine or device. Measure transport and device transfers separately from computation, and distinguish read-only sharing from exclusive mutable ownership.
+
+For an illustrative pipeline with 16 concurrent requests retaining 8 MiB of intermediate data each, the payload charge alone is 128 MiB before input, output and accelerator allocations. Increasing concurrency can improve utilization or exhaust memory; the appropriate policy depends on measured service rates and the actual resource envelope.
+
+Compare equivalent models and input batches, numeric precision, accelerator kernels, device placement and failure behavior. Record preprocessing, serialization, queueing, data transfer and execution separately. Include worker loss, cancelled work with retained device resources, skewed batch sizes and admission exhaustion. Use actual supported adapters; an unsupported accelerator scenario is a coverage gap, not a zero-cost result.
+
+See [Paper 24](24-data-oriented-layouts.html), [Paper 42](42-resource-accounting.html) and [Paper 46](46-polyglot-proxy-actors.html).
 
 ## Research acceptance boundary
 

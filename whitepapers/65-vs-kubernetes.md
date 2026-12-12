@@ -7,7 +7,7 @@ description: "Kubernetes manages containerized workloads and infrastructure; act
 
 # AttoLang and Kubernetes: Complementary Orchestration
 
-**Technical Papers · Paper 65 · Version 0.3 · 11 December 2026**  
+**Technical Papers · Paper 65 · Version 0.4 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,24 @@ The two technologies solve different problems and may be used together.
 - **Design or comparison obligation:** Evaluate deployment availability and actor correctness independently.
 - **Failure mode:** A successful rollout is treated as proof of lossless actor migration.
 - **Proposed evaluation:** Record actual workload, storage, failure and completion evidence.
+
+## Nested reconciliation and capacity ownership
+
+Kubernetes workload orchestration and application-level actor placement address different resources. A host controller can manage process replicas and infrastructure placement while an actor controller assigns logical identities within those processes. A viable combined design has explicit ownership of desired-state decisions and avoids two controllers repeatedly undoing one another's work.
+
+Consider a hypothetical deployment with four eligible host processes and 64 keyed actor partitions. The actor controller wants to move a hot partition away from a saturated worker. The host controller may independently replace a process or reduce capacity. A placement plan must reserve resources against the actual eligible host budget, and a host becoming unavailable must invalidate the corresponding reservation or move attempt. Actor count is not a substitute for process-level CPU and memory limits.
+
+| Boundary | Responsible contract |
+|---|---|
+| Host placement and replacement | Infrastructure controller and resource policy |
+| Actor activation and key ownership | Application authority and fenced placement |
+| Queue pressure and execution | Actor runtime admission and scheduler |
+| Durable state | Qualified storage and recovery protocol |
+| Service readiness | Actual domain capability and current authority |
+
+Test a controller restart, process eviction during migration, resource pressure, stale host observations and incompatible artifact rollout. Assert that no key range gains competing write authority, reservations reconcile, and failed readiness prevents unsafe admission. Measure convergence, successful request outcomes, resource use and operational work. Actor-level orchestration should not be credited with replacing infrastructure isolation or storage guarantees it does not implement.
+
+See [Paper 37](37-platform-engineering.html), [Paper 38](38-actor-orchestration.html) and [Paper 42](42-resource-accounting.html).
 
 ## Research acceptance boundary
 

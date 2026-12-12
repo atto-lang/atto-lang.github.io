@@ -7,7 +7,7 @@ description: "Vert.x uses event-driven execution and asynchronous APIs; Atto pro
 
 # AttoLang and Vert.x: Reactive Applications
 
-**Technical Papers · Paper 63 · Version 0.3 · 11 December 2026**  
+**Technical Papers · Paper 63 · Version 0.4 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,18 @@ A framework comparison needs actual versions, libraries and workload traces.
 - **Design or comparison obligation:** Publish correctness and runtime evidence separately from architectural goals.
 - **Failure mode:** A hypothetical actor scheduler is credited with measured performance.
 - **Proposed evaluation:** Run each available target and mark unsupported scenarios.
+
+## Event-loop responsiveness and ownership are separate properties
+
+Vert.x offers an established reactive application architecture. An event loop can multiplex independent work efficiently, while Atto's proposed actor model adds explicit ownership and lifecycle contracts. A useful comparison examines whether application handlers preserve the required state and scheduling boundaries, not merely how many callbacks or actors can be created.
+
+Consider an HTTP endpoint that validates a request, submits a database operation and produces a response. A slow blocking foreign call on an event-loop or shared carrier can delay unrelated requests. Both implementations need an appropriate bounded execution context for work that cannot be performed nonblockingly. Moving a call to another executor does not eliminate its queue, memory or cancellation obligations.
+
+Suppose a dependency accepts at most 32 outstanding requests. Under an equivalent comparison, both implementations enforce that limit and specify what happens to the next arrival: bounded wait, rejection or another explicitly allowed outcome. An unbounded worker pool is not an equivalent alternative.
+
+Evaluate event-bus or actor messages with matched payload size, ordering scope, validation and failure behavior. Include synchronous blocking, full queues, lost replies, delayed callbacks and shutdown during pending I/O. Measure per-class deadline attainment, event-loop or carrier delay, in-flight work, memory, copied bytes and completed operations. Test actual runtime behavior and independently check guest ownership disposition rather than assuming a successful reactive host fixture proves it.
+
+See [Paper 07](07-execution-context-and-scheduling.html), [Paper 41](41-backpressure.html) and [Paper 46](46-polyglot-proxy-actors.html). No measured relative advantage is asserted.
 
 ## Research acceptance boundary
 

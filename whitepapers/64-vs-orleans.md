@@ -7,7 +7,7 @@ description: "Orleans offers virtual actor activation and distributed applicatio
 
 # AttoLang and Orleans: Virtual Actors
 
-**Technical Papers · Paper 64 · Version 0.3 · 11 December 2026**  
+**Technical Papers · Paper 64 · Version 0.4 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,18 @@ Virtual-actor semantics, static ownership and operational readiness are separate
 - **Design or comparison obligation:** State the exact runtime version, persistence provider and available Atto features.
 - **Failure mode:** A proposed actor migration mechanism is described as shipped support.
 - **Proposed evaluation:** Publish execution receipts and mark incomplete scenarios.
+
+## Virtual identity, activation and state authority
+
+Orleans provides a useful architectural reference for virtual actors whose logical identities need not match their current physical residency. Atto's proposed durable actor design investigates a related separation of identity, activation, ownership and execution profile. The useful comparison is the exact lifecycle contract, including the allowed degree of interleaving and the persistence behavior, not the superficial similarity of actor names.
+
+Consider a keyed inventory entity accessed by two simultaneous requests when it is not resident. An activation manager may combine those requests into one bounded startup attempt. The entity cannot safely accept authoritative writes before its required state is restored and its authority is established. Passivation racing with a newly admitted command needs explicit settlement or durable transfer; an idle timer alone cannot establish that no obligation remains.
+
+Evaluate default and explicitly selected concurrency policies of the compared implementations. Do not assume every virtual actor permits or forbids the same interleaving. A request awaiting an external response can create different state-access hazards depending on the contract. Persistence adapters must be qualified independently, including ambiguous writes and recovery after host loss.
+
+Propose a corpus covering concurrent first access, idle eviction, restart, duplicate commands, incompatible state versions and a late callback. Measure activation latency, resident and staged memory, successful offered operations and recovery outcomes. Match storage semantics and actor residency policies. The Atto comparison requires actual guest and host integration rather than a conceptual virtual-actor model alone.
+
+See [Paper 40](40-serverless-actors.html), [Paper 43](43-rolling-upgrades.html) and [Paper 50](50-embedded-state.html).
 
 ## Research acceptance boundary
 

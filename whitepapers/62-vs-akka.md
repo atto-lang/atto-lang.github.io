@@ -7,7 +7,7 @@ description: "Akka provides established actor, clustering and persistence abstra
 
 # AttoLang and Akka: Distributed Actor Architecture
 
-**Technical Papers · Paper 62 · Version 0.3 · 11 December 2026**  
+**Technical Papers · Paper 62 · Version 0.4 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,18 @@ A fair comparison needs mature reference configurations and explicitly qualified
 - **Design or comparison obligation:** Publish version, topology, storage and fault schedule.
 - **Failure mode:** Design diagrams are treated as distributed conformance results.
 - **Proposed evaluation:** Record actual execution receipts for each scenario.
+
+## Stateful entity placement and delivery contracts
+
+Akka's typed actor and cluster-sharding architecture provides an established comparison point for logical entity addressing. Atto's proposed language-level ownership can constrain local state access, but it cannot by itself prove distributed uniqueness of a writer. The comparison needs a common domain protocol, durable state policy and explicit failure assumptions.
+
+Consider a logical shopping-cart entity with a stable key. A host loses connectivity and the placement system starts a replacement. A cached reference may still reach the former activation. Under a proposed fenced-store contract, the old epoch cannot commit after the new epoch is established. If an add-item operation committed before its reply was lost, a retry with the same bound identity must reconcile the previous outcome. Actor addressing and mailbox delivery do not themselves provide that durable effect guarantee.
+
+Compare actual framework-supported entity activation, passivation, routing and recovery with a qualified Atto implementation. Preserve protocol compatibility, offered load, storage durability and admission limits. Do not attribute a benefit from disabling persistence or weakening delivery semantics to a more efficient actor model.
+
+Test concurrent activation, stale routes, duplicate messages, restart with pending work, hot-key skew and mixed-version deployments. Record authority violations, successful-by-deadline requests, state-transfer volume, memory and recovery time. A candidate model should assert single current write authority and conservation of accepted-operation outcomes; remove fencing as a negative control. Report actual framework and target versions, rather than assuming equivalent support across Atto compilers.
+
+See [Paper 17](17-atto-theatre.html), [Paper 18](18-distributed-state.html) and [Paper 38](38-actor-orchestration.html).
 
 ## Research acceptance boundary
 
