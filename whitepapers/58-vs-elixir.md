@@ -7,7 +7,7 @@ description: "Elixir builds on BEAM and OTP with a productive language ecosystem
 
 # AttoLang and Elixir: Distributed Application Development
 
-**Technical Papers · Paper 58 · Version 0.3 · 11 December 2026**  
+**Technical Papers · Paper 58 · Version 0.4 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,24 @@ The comparison is an application-level experiment, not a claim of superiority.
 - **Design or comparison obligation:** Publish versions, target capabilities and actual failure outcomes.
 - **Failure mode:** A design goal is counted as a demonstrated runtime feature.
 - **Proposed evaluation:** Record unsupported and unexecuted scenarios explicitly.
+
+## Developer productivity and protocol evolution
+
+Elixir's OTP-based application patterns offer a useful reference for supervised services and practical developer workflows. The Atto proposal adds source-level ownership and static protocol restrictions, but static expressiveness alone cannot establish better productivity. Compare the work needed to implement, evolve, diagnose and operate a representative service.
+
+Consider a notification service with a versioned command protocol, subscription state and a durable outgoing record. Add a new optional command field and change one failure category. Old and new consumers may coexist during rollout. The experiment should identify which compatibility errors are diagnosed before deployment, which require runtime validation, and which are intentionally unsupported. Changing a data representation without preserving historical meaning is not a successful upgrade.
+
+| Evaluation dimension | Evidence |
+|---|---|
+| Implementation effort | Reviewed code, configuration and dependency scope |
+| Protocol evolution | Old/new interoperability fixtures |
+| Failure handling | Restart and ambiguous-operation recovery |
+| Operational diagnostics | Time and evidence required to isolate a fault |
+| Resource use | Equivalent successful work and declared limits |
+
+Use idiomatic Elixir application components rather than a deliberately minimal implementation, and an Atto target with actually supported features. Track development effort with a fixed task definition and account for developer familiarity. Do not turn subjective syntax preference into a universal ranking. Add malformed commands, duplicate subscription requests, process loss and queue overload. Report missing tooling or unqualified Atto features as gaps.
+
+See [Paper 17](17-atto-theatre.html), [Paper 39](39-actor-observability.html) and [Paper 20](20-location-transparent-actors.html).
 
 ## Research acceptance boundary
 
