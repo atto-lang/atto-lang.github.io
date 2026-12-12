@@ -7,7 +7,7 @@ description: "Choose memory layout for access patterns. Array of structures favo
 
 # Data-Oriented Programming: AoS, SoA and AoSoA
 
-**Technical Papers · Paper 24 · Version 0.2 · 11 December 2026**  
+**Technical Papers · Paper 24 · Version 0.4 · 11 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,40 @@ Layout lowering must preserve the language's ownership and field-access contract
 - **Design obligation:** Require positive and negative guest fixtures for each declared backend.
 - **Failure mode:** A host-only vector benchmark does not demonstrate AttoLang lowering.
 - **Proposed evaluation:** Compare scalar oracle, memory checks and target-specific ABI receipts.
+
+## Logical records, physical layout and ownership
+
+A collection of N logical records can be represented by a sequence of complete records (AoS), by one sequence per field (SoA), or by a sequence of tiles containing field arrays (AoSoA). The semantic row identity is independent of these choices. An implementation must preserve field types, initialization, logical length, ownership and required effects. It cannot make padding, inactive lanes or unused capacity observable as additional records.
+
+For an illustrative fixed-width record containing four 32-bit fields, assume no padding, a 64-byte cache line, contiguous aligned arrays and a cold sequential scan of only one field over 1,024 records. An AoS representation occupies 16,384 bytes, and accessing the selected field touches 256 distinct cache lines. A contiguous SoA field occupies 4,096 bytes and touches 64 lines. This is a count of distinct lines under the assumptions, not a prediction of measured traffic, bandwidth or speedup. Prefetch, cache residency, vectorization, write allocation and other concurrent streams affect actual behavior. A full-record scan may require all four SoA streams; for random lookup, AoS can reduce the number of independently addressed lines.
+
+For AoSoA with tile width W, map logical index i to tile floor(i/W) and lane i modulo W. Each tile contains W slots per field. The final tile can contain fewer than W logical rows. For N = 19 and W = 8, the three tiles contain 8, 8 and 3 valid lanes; the remaining five lanes cannot be treated as logical values. A masked vector operation or scalar remainder loop must avoid invalid reads, stores and destructor execution. Computing a tile offset requires checked size and alignment calculations before allocation.
+
+| Workload | Candidate layout | Important caveat |
+|---|---|---|
+| Random whole-record lookup | AoS | Padding and cold fields may inflate footprint |
+| Dense single-field reduction | SoA | Other field accesses may require additional streams |
+| Vectorized multi-field kernel | AoSoA | Tile width, tail masking and alignment matter |
+| Sparse mutation and deletion | Indexed dense or segmented storage | Compaction invalidates physical row indices |
+| Actor-owned partition processing | Disjoint contiguous tiles | Partitioning must respect mutable ownership |
+
+## Transactional row changes
+
+Consider a collection with four field arrays and a logical length of ten. Appending a row might grow two arrays before a third allocation fails. Exposing length eleven before every field initializes makes a nonexistent row accessible. A candidate protocol reserves sufficient storage in every array, initializes each field under a partial-initialization ledger, then publishes the new logical length exactly once. Failure rolls back initialized fields and unpublished storage according to their ownership contract. Reallocation must not invalidate live borrows; a successful reserve can change internal capacity without changing the logical rows.
+
+Removal by swapping the last row into a hole changes every participating field and the logical-ID mapping coherently. A cached physical row index is not a stable entity identity. Use a stable key or an explicitly versioned handle, with a defined exhaustion or reuse policy. Mutable field views may be disjoint by field or by range, but the proof must cover actual referents and any overlapping row view. Concurrent resizing requires a separate synchronization contract.
+
+## Vector kernels and partition equivalence
+
+A parallel partition of N logical rows across P workers can use adjacent half-open ranges determined by floor(kN/P) for k from zero through P. Checked arithmetic or an overflow-safe formulation is needed for intermediate multiplication. For N = 11 and P = 3, the boundaries are 0, 3, 7 and 11: every row appears exactly once. Partition ownership includes writable fields, any shared metadata, and the reduction result. Independent rows do not imply independent updates to a shared index or aggregate.
+
+Vector lowering must respect the declared numeric profile. Floating-point reassociation can change rounding and signed-zero behavior; checked integer lanes must preserve the specified failure and effect ordering, not just produce equivalent successful values. A scalar reference with identical semantic inputs is the starting oracle. See [Paper 34](34-safe-arithmetic.html) and [Paper 35](35-translation-validation.html).
+
+## Proposed verification and measurement
+
+Exhaustively model a tiny collection with three rows, two fields and two competing views. Explore append, partial failure, removal, compaction, view release and resize. Assert equal logical field lengths, stable key mapping, no invalid live view and exact cleanup. Mutate publication before the final field initializes, omit one field during compaction, and allow overlapping mutable ranges. Require a witness for each defect.
+
+Benchmark equivalent guest kernels across layouts, sweeping sizes below and above the measured cache working-set thresholds, random versus sequential access, mutation rate, vector tails and partition counts. Include conversion, allocation and reclamation in total cost. Record useful bytes, actual storage, instructions, available cache counters and latency distributions. The [pinned runtime draft](https://github.com/atto-lang/atto-language-specs.md/blob/17056c6719e852f1cf3be8b868bf536915c7af14/spec/compiler-runtime-contract.md) motivates backend-independent semantics; layout control and vectorization need separately qualified target evidence. See [Paper 51](51-avoid-cpu-cache-thrashing.html) for cache-specific methodology.
 
 ## Research acceptance boundary
 

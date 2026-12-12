@@ -7,7 +7,7 @@ description: "Adding cores does not help when they repeatedly invalidate cache l
 
 # Avoiding CPU Cache Thrashing in Actor Systems
 
-**Technical Papers · Paper 51 · Version 0.3 · 11 December 2026**  
+**Technical Papers · Paper 51 · Version 0.4 · 11 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,38 @@ Cache optimization requires measured target-specific results and preserved corre
 - **Design obligation:** Run actual guest workloads and compare to a neutral baseline.
 - **Failure mode:** A conceptual cache diagram cannot prove reduced thrashing.
 - **Proposed evaluation:** Publish target, scheduler, layout, counter and execution receipts.
+
+## Diagnose the mechanism before changing layout
+
+Cache misses have several causes: first access, effective capacity exhaustion, set conflicts, and coherence invalidation. Translation lookaside buffer pressure, memory bandwidth and remote NUMA access can produce similar symptoms in wall-clock measurements. A high last-level cache miss rate alone cannot establish false sharing. In particular, two actors with logically disjoint state may still write different counters located on the same physical coherence line.
+
+Consider a hypothetical 64-byte coherence line containing eight adjacent 64-bit counters. Eight workers each update only their own counter. The locations do not overlap, but obtaining write permission to a shared line may invalidate another worker's cached copy. Moving each counter to a separate aligned 64-byte region increases the illustrated storage from 64 bytes to 512 bytes before other metadata. This may reduce false sharing, but increases footprint and can worsen other cache effects. Actual coherence traffic depends on the architecture, execution overlap, stores and cache state. There is no universal cache-line width or padding rule.
+
+| Observed pattern | Hypothesis to test | Controlled comparison |
+|---|---|---|
+| High coherence traffic on queue counters | False sharing or true sharing | Separate independent fields; retain identical operations |
+| Misses rise with active actor count | Capacity pressure | Sweep active working sets at fixed total allocation |
+| Misses sensitive to strides/alignment | Set conflict | Vary stride and placement without changing values |
+| Remote access and migration rise together | NUMA or placement cost | Fix eligibility and compare page locality |
+| Misses remain high in one-pass scan | Streaming or compulsory access | Repeat a reuse-rich workload of similar size |
+
+Independent field writes require actual data-race safety, and shared atomic metadata requires the correct memory ordering. Padding cannot repair an incorrect queue protocol. Conversely, replacing a contended shared counter with per-worker counters changes observation semantics: a sampled aggregate may be approximate, not an atomic snapshot. Specify which consistency contract telemetry or admission actually requires.
+
+## Scheduling for cache reuse without starving actors
+
+A worker may preserve locality by executing several consecutive eligible turns of one actor. Suppose two actors each have a 40 KiB active working set and a hypothetical effective private data-cache capacity of 48 KiB. Alternating their full working sets can repeatedly evict reused data. A batch may allow more reuse within a turn sequence, but its benefit depends on access order, associativity and shared cache behavior. The example does not establish that any real cache holds exactly the indicated data.
+
+Let a batch be limited by both a number of turns and a work or elapsed-time budget. A cooperative actor may still overrun a wall-time budget if a single turn or foreign call is unbounded. Define fairness obligations and an eligibility mechanism; check for newly runnable actors at the specified boundary. A hypothetical batch of eight 100-microsecond turns can defer another ready actor for roughly 800 microseconds of service, ignoring scheduler overhead and other interference. A latency-sensitive workload may prefer smaller batches even when throughput falls.
+
+Soft affinity and local-first stealing may retain warmed cache state while allowing overload recovery. A migration heuristic needs to account for runnable queue delay, active working set and remote page placement, with hysteresis and a bounded migration policy. The same actor's semantic state and single-turn authority must survive scheduling changes. See [Paper 26](26-numa-affinity.html) and [Paper 32](32-verified-scheduling.html).
+
+## Measurement protocol
+
+Compare unpadded and padded independent counters, true shared counters, per-worker aggregation, different actor batch sizes, and neutral versus sticky placement. Include a one-worker negative control: cross-worker false sharing is absent in that configuration, although other cache costs remain. Keep the logical operation count, required synchronization, workload inputs and worker eligibility constant. For approximate telemetry, compare only variants implementing the same observation guarantee.
+
+Record CPU and cache topology, effective affinity, page placement when relevant, compiler flags, counter event definitions, multiplexing, elapsed time and CPU time. Normalize available cache and coherence events by useful completed operations as well as reporting totals; a policy that rejects more work may superficially lower total misses. Retain offered workload and deadline attainment, p50/p99 latency, per-actor progress, memory footprint and migrations. Repeat runs with randomized order and report variation. Unsupported or inaccessible hardware counters must remain unavailable, not zero.
+
+A queue or scheduler change also requires correctness tests independent of performance. Model two workers, an actor with pending work and a bounded batch handoff. Assert valid execution ownership and preservation of ready notifications; introduce duplicate dispatch or a lost wake as negative controls. Check queue invariants and cancellation on the actual guest, using appropriate race and memory tooling where supported. A cache-counter improvement cannot establish concurrency safety. See [Paper 24](24-data-oriented-layouts.html) for field layout and [Paper 28](28-tail-latency.html) for offered-load methodology.
 
 ## Research acceptance boundary
 
