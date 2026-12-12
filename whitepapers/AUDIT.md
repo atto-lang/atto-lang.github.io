@@ -80,3 +80,16 @@ The paper index's roadmap now begins at paper 12. Every paper exposes a full-res
 ## Verification policy
 
 Keep CI receipts tied to the exact source head and Git tree. Do not treat `steps=[]` or `steps=null` as evidence of test execution. Maintain separate labels for source validation, Jekyll rendering, packaged-release execution, production deployment, and compiled guest conformance. Document actual deployment identities after every release.
+
+## Series 0.5 candidate addendum (9 December 2026)
+
+Adds 56 short illustrated Markdown briefs and retains the existing Paper 16 standalone extended article. The candidate index groups all 68 papers into research tracks. Source and build checks and the protected documentation allowlist enumerate the new pages and SVGs explicitly. This is a documentation-only expansion, not a new compiler qualification or benchmark receipt. No deployment or rendered-output receipt is asserted until actually observed.
+
+## Series 0.6 candidate addendum (10 December 2026)
+
+Paper 69 (v0.2) describes the proposed `atto deploy` command: documented prior art (Erlang/OTP, Sigma, Linux livepatch, Orleans, Cloudflare Durable Objects, Temporal, JVM/.NET), the base-plus-manifest composition model, compatibility checks, routing, handover and code retirement. Its source, rendered page and SVG remain in the explicit inventories; deployment and runtime verification remain separate and unclaimed.
+
+
+## Candidate extension: paper 70
+
+Paper 70 proposes protocol-typed actors inspired by Par, with two accessible SVG diagrams, primary references, formal proof obligations and backend acceptance fixtures. It is included in source and rendered validation inventories and the explicit documentation packaging allowlist. No deployment, proof or implementation receipt is claimed.
