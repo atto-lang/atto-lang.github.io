@@ -7,7 +7,7 @@ description: "Logical modularity does not require a network hop. Co-locate colla
 
 # The Actor-Based Modular Monolith
 
-**Technical Papers · Paper 22 · Version 0.2 · 11 December 2026**  
+**Technical Papers · Paper 22 · Version 0.4 · 11 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -146,6 +146,44 @@ Host tests or an actor model cannot prove end-to-end production isolation.
 No benchmark or complete modular-monolith runtime implementation is claimed.
 
 Further reading: [Paper 16](16-distributed-actor-services.html), [Paper 18](18-distributed-state.html), [Paper 41](41-backpressure.html).
+
+## Architectural fitness: decide placement using measured coupling
+
+A logical module boundary and a physical process boundary solve different problems. A typed actor protocol can isolate mutable authority within a process, while operating-system isolation limits the blast radius of failures and privileged code. A modular monolith should therefore maintain a documented graph of business dependencies and a separate deployment map. Neither a shared source repository nor a common executable grants permission to inspect another module's mutable state.
+
+For each protocol edge, identify request rate, payload distribution, dependency deadline, required consistency, permitted authority and compatible versions. For each module, identify state ownership, peak memory, execution budget, recovery policy and trust level. These facts inform whether colocating modules is appropriate.
+
+| Placement | Advantages to investigate | Constraints |
+|---|---|---|
+| Same actor or synchronous component | Low coordination cost; one state authority | Coupled scheduling and lifecycle |
+| Separate actors in one process | Typed admission and local ownership transfer | Shared process failure and resource pressure |
+| Dedicated execution context in one process | Scheduling separation without mandatory network transport | Native faults and address space remain shared |
+| Separate processes on one host | OS-enforced address-space boundary | IPC, independent lifecycle and serialized transport |
+| Independently deployed services | Separate scaling and failure domains | Network uncertainty, version skew and operational overhead |
+
+An actor should not be created for every tiny function merely to improve modularity. Use ordinary typed functions for local computation where no independent lifetime, authority or concurrency boundary is required. Place asynchronous messages at boundaries that benefit from explicit admission and lifecycle management. The architecture should avoid both an implicit shared mutable database interface and a proliferation of unnecessary distributed coordination.
+
+## Worked example: extraction under a service objective
+
+Consider a hypothetical order service making three sequential inventory queries during a request. Suppose each query adds 20 microseconds of local coordination under a given load, while an independently deployed equivalent adds 400 microseconds of transport and coordination. The illustrative additional critical-path cost of extraction is 3 × (400 − 20) = 1,140 microseconds, assuming no overlap and identical handler cost. These numbers are constructed inputs, not measured AttoLang performance. Concurrent queries, batching, network queuing and additional validation can change the result.
+
+Now assume inventory owns a large hot data set and requires a different scaling ratio from order processing. A dedicated execution context may solve scheduler interference without remote placement. If memory pressure, trust separation or independent availability remains a problem, extraction can be justified despite extra latency. A migration experiment must include the remote failure cases absent from the original local path.
+
+The request's domain contract should be stable: a reservation either commits a specified effect, is rejected, or has an explicitly uncertain outcome requiring reconciliation. The physical transport may change the admissible failure histories. A local exclusive move of an owned message can become a serialized copy; a borrowed address cannot become a portable network value. See [Paper 20](20-location-transparent-actors.html) and [Paper 46](46-polyglot-proxy-actors.html).
+
+## Guard against boundary erosion
+
+Define allowed module dependencies and authority edges. A static dependency checker could reject prohibited imports or calls where the language exposes the required information. A runtime capability boundary should restrict access to shared infrastructure, and storage interfaces must prevent a different module from bypassing the domain owner. A generic database connection or unrestricted foreign handle can defeat the intended architecture even if the actor protocol is carefully typed.
+
+Use a candidate dependency test that deliberately introduces a reverse dependency, direct mutable state access, and an unauthorized database write. Each defect needs a relevant independent checker or integration test; a source import checker alone cannot prove that an external credential is correctly restricted.
+
+Model orders and inventory as distinct state machines with a bounded set of reservation identities. Enumerate accepted reservation, rejection, duplicate request, cancellation, compensation and lost acknowledgement. Assert nonnegative inventory and conservation between active reservations and available stock. Do not assert that two separately committed transitions are atomic. A compensation is a new transition and may fail; the order must preserve its pending or uncertain state until resolution.
+
+## Comparative evaluation
+
+Compare an ordinary modular process, colocated actors, dedicated execution contexts and extracted services implementing equivalent domain semantics. Keep durability, workload, failure handling, security assumptions and offered traffic comparable. Record end-to-end latency, admitted and rejected requests, CPU and memory per successful operation, copied bytes, deployment time, incident recovery and operator effort. Include a case in which independent process isolation is mandatory, rather than treating that requirement as an optional performance cost.
+
+The proposed comparison evaluates the architecture, not a language marketing claim. The [pinned runtime draft](https://github.com/atto-lang/atto-language-specs.md/blob/17056c6719e852f1cf3be8b868bf536915c7af14/spec/compiler-runtime-contract.md) provides design context for portable actor contracts. A successful local actor test would not qualify extracted deployment, and an application benchmark cannot establish security containment of arbitrary foreign code.
 
 ## What would establish the claim?
 

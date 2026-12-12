@@ -7,7 +7,7 @@ description: "Operational simplicity can be a language and runtime concern rathe
 
 # AttoLang for Platform Engineers, SREs and DevOps
 
-**Technical Papers · Paper 37 · Version 0.3 · 11 December 2026**  
+**Technical Papers · Paper 37 · Version 0.4 · 11 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,40 @@ Platform claims require production or representative workload evidence.
 - **Design obligation:** Record actual deployment topology, SLO windows and failure-injection results.
 - **Failure mode:** A single benchmark cannot establish operational readiness.
 - **Proposed evaluation:** Publish limitations and per-target validation status.
+
+## Operational contracts at three levels
+
+A useful platform separates host infrastructure, runtime scheduling and application authority. Host tooling manages process placement, OS isolation, filesystem and network policy, secret delivery and resource ceilings. An actor runtime may manage mailbox admission, execution contexts, supervision and local lifecycle. Domain code owns business invariants and determines whether retry, compensation or reconciliation is legal. An operator should not have to infer one level's guarantee from another level's health indicator.
+
+| Operational signal | Intended question | Inadequate substitute |
+|---|---|---|
+| Host liveness | Is the process reachable? | Proof of successful business operations |
+| Actor readiness | Can this activation safely accept its protocol? | A loaded executable alone |
+| Resource saturation | Which budget constrains progress? | Actor count |
+| Durable outcome | Did the named operation commit? | Transport acknowledgement |
+| Release identity | Which reviewed artifact is running? | Branch name or successful PR check |
+
+Administrative actions should be capability scoped and auditable. A logical actor reference should not implicitly permit stopping or upgrading it. A control-plane request binds target, action, expected epoch or configuration generation, caller authority and operation identity. Retrying a command must not activate an extra instance merely because an earlier response was lost. Secrets and private payloads should not be exposed through routine health endpoints or operator logs.
+
+## Service-level objectives and error budgets
+
+Specify the population of valid offered operations, a measurement interval and success conditions before evaluating a change. If 100,000 valid requests are offered in a hypothetical interval with a 99.9% correct-by-deadline objective, the budget is 100 unsuccessful requests. An interval containing 30 errors, 40 rejections and 50 late successes consumes 120 failures if these categories are disjoint and the objective counts each as unsuccessful. The service misses the objective even if no process crashes. Retries must be attributed to the original business request when the objective concerns logical operations rather than individual attempts.
+
+A rollout controller should consider both correctness gates and observed service outcomes. A broken ownership invariant, unauthorized effect or duplicate durable commit is not a tolerable trade for improved latency. For statistical service objectives, compare equivalent traffic classes and workloads; report uncertainty when canary volume is too small to evaluate the chosen threshold. Absence of telemetry is not success.
+
+## Worked incident: a saturated dependency
+
+Suppose a shared storage dependency slows down. Actor queue age increases, in-flight requests accumulate and upstream callers begin retrying. Adding CPU workers may worsen the bottleneck. An operational runbook should first identify the constrained resource and examine deadline attainment, backlog and authoritative settlement. Admission limits and retry budgets contain the growth. Requests that might already have committed enter reconciliation rather than blind replay. Where a dependency is unavailable, a documented degraded read path may remain usable without falsely presenting stale data as current.
+
+A safe recovery sequence reduces offered pressure, preserves required control and reconciliation capacity, verifies dependency recovery, and gradually reopens admission. Use predeclared guard conditions and bounded actions. If the host itself has failed, replacement authority must be established before routing writes. Retain enough failure evidence to investigate the incident without unnecessarily retaining customer payloads. See [Paper 21](21-fault-tolerance.html), [Paper 41](41-backpressure.html) and [Paper 39](39-actor-observability.html).
+
+## Release evidence and change control
+
+A release manifest should bind source and dependency identities, compiler and target profile, artifact digest, approved configuration and executed test receipts. A test report describes the evaluated revision; it does not identify the binary currently serving requests unless the deployment path verifies that binding. Separate candidate construction, validation, approval, activation and live observation. An interrupted deployment may leave a partially updated cohort, so inspect actual generations rather than infer state from the intended configuration.
+
+Propose a small control-plane model with two desired-state generations and two activation epochs. Check that obsolete commands cannot overwrite newer intent, unauthorized actions cannot change placement and a failed readiness gate cannot grant service authority. Mutate the generation check and substitute a different artifact after validation as negative controls.
+
+Compare representative actor-based and conventional service deployments using the same workload and fault assumptions. Record service objectives, resource consumption, deployment and recovery duration, operator interventions and evidence gaps. The [compiler/runtime draft](https://github.com/atto-lang/atto-language-specs.md/blob/17056c6719e852f1cf3be8b868bf536915c7af14/spec/compiler-runtime-contract.md) motivates a common observable contract, not a claim that these operational facilities are already available. Qualification requires actual deployed artifact and guest-level evidence.
 
 ## Research acceptance boundary
 
