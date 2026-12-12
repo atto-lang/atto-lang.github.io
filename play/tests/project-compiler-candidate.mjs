@@ -38,7 +38,14 @@ const importCases = [
   {clause:'import namespace lib from "./lib.atto";', call:'lib.twice(21)', provider:namespaceSource, supported:Object.keys(lanes)},
   {clause:'import fnc twice from "./lib.atto";', call:'twice(21)', provider:namespaceSource, supported:Object.keys(lanes)},
   {clause:'import class Point from "./lib.atto";', call:'p.x', setup:'let p = new Point();',
-    provider:'use namespace lib; pub define class Point as pub int x: 42; end', supported:[]},
+    provider:'use namespace lib; pub define class Point as pub int x: 42; end', supported:['package']},
+  {clause:'import class (A, B), fnc (four, nine) from "./lib.atto";',
+    setup:'let a = new A(); let b = new B();', call:'a.x + b.y + four() + nine()',
+    provider:`use namespace lib;
+      pub define class A as pub int x: 10; end
+      pub define class B as pub int y: 19; end
+      pub fnc four(): int { return 4; }
+      pub fnc nine(): int { return 9; }`, supported:['package']},
 ];
 function mustReject(result, label) {
   assert.equal(result.ok, false, label);
