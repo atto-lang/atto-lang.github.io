@@ -7,7 +7,7 @@ description: "A process metric cannot explain which actor is consuming memory, q
 
 # In-Process Observability and Actor-Level Telemetry
 
-**Technical Papers · Paper 39 · Version 0.3 · 11 December 2026**  
+**Technical Papers · Paper 39 · Version 0.4 · 11 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,41 @@ Instrumentation cost and coverage must be measured on actual targets.
 - **Design obligation:** Record overhead, export loss, privacy checks and guest execution.
 - **Failure mode:** A host-only telemetry demo does not prove every actor path is instrumented.
 - **Proposed evaluation:** Compare enabled and disabled instrumentation with the same workload.
+
+## A causal event model rather than unrestricted logging
+
+A proposed runtime event vocabulary distinguishes logical actor identity, activation epoch, operation ID, message attempt ID, execution context and artifact generation. A single business operation can generate several attempts and multiple messages. An operation ID groups related work; a causation edge identifies the message or transition that produced the next event. An activation epoch prevents an instance ID reused after restart from conflating distinct lifecycles.
+
+Instrument admission, dispatch, suspension, resumption, completion, cancellation and durable settlement as distinct events where the runtime has reliable knowledge of them. A trace should not infer a durable commit from a handler returning unless that is exactly the defined contract. Counters, traces and audit records have different completeness and retention requirements. Sampled operational traces cannot be the sole evidence for a durable command ledger.
+
+| Event | Candidate observation | Limitation |
+|---|---|---|
+| Offered | Logical operation or attempt identity | Caller-side observation may be unavailable |
+| Admitted | Queue/domain charge and timestamp | Not completion |
+| Dispatched | Activation and local queue residence | Not continuous CPU use |
+| Suspended/resumed | Reason category and local elapsed time | Wait may overlap other tasks |
+| Settled | Named terminal outcome and authority | External uncertainty needs explicit representation |
+| Dropped telemetry | Count and reason | Missing traces cannot be reconstructed from the count |
+
+Local queue duration can be computed using a monotonic clock. Do not subtract arbitrary monotonic timestamps from separate hosts. Cross-host trace ordering should use causal edges and disclose clock synchronization uncertainty; wall time is useful for approximate correlation but may jump. An end-to-end duration can be observed at the caller without requiring global clock equality.
+
+## Worked cardinality and buffering example
+
+Suppose 10,000 logical actors each expose 20 metric series labeled by actor identity. This produces 200,000 series before additional dimensions such as status or protocol. A histogram with ten bucket counters, a count and a sum can multiply storage further, depending on the representation. Aggregating those same 20 series across 50 bounded actor classes would produce 1,000 class-level series under the simplified assumptions. The per-actor detail is still useful in traces, bounded diagnostic snapshots or authorized targeted inspection. It need not be a permanent metric label.
+
+If an exporter accepts 50,000 events per second averaging 200 bytes of raw payload, the offered stream is about 10 MB/s before framing and metadata. A hypothetical 20 MB buffer fills in two seconds if the exporter stops and no events are discarded or compressed. This arithmetic illustrates why exporter failure needs an explicit bounded policy. Do not block business progress indefinitely on a best-effort telemetry channel. Report loss using bounded counters, and keep any required security or durability audit on a separately specified reliable path.
+
+## Accurate outcome accounting and privacy
+
+For a closed observation cohort, reconcile the number of logical offered operations with terminal outcomes and still-pending operations. A retry increases attempt count but should not automatically create a new logical operation. An operation that times out at its caller may commit later; represent caller outcome and eventual effect settlement separately. Report incomplete observations when telemetry is sampled or dropped, rather than claiming exact conservation from partial events.
+
+Treat message and error payloads as potentially sensitive. Use an allowlist of safe diagnostic attributes and restrict access to tenant-specific traces. Hashing an identifier does not automatically anonymize it, particularly when the possible inputs are enumerable. Sampling and retention policies must account for private content, trace context from untrusted peers and the risk of unbounded label creation. An external correlation header should not confer authority or override internal identity policy.
+
+## Qualification experiment
+
+Compare instrumentation disabled, aggregate counters only and bounded tracing under the same guest workload. Measure overhead, memory, queue pressure, latency and actual export loss. Inject a stalled exporter, duplicate events, actor restart, clock skew, overload and synthetic secret values. Test rare-error sampling and verify that changing actor count cannot exceed the configured metric-series budget. Deliberately label metrics by arbitrary operation IDs, omit a loss counter or reuse an activation identity as negative controls.
+
+An independent fixture should observe the actual operation outcomes and compare them with emitted records, including missing observations. The event model must not invent a causal relation between unrelated requests. Record target support and compiler/runtime instrumentation coverage; host counters cannot establish complete guest-path coverage. See [Paper 28](28-tail-latency.html) and [Paper 42](42-resource-accounting.html) for complementary measurement contracts.
 
 ## Research acceptance boundary
 
