@@ -81,7 +81,7 @@ test('all six reviewed candidates pass receipt validation and still require real
 test('release does not import or publish any private compiler source/artifact',async()=>{
   const pin=JSON.parse(await readFile(
     new URL('../public/atto_compiler.receipt.json',import.meta.url),'utf8'));
-  assert.equal(pin.compiler_sha256,'28b6ac3b382edebf72cea203fa7ecbff9cdd59036fb40dd31f6114f07d92d849');
+  assert.equal(pin.compiler_sha256,'eefe7eb262cce5cbc855651e30ff475d84036dbee23b2afe11b104c62019940c');
   for(const receipt of manifests) {
     assert.equal(receipt.public_disclosure_approved,false);
     assert.notEqual(pin.compiler_sha256,receipt.compiler_sha256);

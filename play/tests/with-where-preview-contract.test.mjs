@@ -4,7 +4,6 @@ import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 const names = [
-  'with-scoped-deadlines',
   'with-refined-integers',
   'with-refined-strings',
   'where-generic-future',
