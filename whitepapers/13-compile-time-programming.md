@@ -7,7 +7,7 @@ description: "AOT does not mean giving up abstraction. Specialization and explic
 
 # Generics, Macros and Compile-Time Programming
 
-**Technical Papers · Paper 13 · Version 0.3 · 11 December 2026**  
+**Technical Papers · Paper 13 · Version 0.4 · 11 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,42 @@ Generic, macro and evaluator support can differ by backend.
 - **Design obligation:** Require source diagnostics and executed specialization fixtures separately.
 - **Failure mode:** Parsing an expansion does not prove correct generated guest behavior.
 - **Proposed evaluation:** Publish exact compiler receipts and unsupported cases.
+
+## Specialization as a semantic transformation
+
+A generic declaration describes a family of typed programs. A compiler may specialize each required instance, share code using an appropriate representation, or combine these approaches where the target permits them. Ahead-of-time compilation constrains when executable code is produced, not whether source abstractions are available. Monomorphization is a strategy rather than a universal semantic requirement.
+
+A candidate instance identity includes the declaration's resolved identity, canonical type and constant arguments, relevant semantic options and dependency identities. Target-specific layout and code-generation choices belong in the appropriate downstream keys. Do not identify an instance solely by its textual spelling: aliases or defaults can resolve to equivalent arguments, and identical-looking names can denote different declarations.
+
+## Worked example: dependent generic defaults
+
+Consider a language-neutral generic signature with parameters A, B defaulting to A, and C defaulting to B. An invocation supplying only A = Integer resolves all three to Integer under this illustrative preceding-parameter rule. Supplying B = Boolean changes the default of C to Boolean. An explicitly supplied C overrides its default. A candidate implementation should resolve named and positional arguments according to the actual grammar, diagnose duplicates and unknown names, and validate constraints after substitution.
+
+A dependency cycle among defaults cannot be resolved by arbitrary evaluation order. The language may restrict defaults to earlier parameters or specify another acyclic resolution discipline. In either case, unresolved or invalid defaults must produce a defined diagnostic. This example does not establish the exact supported surface syntax.
+
+Changing the default of B can affect callers that omit it even if their source text and the exported function name are unchanged. Cache invalidation must track the default and constraint dependencies, including nested instantiations. See [Paper 48](48-incremental-compilation.html) and [Paper 45](45-semantic-indexing.html).
+
+## Compile-time execution and expansion boundaries
+
+Separate parsing and hygienic syntax expansion from typed compile-time evaluation and specialization. Generated code must enter the ordinary name-resolution, type, ownership and effect checks. An expansion cannot grant authority that the original compilation did not have. A macro implementation that introduces a temporary identifier must preserve binding identity rather than accidentally capture a user binding with the same spelling.
+
+| Mechanism | Required contract |
+|---|---|
+| Generic substitution | Kinds, constraints, defaults and resolved identity |
+| Syntax generation | Expansion order, hygiene and source provenance |
+| Constant evaluation | Numeric semantics, accepted inputs and effects |
+| Specialization | Instance identity, representation and recursion limits |
+| Diagnostics | Stable source ranges and expansion backtrace |
+
+Compile-time evaluation should have explicit budgets for steps, recursion, allocation and generated output. A finite recursion depth alone does not bound a wide expansion tree. For an illustrative binary expansion tree with depth 20, the number of nodes can reach 2,097,151 if every node expands twice until the final level. This motivates a total-work budget alongside a depth limit. Budget exhaustion must be a diagnostic rather than an unhandled compiler failure.
+
+A reproducible build should record all authorized compile-time inputs, including any explicitly permitted external files or configuration. Ambient time, randomness and environment state cannot be silently treated as deterministic inputs. A cache key that omits one permitted input can return stale generated code; refusing undeclared input is a valid restricted profile.
+
+## Proposed verification corpus
+
+Exercise equivalent explicit and defaulted instantiations, named-argument reordering where allowed, invalid constraints, recursive specializations, shadowed macro names and generated ownership violations. Compare compile-time arithmetic with the corresponding guest operation under the declared numeric semantics, including failure ordering. Introduce a captured temporary, omit a dependency in the instance cache or bypass the generated-code checker as negative controls.
+
+Measure compile latency, number of distinct instances, artifact size, peak compiler memory and actual guest behavior across declared targets. Distinguish unsupported macros or dynamic features from supported generic abstraction. A target does not acquire a runtime JIT merely because its compiler evaluates a restricted expression at build time. See [Paper 29](29-escape-analysis.html) and [Paper 34](34-safe-arithmetic.html). No new macro system, syntax or backend support is asserted here.
 
 ## Research acceptance boundary
 

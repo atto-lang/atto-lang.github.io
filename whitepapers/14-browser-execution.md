@@ -7,7 +7,7 @@ description: "The browser is a useful constrained target, not a proof of the ent
 
 # AttoLang in the Browser
 
-**Technical Papers · Paper 14 · Version 0.3 · 11 December 2026**  
+**Technical Papers · Paper 14 · Version 0.4 · 11 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,38 @@ A browser release needs real guest execution and browser integration checks.
 - **Design obligation:** Separate compilation, module validation, execution and UI behavior in reports.
 - **Failure mode:** Simulated output or a host-only test cannot establish guest semantics.
 - **Proposed evaluation:** Use exact-revision Node and real-browser guest receipts where applicable.
+
+## Source-inspected browser compiler baseline
+
+The [playground compiler contract at the pinned site revision](https://github.com/atto-lang/atto-lang.github.io/blob/5bd4713ab7aa209f5ae35f9a56ace239164c10d2/play/docs/COMPILER_CONTRACT.md) describes a Rust compiler built for Wasm32 and executed inside a browser Worker. It emits a separate guest WebAssembly module that another disposable Worker executes. Compiler execution, guest module validation, guest execution and UI rendering are distinct steps. This is not a browser-hosted LLVM process or a server compiling the user's source.
+
+The contract names compiler ABI 2 and guest ABI atto.browser.guest.v2, and identifies the candidate compiler source commit 619d450ab10077a85c9123cfb0b3564e2a967603. It records a reproducible candidate size of 2,078,928 bytes and a pinned digest. These are source-reported historical artifact receipts, not fresh builds or live deployment checks performed for this paper.
+
+The same document records 25 executable examples out of 62 language previews for that pin, with exact stdout and return oracles. The other examples are not thereby executable. In particular, the documented pin does not establish general actor-to-actor source messages or resumable suspensions. The historical trap example returns Option, while the newer canonical Result contract is preview-only in that baseline. A UI label or changed receipt cannot make the older binary conform to a new semantic contract.
+
+| Boundary | Evidence required |
+|---|---|
+| Compiler artifact | Exact bytes, approved digest and source/toolchain identity |
+| Compile result | Accepted source or specified diagnostic; emitted guest identity |
+| Guest execution | Actual instantiation and expected return/output/failure |
+| Host adapter | Authorized imports, bounded resources and cancellation contract |
+| Publication | Protected release and live postflight for the actual served bytes |
+
+## Isolation and resource lifetime
+
+The pinned document describes a tenant Worker with separate WebAssembly instances and linear memories for actor instances. Separate memories provide a different boundary from allocating several arenas inside one instance. Neither design alone provides complete OS-grade isolation between mutually hostile tenants. Host imports, shared browser-origin capabilities, scheduler behavior and the Worker termination boundary remain relevant.
+
+A synchronous runaway invocation can force termination of its Worker, affecting other actors sharing that Worker. Compiler-managed suspended continuations would need separately qualified lifetime, stack bounds and resumption behavior. A Worker boundary does not automatically implement an actor mailbox, and an asynchronous JavaScript wrapper cannot make unsupported guest suspension semantics correct.
+
+Consider an adapter retaining a typed view of Wasm linear memory across an operation that can grow memory. The old view may be detached or otherwise cease to represent the intended current range depending on memory type and host behavior. Reacquire and validate the view under the actual memory contract; never use a stale range as proof of validity. For offset O, length L and current memory size B, establish O ≤ B and L ≤ B − O before access. Also validate encoding, schema and resource budget where appropriate.
+
+## Cancellation and transport qualification
+
+A compile or execute request should carry a unique job identity and generation. If a Worker is terminated and replaced, delayed messages from its prior generation must not overwrite the new job's output. A timeout is an observation, not proof that a host-side external effect did not occur. For APIs with external work, reconcile completion and cancellation independently of guest Worker lifetime.
+
+Propose a test corpus that forces compile rejection, malformed guest imports, invalid buffer ranges, stale job results, oversized payloads, memory exhaustion and Worker replacement. Require exact-output guest oracles on successful programs and no usable artifact for the specified compile-rejection cases. Mutate the artifact digest, omit the generation check or label a syntax-only example executable to test the admission gates.
+
+Measure compiler download, initialization, compile latency, guest startup, execution, peak memory and message transfer separately. Compare actual browser engines and target profiles rather than inferring all-browser support from a Node-only fixture. Keep source-inspected historical receipts distinct from current guest execution and live publication. See [Paper 05](05-portable-aot-and-backends.html), [Paper 20](20-location-transparent-actors.html) and [Paper 46](46-polyglot-proxy-actors.html).
 
 ## Research acceptance boundary
 
