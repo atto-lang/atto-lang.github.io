@@ -2,167 +2,68 @@
 layout: whitepaper
 title: "AttoLang and Rust: Ownership and Concurrency"
 permalink: /whitepapers/54-vs-rust.html
-description: "Rust makes ownership and borrowing central to native systems programming. Atto aims to combine explicit ownership with actor-level isolation and portable compilation."
+description: "Rust enforces ownership and data-race freedom statically and leaves concurrency structure to libraries. Atto puts the actor, its heap and its mailbox into the language. This paper compares the two on concrete rules."
 ---
 
 # AttoLang and Rust: Ownership and Concurrency
 
-**Technical Papers · Paper 54 · Version 0.4 · 12 December 2026**  
-**Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
+**Technical Papers · Paper 54 · Version 0.5 · 12 December 2026**  
+**Status:** Comparison paper. Statements about the other system come from its official documentation as of December 2026; Atto columns describe the design, not implemented or measured behaviour.
 
-## The thesis
+## Summary
 
-Rust makes ownership and borrowing central to native systems programming. Atto aims to combine explicit ownership with actor-level isolation and portable compilation.
-
-## The AttoLang direction
-
-Compare lifetime expressiveness, ownership transfer, unsafe escape hatches, library maturity and actor orchestration. Rust's ecosystem and native tooling are a strong baseline.
+Rust and Atto both reject aliasing bugs at compile time through ownership and borrowing. The difference is where concurrency lives. In Rust, the compiler checks `Send` and `Sync`, and everything else is a library choice: threads, the async executor, actors and cancellation. In Atto the actor is a language construct with its own heap, a typed mailbox and a supervisor, and the compiler knows which calls can suspend. Rust is mature, fast and widely deployed. Atto's actor model is a design under development.
 
 <figure class="wp-figure">
   <img src="/whitepapers/assets/54-vs-rust.svg" alt="Ownership and concurrency: two design routes: Rust ownership and borrowing; AttoLang actor ownership design; Shared workload and rejection cases. Send and Sync contracts; Message transfer and actor lifetimes." width="1200" height="420" loading="lazy" decoding="async">
   <figcaption>Conceptual relationship, not evidence of implementation. <a href="/whitepapers/assets/54-vs-rust.svg" aria-label="Open full-size SVG diagram for paper 54">Open full-size diagram (SVG)</a></figcaption>
 </figure>
 
-## Design extension and worked example
+## How Rust works
 
-Compare a producer that hands a buffer to a worker, which transforms it and returns a result. Implement equivalent safe ownership transfer and cancellation semantics in each system. Then add an invalid use-after-transfer example and compare the actual compiler outcomes, rather than presuming that the two type systems reject precisely the same programs.
+- **Ownership and moves.** Every value has one owner. Assignment and argument passing *move* non-`Copy` values, and the compiler rejects use after move. Borrows are either many shared (`&T`) or one exclusive (`&mut T`), checked by the borrow checker (non-lexical lifetimes since the 2018 edition).
+- **Thread safety as traits.** `Send` marks types that may move to another thread and `Sync` types that may be shared by reference across threads. Both are auto-traits that the compiler derives from a type's fields. `Rc<T>` is neither, while `Arc<T>` is both when `T` is. Safe Rust has no data races, but deadlocks and logic races remain possible.
+- **Async is a library protocol.** `async fn` compiles to a state machine (`Future`) that does nothing until an executor such as Tokio polls it. `tokio::spawn` requires `Send + 'static` futures, so borrowed data cannot cross a spawned task.
+- **Cancellation is `drop`.** Dropping a future cancels it at whichever `.await` it was suspended on. Code inside `tokio::select!` must therefore be "cancel-safe". Stable Rust has no async destructor, so cleanup that needs I/O cannot run reliably on cancellation.
+- **Scoped concurrency.** `std::thread::scope` (stable since Rust 1.63) lets threads borrow from the parent stack because they are joined before the scope returns. Async Rust has no equivalent in the standard library.
+- **Actors are libraries.** Actix, Ractor (Erlang-style supervision) and Kameo implement actors on top of Tokio. Mailbox bounds, supervision and restart are each library's own policy.
+- **Allocation failure aborts by default.** `Vec::try_reserve` (stable since 1.57) reports failure, but most collection APIs abort the process on out-of-memory. A custom global allocator is stable; per-collection allocators (`allocator_api`) are not.
+- **`unsafe` is the escape hatch.** Inside `unsafe` blocks the programmer upholds the invariants. Miri can detect some undefined behaviour in tests.
 
-## Ownership baseline
+## Where Atto's design differs
 
-Rust makes ownership, moves and borrowing central to its language model.
+| Question | Rust | Atto design |
+|---|---|---|
+| Default on argument passing | Move (or copy) | Implicit borrow; transfer is explicit |
+| Unit of isolation | Type system only; tasks share the process heap | Actor with its own heap and typed mailbox |
+| Suspension visibility | `async fn` / `.await` | `suspends` effect; critical sections cannot suspend |
+| Cancellation | Drop the future at any `.await` | Cancellation is a protocol with defined cleanup and one terminal outcome |
+| Supervision | Library-specific | Runtime-owned supervisor control channel, separate from data messages |
+| Mailbox bounds | Library-specific (often unbounded) | Bounded admission with a defined result for the sender |
+| Allocation failure | Abort by default | Intended to be a reportable outcome |
 
-- **Design or comparison obligation:** Describe the exact ownership rule used by each implementation.
-- **Failure mode:** A superficial syntax match is treated as a proof of equivalent rules.
-- **Proposed evaluation:** Compile positive and negative move examples.
+Atto's borrows are meant to be simpler than Rust's because most cross-actor sharing goes through messages, not long-lived references. The open question is expressiveness. The spec has not yet settled whether Atto can express what Rust expresses with explicit lifetime parameters, such as a struct that holds a borrowed slice.
 
+## Where Rust is ahead
 
-## Borrow lifetimes
+Rust has a stable language, a formal model of much of its type system (RustBelt), a large crate ecosystem, mature tooling (Cargo, Clippy, rust-analyzer, Miri) and production use from operating-system kernels to browsers. Atto has none of that maturity. Any comparison must name Rust's executor and actor library and their versions, not compare Atto's built-in actor against "Rust" in general.
 
-Rust references are constrained by lifetime rules and borrowing checks.
+## A fair test
 
-- **Design or comparison obligation:** Compare local borrows, returned references and borrows spanning suspension.
-- **Failure mode:** A local example hides a difference in lifetime expressiveness.
-- **Proposed evaluation:** Test reference lifetime boundaries and report diagnostics.
+Implement a bounded producer → worker → aggregator pipeline in both languages. Rust uses Tokio with bounded `mpsc` channels; Atto uses actors with bounded mailboxes. Include these cases:
 
+1. A use-after-transfer of the buffer. Both compilers should reject it; record the diagnostics.
+2. A borrow held across a suspension point. Rust rejects it if the borrow is not `Send`/`'static`; record Atto's outcome.
+3. A worker cancelled mid-operation while holding a file handle. Check that the handle is released.
+4. The aggregator's mailbox full. Record what the sender observes.
+5. An allocation failure on a large buffer.
 
-## Concurrency traits
+Measure throughput, p99 latency, peak memory and lines of code, and record compiler and library versions. No results exist yet.
 
-Rust uses Send and Sync to express important cross-thread safety properties.
+## References
 
-- **Design or comparison obligation:** Compare these contracts with the actual proposed AttoLang transfer and sharing rules.
-- **Failure mode:** A type declared transferable in one model is assumed transferable in the other.
-- **Proposed evaluation:** Try owned, shared and nontransferable payloads.
-
-
-## Actor abstraction
-
-Rust applications can use libraries to build actor-like messaging and supervision.
-
-- **Design or comparison obligation:** Compare a named Rust actor or task library with a named AttoLang target.
-- **Failure mode:** A language-level feature is compared with an unspecified library straw man.
-- **Proposed evaluation:** Pin library versions and implement the same topology.
-
-
-## Shared state
-
-Rust supports safe shared state through types and synchronization primitives.
-
-- **Design or comparison obligation:** Compare immutable sharing, exclusive ownership and synchronized mutation under equal semantics.
-- **Failure mode:** One implementation gains performance by removing required synchronization.
-- **Proposed evaluation:** Verify equivalent output under simultaneous requests.
-
-
-## Allocation
-
-Both native allocation strategy and data layout influence runtime behavior.
-
-- **Design or comparison obligation:** Measure the same payload lifetime and ownership policy.
-- **Failure mode:** A comparison attributes allocator differences to borrowing alone.
-- **Proposed evaluation:** Record allocation counts, peak bytes and release behavior.
-
-
-## Async and cancellation
-
-Rust async execution depends on the executor and the cancellation behavior of futures.
-
-- **Design or comparison obligation:** State the executor, cancellation points and resource cleanup rules for both.
-- **Failure mode:** Dropping a future is assumed to have the same semantics as actor cancellation.
-- **Proposed evaluation:** Cancel pending work and verify resource accounting.
-
-
-## Unsafe boundaries
-
-Rust permits explicit unsafe operations with programmer obligations.
-
-- **Design or comparison obligation:** Identify foreign calls and unsafe escape hatches in both implementations.
-- **Failure mode:** An unsafe optimization invalidates an otherwise safe comparison.
-- **Proposed evaluation:** Review the trusted boundary and use targeted boundary tests.
-
-
-## Diagnostics
-
-A rejected program is evidence only for the compiler and revision tested.
-
-- **Design or comparison obligation:** Collect source, diagnostic class and location for equivalent misuse cases.
-- **Failure mode:** One compiler rejects parsing while the other checks ownership, yet both are counted as equivalent.
-- **Proposed evaluation:** Separate parsing, typing and lifetime diagnostic cases.
-
-
-## Deployment
-
-Native Rust toolchains and target support are a mature baseline.
-
-- **Design or comparison obligation:** Compare deployment artifact, dependencies and actual supported target.
-- **Failure mode:** A planned AttoLang backend is credited as an executed result.
-- **Proposed evaluation:** Run both binaries on the named target.
-
-
-## Ecosystem
-
-Libraries, tooling and documentation affect engineering effort independently of language design.
-
-- **Design or comparison obligation:** Evaluate debugging, package resolution and integration for the chosen scenario.
-- **Failure mode:** A toy program conceals integration work.
-- **Proposed evaluation:** Record dependencies and implementation effort.
-
-
-## Evidence
-
-The systems have related motivations but no automatic formal correspondence.
-
-- **Design or comparison obligation:** Report safe implementations, exact toolchains and repeatable workload traces.
-- **Failure mode:** A performance advantage is generalized beyond the tested scenario.
-- **Proposed evaluation:** Publish separate correctness, memory and throughput results.
-
-## Compare ownership by the legal programs, not keyword counts
-
-Rust's ownership and borrowing model provides an established systems-language reference. AttoLang's proposed actor-owned memory combines lifetime constraints with a particular concurrency and message-admission contract. A useful comparison distinguishes static alias safety, transfer between domains, asynchronous continuation lifetime and physical resource settlement. Similar-looking moves or borrows do not establish a formal equivalence between the two type systems.
-
-Consider an exclusive mutable buffer. One function temporarily inspects it, a second mutates it, and a third transfers it to a worker. Define the expected disposition after successful transfer and rejection, and whether a retained reference remains legal. Repeat with an immutable shared value and with a callback retaining the buffer. The question is not which language uses fewer annotations, but whether each implementation accepts the intended safe cases, rejects or confines unsafe cases and maintains the promised resource semantics.
-
-| Comparative case | Independent oracle |
-|---|---|
-| Temporary shared inspection | Referent remains valid and no conflicting mutation |
-| Exclusive transfer | Former owner cannot use invalidated authority |
-| Borrow across suspension | Continuation lifetime and alias restrictions remain valid |
-| Foreign callback | Retained resource survives until physical settlement |
-| Rejected message | Payload disposition follows admission contract |
-
-Use idiomatic implementations of the same bounded producer/consumer workload, including allocation failures, queue closure and cancellation. Record compiler versions, unsafe or foreign boundaries, libraries, actual allocation and retained bytes, and executed outcomes. A host-only Rust implementation of an Atto protocol is useful as a reference but does not demonstrate Atto guest conformance. Measure diagnostics and engineering effort separately from runtime performance. See [Paper 31](31-ownership-verification.html) and [Paper 25](25-deterministic-reclamation.html).
-
-## Research acceptance boundary
-
-These are proposed design and evaluation requirements, not executed results. A report must identify workload, target, toolchain, source revision, expected outcomes and actual execution receipts. A result on one backend does not establish parity.
-
-## Reference documentation
-
-- [The Rust Book: ownership](https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html)
-- [The Rust Book: Send and Sync](https://doc.rust-lang.org/stable/book/ch16-04-extensible-concurrency-sync-and-send.html)
-
-## What would establish the claim?
-
-Use equivalent safe implementations, measure allocations and throughput, and compare compiler rejection cases.
-
-**Evidence boundary:** No new tests, benchmarks or formal proofs are reported here. Backend support and production readiness require separate exact-revision receipts.
-
-Related foundation: [Paper 03](03-memory-ownership-and-zero-gc.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
+- [The Rust Book: ownership](https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html) and [Send and Sync](https://doc.rust-lang.org/stable/book/ch16-04-extensible-concurrency-sync-and-send.html)
+- [`std::thread::scope`](https://doc.rust-lang.org/std/thread/fn.scope.html), [`Vec::try_reserve`](https://doc.rust-lang.org/std/vec/struct.Vec.html#method.try_reserve)
+- [Tokio: cancellation safety in `select!`](https://docs.rs/tokio/latest/tokio/macro.select.html#cancellation-safety)
+- [RustBelt](https://plv.mpi-sws.org/rustbelt/)
+- Related: [Paper 03](03-memory-ownership-and-zero-gc.html), [Paper 25](25-deterministic-reclamation.html), [Paper 31](31-ownership-verification.html), [editorial evidence policy](README.html), [publication status](STATUS.html)

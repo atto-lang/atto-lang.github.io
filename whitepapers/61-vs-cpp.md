@@ -2,168 +2,64 @@
 layout: whitepaper
 title: "AttoLang and C++: Performance and Static Safety"
 permalink: /whitepapers/61-vs-cpp.html
-description: "C++ provides mature native control, deterministic destruction and extensive libraries. Atto's goal is to make more ownership and concurrency restrictions explicit."
+description: "C++ gives full native control with RAII, moves and smart pointers, and leaves aliasing, lifetime and data-race errors as undefined behaviour. C++26 adds contracts, reflection, std::execution and library hardening. Atto keeps native control and makes ownership and actor isolation checkable."
 ---
 
 # AttoLang and C++: Performance and Static Safety
 
-**Technical Papers · Paper 61 · Version 0.4 · 12 December 2026**  
-**Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
+**Technical Papers · Paper 61 · Version 0.5 · 12 December 2026**  
+**Status:** Comparison paper. Statements about the other system come from its official documentation as of December 2026; Atto columns describe the design, not implemented or measured behaviour.
 
-## The thesis
+## Summary
 
-C++ provides mature native control, deterministic destruction and extensive libraries. Atto's goal is to make more ownership and concurrency restrictions explicit.
-
-## The AttoLang direction
-
-Compare RAII, borrowing, aliasing, unsafe operations, optimization and interoperability. Native performance depends on concrete generated code and workload.
+C++ is the native-performance baseline. RAII ties resources to scopes, move semantics avoid copies, and templates generate specialised code. The language does not check lifetimes or aliasing. Dangling references, use-after-move bugs and data races compile and are undefined behaviour at runtime, found by sanitizers, tests or incidents. C++26 (approved in 2026) adds contracts, static reflection, `std::execution` and a hardened standard library, but no borrow checking. Atto aims at native performance with ownership checked at compile time and actor isolation in the language.
 
 <figure class="wp-figure">
   <img src="/whitepapers/assets/61-vs-cpp.svg" alt="Systems performance and ownership contracts: C++ RAII and explicit resource management; AttoLang static ownership and actors; Shared native workload. Smart pointers and value semantics; Move, borrow and actor state boundaries." width="1200" height="420" loading="lazy" decoding="async">
   <figcaption>Conceptual relationship, not evidence of implementation. <a href="/whitepapers/assets/61-vs-cpp.svg" aria-label="Open full-size SVG diagram for paper 61">Open full-size diagram (SVG)</a></figcaption>
 </figure>
 
-## Design extension and worked example
+## How C++ works
 
-Compare a pipeline that constructs a resource-owning buffer, moves it into a work queue and releases it after processing. Use an idiomatic modern C++ implementation with appropriate RAII and smart pointers, alongside the proposed AttoLang equivalent. Compare correct programs before examining deliberate misuse cases.
+- **RAII.** Destructors run deterministically at scope exit, including during exception unwinding. This is C++'s main resource-safety tool.
+- **Moves.** Since C++11, `std::move` casts to an rvalue so resources can be transferred. A moved-from object is left "valid but unspecified", and using it compiles without warning.
+- **Smart pointers.** `std::unique_ptr` (single owner) and `std::shared_ptr` (atomic reference count) express ownership by convention. Raw pointers, references, `std::string_view` and `std::span` can still outlive what they point to.
+- **Undefined behaviour.** Out-of-bounds access, signed overflow, use-after-free and data races are UB, so the optimiser may assume they never happen. C++26 reclassifies reads of uninitialised variables as *erroneous behaviour*, which is defined but diagnosable. It also adds a *hardened* standard library mode that bounds-checks operations such as `vector::operator[]`.
+- **Errors.** Exceptions, or `std::expected` (C++23) for value-based errors. Many codebases build with exceptions disabled.
+- **Concurrency.** Threads, atomics and the C++11 memory model. C++20 coroutines are stackless and come with no standard scheduler. C++26 standardises `std::execution` (senders/receivers) as a common async model, though library support is still arriving.
+- **Contracts (C++26).** `pre`, `post` and `contract_assert`, checked in *ignore*, *observe*, *enforce* or *quick-enforce* mode.
+- **Tooling.** AddressSanitizer, ThreadSanitizer and UBSan find many errors at test time. There is no standard package manager; CMake with vcpkg or Conan is common.
 
-## Resource management
+## Where Atto's design differs
 
-C++ RAII ties resource lifetime to object lifetime and scope through constructors and destructors.
+| Question | C++ | Atto design |
+|---|---|---|
+| Use after move | Compiles; object is "valid but unspecified" | Rejected |
+| Dangling reference | Compiles; UB at runtime | Rejected by borrow rules |
+| Data race | UB; found by TSan if exercised | Prevented by actor isolation |
+| Integer overflow | Signed overflow is UB | Defined by the operation (checked, wrapping or saturating) |
+| Async model | Coroutines plus a chosen library or `std::execution` | Language-level `suspends`, tasks and actors |
+| Failure isolation | Process | Actor, with supervision |
+| Contracts | C++26 contracts, runtime-checked | Planned contract and refinement checks ([Paper 30](30-correct-by-construction.html)) |
 
-- **Design or comparison obligation:** Compare automatic cleanup and the obligations of transferred resources.
-- **Failure mode:** Manual new and delete are chosen as a straw-man baseline.
-- **Proposed evaluation:** Use appropriate RAII types and verify release paths.
+## Where C++ is ahead
 
+C++ runs most of the world's performance-critical software, with mature compilers (GCC, Clang, MSVC), decades of libraries and full control of layout, allocation and SIMD. Its interop with C and with operating-system APIs is direct. Atto's LLVM backend shares the same code generator but none of that ecosystem.
 
-## Move semantics
+## A fair test
 
-C++ move operations have type-specific post-move contracts.
+Implement a market-data fan-out service: one producer, many subscribers and a shared order-book snapshot.
 
-- **Design or comparison obligation:** Compare valid moved-from behavior with AttoLang's actual move restrictions.
-- **Failure mode:** A valid moved-from C++ operation is called a use-after-free.
-- **Proposed evaluation:** Test post-move operations according to each contract.
+1. Add three known bug classes to the C++ version: a `string_view` into a temporary, a use-after-move, and an unsynchronised counter. Record which ones the compiler, the hardened library, ASan and TSan catch, and which the Atto compiler rejects.
+2. Measure throughput, p99 latency, binary size and peak RSS with `-O2`, both with and without the hardened library.
+3. Kill one subscriber mid-update and record the effect on the others.
 
+Record compiler versions, flags, sanitizers, Atto backend and commit. No results exist yet.
 
-## Borrowing
+## References
 
-References, views and pointers in C++ express access with varied lifetime obligations.
-
-- **Design or comparison obligation:** Identify which invalid lifetimes are diagnosed and which require review or tooling.
-- **Failure mode:** All C++ reference use is described as unsafe without qualification.
-- **Proposed evaluation:** Test valid and invalid view lifetimes using appropriate diagnostics.
-
-
-## Smart pointers
-
-Unique and shared ownership types encode useful resource policies.
-
-- **Design or comparison obligation:** Match unique transfer or reference-counted sharing when comparing costs.
-- **Failure mode:** Shared pointer overhead is compared with unique ownership despite different semantics.
-- **Proposed evaluation:** Measure equivalent ownership patterns separately.
-
-
-## Data layout
-
-C++ provides substantial control over object layout and allocation.
-
-- **Design or comparison obligation:** Compare equal representation, alignment and cache access patterns.
-- **Failure mode:** An optimized layout is compared with a deliberately inefficient one.
-- **Proposed evaluation:** Inspect sizes, strides and access traces.
-
-
-## Concurrency
-
-C++ supports synchronization primitives and library-based concurrent designs.
-
-- **Design or comparison obligation:** Choose a named actor or queue implementation when comparing actors.
-- **Failure mode:** An unsynchronized queue is used as the baseline.
-- **Proposed evaluation:** Verify equivalent ordering and thread-safety properties.
-
-
-## Undefined behavior
-
-C++ has language rules whose violation can cause undefined behavior.
-
-- **Design or comparison obligation:** Separate valid programs, diagnosed violations and sanitizer findings.
-- **Failure mode:** A successful run is treated as proof that a program has no undefined behavior.
-- **Proposed evaluation:** Run deliberate boundary cases under documented tooling.
-
-
-## Error semantics
-
-Exceptions and explicit error-return styles both occur in C++ applications.
-
-- **Design or comparison obligation:** Match failure propagation and cleanup contract across systems.
-- **Failure mode:** One implementation omits failure paths.
-- **Proposed evaluation:** Inject equivalent errors during initialization and processing.
-
-
-## Compilation
-
-Templates, optimization and link-time configuration affect build and code size.
-
-- **Design or comparison obligation:** Pin compiler, standard version and flags.
-- **Failure mode:** Different optimization levels determine the outcome.
-- **Proposed evaluation:** Record debug and optimized builds separately.
-
-
-## Foreign integration
-
-C and C++ ABI compatibility and native library support matter in systems work.
-
-- **Design or comparison obligation:** Document ABI and lifetime constraints on both sides.
-- **Failure mode:** A native target is assumed to support every foreign interface.
-- **Proposed evaluation:** Compile and execute a minimal interoperability fixture.
-
-
-## Ecosystem
-
-C++ has extensive existing libraries and toolchains for native software.
-
-- **Design or comparison obligation:** Include migration and integration cost as an independent dimension.
-- **Failure mode:** A toy microbenchmark is treated as a replacement decision.
-- **Proposed evaluation:** Evaluate a representative existing component.
-
-
-## Evidence
-
-Static restrictions, runtime cost and practical engineering effort require distinct evidence.
-
-- **Design or comparison obligation:** Publish safe source, flags, hardware and executed checks.
-- **Failure mode:** A performance result establishes memory safety or portability.
-- **Proposed evaluation:** Report correctness, diagnostics and performance independently.
-
-## Compare safety contracts without removing native control
-
-C++ offers mature native abstractions, deterministic destruction mechanisms and broad interoperability. The Atto research question is which additional lifetime, aliasing and actor protocol restrictions can be checked mechanically while preserving suitable low-level control. An equivalent experiment should use well-engineered C++ with appropriate RAII and ownership abstractions, not raw-pointer code chosen to create an artificial disadvantage.
-
-Consider a native resource wrapper moved into an asynchronous work queue. A successful move must transfer the disposal obligation; rejection must follow the API's documented disposition. A reference captured by an external callback cannot outlive its backing resource. A destructor can request cancellation without establishing that the external operation has stopped. Both implementations require a correct lifetime contract at this boundary.
-
-| Comparative obligation | Candidate test |
-|---|---|
-| Resource acquisition and failure | Partial initialization and cleanup |
-| Move and borrow validity | Use after transfer and incompatible aliases |
-| Async callback lifetime | Cancellation followed by delayed completion |
-| Numeric behavior | Checked boundary and conversion outcomes |
-| Native interoperability | Calling convention, alignment and deallocation |
-
-Use compile-time negative fixtures where a language contract requires static rejection, and sanitizer or race-tool fixtures for dynamically checked boundaries where applicable. Dynamic tools do not prove absence of all invalid behavior, and a restricted static checker does not automatically qualify foreign code. Run an equivalent data-oriented kernel with the same memory layout freedoms, compiler optimization settings and error semantics. Report actual instructions or allocation effects only from executed measurements.
-
-See [Paper 27](27-flattened-value-types.html), [Paper 34](34-safe-arithmetic.html) and [Paper 46](46-polyglot-proxy-actors.html).
-
-## Research acceptance boundary
-
-These are proposed design and evaluation requirements, not executed results. A report must identify workload, target, toolchain, source revision, expected outcomes and actual execution receipts. A result on one backend does not establish parity.
-
-## Reference documentation
-
-- [C++ Core Guidelines](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines)
-
-## What would establish the claim?
-
-Run equivalent workloads with sanitizers and document accepted or rejected unsafe patterns.
-
-**Evidence boundary:** No new tests, benchmarks or formal proofs are reported here. Backend support and production readiness require separate exact-revision receipts.
-
-Related foundation: [Paper 03](03-memory-ownership-and-zero-gc.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
+- [C++ reference: RAII](https://en.cppreference.com/w/cpp/language/raii), [move constructors](https://en.cppreference.com/w/cpp/language/move_constructor), [`std::expected`](https://en.cppreference.com/w/cpp/utility/expected)
+- [Herb Sutter, “C++26 is done!” trip report (March 2026)](https://herbsutter.com/2026/03/)
+- [P2900 Contracts for C++](https://wg21.link/p2900), [P2996 Reflection for C++26](https://wg21.link/p2996), [P2300 `std::execution`](https://wg21.link/p2300), [P3471 Standard library hardening](https://wg21.link/p3471), [P2795 Erroneous behaviour for uninitialized reads](https://wg21.link/p2795)
+- [Clang sanitizers](https://clang.llvm.org/docs/AddressSanitizer.html)
+- Related: [Paper 25](25-deterministic-reclamation.html), [Paper 34](34-safe-arithmetic.html), [editorial evidence policy](README.html), [publication status](STATUS.html)

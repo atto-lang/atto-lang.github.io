@@ -2,167 +2,66 @@
 layout: whitepaper
 title: "AttoLang and Go: Scheduling and Memory"
 permalink: /whitepapers/55-vs-go.html
-description: "Go combines goroutines, channels and a managed runtime. Atto targets explicit actor ownership and zero-GC-capable subsets."
+description: "Go makes concurrency cheap with goroutines, channels and a garbage-collected shared heap, and leaves isolation to the programmer. Atto trades some of that simplicity for actor-owned state, bounded mailboxes and ownership checks."
 ---
 
 # AttoLang and Go: Scheduling and Memory
 
-**Technical Papers · Paper 55 · Version 0.4 · 12 December 2026**  
-**Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
+**Technical Papers · Paper 55 · Version 0.5 · 12 December 2026**  
+**Status:** Comparison paper. Statements about the other system come from its official documentation as of December 2026; Atto columns describe the design, not implemented or measured behaviour.
 
-## The thesis
+## Summary
 
-Go combines goroutines, channels and a managed runtime. Atto targets explicit actor ownership and zero-GC-capable subsets.
-
-## The AttoLang direction
-
-Compare communication semantics, cancellation, scheduling fairness, deployment and memory footprint; distinguish guest allocation from host/runtime allocation.
+Go's concurrency is easy to start and easy to get wrong. Goroutines are cheap and channels are built in, but any goroutine can share memory with any other. Data races are found by a runtime detector, not the compiler. Atto makes the actor the boundary: state belongs to one actor, messages transfer ownership, and mailboxes are bounded. Go has a fast, mature toolchain and runtime, while Atto's runtime is a design under development.
 
 <figure class="wp-figure">
   <img src="/whitepapers/assets/55-vs-go.svg" alt="Scheduling and memory: Go and AttoLang: Go goroutines and channels; AttoLang actors and explicit ownership; Shared service workload. Managed heap and GC settings; Actor lifetime and target runtime." width="1200" height="420" loading="lazy" decoding="async">
   <figcaption>Conceptual relationship, not evidence of implementation. <a href="/whitepapers/assets/55-vs-go.svg" aria-label="Open full-size SVG diagram for paper 55">Open full-size diagram (SVG)</a></figcaption>
 </figure>
 
-## Design extension and worked example
+## How Go works
 
-Build a bounded request processor that accepts work, applies a deterministic computation and returns a response. Compare a Go implementation using goroutines and channels with an AttoLang design using actors and bounded admission. Ensure both reject excess work and cancel outstanding requests under the same conditions.
+- **Goroutines.** A goroutine starts with a small growable stack, a few kilobytes, and the runtime multiplexes goroutines onto OS threads (M:N). Since Go 1.14 the scheduler can preempt goroutines asynchronously, so a tight loop no longer starves others. Since Go 1.25, `GOMAXPROCS` defaults to the container's CPU limit.
+- **Channels and `select`.** Channels are typed, unbuffered or buffered with a fixed capacity. A send on a full channel blocks the goroutine. `select` picks pseudo-randomly among ready cases.
+- **Shared memory is allowed.** Goroutines can read and write the same variables. Correctness depends on `sync.Mutex`, atomics or channels used correctly. The Go memory model (revised in 2022) defines a racy program's behaviour only partially. The `-race` detector finds races that actually occur during a test run.
+- **Garbage collection.** One concurrent, non-moving, non-generational mark-sweep collector serves the whole process. `GOGC` trades CPU for memory, and `GOMEMLIMIT` (Go 1.19) sets a soft memory ceiling. Go 1.26 made the "Green Tea" collector the default, which improves locality during marking.
+- **Cancellation is cooperative.** `context.Context` carries deadlines and cancellation, but a goroutine stops only if its code checks `ctx.Done()`. Nothing stops a goroutine from outside, and leaked goroutines are a common bug.
+- **Errors.** Errors are values, returned and checked explicitly. A `panic` that no `recover` catches in its own goroutine terminates the whole program. There is no supervision tree.
+- **Deployment.** A Go program is normally one statically linked binary, and cross-compilation is a matter of setting `GOOS`/`GOARCH`. Profiling (`pprof`) and execution tracing are built in.
 
-## Concurrency unit
+## Where Atto's design differs
 
-Go goroutines are lightweight concurrent execution units scheduled by the runtime.
+| Question | Go | Atto design |
+|---|---|---|
+| Who can touch a value | Any goroutine with a pointer | The owning actor; others receive it by transfer or immutable sharing |
+| Data races | Found at runtime by `-race` | Rejected at compile time by ownership rules |
+| Reclamation | Process-wide tracing GC | Per-actor heaps reclaimed by ownership, aiming at zero guest GC |
+| Queue bounds | Channel capacity; senders block | Bounded mailbox; sender gets an admission result or suspends without blocking a carrier |
+| Failure scope | Unrecovered panic kills the process | Actor fails; supervisor restarts or escalates |
+| Cancellation | Cooperative `context` checks | Cancellation protocol with defined cleanup outcome |
+| Suspension | Any call may block | `suspends` marks calls that can suspend |
 
-- **Design or comparison obligation:** Compare task and actor lifetimes, not merely the number of concurrent units.
-- **Failure mode:** A goroutine and an actor are counted as identical abstractions.
-- **Proposed evaluation:** Measure live tasks, actor instances and resident memory.
+The main thing Atto gives up is Go's "just share it" simplicity. Code that Go writes with a mutex around a map needs an owning actor or an explicitly shared immutable structure in Atto.
 
+## Where Go is ahead
 
-## Communication
+Go compiles quickly, has a small language, an excellent standard library for network services, and long production use at very large scale. Its garbage collector removes most lifetime reasoning from application code. Atto must show that ownership and actor boundaries pay for their extra structure in fewer production defects or lower tail latency. Neither benefit has been measured.
 
-Go channels support synchronization and message passing.
+## A fair test
 
-- **Design or comparison obligation:** Match buffering, close semantics and ownership assumptions explicitly.
-- **Failure mode:** One implementation uses an unbounded queue while the other applies backpressure.
-- **Proposed evaluation:** Fill queues and verify rejection, blocking and completion policy.
+Build the same HTTP service in both languages: a per-user rate limiter plus an in-memory session cache, under a fixed offered load. In Go use a sharded `map` with mutexes and `context` cancellation; in Atto use one actor per shard.
 
+1. Inject slow clients and cancelled requests. Count leaked goroutines or actors.
+2. Overload the cache. Record what callers observe: a blocked channel send versus an admission result.
+3. Trigger a panic in one handler. Record what else fails.
+4. Measure p50/p99 latency, peak RSS and, for Go, GC pause and CPU share at `GOGC=100` and with `GOMEMLIMIT` set.
 
-## Shared memory
+Record Go version, Atto backend and commit, CPU limit and offered load. No results exist yet.
 
-Go programs may share memory with synchronization; channels are not the sole concurrency mechanism.
+## References
 
-- **Design or comparison obligation:** Choose a safe shared-state baseline and document its synchronization.
-- **Failure mode:** The comparison rewards one system for omitting synchronization.
-- **Proposed evaluation:** Stress simultaneous requests and verify invariants.
-
-
-## Scheduler
-
-Go's runtime scheduler multiplexes goroutines; details depend on runtime configuration.
-
-- **Design or comparison obligation:** Pin runtime version and CPU limits and measure actual service fairness.
-- **Failure mode:** A different core count is mistaken for a scheduler advantage.
-- **Proposed evaluation:** Replay a mixed-duration workload with identical CPU allocation.
-
-
-## Memory management
-
-Go provides garbage collection for its managed heap.
-
-- **Design or comparison obligation:** Record GC configuration, live heap and collection activity; distinguish Atto guest and host allocations.
-- **Failure mode:** An Atto target with a managed host is described as universally GC-free.
-- **Proposed evaluation:** Report managed and native memory separately where observable.
-
-
-## Allocation patterns
-
-Allocation rates can differ because of representation and escape decisions.
-
-- **Design or comparison obligation:** Use equivalent payload sizes, lifetimes and copying policy.
-- **Failure mode:** An optimized implementation does less required work.
-- **Proposed evaluation:** Verify equivalent output and instrument allocation counts.
-
-
-## Cancellation
-
-Go applications commonly propagate cancellation through context and explicit cooperation.
-
-- **Design or comparison obligation:** Compare cancellation acknowledgement and cleanup rather than simply returning early.
-- **Failure mode:** A timed-out request continues consuming resources unnoticed.
-- **Proposed evaluation:** Cancel in-flight work and check termination and cleanup.
-
-
-## Tail latency
-
-Scheduling, queueing and allocation pressure all influence latency.
-
-- **Design or comparison obligation:** Measure end-to-end percentiles at fixed offered load.
-- **Failure mode:** Only average latency is reported despite long pauses.
-- **Proposed evaluation:** Include burst, steady and overload phases.
-
-
-## Error handling
-
-Go's conventional explicit error returns offer a useful baseline.
-
-- **Design or comparison obligation:** Compare the chosen result or error semantics without equating syntax.
-- **Failure mode:** One implementation ignores recoverable errors.
-- **Proposed evaluation:** Inject failures at equivalent boundaries.
-
-
-## Deployment
-
-Go offers a native toolchain and familiar deployment workflows.
-
-- **Design or comparison obligation:** Compare actual artifact size, startup and dependencies for specified targets.
-- **Failure mode:** Planned support is treated as shipped support.
-- **Proposed evaluation:** Build and execute each named target.
-
-
-## Operational tooling
-
-Profiling, traces and debugging are part of the production experience.
-
-- **Design or comparison obligation:** Record the available tools and the effort to identify a bottleneck.
-- **Failure mode:** A microbenchmark omits diagnosis and operational cost.
-- **Proposed evaluation:** Investigate a controlled latency regression in both.
-
-
-## Evidence
-
-A fair comparison is specific to implementation, workload and hardware.
-
-- **Design or comparison obligation:** Publish Go version, GC settings and exact Atto target and revision.
-- **Failure mode:** A single GC setting is generalized to all Go applications.
-- **Proposed evaluation:** Repeat under several documented resource budgets.
-
-## Scheduling and admission as distinct comparison axes
-
-Go's goroutines and channels offer an established managed-runtime approach to concurrency. The Atto design places additional emphasis on actor authority, explicit suspension and lifetime-accounted admission. An equivalent experiment should not compare an unbounded goroutine-per-request implementation with a bounded actor system and attribute all differences to the languages. Both implementations need an explicit workload and resource policy.
-
-Consider a service with a hypothetical sustained capacity of 800 requests per second receiving 1,000 per second for two seconds. If it starts empty and accepts everything, approximately 400 requests accumulate in the simplified fluid model. A bounded queue will instead require a specified wait, rejection or shedding policy. Count unsuccessful and late operations as well as successful throughput. Neither a goroutine nor an actor automatically eliminates overload.
-
-| Axis | Comparison control |
-|---|---|
-| Concurrency | Equivalent outstanding-work limits |
-| Communication | Same payload ownership and closure outcomes |
-| Cancellation | Same logical versus physical settlement contract |
-| Memory | Live, retained and host-runtime allocations separately |
-| Scheduling | Same worker eligibility and offered traffic |
-
-Use idiomatic Go code with documented channel and cancellation behavior, and a qualified Atto target implementing the same contract. Record Go GC settings and resource ceilings rather than generalizing one configuration to all workloads. If the Atto backend uses a managed host, include its collector and runtime footprint as well. Test slow consumers, lost readiness notifications, late completion and cancellation. See [Paper 41](41-backpressure.html), [Paper 28](28-tail-latency.html) and [Paper 07](07-execution-context-and-scheduling.html).
-
-## Research acceptance boundary
-
-These are proposed design and evaluation requirements, not executed results. A report must identify workload, target, toolchain, source revision, expected outcomes and actual execution receipts. A result on one backend does not establish parity.
-
-## Reference documentation
-
-- [Go garbage collection guide](https://go.dev/doc/gc-guide)
-- [Effective Go: concurrency](https://go.dev/doc/effective_go)
-
-## What would establish the claim?
-
-Benchmark equal workloads with actual Go GC settings and named Atto target; no universal superiority claim.
-
-**Evidence boundary:** No new tests, benchmarks or formal proofs are reported here. Backend support and production readiness require separate exact-revision receipts.
-
-Related foundation: [Paper 07](07-execution-context-and-scheduling.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
+- [The Go Memory Model](https://go.dev/ref/mem)
+- [A Guide to the Go Garbage Collector](https://go.dev/doc/gc-guide)
+- [Go 1.14 release notes (asynchronous preemption)](https://go.dev/doc/go1.14#runtime), [Go 1.25 release notes](https://go.dev/doc/go1.25), [Go 1.26 release notes](https://go.dev/doc/go1.26)
+- [Package `context`](https://pkg.go.dev/context), [Data race detector](https://go.dev/doc/articles/race_detector)
+- Related: [Paper 04](04-actor-runtime-and-concurrency.html), [Paper 28](28-tail-latency.html), [Paper 41](41-backpressure.html), [editorial evidence policy](README.html), [publication status](STATUS.html)

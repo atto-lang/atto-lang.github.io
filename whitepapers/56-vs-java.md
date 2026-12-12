@@ -2,168 +2,68 @@
 layout: whitepaper
 title: "AttoLang and Java: AOT, Tasks and Memory"
 permalink: /whitepapers/56-vs-java.html
-description: "Java offers a mature VM ecosystem, virtual threads and managed memory. Atto's design emphasizes portable AOT, explicit ownership and actor boundaries."
+description: "Modern Java offers virtual threads, low-pause collectors and native images, and still shares one heap across all threads. Atto targets the JVM as one backend while defining actor isolation and ownership in the language."
 ---
 
 # AttoLang and Java: AOT, Tasks and Memory
 
-**Technical Papers · Paper 56 · Version 0.4 · 12 December 2026**  
-**Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
+**Technical Papers · Paper 56 · Version 0.5 · 12 December 2026**  
+**Status:** Comparison paper. Statements about the other system come from its official documentation as of December 2026; Atto columns describe the design, not implemented or measured behaviour.
 
-## The thesis
+## Summary
 
-Java offers a mature VM ecosystem, virtual threads and managed memory. Atto's design emphasizes portable AOT, explicit ownership and actor boundaries.
-
-## The AttoLang direction
-
-Compare managed and native configurations separately, including startup, throughput, warmup, interop and libraries. A Java backend does not itself establish zero host GC.
+Java is both a comparison point and a host. Its strengths include virtual threads, mature garbage collectors, GraalVM Native Image and an enormous library ecosystem. Its concurrency model still lets every thread reach every object, and isolation depends on discipline. Atto defines isolation in the language: actors own their state, and messages transfer or share values under checked rules. Atto's Java/GraalVM backend runs on the JVM, so Atto-on-Java still has a host garbage collector even when guest code does not depend on one.
 
 <figure class="wp-figure">
   <img src="/whitepapers/assets/56-vs-java.svg" alt="Managed and native deployment trade-offs: Java VM and virtual threads; AttoLang actor and AOT design; Equivalent application scenarios. Record JVM and collector settings; Separate guest from host allocation." width="1200" height="420" loading="lazy" decoding="async">
   <figcaption>Conceptual relationship, not evidence of implementation. <a href="/whitepapers/assets/56-vs-java.svg" aria-label="Open full-size SVG diagram for paper 56">Open full-size diagram (SVG)</a></figcaption>
 </figure>
 
-## Design extension and worked example
+## How Java works today
 
-Compare a service that accepts concurrent requests, performs bounded CPU work and waits on an external dependency. Use a Java virtual-thread configuration, and where appropriate a separate native-image configuration, against a specified AttoLang target. Keep request deadlines and resource bounds equivalent.
+- **Virtual threads** (JDK 21, JEP 444) are cheap threads scheduled by the JDK onto a small pool of carrier threads. Blocking I/O unmounts the virtual thread instead of blocking the carrier. JDK 24 (JEP 491) removed most *pinning*: a virtual thread inside a `synchronized` block now unmounts too. Native frames still pin.
+- **Structured concurrency** (`StructuredTaskScope`) is still a preview API: JEP 533 is its seventh preview, in JDK 27. **Scoped values** became final in JDK 25 (JEP 506).
+- **Shared heap.** All threads share one heap. Safety comes from the Java Memory Model (happens-before via `volatile`, locks and `final` fields) and from correct use of `java.util.concurrent`. Nothing in the type system prevents a data race.
+- **Garbage collectors.** G1 is the default. ZGC (generational only, since JDK 23–24) and Shenandoah target sub-millisecond pauses at the cost of extra CPU and memory headroom.
+- **Native Image** (GraalVM) compiles ahead of time under a closed-world assumption. Reflection, dynamic proxies and resources must be declared at build time. Startup and memory improve sharply, and peak throughput can be lower than JIT without profile-guided optimisation.
+- **Project Leyden** caches class loading and linking and method profiles across runs (JEP 483 in JDK 24; JEPs 514 and 515 in JDK 25), improving startup without a closed world.
+- **Value classes** (Project Valhalla, JEP 401) have been integrated for JDK 28 as a preview. Until then every object has identity and a header, and arrays of objects are arrays of pointers.
+- **Foreign Function & Memory API** (JDK 22, JEP 454) replaces JNI for most native calls.
 
-## Task model
+## Where Atto's design differs
 
-Java virtual threads make thread-per-task designs practical for many blocking workloads.
+| Question | Java | Atto design |
+|---|---|---|
+| Isolation | By convention; any reference can be shared | Actor-owned state; transfer or immutable sharing only |
+| Blocking | Virtual threads make blocking cheap | Suspension is explicit (`suspends`); critical sections cannot suspend |
+| Task lifetime | `StructuredTaskScope` (preview) | Structured concurrency in the language design |
+| Memory | Tracing GC for everything | Ownership-based reclamation per actor; host GC remains on JVM targets |
+| Value layout | Identity objects until Valhalla | Flattened value types in the design ([Paper 27](27-flattened-value-types.html)) |
+| Failure | Exceptions; no supervision in the platform | Actor supervision with restart and escalation |
 
-- **Design or comparison obligation:** Distinguish virtual threads, platform threads and actor execution contexts.
-- **Failure mode:** A thread is treated as equivalent to a state-owning actor.
-- **Proposed evaluation:** Record tasks, scheduler activity and completion semantics.
+## Separate the host from the guest
 
+On Atto's Java backend, the JVM collects the memory Atto's runtime uses, and virtual threads may carry actor turns. Results from that backend therefore say something about Atto *semantics on the JVM*, not about Atto's native targets. A Java-backend benchmark cannot support a claim about zero-GC execution or native startup time, and the reverse holds too.
 
-## Isolation
+## Where Java is ahead
 
-Java permits shared objects with synchronization and concurrency libraries.
+Decades of JIT and GC engineering, excellent profilers (JFR, async-profiler), a huge ecosystem and well-understood operations. Virtual threads remove much of the cost that once favoured actor or reactive frameworks on the JVM. Atto has to beat plain virtual-thread Java on a defined metric, not just older thread-per-request Java.
 
-- **Design or comparison obligation:** Compare a safe state-owning Java design rather than assuming unsynchronized sharing.
-- **Failure mode:** One program benefits from removing a required coordination step.
-- **Proposed evaluation:** Exercise concurrent state transitions and check invariants.
+## A fair test
 
+Implement an order-matching service three ways: Java with virtual threads and `ConcurrentHashMap`, Java Native Image, and Atto (on its Java backend and on a native backend).
 
-## Blocking operations
+1. Measure startup to first request, RSS at idle and under load, p99 latency and throughput.
+2. Run with ZGC and with G1 and record GC CPU share.
+3. Inject a failing order handler and record blast radius.
+4. Introduce a deliberate data race in the Java version. Check whether tests catch it, and whether Atto rejects the equivalent program.
 
-The behavior of blocking depends on the operation and runtime configuration.
+Record JDK and GraalVM versions, GC flags, Atto commit and backend. No results exist yet.
 
-- **Design or comparison obligation:** Identify I/O paths and measure worker occupancy instead of assuming no blocking.
-- **Failure mode:** A long-running native or CPU-bound operation is hidden behind a task API.
-- **Proposed evaluation:** Mix short I/O tasks with long operations.
+## References
 
-
-## Managed heap
-
-Java provides managed memory, with different collectors and configuration choices.
-
-- **Design or comparison obligation:** Record heap, collector and allocation statistics for each managed execution.
-- **Failure mode:** A guest ownership policy is confused with zero host garbage collection.
-- **Proposed evaluation:** Inspect both runtime and guest memory measures.
-
-
-## Native image
-
-GraalVM Native Image compiles a closed-world application to a native executable with its own runtime characteristics.
-
-- **Design or comparison obligation:** Evaluate JVM and native image separately with documented configuration.
-- **Failure mode:** AOT is assumed to eliminate all managed allocation or collection.
-- **Proposed evaluation:** Measure allocation and collection behavior in the actual executable.
-
-
-## Startup
-
-JIT warmup, initialization and native executable startup are distinct factors.
-
-- **Design or comparison obligation:** Measure cold start, warmup and steady state with repeatable conditions.
-- **Failure mode:** A cold JVM result is compared only with a warmed native process.
-- **Proposed evaluation:** Report time to first successful request and steady-state measurements.
-
-
-## Reflection and interop
-
-Dynamic behavior and foreign interfaces can constrain native-image configuration.
-
-- **Design or comparison obligation:** Document reflection metadata, native libraries and adapter obligations.
-- **Failure mode:** One artifact omits an application feature to simplify deployment.
-- **Proposed evaluation:** Run the same feature and boundary tests.
-
-
-## Allocation elimination
-
-Escape analysis and representation can reduce allocation in particular workloads.
-
-- **Design or comparison obligation:** Compare generated artifacts or measured allocation rather than assuming an optimization occurred.
-- **Failure mode:** A source-level allocation is counted as an unavoidable runtime allocation.
-- **Proposed evaluation:** Profile temporary and retained objects.
-
-
-## Errors and cancellation
-
-Java exceptions and task cancellation mechanisms differ from proposed actor failure semantics.
-
-- **Design or comparison obligation:** Map the application-level outcome and cleanup requirements explicitly.
-- **Failure mode:** A caught exception is mistaken for completion of all owned work.
-- **Proposed evaluation:** Inject task failure and cancellation and inspect terminal state.
-
-
-## Libraries
-
-Java's mature library ecosystem is relevant to delivery and maintenance.
-
-- **Design or comparison obligation:** Include equivalent persistence, networking and observability dependencies.
-- **Failure mode:** A minimal example omits costly integrations.
-- **Proposed evaluation:** Measure implementation and integration effort.
-
-
-## Footprint
-
-Artifact size, heap, native memory and startup resources are different measures.
-
-- **Design or comparison obligation:** Report each independently with the target and runtime configuration.
-- **Failure mode:** Only packaged bytes are reported as total memory cost.
-- **Proposed evaluation:** Measure a running service at idle and load.
-
-
-## Evidence
-
-A Java backend or AOT artifact does not establish identical semantics across targets.
-
-- **Design or comparison obligation:** Pin compiler, runtime, collector, flags and guest tests.
-- **Failure mode:** Host-runtime behavior is generalized to every Atto backend.
-- **Proposed evaluation:** Publish per-target correctness and performance receipts.
-
-## Separate host technology from guest semantics
-
-Java virtual threads, conventional threads and native-image deployment represent distinct configurations. An Atto compiler targeting a Java ecosystem may reuse host scheduling or allocation mechanisms while imposing its own source-language restrictions. This creates two independent questions: whether the host implementation preserves the Atto contract, and whether the resulting deployment is competitive for a particular workload.
-
-Consider a request handler that validates input, waits on an external dependency and updates authoritative state. The Java and Atto implementations should use equivalent cancellation, error, concurrency and persistence rules. A cheap wait does not establish a safe mutation boundary; actor ownership is a semantic constraint rather than an inference from the host thread count.
-
-| Profile | Evidence to retain |
-|---|---|
-| Java managed execution | VM, collector, warmup and thread configuration |
-| Java native-image execution | Native artifact, build configuration and supported reflection/interop |
-| Atto managed target | Guest contract and host allocation/scheduling measurements |
-| Atto native AOT target | Exact emitted guest, ABI and native runtime measurements |
-
-For a hypothetical service, measure cold startup to first valid request, warmed steady-state throughput, p99 latency, memory residency and CPU cost independently. Keep the same resource budgets and persistence guarantees. Report build latency and artifact size separately; a startup gain may involve a larger build or artifact. Add slow foreign calls, allocation pressure and cancellation during I/O. A source-level borrow rule does not prove zero host GC, and a native image does not prove deterministic reclamation of every foreign resource.
-
-See [Paper 05](05-portable-aot-and-backends.html), [Paper 29](29-escape-analysis.html) and [Paper 10](10-performance-and-conformance.html).
-
-## Research acceptance boundary
-
-These are proposed design and evaluation requirements, not executed results. A report must identify workload, target, toolchain, source revision, expected outcomes and actual execution receipts. A result on one backend does not establish parity.
-
-## Reference documentation
-
-- [Java virtual threads](https://docs.oracle.com/en/java/javase/25/core/virtual-threads.html)
-- [GraalVM Native Image overview](https://docs.oracle.com/en/graalvm/jdk/24/docs/overview/)
-
-## What would establish the claim?
-
-Measure equivalent JVM and AOT configurations, report heap and collector settings and guest semantics.
-
-**Evidence boundary:** No new tests, benchmarks or formal proofs are reported here. Backend support and production readiness require separate exact-revision receipts.
-
-Related foundation: [Paper 05](05-portable-aot-and-backends.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
+- [JEP 444: Virtual Threads](https://openjdk.org/jeps/444), [JEP 491: Synchronize Virtual Threads without Pinning](https://openjdk.org/jeps/491)
+- [JEP 533: Structured Concurrency (Seventh Preview)](https://openjdk.org/jeps/533), [JEP 506: Scoped Values](https://openjdk.org/jeps/506)
+- [JEP 401: Value Classes and Objects (Preview)](https://openjdk.org/jeps/401), [JEP 483: Ahead-of-Time Class Loading & Linking](https://openjdk.org/jeps/483), [JEP 454: Foreign Function & Memory API](https://openjdk.org/jeps/454)
+- [GraalVM Native Image](https://www.graalvm.org/latest/reference-manual/native-image/)
+- Related: [Paper 05](05-portable-aot-and-backends.html), [Paper 07](07-execution-context-and-scheduling.html), [editorial evidence policy](README.html), [publication status](STATUS.html)

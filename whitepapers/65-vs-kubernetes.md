@@ -2,169 +2,70 @@
 layout: whitepaper
 title: "AttoLang and Kubernetes: Complementary Orchestration"
 permalink: /whitepapers/65-vs-kubernetes.html
-description: "Kubernetes manages containerized workloads and infrastructure; actor orchestration can manage application-level activations within those workloads."
+description: "Kubernetes reconciles containers and pods; Atto's runtime would reconcile actors inside those pods. This paper separates the two layers and shows where each must own capacity, health and rollout."
 ---
 
 # AttoLang and Kubernetes: Complementary Orchestration
 
-**Technical Papers · Paper 65 · Version 0.4 · 12 December 2026**  
-**Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
+**Technical Papers · Paper 65 · Version 0.5 · 12 December 2026**  
+**Status:** Comparison paper. Statements about the other system come from its official documentation as of December 2026; Atto columns describe the design, not implemented or measured behaviour.
 
-## The thesis
+## Summary
 
-Kubernetes manages containerized workloads and infrastructure; actor orchestration can manage application-level activations within those workloads.
-
-## The AttoLang direction
-
-The two operate at different boundaries. Use containers for process isolation, rollout and node capacity; use supervisors for actor admission, state and placement where supported.
+Kubernetes and an actor runtime solve the same kind of problem at different scales. Both compare desired state with observed state and restart, replace or reschedule what has drifted. Kubernetes does this for containers, using seconds-scale probes and process restarts. An Atto runtime would do it for actors inside a process, in microseconds and without a restart. Atto does not replace Kubernetes: it runs inside pods that Kubernetes schedules. The design question is which layer owns which decision.
 
 <figure class="wp-figure">
   <img src="/whitepapers/assets/65-vs-kubernetes.svg" alt="Complementary orchestration boundaries: Kubernetes workload orchestration; AttoLang in-process actor management; Layered deployment and recovery. Pods, controllers and desired state; Actor supervision and message processing." width="1200" height="420" loading="lazy" decoding="async">
   <figcaption>Conceptual relationship, not evidence of implementation. <a href="/whitepapers/assets/65-vs-kubernetes.svg" aria-label="Open full-size SVG diagram for paper 65">Open full-size diagram (SVG)</a></figcaption>
 </figure>
 
-## Design extension and worked example
+## How Kubernetes works
 
-Deploy an application containing several cooperating actors as a containerized service. Kubernetes can manage the application's workload replicas and container lifecycle, while an actor runtime may manage individual actors inside each process. Test pod replacement separately from an actor restart, and make durable state recovery explicit.
+- **Reconciliation.** Controllers watch the API server and act to move observed state towards the declared spec. Everything — Deployments, ReplicaSets, StatefulSets, the HorizontalPodAutoscaler — is a controller.
+- **Rolling updates.** A Deployment replaces pods gradually. The defaults are `maxSurge: 25%` and `maxUnavailable: 25%`. A pod counts as available only after its readiness probe passes.
+- **Health.** *Liveness* probes restart a container, *readiness* probes remove it from Service endpoints, and *startup* probes hold off the other two during slow starts.
+- **Restart back-off.** A container that keeps crashing restarts with exponentially growing delays, capped at five minutes (`CrashLoopBackOff`).
+- **Shutdown.** On termination the kubelet sends `SIGTERM`, waits `terminationGracePeriodSeconds` (30 by default), then sends `SIGKILL`. Draining is the application's job.
+- **Resources.** *Requests* drive scheduling. *Limits* are enforced by cgroups: CPU over the limit is throttled, and memory over the limit gets the container OOM-killed. Since Kubernetes 1.35, CPU and memory can be resized in place without recreating the pod.
+- **Stateful workloads.** StatefulSets give pods stable names and volumes. A PodDisruptionBudget limits voluntary evictions.
+- **Sidecars.** Since 1.33, init containers with `restartPolicy: Always` run as proper sidecars that start before and stop after the main container.
 
-## Layer distinction
+## What each layer should own
 
-Kubernetes orchestrates workloads and infrastructure-facing objects rather than individual language-level method calls.
+| Concern | Kubernetes | Atto runtime |
+|---|---|---|
+| Unit | Pod / container | Actor |
+| Failure detection | Probes, seconds | Supervisor notification on actor failure, immediately |
+| Restart | Container restart with back-off | Actor restart; process keeps running |
+| Rollout | New pods ([Paper 43](43-rolling-upgrades.html)) | New actor version in running pods ([Paper 69](69-rapid-actor-deployment.html)) |
+| Capacity | CPU/memory requests and limits per container | Mailbox and heap budgets per actor, inside the container's limits |
+| State identity | StatefulSet ordinal and volume | Logical actor identity and generation |
+| Placement | Scheduler chooses nodes | Runtime places actors on processes and cores |
 
-- **Design or comparison obligation:** Draw the process, container and actor boundaries explicitly.
-- **Failure mode:** Actors are counted as interchangeable with pods.
-- **Proposed evaluation:** Inventory runtime objects at each layer.
+The two layers need to agree in three places:
 
+- **Readiness must reflect actors.** A pod should report ready only when the actors it hosts are ready, or Kubernetes will route traffic to a pod whose actors are still starting.
+- **Shutdown must drain actors.** On `SIGTERM` the runtime should stop admitting messages and hand off or persist actor state within the grace period.
+- **Budgets must nest.** Actor heap and mailbox budgets have to sum to less than the container memory limit, or the kernel's OOM killer, not the runtime, decides what dies.
 
-## Desired state
+## Where Kubernetes is ahead
 
-Kubernetes controllers reconcile observed workload state toward a desired configuration.
+Kubernetes is the de facto standard for running containers. It has a large ecosystem (service meshes, operators, autoscalers) and handles concerns Atto never will, such as node failure, networking, volumes and multi-tenant scheduling. Atto should integrate with it, not compete.
 
-- **Design or comparison obligation:** Distinguish declarative workload reconciliation from actor protocol state transitions.
-- **Failure mode:** A controller reconciliation is treated as an actor transaction.
-- **Proposed evaluation:** Observe a replica change independently of application messages.
+## A fair test
 
+Deploy the same service two ways: one actor per pod, and many actors per pod with Atto supervision.
 
-## Scheduling
+1. Crash one actor repeatedly. Compare time to recovery and the effect on other actors (pod restart against actor restart).
+2. Roll out a new version. Compare time to complete, dropped requests, and connections reset.
+3. Exceed memory. Record whether the runtime rejects work or the container is OOM-killed.
+4. Send `SIGTERM` under load and count lost in-flight messages.
 
-Kubernetes schedules pods subject to resource and placement constraints.
+Record Kubernetes version, resource settings, Atto backend and commit. No results exist yet.
 
-- **Design or comparison obligation:** Separate pod placement from scheduling actors on application workers.
-- **Failure mode:** Pod resource requests are mistaken for per-actor CPU reservations.
-- **Proposed evaluation:** Measure both allocated pod resources and actual actor workload.
+## References
 
-
-## Supervision
-
-A container restart and an actor restart occur at different failure boundaries.
-
-- **Design or comparison obligation:** Assign each recovery policy to the layer that observes the relevant failure.
-- **Failure mode:** Both layers repeatedly restart one another without resolving the underlying fault.
-- **Proposed evaluation:** Inject a handler failure and then a process exit.
-
-
-## Health
-
-Container probes and application-level health checks represent different signals.
-
-- **Design or comparison obligation:** Define readiness in terms of ability to serve requests and liveness in terms of documented recovery policy.
-- **Failure mode:** Temporary dependency slowdown triggers unnecessary replacement.
-- **Proposed evaluation:** Exercise dependency degradation and record probe decisions.
-
-
-## Scaling
-
-Replica scaling changes the number of application instances.
-
-- **Design or comparison obligation:** Specify how actor identities, routing and ownership adapt to replicas.
-- **Failure mode:** Increasing replicas accidentally creates competing writers for the same state.
-- **Proposed evaluation:** Scale replicas and verify ownership and routing invariants.
-
-
-## Rolling updates
-
-Deployment rollouts can replace pods gradually.
-
-- **Design or comparison obligation:** Coordinate pod readiness with message admission, draining and application compatibility.
-- **Failure mode:** An infrastructure rollout is mistaken for safe migration of actor state.
-- **Proposed evaluation:** Deploy a new version under load and track pending requests.
-
-
-## Persistence
-
-Workload replacement does not automatically preserve process memory.
-
-- **Design or comparison obligation:** Use an explicit durable-storage and recovery design for state that must survive.
-- **Failure mode:** A recreated pod starts with empty state despite earlier acknowledged writes.
-- **Proposed evaluation:** Terminate a pod and verify recovered committed data.
-
-
-## Networking
-
-Services and network policy address connectivity at the cluster layer.
-
-- **Design or comparison obligation:** Keep application message routing and authentication explicit.
-- **Failure mode:** Network reachability is mistaken for protocol authorization.
-- **Proposed evaluation:** Check permitted and denied application requests.
-
-
-## Resource limits
-
-Container resource settings constrain processes rather than every logical actor individually.
-
-- **Design or comparison obligation:** Combine workload limits with application-level admission and memory accounting.
-- **Failure mode:** One overloaded actor consumes the entire shared process budget.
-- **Proposed evaluation:** Drive a single hot actor and inspect unrelated request progress.
-
-
-## Observability
-
-Cluster events and application traces are complementary sources of evidence.
-
-- **Design or comparison obligation:** Correlate deployment revision, pod identity and actor or request identity.
-- **Failure mode:** An aggregate pod metric conceals actor-specific backlog.
-- **Proposed evaluation:** Trace an overloaded request across both layers.
-
-
-## Evidence
-
-The two technologies solve different problems and may be used together.
-
-- **Design or comparison obligation:** Evaluate deployment availability and actor correctness independently.
-- **Failure mode:** A successful rollout is treated as proof of lossless actor migration.
-- **Proposed evaluation:** Record actual workload, storage, failure and completion evidence.
-
-## Nested reconciliation and capacity ownership
-
-Kubernetes workload orchestration and application-level actor placement address different resources. A host controller can manage process replicas and infrastructure placement while an actor controller assigns logical identities within those processes. A viable combined design has explicit ownership of desired-state decisions and avoids two controllers repeatedly undoing one another's work.
-
-Consider a hypothetical deployment with four eligible host processes and 64 keyed actor partitions. The actor controller wants to move a hot partition away from a saturated worker. The host controller may independently replace a process or reduce capacity. A placement plan must reserve resources against the actual eligible host budget, and a host becoming unavailable must invalidate the corresponding reservation or move attempt. Actor count is not a substitute for process-level CPU and memory limits.
-
-| Boundary | Responsible contract |
-|---|---|
-| Host placement and replacement | Infrastructure controller and resource policy |
-| Actor activation and key ownership | Application authority and fenced placement |
-| Queue pressure and execution | Actor runtime admission and scheduler |
-| Durable state | Qualified storage and recovery protocol |
-| Service readiness | Actual domain capability and current authority |
-
-Test a controller restart, process eviction during migration, resource pressure, stale host observations and incompatible artifact rollout. Assert that no key range gains competing write authority, reservations reconcile, and failed readiness prevents unsafe admission. Measure convergence, successful request outcomes, resource use and operational work. Actor-level orchestration should not be credited with replacing infrastructure isolation or storage guarantees it does not implement.
-
-See [Paper 37](37-platform-engineering.html), [Paper 38](38-actor-orchestration.html) and [Paper 42](42-resource-accounting.html).
-
-## Research acceptance boundary
-
-These are proposed design and evaluation requirements, not executed results. A report must identify workload, target, toolchain, source revision, expected outcomes and actual execution receipts. A result on one backend does not establish parity.
-
-## Reference documentation
-
-- [Kubernetes workloads](https://kubernetes.io/docs/concepts/workloads/)
-- [Kubernetes Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)
-
-## What would establish the claim?
-
-Compare operational cost, scaling granularity and recovery while preserving equivalent isolation and availability.
-
-**Evidence boundary:** No new tests, benchmarks or formal proofs are reported here. Backend support and production readiness require separate exact-revision receipts.
-
-Related foundation: [Paper 04](04-actor-runtime-and-concurrency.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
+- [Kubernetes: Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/), [Pod lifecycle](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/), [Probes](https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/)
+- [Resource management for pods and containers](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/), [In-place pod resize GA (1.35)](https://kubernetes.io/blog/2025/12/19/kubernetes-v1-35-in-place-pod-resize-ga/)
+- [Sidecar containers](https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/)
+- Related: [Paper 37](37-platform-engineering.html), [Paper 38](38-actor-orchestration.html), [editorial evidence policy](README.html), [publication status](STATUS.html)

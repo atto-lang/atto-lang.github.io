@@ -2,163 +2,65 @@
 layout: whitepaper
 title: "AttoLang and Orleans: Virtual Actors"
 permalink: /whitepapers/64-vs-orleans.html
-description: "Orleans offers virtual actor activation and distributed application abstractions. Atto Theatre proposes a related logical identity and lifecycle direction."
+description: "Orleans' virtual actors are always addressable, activate on demand and favour availability over a strict single-activation guarantee. Atto adopts logical identity and on-demand activation, and adds generation fencing, checked payload ownership and bounded admission."
 ---
 
 # AttoLang and Orleans: Virtual Actors
 
-**Technical Papers · Paper 64 · Version 0.4 · 12 December 2026**  
-**Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
+**Technical Papers · Paper 64 · Version 0.5 · 12 December 2026**  
+**Status:** Comparison paper. Statements about the other system come from its official documentation as of December 2026; Atto columns describe the design, not implemented or measured behaviour.
 
-## The thesis
+## Summary
 
-Orleans offers virtual actor activation and distributed application abstractions. Atto Theatre proposes a related logical identity and lifecycle direction.
-
-## The AttoLang direction
-
-Compare placement, activation uniqueness, state stores, reentrancy, reminders and failure semantics; no claim of complete Theatre equivalence.
+Orleans introduced *virtual actors*. A grain always exists logically, is activated on its first call, is deactivated when idle, and can be called without knowing where it runs. This removes most lifecycle code from applications. Orleans favours availability: during failures, two activations of the same grain can briefly exist, and correctness then depends on storage concurrency checks. Atto takes the virtual-identity idea and makes the activation *generation* explicit, so stale activations are fenced at the storage boundary ([Paper 08](08-durable-actors-and-hot-upgrades.html)).
 
 <figure class="wp-figure">
   <img src="/whitepapers/assets/64-vs-orleans.svg" alt="Virtual actors and durable entity lifecycle: Orleans virtual actors and grains; AttoLang explicit actor lifecycle design; Shared entity-service workload. Grain addressing and activation; Ownership, supervision and migration." width="1200" height="420" loading="lazy" decoding="async">
   <figcaption>Conceptual relationship, not evidence of implementation. <a href="/whitepapers/assets/64-vs-orleans.svg" aria-label="Open full-size SVG diagram for paper 64">Open full-size diagram (SVG)</a></figcaption>
 </figure>
 
-## Design extension and worked example
+## How Orleans works
 
-Implement a stateful shopping-cart service addressed by cart identifier. Compare activation after an idle period, concurrent requests, storage failure and worker restart. Use a documented Orleans grain configuration and a named AttoLang runtime capability, with the same durability and response requirements.
+- **Virtual identity.** A grain reference is a type plus a key (GUID, integer or string). Calling it activates the grain on some silo if no activation exists. The grain directory maps the identity to its current activation.
+- **Turns.** A grain processes one request at a time, and an `await` inside a grain method does not let other requests in. This is non-reentrant by default. `[Reentrant]`, `[AlwaysInterleave]` and `[ReadOnly]` relax it. Two non-reentrant grains that call each other in a cycle deadlock until the response timeout (30 seconds by default) fires.
+- **Deactivation.** Idle grains are collected after a configurable age. A grain can request `DeactivateOnIdle()` or opt out with `KeepAlive`. In-memory state is lost on deactivation unless persisted.
+- **Placement.** Pluggable strategies include random, prefer-local, hash-based, activation-count-based and resource-optimised. Since Orleans 7.2, a grain can migrate to another silo with its in-memory state (`MigrateOnIdle`).
+- **Persistence.** `IPersistentState<T>` loads state on activation and writes it when the grain calls `WriteStateAsync`. Providers use ETags for optimistic concurrency, which is what protects state when a duplicate activation exists.
+- **Single activation is not strict.** The default directory prefers availability: during silo failures or partitions, two activations of one grain can exist briefly.
+- **Versioning.** Grain interfaces carry version numbers, and silos running different builds can coexist during rolling upgrades ([Paper 69](69-rapid-actor-deployment.html)).
+- **Messages** are serialised between silos and *copied* by default within a silo. Types marked `[Immutable]` skip the copy.
 
-## Virtual identity
+## Where Atto's design differs
 
-Orleans grains are virtual actors addressed through logical identities.
+| Question | Orleans | Atto design |
+|---|---|---|
+| Activation | Implicit on first call | Logical identity resolved to an activation with a generation number |
+| Duplicate activation | Possible briefly; ETags catch conflicting writes | Old generation fenced at storage commit |
+| Reentrancy | Off by default; attributes to allow interleaving | Turn contract declared per actor ([Paper 04](04-actor-runtime-and-concurrency.html)) |
+| Payloads | Deep copy unless `[Immutable]` | Transfer or immutable sharing, checked at compile time |
+| Overload | Request queue per activation; timeouts | Bounded admission with explicit result |
+| Supervision | None; a failed call faults the caller's task | Supervisor restart and escalation |
+| Runtime | .NET | Native, JVM, .NET and Wasm targets |
 
-- **Design or comparison obligation:** Distinguish an entity's logical identity from an activation's process address.
-- **Failure mode:** A stopped activation is confused with deletion of the entity.
-- **Proposed evaluation:** Address the same entity before and after an activation change.
+## Where Orleans is ahead
 
+Orleans has run large production services such as Xbox and Halo back ends, and it has mature clustering, persistence, streams and dashboard tooling. Its virtual-actor model is proven at scale. Atto's virtual identity has no distributed runtime yet.
 
-## Activation
+## A fair test
 
-Orleans manages activation and deactivation through its runtime lifecycle.
+Model a player-session grain or actor with persisted inventory, on a three-node cluster.
 
-- **Design or comparison obligation:** Compare the explicit conditions for availability and state initialization.
-- **Failure mode:** A request reaches a handler before necessary state has been restored.
-- **Proposed evaluation:** Exercise first access and reactivation with persisted state.
+1. Kill a node mid-write and partition another. Record whether two activations ever both commit.
+2. Create a call cycle between two entities and record what happens (Orleans: timeout).
+3. Send a large mutable payload and measure copy cost against transfer.
+4. Measure activation latency, p99 call latency and memory per idle entity.
 
+Record Orleans and .NET versions, storage provider, Atto backend and commit. No results exist yet.
 
-## Scheduling
+## References
 
-Grain execution and reentrancy have documented concurrency rules.
-
-- **Design or comparison obligation:** Pin scheduling and reentrancy settings for the Orleans baseline.
-- **Failure mode:** Default concurrency behavior is assumed to cover all configurations.
-- **Proposed evaluation:** Submit simultaneous requests and verify state invariants.
-
-
-## State ownership
-
-Logical entity ownership and memory aliasing are distinct concerns.
-
-- **Design or comparison obligation:** Compare persistent state, mutable working state and message payload contracts.
-- **Failure mode:** A single logical identity is presented as proof of static alias safety.
-- **Proposed evaluation:** Review payload transfer and test concurrent mutation.
-
-
-## Persistence
-
-Orleans can integrate storage providers for grain state.
-
-- **Design or comparison obligation:** Select storage with equivalent durability and failure behavior.
-- **Failure mode:** An in-memory comparison is presented as durable processing.
-- **Proposed evaluation:** Interrupt operations before and after a durable write.
-
-
-## Deactivation
-
-Idle entity cleanup affects memory and request latency.
-
-- **Design or comparison obligation:** Match idle policy and state recovery obligations where possible.
-- **Failure mode:** A short-lived activation silently discards an unfinished request.
-- **Proposed evaluation:** Measure reactivation and observe in-flight work.
-
-
-## Placement
-
-Runtime placement decisions can move work among available hosts.
-
-- **Design or comparison obligation:** Document topology, placement policy and resource constraints.
-- **Failure mode:** Different CPU or memory budgets are attributed to language design.
-- **Proposed evaluation:** Run equivalent multi-host configurations.
-
-
-## Failure recovery
-
-Host failure requires application-visible decisions about retries and state.
-
-- **Design or comparison obligation:** Specify which requests may be retried and how duplicate effects are detected.
-- **Failure mode:** A restarted activation is assumed to complete all earlier requests.
-- **Proposed evaluation:** Interrupt a request and reconcile recorded effects.
-
-
-## Communication
-
-Remote calls differ from ordinary local method execution in latency and failures.
-
-- **Design or comparison obligation:** Match serialization, timeout and response semantics.
-- **Failure mode:** A local invocation is compared directly with a network round trip.
-- **Proposed evaluation:** Record both local and remote paths separately.
-
-
-## Resource pressure
-
-Large entity populations require accounting for resident activations and queues.
-
-- **Design or comparison obligation:** Use the same number of active entities and workload distribution.
-- **Failure mode:** Dormant identities are counted as fully resident actors.
-- **Proposed evaluation:** Report identities, activations, resident bytes and active work.
-
-
-## Operational ecosystem
-
-Orleans integrates with the .NET ecosystem and its tooling.
-
-- **Design or comparison obligation:** Compare storage, diagnostics, deployment and dependency integration.
-- **Failure mode:** A minimal demonstration omits essential production integration effort.
-- **Proposed evaluation:** Diagnose an induced storage slowdown in both implementations.
-
-
-## Evidence
-
-Virtual-actor semantics, static ownership and operational readiness are separate dimensions.
-
-- **Design or comparison obligation:** State the exact runtime version, persistence provider and available Atto features.
-- **Failure mode:** A proposed actor migration mechanism is described as shipped support.
-- **Proposed evaluation:** Publish execution receipts and mark incomplete scenarios.
-
-## Virtual identity, activation and state authority
-
-Orleans provides a useful architectural reference for virtual actors whose logical identities need not match their current physical residency. Atto's proposed durable actor design investigates a related separation of identity, activation, ownership and execution profile. The useful comparison is the exact lifecycle contract, including the allowed degree of interleaving and the persistence behavior, not the superficial similarity of actor names.
-
-Consider a keyed inventory entity accessed by two simultaneous requests when it is not resident. An activation manager may combine those requests into one bounded startup attempt. The entity cannot safely accept authoritative writes before its required state is restored and its authority is established. Passivation racing with a newly admitted command needs explicit settlement or durable transfer; an idle timer alone cannot establish that no obligation remains.
-
-Evaluate default and explicitly selected concurrency policies of the compared implementations. Do not assume every virtual actor permits or forbids the same interleaving. A request awaiting an external response can create different state-access hazards depending on the contract. Persistence adapters must be qualified independently, including ambiguous writes and recovery after host loss.
-
-Propose a corpus covering concurrent first access, idle eviction, restart, duplicate commands, incompatible state versions and a late callback. Measure activation latency, resident and staged memory, successful offered operations and recovery outcomes. Match storage semantics and actor residency policies. The Atto comparison requires actual guest and host integration rather than a conceptual virtual-actor model alone.
-
-See [Paper 40](40-serverless-actors.html), [Paper 43](43-rolling-upgrades.html) and [Paper 50](50-embedded-state.html).
-
-## Research acceptance boundary
-
-These are proposed design and evaluation requirements, not executed results. A report must identify workload, target, toolchain, source revision, expected outcomes and actual execution receipts. A result on one backend does not establish parity.
-
-## Reference documentation
-
-- [Orleans overview](https://learn.microsoft.com/en-us/dotnet/orleans/overview)
-- [Orleans grain lifecycle](https://learn.microsoft.com/en-us/dotnet/orleans/grains/grain-lifecycle)
-
-## What would establish the claim?
-
-Test duplicate activation, failover, persistence and hot-key behavior under identical constraints.
-
-**Evidence boundary:** No new tests, benchmarks or formal proofs are reported here. Backend support and production readiness require separate exact-revision receipts.
-
-Related foundation: [Paper 08](08-durable-actors-and-hot-upgrades.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
+- [Orleans overview](https://learn.microsoft.com/dotnet/orleans/overview), [Grain lifecycle](https://learn.microsoft.com/dotnet/orleans/grains/grain-lifecycle), [Activation collection](https://learn.microsoft.com/dotnet/orleans/host/configuration-guide/activation-collection)
+- [Request scheduling and reentrancy](https://learn.microsoft.com/dotnet/orleans/grains/request-scheduling), [Grain placement](https://learn.microsoft.com/dotnet/orleans/grains/grain-placement), [Grain persistence](https://learn.microsoft.com/dotnet/orleans/grains/grain-persistence/)
+- Bernstein et al., [“Orleans: Distributed Virtual Actors for Programmability and Scalability”](https://www.microsoft.com/en-us/research/publication/orleans-distributed-virtual-actors-for-programmability-and-scalability/) (MSR-TR-2014-41)
+- [GitHub issue #2428: strong single-activation guarantee](https://github.com/dotnet/orleans/issues/2428)
+- Related: [Paper 18](18-distributed-state.html), [Paper 20](20-location-transparent-actors.html), [editorial evidence policy](README.html), [publication status](STATUS.html)

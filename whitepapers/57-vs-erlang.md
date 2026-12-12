@@ -7,7 +7,7 @@ description: "Erlang/OTP demonstrates practical supervision and isolated process
 
 # AttoLang and Erlang: Fault Tolerance and Actors
 
-**Technical Papers · Paper 57 · Version 0.4 · 12 December 2026**  
+**Technical Papers · Paper 57 · Version 0.5 · 12 December 2026**  
 **Status:** Architecture comparison and proposed evaluation; no new implementation, benchmark or formal proof claim.
 
 ## Atto Theatre vs. Erlang/OTP — fault-tolerant actor systems beyond the virtual machine
@@ -42,6 +42,15 @@ The [accepted architecture](https://github.com/atto-lang/atto-spec/blob/main/arc
 | Maturity | Decades of operational use | Design and development; not OTP-equivalent certification |
 
 ## Supervision and overload
+
+Facts about OTP that the comparison depends on:
+
+- An Erlang `supervisor` allows 1 restart in 5 seconds by default (`intensity`, `period`) before it shuts down its children and fails itself. Elixir's `Supervisor` defaults to 3 in 5.
+- Mailboxes are unbounded. A process that falls behind grows until the node runs out of memory, unless `max_heap_size` kills it or the application sheds load. `message_queue_data = off_heap` keeps large queues out of the process heap.
+- Messages are copied between process heaps, except binaries over 64 bytes, which are reference-counted and shared.
+- Erlang is dynamically typed. Dialyzer (success typing) and WhatsApp's eqWAlizer add static checking, and neither checks the messages exchanged between processes.
+- Since OTP 24 the BEAM compiles to native code with the BeamAsm JIT on x86-64 and AArch64.
+- Hot code loading keeps at most two versions of a module. In practice most teams deploy by rolling restart ([Paper 69](69-rapid-actor-deployment.html)).
 
 OTP supervisors apply restart strategies, child policies and restart intensity limits; exhaustion can escalate to a parent. Director aims to preserve comparable policy semantics while separating ordinary DATA from authenticated supervisor CONTROL. Static checks can prevent some invalid operations, but external failures, exhausted resources and application bugs still require recovery.
 
