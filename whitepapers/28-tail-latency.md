@@ -7,7 +7,7 @@ description: "Average throughput hides pauses, contention and queue buildup. Pre
 
 # Predictable Tail Latency and Low-Latency Computing
 
-**Technical Papers · Paper 28 · Version 0.2 · 11 December 2026**  
+**Technical Papers · Paper 28 · Version 0.4 · 11 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,41 @@ Scheduler, target runtime and toolchain alter results.
 - **Design obligation:** Hold semantics and workload constant while recording target-specific metrics.
 - **Failure mode:** A fast host-side test may not exercise compiled actor work.
 - **Proposed evaluation:** Publish guest execution and resource receipts for each backend.
+
+## A workload model rather than an average
+
+Measure latency from the scheduled arrival of a request to its observed terminal outcome. On a serialized actor, the path can include admission delay, mailbox residence, runnable-to-running delay, handler work, dependency waits and reply delivery. A real trace may overlap work or visit several queues; add durations only along a non-overlapping critical path. Percentiles of individual stages cannot in general be summed to obtain the end-to-end percentile.
+
+A simple hypothetical FIFO actor illustrates head-of-line blocking. A report occupies the only worker for 40 ms. Ten independent lookups, each requiring 0.5 ms of service, arrive simultaneously just after the report begins. Assuming no preemption, no other work, and negligible overhead, their response times are approximately 40.5 through 45 ms despite each lookup requiring only half a millisecond of CPU time. If an independent worker can serve the lookups from a valid snapshot, the corresponding idealized times are 0.5 through 5 ms. This is a constructed example, not a measurement, and it says nothing about snapshot cost or whether such concurrency is legal for the actual actor contract.
+
+Under stable arrivals, Little's law relates time-averaged population, throughput and residence time for a consistently defined system boundary: N = λW. It does not supply the p99 or a deadline guarantee. At 500 admitted requests per second and a mean residence of 20 ms, the mean in-system population is ten requests under the steady-state assumptions. A capacity of ten does not follow as a safe queue size; burstiness and service variance still matter.
+
+## Design a load test that cannot hide overload
+
+| Proposed lane | Offered load | Question |
+|---|---|---|
+| Cold start | Small fixed batch after process start | Initialization, cold pages and compilation |
+| Steady state | Open-loop arrival sweep | Where does latency or goodput first degrade? |
+| Mixed service times | Short operations plus rare long ones | Head-of-line blocking and fairness |
+| Burst recovery | Fixed-duration burst above capacity | Peak backlog and time to drain |
+| Dependency fault | Fixed-rate arrivals during injected delay | Retry amplification and deadline outcomes |
+| Memory pressure | Equivalent workload with controlled live-set growth | Retention, allocator and host pauses |
+
+For each lane retain offered count, accepted count, successful completions, errors, rejections, timeouts, and outstanding requests at the observation cutoff. Treat late successes according to a predefined SLO rule; do not remove failed requests from the denominator. A histogram over successful requests can be useful when accompanied by a separate offered-work success-by-deadline fraction. An open-loop generator needs its own scheduling-lag measurement; if it cannot sustain the requested schedule, mark that run invalid or disclose the actual offered arrival process.
+
+Report p50, p95, p99 and p99.9 with sample counts and per-run variability. A 1,000-request run has only about one expected observation in the worst 0.1% under independent sampling; it provides weak evidence about p99.9. Correlated pauses reduce effective independent information further. Retain time series and repeat runs, including warmup policy, power settings, core count, scheduling profile, target and compiler flags. No benchmark results are supplied here.
+
+## Budget accounting and hard deadlines
+
+For a restricted fixed-priority single-core task model with known bounded execution costs, blocking and higher-priority interference, a response-time analysis can iterate a candidate R using own execution C, blocking B and the sum of higher-priority arrivals during R multiplied by their costs. Such analysis requires a defined release model, bounded interference and justified worst-case costs; it does not apply directly to an arbitrary actor runtime with dynamic messages and unconstrained foreign calls. Admission and queue residence must be part of the response-time boundary.
+
+Actor-owned arenas, bounded cleanup and explicit suspension can reduce sources of variability; they do not eliminate scheduler interference, memory faults, OS preemption, foreign-call stalls or managed-runtime pauses. Reserve and prefault memory only where the platform supports and verifies it. Treat a missed deadline as an observed violation, not merely a slow sample. A hard-real-time claim requires target-specific timing analysis with the full environment contract; an empirical percentile SLO is a separate and narrower commitment.
+
+## Comparative experiment and falsification
+
+Compare a common serialized baseline, a split-report design, and a bounded-admission design under identical offered schedules, input mix and observable correctness. Run a negative control that deliberately puts a long operation on the same worker. Verify that the instrumentation reports its queue delay instead of attributing the delay to the short handler. Inject cancellation after a dependency commits and test that the deadline policy does not silently duplicate work.
+
+The [pinned runtime draft](https://github.com/atto-lang/atto-language-specs.md/blob/17056c6719e852f1cf3be8b868bf536915c7af14/spec/compiler-runtime-contract.md#52-actor-arenas-and-real-time-profiles) distinguishes native real-time targets from general managed-runtime execution. Record host/runtime pauses rather than inferring their absence from a backend name. See [Paper 41](41-backpressure.html) for bounded admission and [Paper 25](25-deterministic-reclamation.html) for reclamation latency.
 
 ## Research acceptance boundary
 

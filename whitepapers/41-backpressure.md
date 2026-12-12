@@ -7,7 +7,7 @@ description: "Unbounded queues convert temporary overload into memory growth and
 
 # Backpressure, Admission Control and Overload Protection
 
-**Technical Papers · Paper 41 · Version 0.3 · 11 December 2026**  
+**Technical Papers · Paper 41 · Version 0.4 · 11 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,41 @@ Backpressure needs concurrency, memory and guest-level tests.
 - **Design obligation:** Check admission linearization, no lost ownership and bounded resources under overload.
 - **Failure mode:** A single-threaded queue test cannot establish concurrent closure behavior.
 - **Proposed evaluation:** Run stress, controlled interleavings and per-backend receipts.
+
+## Admission is a resource transaction
+
+A queue capacity is only meaningful if reservation, acceptance and release share a coherent accounting protocol. Define separate limits for queued message count, charged payload bytes, reserved-but-not-published work, in-service work and blocked producers. A message's charge must include any relevant retained backing storage, not merely the size of a handle. Shared backing allocations need an explicit charging policy that neither double-counts for the same budget nor permits unaccounted retention.
+
+Consider a proposed queue state with Q published entries, R reserved entries and a count limit K. Admission may reserve one entry only when the mailbox is open and Q + R is below K. A parallel byte ledger must also permit the reservation; checking the two limits independently and committing later is unsafe. Publish turns one reservation into one queued entry without increasing total occupancy. Abort returns the reservation and its ownership disposition. Dequeue reduces queue occupancy, but retained memory remains charged in the in-service ledger until it actually leaves the domain.
+
+| State | Payload authority | Accounting requirement |
+|---|---|---|
+| Offered | Sender or documented caller owner | No queue credit consumed |
+| Reserved | Explicit transfer-in-progress authority | Count and byte credit held |
+| Published | Mailbox or transport owner | Reservation converted to occupancy |
+| In service | Consumer or designated handler | In-flight work charged |
+| Rejected / aborted | Defined failure disposition | Credit restored once |
+| Terminal | Cleanup or transfer settled | All local charges reconciled |
+
+The exact ownership result of a rejected take is API-specific and cannot be inferred from an error tag alone. Closing the mailbox must fence new reservations and settle pre-existing ones under one documented rule. Admission does not certify durable delivery or business completion, as the [pinned runtime contract](https://github.com/atto-lang/atto-language-specs.md/blob/17056c6719e852f1cf3be8b868bf536915c7af14/spec/compiler-runtime-contract.md#6-actor-mailbox-supervisor-and-channel-abi) explicitly distinguishes.
+
+## Quantitative example: a finite burst
+
+Assume a fluid approximation with service capacity 500 operations/s, offered rate 1,000 operations/s for 400 ms, an initially empty queue and a 100-operation waiting limit. Ignore discrete-event rounding and all other bottlenecks. The backlog grows at 500 operations/s until it hits 100 at 200 ms. During the remaining 200 ms, approximately 100 offers must be rejected, deferred upstream or otherwise shed. At the burst's end, 100 waiting operations remain. If the offered rate falls to 300 operations/s, net drain is 200 operations/s and recovery takes about 0.5 s. At 500 operations/s the backlog does not drain in this idealization.
+
+For a constant service rate of 500 operations/s, 100 queued operations represent roughly 200 ms of queued work. This estimate is not a worst-case delay bound: variable service times, in-service residual work, suspension, dependencies and fairness change the result. If callers retry all rejected work instantly, the offered rate assumed above no longer holds. A bounded system needs a documented retry budget and upstream shedding.
+
+## Credits across an actor pipeline
+
+If a producer receives ten credits from a consumer, define whether credits represent message count, bytes or estimated work and exactly when they are returned. Returning a credit at dequeue bounds queued work only; returning it at terminal settlement can bound total in-flight work. A pipeline with three queues each bounded at 100 can still buffer 300 entries plus reservations, in-service work and upstream waiters. A global resource bound must cover the whole graph, not just its final stage.
+
+Credit messages can be delayed or duplicated across reconnects. Associate them with a stream identity, epoch and cumulative or uniquely identified accounting rule so a replay cannot mint capacity. On a connection reset, reconcile outstanding reservations before issuing fresh credits. Control traffic needs a distinct bounded budget and a progress policy; unlimited priority traffic can starve the very data processing needed for recovery.
+
+## Verification and observability
+
+A bounded model with two producers, one consumer, count capacity two, byte capacity three and cancellation/close can exhaustively explore reservation, publish, abort, dequeue and shutdown. Proposed invariants are nonnegative ledgers, capacity never exceeded, every successful admission accounted for once, and exactly one payload disposition. Mutate reservation to use a read-then-increment race, allow duplicate credit return, and ignore closure during publish. Each mutation should produce a witness.
+
+Then exercise the actual compiled guest with small and oversized payloads, full byte/count limits independently, stalled consumers, cancelled waiters, stale credit messages and saturated data/control paths. Record offered, reserved, accepted and terminal counts, resident and charged bytes, queue age, retries and per-sender fairness. A bounded state model does not prove actual atomic ordering or transport behavior; map the real linearization points and test each supported backend. See [Paper 28](28-tail-latency.html) for offered-load methodology and [Paper 33](33-deadlock-concurrency.html) for the interaction of capacity waits and resource cycles.
 
 ## Research acceptance boundary
 

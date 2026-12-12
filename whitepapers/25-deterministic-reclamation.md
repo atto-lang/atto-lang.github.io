@@ -7,7 +7,7 @@ description: "Avoiding a tracing collector is useful only when object lifetimes 
 
 # Deterministic Memory Reclamation Without Garbage Collection
 
-**Technical Papers · Paper 25 · Version 0.2 · 11 December 2026**  
+**Technical Papers · Paper 25 · Version 0.4 · 11 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,43 @@ An ownership model specifies allowed state transitions; target execution must en
 - **Design obligation:** Check exact-once release, surviving owners and invalid accesses in each backend.
 - **Failure mode:** A bounded state-space model cannot prove arbitrary runtime executions.
 - **Proposed evaluation:** Run sanitizers where available and retain exact guest receipts.
+
+## Separate lifetime safety from release timing
+
+Three events need different names. **Logical retirement** revokes the authority to create new accesses. **Reclamation eligibility** means all existing accesses and resource obligations have ended. **Physical release** returns storage to its allocator, which may retain the pages for reuse. A deterministic lifetime policy can establish the first two without guaranteeing when the host returns physical pages or when a managed collector runs. In particular, closing a file descriptor and collecting an unreachable wrapper are not the same operation.
+
+For an exclusive allocation, let its abstract state be Live, Retired, Eligible or Released. Track one cleanup authority, outstanding loans, external access leases and a count of uncompleted dependent cleanup operations. The transition to Eligible requires retirement, no outstanding access, and satisfaction of the dependent cleanup obligations. A unique cleanup authority changes Eligible to Released. These conditions are an abstract protocol, not a mandated counter layout or API.
+
+| Event | Safety condition | Resulting obligation |
+|---|---|---|
+| Move to mailbox | Admission wins and ownership is transferred | Sender cannot release; queue owns disposition |
+| Retire frame | No new frame-derived loans | Existing asynchronous access must settle |
+| Receive I/O completion | Matching operation identity and generation | End external access once |
+| Cancel request | Cancellation is requested or accepted | Keep backing storage until actual access quiesces |
+| Reset arena | All affected allocations eligible and destructors handled | Invalidate old allocation identities |
+| Reuse slot | Previous generation released | No stale capability can access replacement |
+
+An external completion may race with cancellation; use a single authoritative settlement state to prevent two terminal paths from both releasing the same resource. A cancellation acknowledgement is sufficient to end an access lease only when the host API explicitly guarantees that no future access can occur. Otherwise the operation must remain quarantined until completion or another documented fence.
+
+## Worked failure trace: cancelling a read
+
+Suppose an actor allocates a buffer in its request arena and submits a read to the host. Its timeout fires while the host still holds an address into that buffer. The actor returns an error to the caller, resets its arena, and begins another request at the same address. The original read subsequently completes and writes into the replacement request. Ordinary ownership checking of the guest variables alone would miss the external access.
+
+The proposed repair is to acquire an external access lease before handing the address to the host, transfer its release obligation to the registered completion state, and keep that lease across logical cancellation. The completion path validates the operation identity, retires the lease once, and avoids resuming a cancelled continuation. Arena reset checks the lease or moves the still-live storage into a separately charged quarantine region. If the host can withhold completion indefinitely, the memory budget and policy must account for that possibility: do not promise bounded reclamation without a bound on the host's cooperation.
+
+The same issue occurs with foreign callbacks, DMA, and buffers exposed through a shared mapping; each adapter must specify what actually fences future access. Process termination may release OS-owned resources without running guest destructors. Durable external effects require reconciliation rather than reliance on a destructor.
+
+## Reclamation work is a schedulable resource
+
+A large acyclic graph can be destroyed without a tracing collector, but deleting it may perform work proportional to the number of objects and edges. A chain of recursive destructors can exhaust the call stack. An iterative destruction queue avoids unbounded recursion, but that queue has a memory and progress cost. Under a hypothetical budget of 200 constant-cost cleanup steps per turn, a graph requiring 10,000 such steps takes at least 50 cleanup turns; that is a work count, not a time bound. If each step can invoke arbitrary host code, the bound is even less informative.
+
+Charge deferred destruction to the owning domain until completed; bound the pending queue and define pressure behavior before allocating further. Cycles of strong shared references need a separate ownership topology, weak links or an explicit cycle-reclamation policy. An arena may reclaim a whole region containing a cycle if no reference escapes and required resource cleanup is independent of graph traversal. That fact does not make arbitrary cross-region cycles reclaimable.
+
+## Evidence plan
+
+Use a tiny state-space model with two allocations, one arena generation, one mailbox and one outstanding I/O lease. Enumerate retire, transfer, reject, cancel, complete, reset and reuse events. Assert no release with live access, no duplicate cleanup authority and no stale-generation use. Deliberately mutate reset to ignore the lease and cancellation to perform premature cleanup; the checker should reject both. Generalizing to arbitrary region graphs and weak-memory implementations requires further proof.
+
+Guest fixtures should record allocation identity, acquire/release events, file-handle cleanup, allocator bytes and high-water retention; test cancellation before submission, after submission, after completion, and during shutdown. Distinguish sanitizer coverage from proof and distinguish guest logical release from host GC. The pinned [compiler/runtime editor's draft](https://github.com/atto-lang/atto-language-specs.md/blob/17056c6719e852f1cf3be8b868bf536915c7af14/spec/compiler-runtime-contract.md#5-ownership-and-allocation-across-managed-and-native-runtimes) motivates uniform ownership semantics even when storage strategies differ. See [Paper 52](52-custom-heap-allocations.html) for allocator accounting and [Paper 31](31-ownership-verification.html) for the proposed ownership proof obligations.
 
 ## Research acceptance boundary
 

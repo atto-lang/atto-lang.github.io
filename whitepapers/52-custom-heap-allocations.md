@@ -7,7 +7,7 @@ description: "A general-purpose allocator cannot know every domain lifetime. Act
 
 # Custom Heap Allocations: Actor-Owned Arenas, Slabs and Pools
 
-**Technical Papers · Paper 52 · Version 0.3 · 11 December 2026**  
+**Technical Papers · Paper 52 · Version 0.4 · 11 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,44 @@ Allocator benefits depend on workload, target and lifetime distribution.
 - **Design or comparison obligation:** Compare equivalent implementations with the same allocation trace and safety checks.
 - **Failure mode:** A synthetic allocation loop hides message and destruction costs.
 - **Proposed evaluation:** Include throughput, tail latency, fragmentation and cleanup in the same report.
+
+## Select an allocator by lifetime and ownership, not fashion
+
+An actor heap can organize allocations by semantic lifetime while allowing different backend representations. A request-local parse tree, a persistent actor-state record and an outbound payload have different escape and cleanup requirements. Allocating all three in a single bump arena makes reclamation difficult if the persistent or transferred object outlives the request.
+
+| Candidate domain | Appropriate workload | Main costs and restrictions |
+|---|---|---|
+| Frame / phase arena | Temporary objects with common lifetime | Escape checking, destructor tracking, retained pages |
+| Fixed-size slab | Many records of a small set of sizes | Internal fragmentation, free-list synchronization |
+| Reusable pool | Expensive initialization with repeat use | Complete reset, capability removal, bounded idle retention |
+| Transfer-capable allocation | Payload crossing actor lifetime boundaries | Provenance, cross-worker release, charging |
+| Large-object fallback | Variable-size buffers outside slab classes | Alignment, fragmentation, hard quota and failure behavior |
+
+These are implementation options, not promises that a managed backend can expose the same allocator or that a browser linear-memory allocator can release physical pages on demand. The [compiler/runtime editor's draft](https://github.com/atto-lang/atto-language-specs.md/blob/17056c6719e852f1cf3be8b868bf536915c7af14/spec/compiler-runtime-contract.md#5-ownership-and-allocation-across-managed-and-native-runtimes) deliberately distinguishes ownership semantics from representation.
+
+## Checked allocation and a numerical example
+
+For an array of n elements of size s, reject overflow in n × s before adding metadata or padding. For power-of-two alignment a, compute round_up only if a is nonzero, a is supported, and size + (a−1) is representable; then clear the low bits. Validate the final result against both the target allocator's maximum request and the domain budget. A check after overflowing native arithmetic may already be too late. Zero-size allocation and zero-length arrays need a documented policy independent of pointer identity.
+
+Consider a hypothetical slab holding 1,000 live objects of 72 useful bytes in 96-byte slots. Ignoring slab metadata and page rounding, payload is 72,000 bytes and slots consume 96,000 bytes, a difference of 24,000 bytes (25% of slot capacity). If objects require a larger alignment, the slot size must be reconsidered. A smaller size class might improve density but could increase allocator complexity, internal metadata or cache contention. Report internal fragmentation as slot bytes minus useful bytes, and separately report idle slots, committed pages, reserved address space and total process residency; these are not interchangeable.
+
+## Transfer and remote free
+
+An actor can migrate to a different worker while allocation provenance remains attached to the allocation domain. Returning a pointer to the current worker's local free list just because that worker runs the destructor is unsafe unless the allocator explicitly supports it. A native design may use a remote-free queue to return ownership to the original allocator, a thread-safe allocator, or a copy into a destination-owned allocation. A remote-free queue must itself be bounded and included in accounting; if the original actor terminates, a surviving reclamation authority must exist.
+
+Define an allocation identity as domain, slot or object identity and a freshness witness. A delayed remote-free message must not free a reused slot or be accepted twice. Finite generation counters require a wrap policy or another lifetime proof; simply incrementing a small counter does not rule out ABA indefinitely. Before destroying an actor arena, settle in-flight transfers and outstanding remote frees or move their obligations to a documented orphan-reclamation domain. A foreign pointer with an arbitrary deallocator must not be routed through a default arena destructor.
+
+## Budget and reset invariants
+
+Maintain disjoint accounting categories for live charged allocations, retained free capacity, reserved in-flight allocations and pending remote reclamation where the chosen allocator requires them. A quota on charged live payload alone cannot bound retained physical memory. Admission should reserve the charge before allocation, refund it on failure exactly once and transfer it without creating uncharged storage. A copy fallback may need simultaneous source and destination charges until ownership settles.
+
+An arena checkpoint reset needs evidence that every affected object is dead or promoted, every host access lease has ended and every required destructor has run or been explicitly assigned a valid cleanup path. Bulk reset may be constant-time for the cursor but not for destructors, decommit or memory scrubbing. Reuse across security domains requires initialization and, where applicable, sanitization of retained storage before exposure. See [Paper 25](25-deterministic-reclamation.html) for the difference between logical retirement and physical release.
+
+## Comparative research protocol
+
+Replay the same recorded or synthetic lifetime trace against a general allocator and candidate actor-local strategies. Include short-lived parse buffers, long-lived state, variable message payloads, cross-worker frees, burst/idle cycles and failed allocation attempts. Keep compiler mode, correctness checks and workload semantics constant. Record useful live bytes, slot overhead, committed and reserved capacity, post-idle retained memory, allocation and reclamation latency, migration, page faults and end-to-end request percentiles. Compare process RSS only with the relevant runtime/OS configuration; it includes costs beyond the actor heap.
+
+A small model should include two domains, two reusable slots, one outstanding external lease, one remote-free message and actor termination. Assert no wrong-allocator release, no double release, no reset with live references and no over-budget committed reservation. Deliberately remove generation validation and omit remote frees from the quota; require counterexamples. Follow with actual guest execution, failure injection and sanitizers where available. A sound allocation-size check and a clean stress run are different evidence from a proof of a concurrent free list. No universal performance or zero-GC claim follows.
 
 ## Research acceptance boundary
 
