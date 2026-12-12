@@ -12,10 +12,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
-      COMPILER_HEAD: ea29da1ce52d665d1a3a1f98d0d0a66f8c345e28
-      COMPILER_TREE: d9bd2c5c4918fb0aaeed81d6325addb93dc945ba
-      ATTO_RUST_WASM_SHA256: 68c5b2eb43801fad00b0776e002df853936f8c4be4d35fe4a28ceb007dc0cb04
+      COMPILER_HEAD: ec30b6d3faf02ab61b50c197f8ae3a9a8df42191
+      COMPILER_TREE: cd3b1ba9cc89189c2abae1fc57774e4a32d94383
+      ATTO_RUST_WASM_SHA256: 86a0b1d5e10f44b5dbb682c9f9930f173395de0bbb78eaffb1fecfd1113464ee
       ATTO_EXPECT_GROUPED_IMPORTS: '1'
+      ATTO_EXPECT_BROWSER_CONSTRUCTS: '1'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
