@@ -23,6 +23,14 @@ const expectTransitive = expectProject && WebAssembly.Module.exports(compilerMod
 const expectPackage = WebAssembly.Module.exports(compilerModule).some(e=>e.name==='compile_project_package_v1' && e.kind==='function');
 const expectGroupedImports = process.env.ATTO_EXPECT_GROUPED_IMPORTS === '1';
 if (expectGroupedImports) assert.ok(expectPackage, 'grouped local imports require the package compiler');
+const expectBrowserConstructs = process.env.ATTO_EXPECT_BROWSER_CONSTRUCTS === '1';
+if (expectBrowserConstructs) assert.ok(candidate && expectPackage, 'language construct qualification requires the package candidate');
+const browserConstructs = [
+  ['hex and defaulted generics', 'fnc answer<T=int>(T n): T { return n; } pub fnc main(): int { val n = 0x2a; return answer(n); }'],
+  ['string-keyed maps', 'pub fnc main(): int { val map: Map<string,int> = {"answer" => 42}; return map.get("answer").expect("missing"); }'],
+  ['mutable class receivers', 'define class Counter as pub let int n = 40; end pub mtd (mut self: Counter) add(): int { self.n = self.n + 2; return self.n; } pub fnc main(): int { let counter = new Counter(); return counter.add(); }'],
+  ['qualified task timers', 'pub susp fnc main(): int { await std.time.sleep(1ms); return 42; }'],
+];
 const pin = candidate ? "export const COMPILER_SHA256 = '"+createHash('sha256').update(candidate).digest('hex')+"';\nexport const COMPILER_BYTES = "+candidate.length+";\n" : null;
 const mime = { '.js': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.wasm': 'application/wasm', '.md': 'text/plain; charset=utf-8' };
 const server = createServer(async (req, res) => {
@@ -97,8 +105,13 @@ try {
   }
   async function until(expression,label) {
     for(let i=0;i<160;i++){const value=await js(expression);if(value)return value;await sleep(100);}
-    throw new Error(label+' timed out: '+await js("document.querySelector('#project-status')?.textContent+' '+document.querySelector('#project-output')?.textContent"));
+    throw new Error(label+' timed out: '+await js("(document.querySelector('#project-status, #summary')?.textContent ?? '')+' '+(document.querySelector('#project-output, #output')?.textContent ?? '')"));
   }
+  const editSource = (id, source) => js(`(() => {
+    const editor = document.getElementById(${JSON.stringify(id)});
+    editor.value = ${JSON.stringify(source)};
+    editor.dispatchEvent(new Event('input', {bubbles: true}));
+  })()`);
   await send('Emulation.setDeviceMetricsOverride', {width:1440, height:1000, deviceScaleFactor:1, mobile:false});
   const nav=await send('Page.navigate',{url:`http://127.0.0.1:${serverPort}/play/create/`});
   assert.ok(!nav.errorText);
@@ -356,11 +369,6 @@ try {
       assert.equal(await runPackage(),'main() → 42');
       console.log('PASS: explicit module alias through actual package compiler and recovery');
       if (expectGroupedImports) {
-        const editSource = (id, source) => js(`(() => {
-          const editor = document.getElementById(${JSON.stringify(id)});
-          editor.value = ${JSON.stringify(source)};
-          editor.dispatchEvent(new Event('input'));
-        })()`);
         const importLine = 'import class (A, B), fnc (four, nine) from "./math.atto";';
         const mainBody = 'pub fnc main(): int { let a = new A(); let b = new B(); return a.x + b.y + four() + nine(); }';
         const mainWith = clause => ['use namespace demo;', clause, mainBody].join('\n');
@@ -384,6 +392,21 @@ try {
         await editSource('file-0', mainWith(importLine));
         assert.equal(await runPackage(), 'main() → 42');
         console.log('PASS: grouped local class and function imports highlight, execute, and recover after rejected edits');
+      }
+      if (expectBrowserConstructs) {
+        for (const [name, source] of browserConstructs) {
+          await editSource('file-0', source);
+          assert.equal(await runPackage(), 'main() → 42', name);
+        }
+        await editSource('file-1', 'use namespace math; pub fnc two(): int { return 2; }');
+        await editSource('file-0', [
+          'import core.num.{fnc clamp as bound};',
+          'import fnc (two) from "./math.atto";',
+          'define record Reading as int value; end',
+          'pub fnc main(): int { let r = Reading{value: 40}; return bound(r.value + two(), 0, 100); }',
+        ].join('\n'));
+        assert.equal(await runPackage(), 'main() → 42', 'named record with compiler-owned and local imports');
+        console.log('PASS: new language constructs execute with the Package manifest profile');
       }
     }
     console.log('PASS: six edited sources, manifest export, file visibility and missing imports in real Chromium');
@@ -474,6 +497,19 @@ try {
   assert.equal(await js("document.querySelectorAll('[data-project-file]').length"),16);
   assert.equal(await js("document.querySelector('#add-project-file').disabled"),true);
   console.log('PASS: original and new editors highlight, nine files compile, ZIP contains every file, Save restores the draft, and sixteen files fit');
+  if (expectBrowserConstructs) {
+    const nav = await send('Page.navigate', {url: `http://127.0.0.1:${serverPort}/play/`});
+    assert.ok(!nav.errorText, nav.errorText);
+    await until("document.querySelector('#status')?.textContent === 'Ready' && document.querySelector('#source')?.value.length > 0", 'single-file playground');
+    for (const [name, source] of browserConstructs) {
+      await editSource('source', source);
+      await js("document.querySelector('#run').click()");
+      await until("['success','error'].includes(document.querySelector('#summary')?.dataset.kind) && document.querySelector('#run')?.disabled === false", name);
+      assert.equal(await js("document.querySelector('#summary').dataset.kind"), 'success', name);
+      assert.match(await js("document.querySelector('#output').textContent"), /main\(\) → 42/, name);
+    }
+    console.log('PASS: new language constructs execute in the single-file playground');
+  }
 } finally {
   try{ws?.close();}catch{}
   if (chrome.exitCode === null) {
