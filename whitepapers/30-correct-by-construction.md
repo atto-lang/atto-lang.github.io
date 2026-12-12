@@ -7,7 +7,7 @@ description: "Make invalid states unrepresentable, establish invariants before i
 
 # Correct by Construction: Engineering Methodologies for AttoLang
 
-**Technical Papers · Paper 30 · Version 0.3 · 11 December 2026**  
+**Technical Papers · Paper 30 · Version 0.4 · 11 December 2026**  
 **Status:** Research methodology and proposed engineering discipline. This is not a claim that AttoLang or its compilers are fully verified.
 
 ## Abstract
@@ -186,6 +186,37 @@ Design, proof, host test, guest execution and production evidence are distinct.
 - **Design obligation:** Publish exact revisions, assumptions, coverage and unresolved limitations.
 - **Failure mode:** Combining unrelated receipts can create a false parity claim.
 - **Proposed evaluation:** Require an independently checkable evidence ledger.
+
+## An inductive argument with an explicit abstraction boundary
+
+Consider a language-neutral resource registry with a fixed capacity K and a finite collection of invocation records. A record is either pending, retiring or physically settled. Each accepted invocation has a unique identity and a positive charge. Let C be the sum of charges for pending and retiring invocations. The intended invariant is 0 ≤ C ≤ K, with every outstanding physical obligation represented exactly once.
+
+Initially there are no records and C = 0. Admission of charge x is legal only if x is positive, the identity is fresh and x ≤ K − C. Admission increases C by x and adds a pending record. Logical cancellation changes pending to retiring without changing C. Physical settlement of a matching outstanding record removes its charge exactly once. Rejection, stale settlement and duplicate settlement do not change C.
+
+Under the abstract assumptions that each transition is atomic, identity is not reused while stale settlements remain possible, and charges correspond to actual physical obligations, the invariant follows by induction: admission respects the upper bound, cancellation preserves the sum, settlement subtracts an existing charge, and the other transitions leave the state unchanged. This is a mathematical proof sketch of a small abstract model, not a proof of a runtime implementation. It does not establish eventual settlement or the validity of its assumptions.
+
+| Obligation | Candidate verification method |
+|---|---|
+| Initialization and preservation | Inductive proof or SMT checks of transition implications |
+| Reachable interleavings | Bounded model checking with explicit limits |
+| Progress and fairness | Separate temporal properties and environment assumptions |
+| Atomic transition refinement | Linearization argument and concurrency validation |
+| Machine representation | Checked arithmetic, generation handling and memory-order analysis |
+| Real integration | Exact-target guest execution, fault injection and independent oracles |
+
+## Counterexamples and nonvacuity
+
+For K = 1, admit one invocation with charge 1, request cancellation and mistakenly refund its capacity while physical work is still running. Admit a second invocation with charge 1. The ledger can claim one unit charged while two physical obligations remain outstanding. This counterexample is derived from the deliberately weakened abstract transition, not from an executed solver or a discovered production defect.
+
+A proof must also establish that its preconditions describe meaningful reachable situations. A verification condition with contradictory assumptions may be trivially valid. Require a witness for valid admission, exhaustion, rejection, cancellation, late settlement and duplicate settlement. A useful mutation suite removes the capacity guard, permits duplicate refunds, reuses an identity prematurely and treats cancellation as physical settlement. Each defect should violate a specific independent obligation; a mutation that cannot be detected indicates either an equivalent change or an insufficient model/oracle that needs investigation.
+
+## From abstract states to implementation evidence
+
+A refinement mapping connects concrete queue entries, native handles, leases and ledger counters to the abstract invocation records. It must explain intermediate states such as an acquired reservation before publication or a completion awaiting cleanup. A lock or atomic operation is not automatically the linearization point for every observable outcome; identify which transition each operation implements and what synchronization makes it valid.
+
+Proof obligations should bind the semantic version, canonical formula, relevant dependencies, target profile and checker identity. A change to the resource contract or implementation may invalidate proof evidence even when tests remain green. Check proof certificates independently where possible, and distinguish untrusted proof generation from the trusted checking boundary. A solver timeout, missing proof or unsupported backend is not a successful discharge.
+
+For implementation qualification, combine abstract-model checks, independently specified negative fixtures and actual backend-specific tests. Exercise foreign callbacks, actor closure, ownership transfer, cancellation and generation reuse under concurrency. Include compiler lowering and target memory-model assumptions when required. See [Paper 31](31-ownership-verification.html), [Paper 32](32-verified-scheduling.html), [Paper 34](34-safe-arithmetic.html) and [Paper 35](35-translation-validation.html). A credible assurance argument states exactly which obligations remain open, rather than merging host tests, model results and guest receipts into one undifferentiated correctness badge.
 
 ## Research acceptance boundary
 

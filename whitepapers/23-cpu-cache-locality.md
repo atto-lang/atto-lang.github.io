@@ -7,7 +7,7 @@ description: "Performance depends on where data lives, not only how many instruc
 
 # CPU Cache Locality and Actor-Aware Memory Allocation
 
-**Technical Papers · Paper 23 · Version 0.2 · 11 December 2026**  
+**Technical Papers · Paper 23 · Version 0.4 · 11 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -144,6 +144,34 @@ Each backend requires its own executed workload and target-specific receipt befo
 No performance numbers, formal proof or complete implementation are reported here.
 
 Further reading: [Paper 24](24-data-oriented-layouts.html), [Paper 26](26-numa-affinity.html), [Paper 51](51-avoid-cpu-cache-thrashing.html), [Paper 52](52-custom-heap-allocations.html).
+
+## Separate allocation locality from execution locality
+
+A worker can access actor-owned objects through several physical storage strategies. A local allocation policy controls where new storage originates; a scheduler policy controls where turns execute; a reclamation policy controls when and where storage is returned. These decisions interact but do not imply one another. Moving an actor's execution lease to another core does not migrate existing pages, and transferring a payload handle does not guarantee its data is cache resident on the receiving core.
+
+| Candidate allocation policy | Benefit to investigate | Cost or correctness constraint |
+|---|---|---|
+| General shared allocator | Flexible capacity and familiar integration | Shared metadata and scattered objects |
+| Actor-owned arena | Group related lifetimes and reduce allocator calls | Retained capacity and escaping references |
+| Worker-local size classes | Reuse hot allocation metadata | Cross-worker release and capacity imbalance |
+| Separate hot/cold storage | Compact frequently accessed state | Extra indirection for cold access |
+| Destination-local copy | Consumer locality for repeated reads | Copy cost, temporary memory and transfer semantics |
+
+Consider an illustrative hot record containing a 16-byte frequently accessed header and 112 bytes of cold fields. With 1,024 records and a hypothetical 64-byte cache line, a contiguous 128-byte stride can place each hot header on a distinct line, touching 1,024 lines in a cold header-only scan. Separating headers into a contiguous 16-byte array can reduce the distinct lines touched to 256 under alignment assumptions. This is a layout arithmetic example, not a measured speedup; access order, prefetched bytes, updates and other data streams matter. Full-record lookup can favor a different representation.
+
+## Remote release is an ownership protocol
+
+Suppose worker A allocates an owned object from a local pool and transfers it to an actor running on worker B. Its eventual release must reach the correct allocator authority, even if the original actor has terminated. A candidate design may use a synchronized remote-return queue or a domain-independent deallocation mechanism. The object cannot be returned to a free list while B or an external callback still holds an active reference. The original pool cannot be destroyed merely because A no longer schedules the original actor.
+
+A remote-return record should bind allocation identity, pool generation and disposal authority. Delayed duplicate returns must not free a new object that reused the same address. If a bounded return queue is full, define a safe fallback or retain a charged pending obligation; silently dropping a return leaks capacity, while blindly freeing it may violate lifetime rules. Moving an actor between workers requires a compatible allocator/lifetime policy rather than treating every old allocation as belonging to the destination pool.
+
+## Measurement design: attribute wins to the correct mechanism
+
+A locality experiment should vary scheduler placement, allocation policy and representation separately. Use a factorial comparison where practical: neutral versus sticky scheduling, shared versus local allocation, and original versus hot/cold layout. Include cases with equal logical workload and different lifetime distributions, remote releases, and a single actor too large for the intended cache domain. Measure useful completed work, allocation and retained bytes, copied bytes, available cache/TLB/coherence events, scheduler migrations and tail latency.
+
+A local pool can reduce allocation lock traffic while increasing resident memory. A sticky scheduler can reduce cache misses while increasing queue age for hot actors. A hot/cold split can reduce scan traffic while making full-record operations slower. Report these tradeoffs and interactions rather than attributing the entire measured change to actor ownership. Target-specific controls and counters may be unavailable; disclose that instead of reporting zeros.
+
+Propose a bounded model with two workers, one pool generation and two owned allocations. Explore transfer, remote return, worker retirement and outstanding callback settlement. Assert unique disposal, no reuse before settlement, no dangling pool authority and conservation of charged storage. Mutate the model to return an allocation twice or destroy the originating pool while a transferred allocation is live. Independently test actual guest execution under memory and concurrency tooling where supported. See [Paper 25](25-deterministic-reclamation.html), [Paper 26](26-numa-affinity.html), [Paper 51](51-avoid-cpu-cache-thrashing.html) and [Paper 52](52-custom-heap-allocations.html). No cache performance or allocator implementation claim follows from this proposal.
 
 ## What would establish the claim?
 
