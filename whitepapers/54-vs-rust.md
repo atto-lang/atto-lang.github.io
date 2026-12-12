@@ -7,7 +7,7 @@ description: "Rust makes ownership and borrowing central to native systems progr
 
 # AttoLang and Rust: Ownership and Concurrency
 
-**Technical Papers · Paper 54 · Version 0.3 · 11 December 2026**  
+**Technical Papers · Paper 54 · Version 0.4 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,22 @@ The systems have related motivations but no automatic formal correspondence.
 - **Design or comparison obligation:** Report safe implementations, exact toolchains and repeatable workload traces.
 - **Failure mode:** A performance advantage is generalized beyond the tested scenario.
 - **Proposed evaluation:** Publish separate correctness, memory and throughput results.
+
+## Compare ownership by the legal programs, not keyword counts
+
+Rust's ownership and borrowing model provides an established systems-language reference. AttoLang's proposed actor-owned memory combines lifetime constraints with a particular concurrency and message-admission contract. A useful comparison distinguishes static alias safety, transfer between domains, asynchronous continuation lifetime and physical resource settlement. Similar-looking moves or borrows do not establish a formal equivalence between the two type systems.
+
+Consider an exclusive mutable buffer. One function temporarily inspects it, a second mutates it, and a third transfers it to a worker. Define the expected disposition after successful transfer and rejection, and whether a retained reference remains legal. Repeat with an immutable shared value and with a callback retaining the buffer. The question is not which language uses fewer annotations, but whether each implementation accepts the intended safe cases, rejects or confines unsafe cases and maintains the promised resource semantics.
+
+| Comparative case | Independent oracle |
+|---|---|
+| Temporary shared inspection | Referent remains valid and no conflicting mutation |
+| Exclusive transfer | Former owner cannot use invalidated authority |
+| Borrow across suspension | Continuation lifetime and alias restrictions remain valid |
+| Foreign callback | Retained resource survives until physical settlement |
+| Rejected message | Payload disposition follows admission contract |
+
+Use idiomatic implementations of the same bounded producer/consumer workload, including allocation failures, queue closure and cancellation. Record compiler versions, unsafe or foreign boundaries, libraries, actual allocation and retained bytes, and executed outcomes. A host-only Rust implementation of an Atto protocol is useful as a reference but does not demonstrate Atto guest conformance. Measure diagnostics and engineering effort separately from runtime performance. See [Paper 31](31-ownership-verification.html) and [Paper 25](25-deterministic-reclamation.html).
 
 ## Research acceptance boundary
 
