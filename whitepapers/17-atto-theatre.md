@@ -7,7 +7,7 @@ description: "Distributed applications need supervised lifecycles, not just remo
 
 # Atto Theatre: A Distributed Application Platform
 
-**Technical Papers · Paper 17 · Version 0.3 · 11 December 2026**  
+**Technical Papers · Paper 17 · Version 0.4 · 11 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -167,6 +167,40 @@ A placement design needs distributed fault tests beyond local actor execution.
 - **Design obligation:** Record exact controller, runtime, store and transport versions and each invariant checked.
 - **Failure mode:** A demonstration with one healthy node cannot establish failover behavior.
 - **Proposed evaluation:** Run crash, partition, replay, resource exhaustion and recovery scenarios.
+
+## A deployment vocabulary with explicit authority
+
+A proposed Theatre application can distinguish a stage as a runtime placement context, an ensemble as a logical grouping, and a director as a lifecycle or coordination authority. These are architectural roles for this discussion, not new language syntax or a normative declaration of every API. Group membership, subscription, execution placement and permission to administer an actor are distinct relations. Joining an ensemble need not grant arbitrary message access or subscription to every topic.
+
+The control plane maintains desired application identity, versioned artifact, placement constraints and resource budgets. The data plane executes actor protocols. A controller interruption need not stop safe local processing, but it must not authorize new placements using stale authority. A host report establishes an observation, not exclusive write ownership.
+
+| Relation | Required separation |
+|---|---|
+| Stage placement | Where an activation executes |
+| Ensemble membership | Which logical grouping includes an actor |
+| Subscription | Which authorized messages or topics it receives |
+| Supervision | Which authority handles specified lifecycle failures |
+| Persistent ownership | Which activation can commit authoritative state |
+
+## Worked example: supervision of a distributed ensemble
+
+Consider a three-member application containing an ingress actor, an inventory actor and a fulfillment actor. A dependency graph states that fulfillment depends on inventory readiness but ingress can continue serving an explicitly documented degraded read path. A director may use an independent restart policy for a transient ingress failure, while an incompatible inventory state can require pausing dependent write operations. Restarting every member is not always the right policy.
+
+Suppose inventory is running on host A at epoch 4. The controller loses contact with A and prepares a replacement on B. Missing heartbeats do not establish that A stopped. B must restore the relevant state and establish epoch 5 at the authoritative resource before accepting writes. Delayed requests from A remain subject to the fence. Fulfillment must distinguish a committed inventory reservation from a request whose outcome is still uncertain. Group membership and route publication alone cannot resolve that uncertainty.
+
+A placement plan also needs a coherent capacity reservation. If an ensemble migration requires retaining old and staged state simultaneously, both count toward the host or tenant budget. An unsuccessful reservation should leave prior service authority intact where safe. See [Paper 38](38-actor-orchestration.html), [Paper 43](43-rolling-upgrades.html) and [Paper 42](42-resource-accounting.html).
+
+## Control-plane commands and reconciliation
+
+A lifecycle command should bind the target identity, desired configuration generation, action identity and authorized caller. Its completion contract distinguishes acceptance of a request from actual convergence. Retrying a scale or activation action with the same identity must not accidentally create an extra authoritative writer. Conflicting desired-state changes need explicit ordering or conditional update semantics.
+
+Keep control traffic bounded and authenticated independently of ordinary application admission. A saturated data path should not suppress essential failure notices; at the same time an unbounded control flood is itself a resource hazard. Record state transitions, rejected stale actions and outstanding reconciliation obligations. A supervisor can classify and recover from specified actor failures, but process corruption or storage loss requires an appropriate stronger failure domain.
+
+## Protocol and platform qualification
+
+Propose separate finite models for membership/subscription, supervisor restart budgets, and placement/authority. For membership, explore join, leave, subscribe, revoke and delayed delivery, asserting that membership alone grants no subscription. For placement, explore two hosts, two desired generations and controller crash before/after authority commitment, asserting no stale authoritative writes. For supervision, explore duplicate failure notices and exhausted restart credits. Negative controls remove the subscription check, permit an obsolete controller command or reset restart credits on each new activation.
+
+Then qualify actual multi-host execution with partitioned networking, bounded admission, mixed artifact versions, lost acknowledgements and recovery. Record both valid offered-work outcomes and control-plane convergence, plus resource charges, stale-write rejection, recovery duration and exact target identity. OTP and other established actor systems are useful architecture references, but comparisons must align failure, delivery, persistence and isolation semantics. A local host prototype, model or compiled fixture cannot certify a distributed platform. See [Paper 18](18-distributed-state.html), [Paper 21](21-fault-tolerance.html) and [Paper 70](70-par-inspired-actor-protocols.html).
 
 ## Research acceptance boundary
 
