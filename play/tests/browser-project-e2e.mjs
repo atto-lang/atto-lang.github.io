@@ -21,6 +21,8 @@ const compilerModule = await WebAssembly.compile(candidate ?? await readFile(res
 const expectLocations = WebAssembly.Module.exports(compilerModule).some(e=>e.name==='project_error_file_v1' && e.kind==='function');
 const expectTransitive = expectProject && WebAssembly.Module.exports(compilerModule).some(e=>e.name==='compile_project_transitive_v1' && e.kind==='function');
 const expectPackage = WebAssembly.Module.exports(compilerModule).some(e=>e.name==='compile_project_package_v1' && e.kind==='function');
+const expectGroupedImports = process.env.ATTO_EXPECT_GROUPED_IMPORTS === '1';
+if (expectGroupedImports) assert.ok(expectPackage, 'grouped local imports require the package compiler');
 const pin = candidate ? "export const COMPILER_SHA256 = '"+createHash('sha256').update(candidate).digest('hex')+"';\nexport const COMPILER_BYTES = "+candidate.length+";\n" : null;
 const mime = { '.js': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.wasm': 'application/wasm', '.md': 'text/plain; charset=utf-8' };
 const server = createServer(async (req, res) => {
@@ -353,6 +355,36 @@ try {
       assert.equal(await replaceExample('#load-module',true),true);
       assert.equal(await runPackage(),'main() → 42');
       console.log('PASS: explicit module alias through actual package compiler and recovery');
+      if (expectGroupedImports) {
+        const editSource = (id, source) => js(`(() => {
+          const editor = document.getElementById(${JSON.stringify(id)});
+          editor.value = ${JSON.stringify(source)};
+          editor.dispatchEvent(new Event('input'));
+        })()`);
+        const importLine = 'import class (A, B), fnc (four, nine) from "./math.atto";';
+        const mainBody = 'pub fnc main(): int { let a = new A(); let b = new B(); return a.x + b.y + four() + nine(); }';
+        const mainWith = clause => ['use namespace demo;', clause, mainBody].join('\n');
+        await editSource('file-1', [
+          'use namespace math;',
+          'pub define class A as pub int x: 10; end',
+          'pub define class B as pub int y: 19; end',
+          'pub fnc four(): int { return 4; }',
+          'pub fnc nine(): int { return 9; }',
+          'fnc hidden(): int { return 99; }',
+        ].join('\n'));
+        await editSource('file-0', mainWith(importLine));
+        const highlighted = await js(`Array.from(document.querySelector('#file-0').previousElementSibling
+          .querySelectorAll('.tok-keyword'), token => token.textContent)`);
+        for (const keyword of ['import', 'class', 'fnc', 'from']) assert.ok(highlighted.includes(keyword), keyword);
+        assert.equal(await runPackage(), 'main() → 42');
+        await editSource('file-0', mainWith(importLine.replace('), fnc', ') fnc')));
+        assert.match(await runPackage(), /E_SYNTAX/);
+        await editSource('file-0', mainWith(importLine.replace('four, nine', 'four, nine, hidden')));
+        assert.match(await runPackage(), /E_PRIVATE/);
+        await editSource('file-0', mainWith(importLine));
+        assert.equal(await runPackage(), 'main() → 42');
+        console.log('PASS: grouped local class and function imports highlight, execute, and recover after rejected edits');
+      }
     }
     console.log('PASS: six edited sources, manifest export, file visibility and missing imports in real Chromium');
   }
