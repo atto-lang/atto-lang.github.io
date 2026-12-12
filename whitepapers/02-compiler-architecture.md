@@ -6,7 +6,7 @@ permalink: /whitepapers/02-compiler-architecture.html
 
 # The AttoLang Compiler: From Source to Executable Programs
 
-**Technical Papers · Paper 02 · Version 0.2 · 8 November 2026**  
+**Technical Papers · Paper 02 · Version 0.4 · 12 December 2026**  
 **Status:** Architecture overview with a separately identified browser compiler implementation.
 
 <figure class="wp-figure">
@@ -126,6 +126,26 @@ A digest proves byte identity, not correctness. Correctness requires a validated
 The browser compiler is a concrete, published implementation of a bounded subset. Its contract lists accepted syntax and explicitly rejected features; the public examples and browser tests cover only that subset. It does not establish that all compiler stages described in this paper exist in every backend, nor that all targets have equivalent execution support.
 
 The full portable compiler architecture remains a conformance objective. Claims about a particular IR, optimizer, ownership pass, native code generator, or backend should be backed by source inspection and executed tests for that exact implementation.
+
+## Evidence-preserving compilation stages
+
+Each stage should state its input language, output representation and preserved observations. Parsing establishes structure; binding resolves identities; typed analysis checks values, ownership and effects; lowering introduces explicit control flow and runtime obligations; target emission chooses machine representation. A stage must not silently turn a rejected source construct into an executable approximation.
+
+Consider a checked arithmetic expression followed by a resource release. A candidate lowering may introduce a success edge and a failure edge. Both edges must preserve the source-defined cleanup and error ordering; an optimizer cannot remove the failure edge solely because successful inputs dominate a benchmark. If a target cannot represent a required outcome, reject the unsupported case under its declared profile rather than substituting a trap with different meaning.
+
+| Stage boundary | Candidate validation |
+|---|---|
+| Source to typed facts | Binding and type oracles, negative diagnostics |
+| Typed facts to control-flow IR | Explicit effects, ownership and exceptional edges |
+| IR optimization | Scoped translation validation and mutation controls |
+| Target lowering | ABI, arithmetic and target guest fixtures |
+| Artifact publication | Exact digest, build identity and executed receipts |
+
+The compilation cache must include relevant semantic dependencies. A changed generic default or retention summary can invalidate downstream code even if a caller's text is unchanged. Record unsupported analysis explicitly rather than materializing speculative facts as compiler evidence. See [Paper 48](48-incremental-compilation.html) and [Paper 45](45-semantic-indexing.html).
+
+Propose an independent differential suite that deliberately removes an exceptional cleanup edge, substitutes unchecked arithmetic, or reuses an obsolete ABI layout. The oracle should distinguish wrong output, wrong failure, incorrect cleanup and unsupported emission. Reproducibility alone cannot detect a compiler that consistently emits incorrect code.
+
+**Research boundary:** No new compilation run, proof or benchmark is reported in this extension.
 
 ## Conclusion
 

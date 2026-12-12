@@ -7,7 +7,7 @@ description: "AttoLang task lifetimes, suspension, cancellation, cleanup, deadli
 
 # Async Programming and Structured Concurrency in AttoLang
 
-**Technical Papers · Paper 11 · Version 0.3 · 10 November 2026**  
+**Technical Papers · Paper 11 · Version 0.4 · 12 December 2026**  
 **Status:** Concurrency design and conformance paper. It documents intended contracts and proof obligations; it does not claim complete implementation parity across all AttoLang backends.
 
 <figure class="wp-figure">
@@ -151,6 +151,18 @@ Host tests are valuable for scheduler helpers and resource managers, but they do
 This paper records AttoLang's intended task model and the tests needed to validate it. It does not claim that all task APIs, structured scopes, cancellation cleanup, task-local storage, deadlines, continuation tracing, or fairness guarantees are implemented consistently across all five backend families.
 
 The public browser playground is a constrained execution subset and should not be treated as proof of the complete native task runtime. Backend status belongs in a versioned conformance report with exact source identities and actual guest-test receipts.
+
+## Explicit suspension with structured composition
+
+A structured task scope owns the obligations created inside it. A child may complete successfully, fail, be cancelled or remain physically active after a cancellation request. Scope exit must follow the defined join, cleanup and failure contract. This does not require making all callables colorless: a callable that may suspend has a different contract from a non-suspending callable, and a caller must use the permitted suspension syntax when crossing that boundary.
+
+A useful composition pattern separates pure preparation from explicitly suspending execution and pure result transformation. A non-suspending function can construct a task description without executing the task, provided construction itself has no hidden suspension. Executing or joining the description requires the declared suspension contract. Effect-polymorphic abstractions, if adopted, must preserve the actual instantiated effect rather than erase it.
+
+Consider a parent starting two child operations, one of which fails while the other retains a foreign resource. The parent's failure policy may request sibling cancellation, but scope cleanup must still account for retained resources. Returning an error before all required physical settlement is safe only if the remaining obligation is explicitly transferred to a qualified owner. A timeout does not prove the external effect did not commit.
+
+Model parent exit, child completion, sibling failure, cancellation and a late host acknowledgement. Assert one terminal logical outcome per child, no unowned physical obligation and no resume of obsolete frames. Negative controls detach a child silently, treat cancellation as physical completion and allow a suspending call in a non-suspending context. See [Paper 25](25-deterministic-reclamation.html) and [Paper 33](33-deadlock-concurrency.html).
+
+**Research boundary:** The model and composition patterns are proposals, not new syntax or executed verification.
 
 ## Conclusion
 

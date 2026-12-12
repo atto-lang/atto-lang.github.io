@@ -6,7 +6,7 @@ permalink: /whitepapers/09-multi-tenant-isolation-and-security.html
 
 # Multi-Tenant Isolation and Security in AttoLang
 
-**Technical Papers · Paper 09 · Version 0.2 · 8 November 2026**  
+**Technical Papers · Paper 09 · Version 0.4 · 12 December 2026**  
 **Status:** Security architecture paper. It describes target controls and does not certify a complete production sandbox.
 
 <figure class="wp-figure">
@@ -115,6 +115,25 @@ Tests should record whether they ran as host tests, Wasm guest execution, native
 AttoLang's broader architecture includes tenant-qualified actor identity, isolated VM and memory domains, bounded per-tenant queues, generation-fenced tickets, and separate trusted/untrusted scheduling concepts. This paper describes the security model and required proof points; it does not certify that every boundary has been implemented and adversarially validated on every backend.
 
 The public browser playground is a constrained static guest environment with an import allowlist, bounded output, memory limits, actor limits, and a run deadline. The contract explicitly cautions that a browser worker is not OS-level isolation. See the [playground compiler contract](../play/docs/COMPILER_CONTRACT.md).
+
+## Threat-driven boundary qualification
+
+A tenant identity is not a capability. A logical actor reference may identify a destination without granting administrative rights, access to storage or permission to invoke every operation. Enforcement must occur at each resource boundary and bind the requested action to the relevant tenant, scope and current authority. Stale handles and revoked capabilities must not become valid merely because an activation restarts.
+
+| Threat | Required enforcement layer |
+|---|---|
+| Unauthorized actor command | Scoped protocol authorization |
+| Cross-tenant storage access | Adapter and storage access policy |
+| Invalid memory reference | Ownership checks and target isolation |
+| Runaway work or queue growth | Bounded admission, host limits and scheduling |
+| Untrusted native extension | Appropriate process or OS isolation |
+| Secret exposure through diagnostics | Allowlisted telemetry and access controls |
+
+These layers have different trusted components. A Wasm instance can have private linear memory yet still expose powerful host imports. An in-process actor boundary does not contain arbitrary native memory corruption. Resource quotas need separate physical accounting; a logical cancellation cannot immediately refund memory retained by an external operation.
+
+Propose adversarial fixtures using synthetic tenant identities, denied capability requests, stale activation handles, queue saturation and malformed encodings. Include a permitted operation as a positive control to show that rejection is not vacuous. Mutate the authorization scope or resource-charge check and require an independent detector. Run tests in isolated environments, record threat assumptions and disclose unsupported controls. See [Paper 42](42-resource-accounting.html), [Paper 46](46-polyglot-proxy-actors.html) and [Paper 39](39-actor-observability.html).
+
+**Research boundary:** These are qualification requirements, not a certified sandbox or new security scan.
 
 ## Conclusion
 

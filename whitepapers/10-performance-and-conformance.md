@@ -6,7 +6,7 @@ permalink: /whitepapers/10-performance-and-conformance.html
 
 # Performance Engineering and Cross-Backend Conformance
 
-**Technical Papers · Paper 10 · Version 0.2 · 8 November 2026**  
+**Technical Papers · Paper 10 · Version 0.4 · 12 December 2026**  
 **Status:** Measurement and verification methodology. No benchmark result or full-backend parity claim is made by this paper.
 
 <figure class="wp-figure">
@@ -151,6 +151,18 @@ Claims should be scoped to the exact feature and backend. For example, "this act
 ## 13. Current status
 
 This paper establishes a methodology, not benchmark results. The public playground contract and artifact receipt provide a concrete example of compiler provenance and a constrained guest execution contract. They do not establish performance parity or complete conformance across the planned Java/GraalVM, LLVM, .NET NativeAOT, Wasm, and Forge/Cranelift targets.
+
+## A reproducible comparison needs two independent oracles
+
+First establish the semantic oracle: the expected value, failure, effects and resource disposition for the exact guest. Then establish the measurement oracle: which offered operations are counted, which timing boundaries are measured and what resource settings are held constant. A faster incorrect implementation is not a performance improvement under an equivalent contract.
+
+For an illustrative run offering 10,000 valid requests, suppose 9,700 finish correctly by their deadlines, 200 are late and 100 are rejected. The correct-by-deadline rate is 97%, even if latency among fast successful requests is excellent. Report both completion latency and unsuccessful outcomes. A load generator that pauses when the service slows can conceal queueing; record offered arrivals and generator lag.
+
+A comparative experiment should pin toolchain, source and artifact digests, hardware, resource limits, numeric and durability settings. Separate build time, cold start, steady-state execution and recovery. Use independent repetitions with an explicit summary and uncertainty method. Do not combine measurements from different workload definitions into one ranking.
+
+A proposed receipt validator checks exact source, target, fixture and guest artifact identity, then confirms actual execution and observed outcome. Mutate a receipt to substitute a different head, omit guest output or label an unexecuted job successful. Require rejection. Preserve unsupported cases explicitly, and distinguish a host unit test from compiled guest execution. See [Paper 28](28-tail-latency.html) and [Paper 35](35-translation-validation.html).
+
+**Research boundary:** No new benchmark measurements or conformance results are reported.
 
 ## Conclusion
 
