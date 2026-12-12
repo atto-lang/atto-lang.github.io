@@ -7,7 +7,7 @@ description: "Safety-critical engineering needs traceable requirements, restrict
 
 # Safety-Critical Software Development with AttoLang
 
-**Technical Papers · Paper 36 · Version 0.3 · 11 December 2026**  
+**Technical Papers · Paper 36 · Version 0.4 · 11 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,44 @@ A safety case connects scoped claims to evidence and acknowledged residual risk.
 - **Design obligation:** Preserve exact revisions, assumptions, fault coverage and unresolved gaps.
 - **Failure mode:** A successful demonstration cannot certify an entire safety-critical product.
 - **Proposed evaluation:** Require target-specific review, testing and applicable independent assessment.
+
+## Build an assurance argument around a restricted profile
+
+Safety is a system property, not a property of a language name. Define the operating environment, hazardous outcomes, admissible faults, required mitigation, timing boundary and responsible external components before selecting a language subset. A source-language guarantee matters only if compiler, runtime, hardware and foreign interfaces preserve it under the stated assumptions.
+
+A proposed restricted profile could require checked numeric operations where relevant, explicit failure outcomes, bounded queues, bounded resource use, documented suspension points and constrained foreign calls. Whether recursion, dynamic allocation, hot replacement or a particular scheduler is admissible depends on the system's hazard analysis and evidence. A deployment that prohibits code upgrades during operation is a valid profile; a hot-upgrade feature does not automatically belong in a safety-critical configuration.
+
+| Candidate requirement | Evidence needed | Residual assumption |
+|---|---|---|
+| No stale mutable access | Ownership negative fixtures and scoped proof | Foreign adapter honors lifetime contract |
+| Invalid reading cannot authorize a command | Reviewed domain invariant and boundary tests | Sensor representation and calibration valid |
+| Controller enters designated response by deadline | Timing analysis and target fault tests | Scheduling and hardware assumptions hold |
+| Queue exhaustion has a defined outcome | Admission state model and guest tests | External producer follows specified protocol |
+| Replacement cannot bypass configuration controls | Signed identity, change review and integration checks | Trust roots and deployment enforcement effective |
+
+These are examples of traceability, not a complete assurance case. No standard-specific compliance claim is made. The applicable domain, edition, assurance level and authority must be established independently before deciding what certification or tool qualification is required.
+
+## Worked example: an abstract guarded output controller
+
+Model a hypothetical controller with states Uninitialized, Monitoring, Faulted and Inhibited. Its inputs are a reading, a validity indication, a freshness witness, a permitted range and a logical clock. A transition may issue an abstract command only in Monitoring with a valid fresh reading and satisfied independent authorization conditions. Other transitions enter a domain-defined response state. This is a research example, not an implementation for a real actuator.
+
+Let Allowed(s, input) be the reviewed command predicate. The safety invariant is that every emitted command has a corresponding state and input satisfying Allowed at its authorization point. Prove that initialization emits no command, every command-producing transition checks the predicate, and all other transitions preserve the invariant. That proof says nothing about whether Allowed itself matches the physical hazard analysis. An omitted environmental condition can make a perfectly proved controller unsafe.
+
+A freshness check also needs careful arithmetic and clock semantics. A reading can be valid but stale, a clock can reset, and a delayed output can arrive after the conditions that authorized it have changed. Specify whether command authorization includes a validity window, generation or fencing witness, and what the external endpoint does with a stale command. A timeout is not proof that a previously authorized action did not occur.
+
+## Timing and failure containment
+
+For a restricted periodic task model, establish bounds for execution, blocking, interrupt interference, communication and response delivery; verify the resulting scheduling analysis on the actual configuration. Actor queue admission and cancellation must be within the defined boundary. A p99.9 measurement does not certify a worst-case deadline. Dynamic memory management may require a bounded allocator and reclamation profile; logical deterministic destruction alone is insufficient to establish a numerical time bound.
+
+A supervisor restart is not necessarily a safe response. Restarting an actor can lose volatile state while an external effect persists. Require the system-specific recovery protocol to reconcile external state, inhibit unsafe output while the state is uncertain and reestablish authority before normal operation. Shared failure causes, including a defective requirement or compiler, can invalidate apparently redundant implementations.
+
+## Evidence and controlled change
+
+Use immutable requirement IDs and a matrix linking hazard, requirement, model obligation, source, target fixture, result and residual assumption. Separate static proof, bounded model exploration, host tests, guest execution and system integration evidence. A candidate evidence record should contain the exact source and dependency tree, compiler/runtime and hardware profile, analysis tool version, test configuration, reviewer and observed outcome. Unknown, unsupported and not-executed results remain distinct from pass.
+
+Proposed negative controls remove the freshness check, permit output from the wrong state, overflow a numeric conversion, drop a required fault notification and replace a compiler assumption without invalidating evidence. The corresponding independent checks should detect these mutations. Add target fault injection and integration review; no finite test suite establishes arbitrary fault freedom.
+
+A change to compiler flags, runtime scheduler, foreign library or deployment configuration can invalidate assurance even without source changes. The [compiler/runtime editor's draft](https://github.com/atto-lang/atto-language-specs.md/blob/17056c6719e852f1cf3be8b868bf536915c7af14/spec/compiler-runtime-contract.md) describes a portability direction; actual safety evidence must qualify the selected profile separately. See [Paper 28](28-tail-latency.html), [Paper 34](34-safe-arithmetic.html) and [Paper 35](35-translation-validation.html). This research proposes an assurance process, not a certification of AttoLang or advice to deploy an unqualified controller.
 
 ## Research acceptance boundary
 
