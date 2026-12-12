@@ -131,7 +131,14 @@ test('all language-code fences in public whitepapers are classified and the runn
   }
   // Newly added whitepaper source must receive an explicit executable or
   // preview-only admission contract instead of silently becoming a claim.
-  assert.deepEqual(snippets.map(x => x.path), ['01-language-design.md']);
+  const previewPath = '70-par-inspired-actor-protocols.md';
+  assert.deepEqual(snippets.map(x => x.path), ['01-language-design.md', previewPath, previewPath]);
+  // These are explicitly non-runnable design examples, pinned by content.
+  // A future compiler that accepts them requires a deliberate new contract.
+  assert.deepEqual(snippets.slice(1).map(x => x.source), [
+  "define protocol FileSession\n    sends OpenFile, ReadFile, CloseFile\n    receives OpenResult, ReadResult, CloseResult\nas\n    initial Unopened\n\n    state Unopened as\n        on OpenFile -> Opened replies OpenResult\n    end\n\n    state Opened as\n        on ReadFile -> Opened replies ReadResult\n        on CloseFile -> Closed replies CloseResult\n    end\n\n    state Closed as\n        terminal\n    end\nend",
+  "// Illustrative static source, not a verified guest fixture.\nval unopened = await spawn FileServer()\nval opening = unopened.call(OpenFile(path))\nval (result, opened) = await opening?\nval reading = opened.call(ReadFile())\nval (data, still_opened) = await reading?\nval closing = still_opened.call(CloseFile())\nval (closed_result, closed) = await closing?\nclosed.complete_protocol()"
+]);
   assert.deepEqual(snippets[0].source, [
     'pub fnc main(): int {',
     '  val answer = 6 * 7;',
@@ -140,6 +147,14 @@ test('all language-code fences in public whitepapers are classified and the runn
     '}'
   ].join('\n'));
   const compiler = await createCompiler(await readFile(new URL('public/atto_compiler.wasm', root)));
+  for (const preview of snippets.slice(1)) {
+    const denied = compiler.compile(preview.source);
+    assert.equal(denied.ok, false, 'unqualified whitepaper preview emitted a guest');
+    assert.equal(Object.hasOwn(denied, 'wasm'), false);
+    assert.match(denied.diagnostics?.[0]?.message ?? '', /^E_[A-Z0-9_]+:/);
+    assert.ok(denied.diagnostics[0].line >= 1 && denied.diagnostics[0].column >= 1);
+  }
+  // A preview denial must not poison the original executable example.
   const result = compiler.compile(snippets[0].source);
   assert.equal(result.ok, true, JSON.stringify(result.diagnostics));
   assert.ok(WebAssembly.validate(result.wasm));

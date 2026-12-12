@@ -35,6 +35,8 @@
       <a href="./comparisons/">Compare languages</a>
       <a href="./atto-the-pl/">AttoPL 🦙</a>
       <a href="#numbers">By the numbers</a>
+      <a href="#applications">Applications</a>
+      <a href="#roadmap">Roadmap</a>
       <a href="#ecosystem">Ecosystem</a>
       <a href="https://github.com/atto-lang/atto-spec" rel="noopener noreferrer">Specification</a>
       <a href="https://github.com/atto-lang" rel="noopener noreferrer">GitHub</a>
@@ -54,6 +56,20 @@
   return x * 7;
 }</code></pre>
       </div>
+    </section>
+    <section class="showcase wrap" id="principles" aria-labelledby="principles-title">
+      <p class="eyebrow">Why actor-native?</p>
+      <h2 id="principles-title">Own the state. Send the message. Keep moving.</h2>
+      <p class="ecosystem-intro">AttoLang is designed around the idea that concurrency, ownership and deployment should fit together. These six principles describe our engineering direction; implementation and guarantees must be checked per backend.</p>
+      <div class="resource-grid">
+        <article class="resource-card"><h3>Actor-native architecture</h3><p>Design around isolated state, messages and supervised lifecycles, rather than unrestricted shared mutable state.</p></article>
+        <article class="resource-card"><h3>Explicit suspension</h3><p>Make waiting, backpressure and cancellation visible in the programming model so work can be scheduled without dedicating a thread to every waiting actor.</p></article>
+        <article class="resource-card"><h3>Ownership-first memory</h3><p>Explore predictable lifetimes, borrowing and zero-GC-capable execution paths, with allocation and cleanup evidence.</p></article>
+        <article class="resource-card"><h3>AOT-first compilation</h3><p>Target ahead-of-time artifacts across independent compilers; measure startup, code size and runtime behavior rather than assume equivalent performance.</p></article>
+        <article class="resource-card"><h3>Data-oriented kernels</h3><p>Combine actor orchestration with dense numerical layouts for locality-sensitive computation.</p></article>
+        <article class="resource-card"><h3>Correctness as a discipline</h3><p>Connect the specification to positive and negative conformance cases, bounded verification and exact-commit execution receipts.</p></article>
+      </div>
+      <p class="showcase-note">Explore the evolving <a href="https://github.com/atto-lang/atto-spec" rel="noopener noreferrer">language specification</a> and <a href="https://github.com/atto-lang/atto-platform-conformance" rel="noopener noreferrer">conformance project</a> for current contracts and evidence.</p>
     </section>
     <section class="showcase wrap" id="numbers" aria-labelledby="numbers-title">
       <p class="eyebrow">An ecosystem, not just a language</p>
@@ -200,17 +216,44 @@
         <article class="resource-card"><h3>Intelligence and observability</h3><ul><li><a href="https://github.com/atto-lang/atto-ml" rel="noopener noreferrer">Atto ML</a> — machine-learning primitives and model execution infrastructure.</li><li><a href="https://github.com/atto-lang/atto-otel" rel="noopener noreferrer">Atto OpenTelemetry</a> — actor-safe telemetry, tracing, metrics and logging integration.</li></ul></article>
       </div>
     </section>
+    <section class="showcase wrap" id="applications" aria-labelledby="applications-title">
+      <p class="eyebrow">From edge devices to intelligent systems</p>
+      <h2 id="applications-title">One actor-native vision. Many application domains.</h2>
+      <p class="ecosystem-intro">Discover nine more public projects exploring the practical reach of the language. These are research, demonstration and infrastructure scopes, not a claim of deployment readiness.</p>
+      <div class="resource-grid">
+        <article class="resource-card"><h3>AI and workflow coordination</h3><ul><li><a href="https://github.com/atto-lang/atto-ai-agent-coordination-demo" rel="noopener noreferrer">AI agent coordination</a> — actor messaging, isolated tasks and supervision.</li><li><a href="https://github.com/atto-lang/atto-stategraph.atto" rel="noopener noreferrer">State graphs</a> — typed state transitions and graph evaluation.</li></ul></article>
+        <article class="resource-card"><h3>Distributed applications</h3><ul><li><a href="https://github.com/atto-lang/atto-rpc" rel="noopener noreferrer">RPC</a> — transport contracts, remote errors and deadlines.</li><li><a href="https://github.com/atto-lang/atto-linked-queue" rel="noopener noreferrer">Concurrent queues</a> — producer/consumer ordering, ownership transfer and queue lifecycle.</li></ul></article>
+        <article class="resource-card"><h3>High-performance computing</h3><p><a href="https://github.com/atto-lang/atto-hpc-finance" rel="noopener noreferrer">HPC and quantitative finance</a> — research into data-oriented kernels, actor-driven streams and deterministic numerical routines.</p></article>
+        <article class="resource-card"><h3>Embedded and edge</h3><ul><li><a href="https://github.com/atto-lang/atto-platform.embedded" rel="noopener noreferrer">Embedded</a> — microcontroller toolchains and bounded-memory runtimes.</li><li><a href="https://github.com/atto-lang/atto-platform.iot" rel="noopener noreferrer">IoT</a> — connected devices and edge integration.</li></ul></article>
+        <article class="resource-card"><h3>Hardware acceleration research</h3><ul><li><a href="https://github.com/atto-lang/atto-platform.fpga" rel="noopener noreferrer">FPGA</a> — experimental compilation and board validation.</li><li><a href="https://github.com/atto-lang/atto-platform.asic" rel="noopener noreferrer">ASIC</a> — bounded hardware compilation research and RTL verification.</li></ul></article>
+        <article class="resource-card"><h3>6 platform initiatives</h3><p>Mobile, desktop, embedded, IoT, FPGA and ASIC projects span six distinct platform research areas. A common language contract is the ambition, not a certification that every target runs the same programs today.</p><a href="#projects">Explore the other platform projects</a></article>
+      </div>
+    </section>
     <section class="showcase wrap" id="evidence" aria-labelledby="evidence-title">
       <p class="eyebrow">Evidence over promises</p>
       <h2 id="evidence-title">Engineering ambition, measurable progress</h2>
-      <p class="ecosystem-intro">Build claims should be backed by reproducible execution, independent checks and clearly scoped evidence. Here are three concrete examples of the engineering process.</p>
+      <p class="ecosystem-intro">Build claims should be backed by reproducible execution, independent checks and clearly scoped evidence. Here are four concrete examples of the engineering process.</p>
       <div class="resource-grid">
         <article class="resource-card"><h3>5,231 tree entries</h3><p>A merged Java integration PR reports comparing 5,231 leaf path/type/mode/blob entries against the intended union. This measures integration verification, not guest execution or a performance benchmark.</p><a href="https://github.com/atto-lang/atto-source.java/pull/2830" rel="noopener noreferrer">Java integration evidence</a></article>
         <article class="resource-card"><h3>180 host tests per profile</h3><p>A historical Rust borrow-checker receipt reports 180 passing debug tests and 180 passing release tests on source SHA <code>d133b106</code>. The later head was not qualified by that receipt; no compiler guest parity is implied.</p><a href="https://github.com/atto-lang/atto-borrow-checker.rs/pull/19" rel="noopener noreferrer">Historical verification receipt</a></article>
         <article class="resource-card"><h3>4 physical layouts under development</h3><p>An LLVM draft describes owner-backed AoS, SoA, AoSoA and SoAoS storage tests. The draft explicitly lacks generated LLVM IR integration and exact-head execution evidence.</p><a href="https://github.com/atto-lang/atto-source.llvm/pull/1875" rel="noopener noreferrer">Follow the draft implementation</a></article>
       </div>
+      <div class="resource-grid">
+        <article class="resource-card"><h3>65,536 input pairs</h3><p>The ASIC project documents a two-stage 8-bit RTL simulation gate over all first-stage input pairs with a deterministic third byte. This is the documented test domain, not a newly executed result or a silicon benchmark.</p><a href="https://github.com/atto-lang/atto-platform.asic#two-stage-rtl-composition-host-regression" rel="noopener noreferrer">Inspect the simulation gate</a></article>
+      </div>
       <p class="showcase-note">These are scoped, dated project reports, not independent certifications or proof of complete language correctness. See the linked evidence for exact status.</p>
       <div class="actions"><a class="button" href="./play/">Build your first Atto program</a><a class="minor" href="https://github.com/atto-lang" rel="noopener noreferrer">Explore the ecosystem on GitHub</a></div>
+    </section>
+    <section class="showcase wrap" id="roadmap" aria-labelledby="roadmap-title">
+      <p class="eyebrow">What we are building toward</p>
+      <h2 id="roadmap-title">Three engineering milestones, one language vision</h2>
+      <div class="resource-grid">
+        <article class="resource-card"><h3>01 — Portable language semantics</h3><p>Extend shared positive and negative guest suites, align diagnostics and expose per-backend unsupported features. Measure success by executed same-source tests, not compiler count.</p></article>
+        <article class="resource-card"><h3>02 — Predictable actor execution</h3><p>Qualify ownership, suspension, bounded mailboxes, cancellation and cleanup. Measure memory per actor, latency distributions and throughput under reproducible workloads.</p></article>
+        <article class="resource-card"><h3>03 — Production-oriented tools</h3><p>Advance incremental compilation, debugging, profiling, coverage and source indexing. Measure clean and incremental build time, semantic indexing correctness and instrumentation overhead.</p></article>
+      </div>
+      <p class="showcase-note">Milestones are goals without promised delivery dates or unmeasured performance claims. Follow the public <a href="https://github.com/atto-lang" rel="noopener noreferrer">project repositories</a> for progress.</p>
+      <div class="actions"><a class="button" href="./contributing/">Help build AttoLang</a><a class="minor" href="./whitepapers/">Explore the technical direction</a></div>
     </section>
   </main>
   <footer class="wrap site-footer">

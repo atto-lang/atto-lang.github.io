@@ -6,6 +6,9 @@ const read = p => readFileSync(new URL('../../'+p,import.meta.url));
 const m=JSON.parse(read('comparisons/parity-candidates.json'));
 const html=read('comparisons/index.html').toString();
 const profile=JSON.parse(read('play/example-backend-profile.json'));
+// Preserve the immutable profile bound to the historical corpus commit.
+const historicalProfileBytes=read('.github/fixtures/comparator-profile-578422beeceb.json');
+const historicalProfile=JSON.parse(historicalProfileBytes);
 const receipt=JSON.parse(read('play/public/atto_compiler.receipt.json'));
 const blob=b=>createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex');
 const names=['atto','cranelift','forge','hdl','java','js','llvm','net','realtime','rs','wasm'];
@@ -14,7 +17,10 @@ function verify(x){
   assert.equal(x.schema,'atto.comparator.parity-candidates.v1');
   assert.equal(x.source.repository,'atto-lang/atto-lang.github.io');
   assert.match(x.source.commit,sha);assert.match(x.source.tree,sha);
-  assert.equal(x.source.profile_blob,blob(read('play/example-backend-profile.json')));
+  assert.equal(x.source.commit,'578422beeceb9fb4705167ba4e89bae6127e0c8f');
+  assert.equal(x.source.tree,'2485130234e4412dffb222de0493f6cdd22a3e42');
+  assert.equal(x.source.profile_blob,blob(historicalProfileBytes));
+  assert.deepEqual(profile.preview.filter(p=>p.expect==='exec'),historicalProfile.preview.filter(p=>p.expect==='exec'),'live executable profile must match pinned historical corpus');
   assert.deepEqual(x.browser_compiler,{source_head:receipt.source_head,source_tree:receipt.source_tree,compiler_sha256:receipt.compiler_sha256,target:receipt.target});
   assert.deepEqual(x.backends.map(b=>b.id).sort(),names);
   for(const b of x.backends){assert.equal(b.repository,'atto-lang/atto-source.'+b.id);assert.match(b.commit,sha);assert.match(b.tree,sha);assert.equal(b.observation,'NOT_VERIFIED_FOR_CORPUS');assert.ok(b.profile&&b.requirement);}
@@ -24,7 +30,7 @@ function verify(x){
 }
 test('parity corpus pins exact positive source blobs and all eleven backend identities without certifying execution',()=>verify(m));
 test('reject missing/duplicate backends, changed source, wrong stdout and fabricated parity',()=>{
-  const mutate=[x=>x.backends.pop(),x=>x.backends[0].id=x.backends[1].id,x=>x.backends[0].observation='PASS',x=>x.cases[0].blob='0'.repeat(40),x=>x.cases[0].stdout+=' ',x=>x.cases[0].return='42',x=>x.cases.pop(),x=>x.browser_compiler.source_head='0'.repeat(40),x=>x.source.profile_blob='0'.repeat(40)];
+  const mutate=[x=>x.backends.pop(),x=>x.backends[0].id=x.backends[1].id,x=>x.backends[0].observation='PASS',x=>x.cases[0].blob='0'.repeat(40),x=>x.cases[0].stdout+=' ',x=>x.cases[0].return='42',x=>x.cases.pop(),x=>x.browser_compiler.source_head='0'.repeat(40),x=>x.source.profile_blob='0'.repeat(40),x=>x.source.commit='0'.repeat(40),x=>x.source.tree='0'.repeat(40)];
   for(const fn of mutate){const x=structuredClone(m);fn(x);assert.throws(()=>verify(x));}
 });
 test('rendered matrix has all profiles and exact candidate links, never reports a backend pass',()=>{
