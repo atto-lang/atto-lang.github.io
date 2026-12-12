@@ -7,7 +7,7 @@ description: "A local actor serializes its turns; that does not establish global
 
 # Distributed State, Consistency and Replication
 
-**Technical Papers · Paper 18 · Version 0.3 · 11 December 2026**  
+**Technical Papers · Paper 18 · Version 0.4 · 11 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,41 @@ Formal state-machine properties and real storage behavior need separate verifica
 - **Design obligation:** Test histories, persistence configuration, crash recovery and guest integration.
 - **Failure mode:** A model that assumes atomic storage writes cannot prove a particular database adapter.
 - **Proposed evaluation:** Publish assumptions, exact revisions, fault schedule and observed histories.
+
+## Define the observable consistency contract
+
+Linearizability requires each completed operation to appear to take effect at a single point between invocation and response, consistent with real-time order of nonoverlapping operations. Causal consistency preserves relevant happens-before dependencies but need not impose one global real-time order. Eventual convergence, under specified delivery and merge assumptions, says replicas converge after updates cease; it does not by itself establish a bound on staleness or preservation of a business invariant.
+
+| Operation | Possible contract | Consequence during partition |
+|---|---|---|
+| Debit from an authoritative balance | Linearizable conditional write | Refuse or leave uncertain requests that cannot reach authority |
+| Display a cached profile | Explicitly stale replica read | Can serve an older version under the read contract |
+| Merge independent immutable tags | Convergent set semantics | Local updates may be allowed with eventual reconciliation |
+| Transfer between independent accounts | Explicit transaction or workflow | Local success does not imply both sides committed |
+
+The actor's serialization of local turns is insufficient to establish authority across processes. A logical actor identity can survive activation replacement. Assign an epoch or fencing witness to each authoritative activation; storage must reject writes whose witness is obsolete. A local lease expiry by itself cannot stop a delayed request already in flight. Authority checks belong at the resource that actually commits the effect.
+
+## Worked history: old writer and lost acknowledgement
+
+Suppose an authoritative account starts with balance 100 and version 8. Client operation A attempts to debit 60 using expected version 8 and writer epoch 3. The store atomically validates the epoch, checks the balance, records operation A and commits balance 40 at version 9. The response is lost. A replacement activation obtains epoch 4. The old activation then sends a delayed debit B using epoch 3. Even if it previously believed it held the lease, the store must reject that write after the new authority is established.
+
+The client retries A with the same operation identity. The deduplication record must be bound to the intended command (including payload and relevant scope), not merely an arbitrary ID. The authoritative result remains the original outcome; applying the debit again would violate the business contract. If an ID is reused with a different amount, the protocol should detect the mismatch rather than silently treating it as the same operation. If deduplication retention has expired, the outcome may need explicit reconciliation or rejection. Do not promise indefinite exactly-once processing without a corresponding retained identity contract.
+
+A follower still showing balance 100 at version 8 may return a stale read when that is documented. It cannot use that snapshot to authorize an independent debit. Read-your-writes may require a minimum committed version, an authority read or a bounded wait followed by a specified not-ready result.
+
+## Replication is more than a quorum count
+
+In a fixed group of three replicas, any two sets of two replicas intersect. That arithmetic alone does not establish consensus: voters may have different terms or log histories, acknowledgements may be reordered, and a leader may lack authority. A qualified protocol needs ordered durable entries, election and commitment rules, recovery assumptions and a membership-change procedure. An acknowledgement contract must state what durability is required, including the relevant storage configuration and fault assumptions.
+
+A partition separating one replica from two may permit the larger side to progress under an appropriate consensus protocol; the smaller side cannot independently make incompatible authoritative commits. Availability depends on current leader state, connectivity and the actual protocol, not simply replica count. A membership change requires its own safety evidence; combining acknowledgements from unrelated configurations without an established transition can invalidate intersection guarantees.
+
+Convergent replicated data types are useful where their merge semantics preserve the intended behavior. A grow-only set with union merges is associative, commutative and idempotent. Nonnegative balances are not automatically preserved by arbitrary concurrent decrement merges. Starting from 100, two disconnected replicas accepting debits of 60 each would produce a combined effect of 120 if both were honored. A bounded escrow allocation, serialized authority or another invariant-preserving protocol would be needed; choosing a winner after the fact does not fulfill both accepted commands.
+
+## Proposed formal model and fault qualification
+
+Use a finite model with two activations, three logical replicas, bounded command IDs and a store enforcing epoch and expected version. Enumerate delayed writes, duplicate retries, reply loss, activation changes and partitions. Specify the storage/consensus abstraction explicitly; a model assuming atomic conditional writes does not prove a real storage engine implements them. Assert monotonic authoritative version, rejection of stale writer operations, one committed effect per valid operation identity, and domain invariant preservation. Mutate away the epoch check or separate the dedup record from the effect commit and require counterexamples.
+
+Capture invocation and response histories for actual guest execution, including incomplete operations rather than treating timeouts as failed writes. Check histories against the chosen consistency model; retain replica lag, commit and applied indices, fault schedule, durability settings and exact target revisions. Crash at acknowledgement boundaries and verify actual recoverability. The [virtual actor candidate contract](https://github.com/atto-lang/atto-language-specs.md/blob/17056c6719e852f1cf3be8b868bf536915c7af14/spec/state-containers-and-virtual-actors.md) provides relevant design context, not evidence of deployed consensus or storage support. See [Paper 19](19-event-sourcing-cqrs.html) for log reconstruction and [Paper 70](70-par-inspired-actor-protocols.html) for protocol reasoning.
 
 ## Research acceptance boundary
 
