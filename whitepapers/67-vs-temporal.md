@@ -7,7 +7,7 @@ description: "Temporal provides durable workflow execution and replay. Durable a
 
 # AttoLang and Temporal: Durable Execution
 
-**Technical Papers · Paper 67 · Version 0.3 · 11 December 2026**  
+**Technical Papers · Paper 67 · Version 0.4 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -133,6 +133,16 @@ Durable execution claims require fault testing and explicit acknowledgement sema
 - **Design or comparison obligation:** Publish version, storage settings, retry policies and observed effects.
 - **Failure mode:** An architectural design is presented as proof of recovery or exactly-once effects.
 - **Proposed evaluation:** Record actual recovery receipts and unsupported actor features.
+
+## Workflow replay and durable actor state are complementary abstractions
+
+Temporal's durable workflow model is a useful reference for separating replayable decisions from external activities. Atto's proposed durable actor model emphasizes persistent identity and supervised state. Restarting a stateful actor is not equivalent to reconstructing a workflow's execution history, and replaying a workflow cannot independently guarantee exactly-once effects at an arbitrary external service.
+
+Consider an order workflow that reserves inventory, waits for an external confirmation and later completes fulfillment. A crash occurs after the external system accepts a request but before the worker records the response. A durable workflow or actor protocol must preserve the operation identity and determine whether retry is safe. The external effect's settlement contract remains necessary even when local history is recoverable.
+
+Compare a workflow history, actor snapshot-plus-journal and a combined design using the same application requirements. Distinguish deterministic reconstruction, durable timers, operation retry policy, state schema evolution and external reconciliation. A timer occurrence needs a durable identity if it must survive host loss. A new code version must preserve historical decision semantics or provide a qualified versioning/migration strategy.
+
+Propose crash tests around intent commit, external acceptance, response recording and timer delivery. Assert that replay reconstructs the expected state without unintended external effects, and that uncertain operations remain represented until resolved. Mutate the deduplication or replay-effect boundary. Record actual workflow and guest execution, history growth, recovery time and unresolved outcomes. See [Paper 19](19-event-sourcing-cqrs.html), [Paper 40](40-serverless-actors.html) and [Paper 47](47-durable-ai-agents.html).
 
 ## Research acceptance boundary
 
