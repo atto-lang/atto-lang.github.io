@@ -32,6 +32,8 @@ const browserConstructs = [
   ['qualified task timers', 'pub susp fnc main(): int { await std.time.sleep(1ms); return 42; }'],
   ['persistent integer vectors', 'pub fnc main(): int { const Vector<int> original = [20, 1]; val changed: Vector<int> = original.updated(1, 22); val extended: Vector<int> = changed.appended(original[1]); return original[0] + changed[1] + extended[2] - 1; }'],
   ['typed scalar callback arguments', 'fnc apply(fnc(int)->int transform, int value): int { return transform(value); } pub fnc main(): int { val double = |n| : int -> n * 2; return apply(double, 21); }'],
+  ['persistent map upserts', 'pub fnc main(): int { val Map<string,int> original = {"a" => 20}; val changed: Map<string,int> = original.updated("a", 22); val added = changed.updated("b", 2); return original.get_or("a", 0) + changed.get_or("a", 0) + added.get_or("b", 0) - added.len(); }'],
+  ['typed division error recovery', 'fnc ratio(int n, int divisor): int { return n / divisor; } pub fnc main(): int { try { return ratio(84, 0); } catch (err) { if err is type DivisionByZeroError { return 42; } else { throw err; } } finally {} }'],
 ];
 const pin = candidate ? "export const COMPILER_SHA256 = '"+createHash('sha256').update(candidate).digest('hex')+"';\nexport const COMPILER_BYTES = "+candidate.length+";\n" : null;
 const mime = { '.js': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.wasm': 'application/wasm', '.md': 'text/plain; charset=utf-8' };
