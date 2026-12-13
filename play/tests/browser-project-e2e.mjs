@@ -30,6 +30,8 @@ const browserConstructs = [
   ['string-keyed maps', 'pub fnc main(): int { val map: Map<string,int> = {"answer" => 42}; return map.get("answer").expect("missing"); }'],
   ['mutable class receivers', 'define class Counter as pub let int n = 40; end pub mtd (mut self: Counter) add(): int { self.n = self.n + 2; return self.n; } pub fnc main(): int { let counter = new Counter(); return counter.add(); }'],
   ['qualified task timers', 'pub susp fnc main(): int { await std.time.sleep(1ms); return 42; }'],
+  ['persistent integer vectors', 'pub fnc main(): int { const Vector<int> original = [20, 1]; val changed: Vector<int> = original.updated(1, 22); val extended: Vector<int> = changed.appended(original[1]); return original[0] + changed[1] + extended[2] - 1; }'],
+  ['typed scalar callback arguments', 'fnc apply(fnc(int)->int transform, int value): int { return transform(value); } pub fnc main(): int { val double = |n| : int -> n * 2; return apply(double, 21); }'],
 ];
 const pin = candidate ? "export const COMPILER_SHA256 = '"+createHash('sha256').update(candidate).digest('hex')+"';\nexport const COMPILER_BYTES = "+candidate.length+";\n" : null;
 const mime = { '.js': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.wasm': 'application/wasm', '.md': 'text/plain; charset=utf-8' };
