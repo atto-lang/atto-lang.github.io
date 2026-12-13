@@ -44,6 +44,28 @@ for (const [name, want] of Object.entries(EXPECT)) {
   });
 }
 
+test('checked wake guest runs through worker admission and the real scheduler', async () => {
+  const [wasm, source, raw] = await Promise.all([
+    readFile(new URL('checked-wake.wasm', dir)),
+    readFile(new URL('checked-wake.atto', dir)),
+    readFile(new URL('CHECKED-WAKE-PROVENANCE.json', dir), 'utf8'),
+  ]);
+  const receipt = JSON.parse(raw);
+  assert.equal(createHash('sha256').update(source).digest('hex'), receipt.source_sha256);
+  assert.equal(createHash('sha256').update(wasm).digest('hex'), receipt.wasm_sha256);
+  assert.equal(wasm.length, receipt.bytes);
+  assert.equal(taskGuestAbi(await WebAssembly.compile(wasm)), true);
+  const result = await runTenantWasm({ tenantId: 'task-checked-wake', wasm, timeoutMs: 5000 });
+  assert.equal(result.ok, true, result.message);
+  assert.equal(result.value, '42');
+  assert.equal(result.scheduler, 'carrier');
+
+  const withoutCheckedMarker = stripCustomSection(wasm, 'atto.task.checked_wake.v1');
+  const denied = await runTenantWasm({ tenantId: 'task-missing-wake-marker', wasm: withoutCheckedMarker, timeoutMs: 5000 });
+  assert.equal(denied.ok, false);
+  assert.match(denied.message, /E_TASK_ABI/);
+});
+
 test('sleeper waits on a real reactor timer, not a busy loop', async () => {
   const started = performance.now();
   const result = await runTenantWasm({ tenantId: 'task-timer', wasm: await guest('timers-sleep'), timeoutMs: 5000 });
