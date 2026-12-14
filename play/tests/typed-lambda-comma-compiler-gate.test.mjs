@@ -80,3 +80,28 @@ test("rejected modern syntax does not poison the actual compiler", () => {
     assert.equal(BigInt(new WebAssembly.Instance(mod).exports.main()), 42n);
   }
 });
+
+
+test("both typed lambda parameter orders execute the exact showcase with correct arity", async () => {
+  const source = await readFile(new URL("../examples/preview/lambdas.atto", import.meta.url), "utf8");
+  assert.ok(source.includes("|v: int| -> 42"));
+  const variants = [source, source.replace("|v: int|", "|int v|")];
+  const outputs = [];
+  for (const variant of variants) {
+    const compiled = compiler.compile(variant);
+    assert.equal(compiled.ok, true, JSON.stringify(compiled.diagnostics));
+    const module = await WebAssembly.compile(compiled.wasm);
+    let stdout = "";
+    const instance = await WebAssembly.instantiate(module, {atto: {
+      print_i64(value) { stdout += String(value); },
+      print_newline() { stdout += "\n"; }
+    }});
+    assert.equal(instance.exports.main(), 126n);
+    assert.equal(stdout, "42\n42\n42\n");
+    outputs.push(compiled.wasm);
+    for (const invocation of ["answer(true)", "answer()", "answer(1, 2)"]) {
+      checkRejection(invocation, variant.replace("answer(5)", invocation));
+    }
+  }
+  assert.deepEqual(outputs[0], outputs[1], "equivalent typed formal syntax must emit equivalent guests");
+});
