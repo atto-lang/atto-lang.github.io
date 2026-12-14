@@ -1557,6 +1557,9 @@ try {
   ok('Chromium event-loop tenant resumes a compiled timer guest and honors supervisor STOP');
   // A real three-second task sleep must outlive the old fixed 3s watchdog.
   // Keep the existing non-cooperative scalar/actor deadline tests unchanged.
+  // The preceding architecture/Worker checks run on a different route.
+  await navigate(base);
+  await poll(async () => await js("!!document.querySelector('#source') && !!document.querySelector('#run')"), 'playground editor restored');
   await source('susp fnc delayed_answer(): int { await sleeper(3000ms); return 42; }\npub susp fnc main(): int { val pending = task { return await delayed_answer(); }; return await pending; }');
   const longTimerStarted = performance.now();
   s = await run('success','main() → 42');
