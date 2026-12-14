@@ -1,5 +1,7 @@
 // LANGUAGE PREVIEW — compiles and runs in this browser playground.
 // Runs on the pinned Rust/Wasm compiler; Java/LLVM parity is not claimed.
+// The scoped-resource guest uses a virtual clock, not a real sleep.
+// Legacy integer millisecond arguments are pending Duration/reactor migration.
 // Browser compilation uses a bounded built-in span and sleep profile.
 // The span remains alive during await; cleanup must occur exactly once on every scope exit.
 import span from pkg "core.telemetry";

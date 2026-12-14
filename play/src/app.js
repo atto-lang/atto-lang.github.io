@@ -359,7 +359,9 @@ const workerTask = createWorkerTask();
 const formatterTask = createWorkerTask();
 const FORMAT_DEADLINE_MS = 6000;
 const COMPILE_DEADLINE_MS = 10000;
+// Hard wall-clock isolation budget, not an Atto scoped timeout.
 const RUN_DEADLINE_MS = 3000;
+const TASK_RUN_DEADLINE_MS = 10000; // includes real timer waits and worker startup
 const RUN_STOP_GRACE_MS = 100;
 let runGeneration = 0;
 let lastWasm = null;
@@ -470,7 +472,7 @@ async function run({ execute = true } = {}) {
     // A cross-origin isolated page gives the tenant Worker a shared channel:
     // the runner then becomes an OresVM carrier with supervisor CONTROL.
     const payload = carrierSupported() ? { wasm: lastWasm, channel: createCarrierChannel() } : { wasm: lastWasm };
-    const executed = await workerTask.request(new URL('./runner-worker.js', import.meta.url), payload, RUN_DEADLINE_MS, 'Execution', { cooperativeStopMs: RUN_STOP_GRACE_MS });
+    const executed = await workerTask.request(new URL('./runner-worker.js', import.meta.url), payload, compiled.taskGuest === true ? TASK_RUN_DEADLINE_MS : RUN_DEADLINE_MS, 'Execution', { cooperativeStopMs: RUN_STOP_GRACE_MS });
     if (generation !== runGeneration) return;
     const printed = executed.stdout ? executed.stdout + (executed.truncated ? '\n[output truncated]\n' : '') + (executed.stdout.endsWith('\n') ? '' : '\n') : '';
     if (!executed.ok) {
