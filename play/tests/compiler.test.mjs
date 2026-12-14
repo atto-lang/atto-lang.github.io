@@ -95,9 +95,29 @@ test('compilation produces source-dependent Wasm artifacts', async () => {
   assert.equal((await execute(second.wasm)).value, 42n);
 });
 
+test('canonical scalar reassignment separates syntax from binding rights', async () => {
+  const sample = await readFile(new URL('../examples/error.atto', import.meta.url), 'utf8');
+  assert.match(sample, /val x = 10;\s*set x <- 20;/);
+  assert.doesNotMatch(sample, /^\s*x\s*=/m);
+  const cases = [
+    [sample, 'E_IMMUTABLE'],
+    [main('  val x = 10;\n  x = 20;\n  return x;'), 'E_SYNTAX'],
+    [main('  let x = 10;\n  x = 20;\n  return x;'), 'E_SYNTAX'],
+    [main('  let x = 10;\n  set x = 20;\n  return x;'), 'E_SYNTAX'],
+  ];
+  for (const [source, expected] of cases) {
+    const result = compiler.compile(source);
+    assert.equal(result.ok, false, source);
+    assert.equal(Object.hasOwn(result, 'wasm'), false, source);
+    assert.equal(result.diagnostics[0].message.split(':')[0], expected, source);
+  }
+  const positive = await run(main('  let x = 10;\n  set x <- 20;\n  return x;'));
+  assert.deepEqual([positive.ok, positive.value], [true, 20n]);
+});
+
 test('invalid programs fail closed and never return wasm', () => {
   for (const [source, code] of [
-    [main('  val x = 5;\n  x = 6;\n  return x;'), 'E_IMMUTABLE'],
+    [main('  val x = 5;\n  set x <- 6;\n  return x;'), 'E_IMMUTABLE'],
     [main('  return foo;'), 'E_UNBOUND'],
     [main('  return 2 + ;'), 'E_SYNTAX'],
     [main('  val x = 1 return x;'), 'E_SEMICOLON'],
@@ -135,7 +155,7 @@ test('C-style typed bindings and string locals are admitted since atto-source.rs
 });
 
 test('diagnostics carry line and column', () => {
-  const r = compiler.compile('pub fnc main(): int {\n  val x = 1;\n  x = 2;\n  return x;\n}');
+  const r = compiler.compile('pub fnc main(): int {\n  val x = 1;\n  set x <- 2;\n  return x;\n}');
   assert.deepEqual([r.diagnostics[0].line, r.diagnostics[0].column], [3, 3]);
 });
 
@@ -235,7 +255,7 @@ test('malformed diagnostic pointers poison the real compiler ABI bridge, not sou
   // A source-level rejection in the real compiler must still allow a
   // subsequent, independently generated valid guest on that same instance.
   const independent = await createCompiler(compilerBytes);
-  const invalid = independent.compile('pub fnc main(): int { val x = 1; x = 2; return x; }');
+  const invalid = independent.compile('pub fnc main(): int { val x = 1; set x <- 2; return x; }');
   assert.equal(invalid.ok, false);
   assert.match(invalid.diagnostics[0].message, /^E_IMMUTABLE:/);
   const valid = independent.compile('pub fnc main(): int { return 42; }');
