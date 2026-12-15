@@ -25,6 +25,7 @@ const exportStatus = document.querySelector('#export-status');
 const output = document.querySelector('#project-output');
 const locations = document.querySelector('#project-diagnostics');
 const profile = document.querySelector('#project-profile');
+const groupedExample = document.querySelector('#load-grouped');
 const transitiveExample = document.querySelector('#load-transitive');
 const packageExample = document.querySelector('#load-package');
 const moduleExample = document.querySelector('#load-module');
@@ -44,6 +45,16 @@ const moduleSources = editors.map(editor => editor.defaultValue);
 moduleSources[0] = 'use namespace demo;\nimport module Lib as math from "./math.atto";\n\npub fnc main(): int { return math.twice(21); }';
 moduleSources[1] = 'export pub module Lib;\ndefine module Lib as\n  pub fnc twice(int x): int { return x+x; }\nend';
 const moduleManifest = '[package]\nname = "playground-demo"\nversion = "0.1.0"\n';
+const groupedImports = {
+  direct: [
+    ['main.atto', 'import fnc (twice as double, bonus) from "./math.atto";\n\npub fnc main(): int { return double(20) + bonus(); }'],
+    ['math.atto', 'use namespace math;\n\npub fnc twice(int n): int { return n + n; }\npub fnc bonus(): int { return 2; }'],
+  ],
+  package: [
+    ['main.atto', 'import class (Point as P), fnc (twice as double, bonus) from "./math.atto";\n\npub fnc main(): int { let point = new P(); return double(point.x) + bonus(); }'],
+    ['math.atto', 'use namespace math;\n\npub define class Point as pub int x: 20; end\npub fnc twice(int n): int { return n + n; }\npub fnc bonus(): int { return 2; }'],
+  ],
+};
 const task = createWorkerTask();
 const compilerURL = new URL('../src/compiler-worker.js', import.meta.url);
 const runnerURL = new URL('../src/runner-worker.js', import.meta.url);
@@ -54,12 +65,14 @@ const profiles = {
 };
 const supported = new Set();
 let busy = false, generation = 0;
+let groupedProfile = null;
 let savedProject = null;
 function controls() {
   const fenced = task.isFenced();
   check.disabled = busy || fenced;
   profile.disabled = busy || fenced || !supported.size;
   for (const option of profile.options) option.disabled = !supported.has(option.value);
+  groupedExample.disabled = busy || fenced || groupedProfile === null;
   transitiveExample.disabled = busy || fenced || !supported.has('transitive');
   packageExample.disabled = busy || fenced || !supported.has('package');
   moduleExample.disabled = packageExample.disabled;
@@ -114,13 +127,17 @@ async function act(kind) {
   try {
     if (kind === 'check') {
       supported.clear();
+      groupedProfile = null;
       message('checking', 'Checking verified compiler capability…');
-      const result = await task.request(compilerURL, {kind:'project-capability-v1'}, 10000, 'Compiler check');
+      const result = await task.request(compilerURL, {
+        kind: 'project-capability-v1', groupedImports, manifest: moduleManifest,
+      }, 10000, 'Compiler check');
       if (!current()) return;
       if (!result?.ok) throw new Error(diagnostic(result));
       if (result.supportsProjectV1 === true) supported.add('direct');
       if (result.supportsProjectTransitiveV1 === true) supported.add('transitive');
       if (result.supportsProjectPackageV1 === true) supported.add('package');
+      if (supported.has(result.groupedProfile)) groupedProfile = result.groupedProfile;
       if (!supported.has(selectedProfile)) profile.value = supported.values().next().value ?? 'direct';
       if (supported.size) {
         message('ready', supported.has('package') ? 'Project compiler ready.' :
@@ -301,6 +318,16 @@ downloadZip.addEventListener('click', () => {
   }
 });
 profile.addEventListener('change', invalidateProject);
+groupedExample.addEventListener('click', () => {
+  if (groupedExample.disabled) return;
+  const replaceManifest = groupedProfile === 'package';
+  const changes = replaceManifest ? 'main.atto, math.atto, and the manifest' : 'main.atto and math.atto';
+  if (!window.confirm(`Replace ${changes} with the grouped imports example?`)) return;
+  profile.value = groupedProfile;
+  groupedImports[groupedProfile].forEach(([, source], index) => setSource(editors[index], source));
+  if (replaceManifest) setSource(manifest, moduleManifest);
+  invalidateProject();
+});
 transitiveExample.addEventListener('click', () => {
   if (transitiveExample.disabled || !window.confirm('Replace the starter files with the transitive example?')) return;
   profile.value = 'transitive';

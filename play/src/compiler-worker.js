@@ -18,9 +18,17 @@ self.onmessage = async ({ data }) => {
     }
     const compiler = await compilerPromise;
     if (data?.kind === 'project-capability-v1') {
+      let groupedProfile = null;
+      if (compiler.supportsProjectPackageV1 && data.groupedImports?.package
+          && compiler.compileProjectPackage(data.groupedImports.package, 0, data.manifest).ok) {
+        groupedProfile = 'package';
+      } else if (compiler.supportsProjectV1 && data.groupedImports?.direct
+          && compiler.compileProject(data.groupedImports.direct, 0).ok) {
+        groupedProfile = 'direct';
+      }
       self.postMessage({ ok: true, supportsProjectV1: compiler.supportsProjectV1,
         supportsProjectTransitiveV1: compiler.supportsProjectTransitiveV1,
-        supportsProjectPackageV1: compiler.supportsProjectPackageV1 });
+        supportsProjectPackageV1: compiler.supportsProjectPackageV1, groupedProfile });
       return;
     }
     let compiled;

@@ -354,6 +354,26 @@ try {
       assert.equal(await runPackage(),'main() → 42');
       console.log('PASS: explicit module alias through actual package compiler and recovery');
     }
+    const groupedSnapshot = "Array.from(document.querySelectorAll('[data-project-file], #package-manifest'), editor => editor.value)";
+    const beforeGrouped = await js(groupedSnapshot);
+    assert.equal(await replaceExample('#load-grouped', false), true);
+    assert.deepEqual(await js(groupedSnapshot), beforeGrouped);
+    assert.equal(await replaceExample('#load-grouped', true), true);
+    const groupedProfile = await js("document.querySelector('#project-profile').value");
+    const afterGrouped = await js(groupedSnapshot);
+    assert.match(afterGrouped[0], /fnc \(twice as double, bonus\)/);
+    assert.deepEqual(afterGrouped.slice(2, 6), beforeGrouped.slice(2, 6));
+    if (groupedProfile === 'package') {
+      assert.match(afterGrouped[0], /class \(Point as P\)/);
+      assert.match(afterGrouped[6], /name = "playground-demo"/);
+    } else {
+      assert.equal(groupedProfile, 'direct');
+      assert.equal(afterGrouped[6], beforeGrouped[6]);
+    }
+    await js("document.querySelector('#run-project').click()");
+    await until("document.querySelector('#project-status').dataset.state==='success'", 'grouped example');
+    assert.equal(await js("document.querySelector('#project-output').textContent"), 'main() → 42');
+    console.log(`PASS: grouped import example executes through the ${groupedProfile} compiler profile`);
     console.log('PASS: six edited sources, manifest export, file visibility and missing imports in real Chromium');
   }
   const addProjectFile = (path, source) => js(`(() => {
