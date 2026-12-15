@@ -10,6 +10,6 @@ end
 pub fnc main(): int {
   const command = new AddCommand();
   const result = command.execute(40);
-  if command.undo(result) eq 40 { return result; }
+  if command.undo(result) eq 40 { return result; } fi
   return -1;
 }
