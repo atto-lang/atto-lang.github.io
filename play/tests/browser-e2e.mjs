@@ -1555,6 +1555,17 @@ try {
   assert.match(wasmTimers.stopped.message,/^E_STOPPED:/);
   assert.equal(wasmTimers.stopped.stdout,'');
   ok('Chromium event-loop tenant resumes a compiled timer guest and honors supervisor STOP');
+  // A real three-second task sleep must outlive the old fixed 3s watchdog.
+  // Keep the existing non-cooperative scalar/actor deadline tests unchanged.
+  // The preceding architecture/Worker checks run on a different route.
+  await navigate(base);
+  await poll(async () => await js("!!document.querySelector('#source') && !!document.querySelector('#run')"), 'playground editor restored');
+  await source('susp fnc delayed_answer(): int { await sleeper(3000ms); return 42; }\npub susp fnc main(): int { val pending = task { return await delayed_answer(); }; return await pending; }');
+  const longTimerStarted = performance.now();
+  s = await run('success','main() → 42');
+  assert.ok(performance.now() - longTimerStarted >= 3000, 'three-second sleep returned too early');
+  assert.match(s.output,/OresVM (?:carrier thread|event-loop driver)/);
+  ok('pinned compiler three-second sleep completes within bounded task watchdog');
   // Homepage showcase deep links must compile real Atto, then run guest Wasm.
   await navigate(base + '?example=preview/lambdas&run=1');
   // Navigation may resolve while the previous document is still visible.

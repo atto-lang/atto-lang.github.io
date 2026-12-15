@@ -730,3 +730,7 @@ its lifetime, even when each lease is promptly released. The actual browser
 Worker requires an exported, private, bounded Wasm memory binding; host-only
 model tests may explicitly opt out of memory binding. Ticket guessing, replay,
 and exhaustion fail closed without creating a queued continuation.
+
+### Timer profiles and independent playground watchdog
+
+The ordinary `atto.task.v1` guest uses real monotonic OresVM reactor timers. The browser permits an independent 10-second hard wall-clock budget for validated task-ABI modules (including startup and timer waits); ordinary guests remain capped at 3 seconds. Neither limit is an Atto language timeout. The legacy closed scoped-resource guest (`use-using-with`, `with-scoped-deadlines`) uses an internal virtual clock: its integer millisecond sleeps are not evidence of real-time suspension. Duration typing, reactor migration, and distinct timeout settlement need a verified compiler release. See atto-source.rs issue #2181. Historical source-corpus blobs are deliberately preserved.

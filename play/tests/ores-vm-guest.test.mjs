@@ -51,6 +51,25 @@ test('sleeper waits on a real reactor timer, not a busy loop', async () => {
   assert.ok(performance.now() - started >= 95, 'await sleeper(100ms) resumes after ~100 ms');
 });
 
+test('pinned compiler sleeper(3000ms) actually suspends for three seconds', async () => {
+  const compiler = await createCompiler(await readFile(new URL('../public/atto_compiler.wasm', import.meta.url)));
+  const source = 'susp fnc delayed_answer(): int { await sleeper(3000ms); return 42; }\n'
+    + 'pub susp fnc main(): int { val pending = task { return await delayed_answer(); }; return await pending; }';
+  const result = compiler.compile(source);
+  assert.equal(result.ok, true, JSON.stringify(result.diagnostics));
+  const module = await WebAssembly.compile(result.wasm);
+  assert.equal(taskGuestAbi(module), true);
+  const instance = await WebAssembly.instantiate(module);
+  const vm = createOresVM({ instance, scheduler: 'event-loop' });
+  const started = performance.now();
+  const execution = vm.run();
+  assert.ok(vm.reactor.pendingCount > 0, 'guest must park on a pending timer');
+  const outcome = await execution;
+  assert.equal(outcome.value, 42n);
+  assert.ok(performance.now() - started >= 3000, 'guest resumed before its monotonic deadline');
+  assert.equal(vm.reactor.pendingCount, 0);
+});
+
 test('supervisor STOP retires a compiled guest parked on a timer in the event-loop driver', async () => {
   const { instance } = await WebAssembly.instantiate(await guest('timers-sleep'));
   const controller = new AbortController();
