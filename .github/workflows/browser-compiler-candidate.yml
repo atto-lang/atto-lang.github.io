@@ -4,6 +4,7 @@ on:
     paths:
       - '.github/workflows/browser-compiler-candidate.yml'
       - 'play/tests/project-compiler-candidate.mjs'
+      - 'play/tests/browser-project-e2e.mjs'
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,9 +13,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
-      COMPILER_HEAD: b66761aa5fa12b1b2fd11194641a936b194d1b4c
-      COMPILER_TREE: 48ae8d2b22184e41fb709955f6ce860524aa789d
-      ATTO_RUST_WASM_SHA256: eefe7eb262cce5cbc855651e30ff475d84036dbee23b2afe11b104c62019940c
+      COMPILER_HEAD: dda2aae537ca152e668f1dd81c676f67e6370062
+      COMPILER_TREE: e54977007f442a46616dfcdd8c9162653cd15045
+      ATTO_RUST_WASM_SHA256: d2ec9f3504f6d602083cf3423f64064fcf4a9abe1216fd9e96913f41d5c46caa
+      ATTO_EXPECT_GROUPED_IMPORTS: '1'
+      ATTO_EXPECT_BROWSER_CONSTRUCTS: '1'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:

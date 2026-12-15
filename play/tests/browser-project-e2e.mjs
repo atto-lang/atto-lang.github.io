@@ -21,6 +21,20 @@ const compilerModule = await WebAssembly.compile(candidate ?? await readFile(res
 const expectLocations = WebAssembly.Module.exports(compilerModule).some(e=>e.name==='project_error_file_v1' && e.kind==='function');
 const expectTransitive = expectProject && WebAssembly.Module.exports(compilerModule).some(e=>e.name==='compile_project_transitive_v1' && e.kind==='function');
 const expectPackage = WebAssembly.Module.exports(compilerModule).some(e=>e.name==='compile_project_package_v1' && e.kind==='function');
+const expectGroupedImports = process.env.ATTO_EXPECT_GROUPED_IMPORTS === '1';
+if (expectGroupedImports) assert.ok(expectPackage, 'grouped local imports require the package compiler');
+const expectBrowserConstructs = process.env.ATTO_EXPECT_BROWSER_CONSTRUCTS === '1';
+if (expectBrowserConstructs) assert.ok(candidate && expectPackage, 'language construct qualification requires the package candidate');
+const browserConstructs = [
+  ['hex and defaulted generics', 'fnc answer<T=int>(T n): T { return n; } pub fnc main(): int { val n = 0x2a; return answer(n); }'],
+  ['string-keyed maps', 'pub fnc main(): int { val map: Map<string,int> = {"answer" => 42}; return map.get("answer").expect("missing"); }'],
+  ['mutable class receivers', 'define class Counter as pub let int n = 40; end pub mtd (mut self: Counter) add(): int { self.n = self.n + 2; return self.n; } pub fnc main(): int { let counter = new Counter(); return counter.add(); }'],
+  ['qualified task timers', 'pub susp fnc main(): int { await std.time.sleep(1ms); return 42; }'],
+  ['persistent integer vectors', 'pub fnc main(): int { const Vector<int> original = [20, 1]; val changed: Vector<int> = original.updated(1, 22); val extended: Vector<int> = changed.appended(original[1]); return original[0] + changed[1] + extended[2] - 1; }'],
+  ['typed scalar callback arguments', 'fnc apply(fnc(int)->int transform, int value): int { return transform(value); } pub fnc main(): int { val double = |n| : int -> n * 2; return apply(double, 21); }'],
+  ['persistent map upserts', 'pub fnc main(): int { val Map<string,int> original = {"a" => 20}; val changed: Map<string,int> = original.updated("a", 22); val added = changed.updated("b", 2); return original.get_or("a", 0) + changed.get_or("a", 0) + added.get_or("b", 0) - added.len(); }'],
+  ['typed division error recovery', 'fnc ratio(int n, int divisor): int { return n / divisor; } pub fnc main(): int { try { return ratio(84, 0); } catch (err) { if err is type DivisionByZeroError { return 42; } else { throw err; } } finally {} }'],
+];
 const pin = candidate ? "export const COMPILER_SHA256 = '"+createHash('sha256').update(candidate).digest('hex')+"';\nexport const COMPILER_BYTES = "+candidate.length+";\n" : null;
 const mime = { '.js': 'text/javascript; charset=utf-8', '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.wasm': 'application/wasm', '.md': 'text/plain; charset=utf-8' };
 const server = createServer(async (req, res) => {
@@ -95,8 +109,13 @@ try {
   }
   async function until(expression,label) {
     for(let i=0;i<160;i++){const value=await js(expression);if(value)return value;await sleep(100);}
-    throw new Error(label+' timed out: '+await js("document.querySelector('#project-status')?.textContent+' '+document.querySelector('#project-output')?.textContent"));
+    throw new Error(label+' timed out: '+await js("(document.querySelector('#project-status, #summary')?.textContent ?? '')+' '+(document.querySelector('#project-output, #output')?.textContent ?? '')"));
   }
+  const editSource = (id, source) => js(`(() => {
+    const editor = document.getElementById(${JSON.stringify(id)});
+    editor.value = ${JSON.stringify(source)};
+    editor.dispatchEvent(new Event('input', {bubbles: true}));
+  })()`);
   await send('Emulation.setDeviceMetricsOverride', {width:1440, height:1000, deviceScaleFactor:1, mobile:false});
   const nav=await send('Page.navigate',{url:`http://127.0.0.1:${serverPort}/play/create/`});
   assert.ok(!nav.errorText);
@@ -353,6 +372,57 @@ try {
       assert.equal(await replaceExample('#load-module',true),true);
       assert.equal(await runPackage(),'main() → 42');
       console.log('PASS: explicit module alias through actual package compiler and recovery');
+      if (expectGroupedImports) {
+        const importLine = 'import class (A, B), fnc (four, nine) from "./math.atto";';
+        const mainBody = 'pub fnc main(): int { let a = new A(); let b = new B(); return a.x + b.y + four() + nine(); }';
+        const mainWith = clause => ['use namespace demo;', clause, mainBody].join('\n');
+        await editSource('file-1', [
+          'use namespace math;',
+          'pub define class A as pub int x: 10; end',
+          'pub define class B as pub int y: 19; end',
+          'pub fnc four(): int { return 4; }',
+          'pub fnc nine(): int { return 9; }',
+          'fnc hidden(): int { return 99; }',
+        ].join('\n'));
+        await editSource('file-0', mainWith(importLine));
+        const highlighted = await js(`Array.from(document.querySelector('#file-0').previousElementSibling
+          .querySelectorAll('.tok-keyword'), token => token.textContent)`);
+        for (const keyword of ['import', 'class', 'fnc', 'from']) assert.ok(highlighted.includes(keyword), keyword);
+        assert.equal(await runPackage(), 'main() → 42');
+        await editSource('file-0', mainWith(importLine.replace('), fnc', ') fnc')));
+        assert.match(await runPackage(), /E_SYNTAX/);
+        await editSource('file-0', mainWith(importLine.replace('four, nine', 'four, nine, hidden')));
+        assert.match(await runPackage(), /E_PRIVATE/);
+        await editSource('file-0', mainWith(importLine));
+        assert.equal(await runPackage(), 'main() → 42');
+        console.log('PASS: grouped local class and function imports highlight, execute, and recover after rejected edits');
+      }
+      if (expectBrowserConstructs) {
+        for (const [name, source] of browserConstructs) {
+          await editSource('file-0', source);
+          assert.equal(await runPackage(), 'main() → 42', name);
+        }
+        await editSource('file-1', 'use namespace math; pub fnc two(): int { return 2; }');
+        await editSource('file-0', [
+          'import core.num.{fnc clamp as bound};',
+          'import fnc (two) from "./math.atto";',
+          'define record Reading as int value; end',
+          'pub fnc main(): int { let r = Reading{value: 40}; return bound(r.value + two(), 0, 100); }',
+        ].join('\n'));
+        assert.equal(await runPackage(), 'main() → 42', 'named record with compiler-owned and local imports');
+        await editSource('file-1', [
+          'use namespace math;',
+          'define pub const int limit = 20;',
+          'define const int offset = 2;',
+          'pub fnc add(int n): int { return n + offset; }',
+        ].join('\n'));
+        await editSource('file-0', [
+          'import const (limit), fnc (add) from "./math.atto";',
+          'pub fnc main(): int { return limit + add(limit); }',
+        ].join('\n'));
+        assert.equal(await runPackage(), 'main() → 42', 'grouped constant and function imports');
+        console.log('PASS: new language constructs execute with the Package manifest profile');
+      }
     }
     const groupedSnapshot = "Array.from(document.querySelectorAll('[data-project-file], #package-manifest'), editor => editor.value)";
     const beforeGrouped = await js(groupedSnapshot);
@@ -462,6 +532,19 @@ try {
   assert.equal(await js("document.querySelectorAll('[data-project-file]').length"),16);
   assert.equal(await js("document.querySelector('#add-project-file').disabled"),true);
   console.log('PASS: original and new editors highlight, nine files compile, ZIP contains every file, Save restores the draft, and sixteen files fit');
+  if (expectBrowserConstructs) {
+    const nav = await send('Page.navigate', {url: `http://127.0.0.1:${serverPort}/play/`});
+    assert.ok(!nav.errorText, nav.errorText);
+    await until("document.querySelector('#status')?.textContent === 'Ready' && document.querySelector('#source')?.value.length > 0", 'single-file playground');
+    for (const [name, source] of browserConstructs) {
+      await editSource('source', source);
+      await js("document.querySelector('#run').click()");
+      await until("['success','error'].includes(document.querySelector('#summary')?.dataset.kind) && document.querySelector('#run')?.disabled === false", name);
+      assert.equal(await js("document.querySelector('#summary').dataset.kind"), 'success', name);
+      assert.match(await js("document.querySelector('#output').textContent"), /main\(\) → 42/, name);
+    }
+    console.log('PASS: new language constructs execute in the single-file playground');
+  }
 } finally {
   try{ws?.close();}catch{}
   if (chrome.exitCode === null) {
