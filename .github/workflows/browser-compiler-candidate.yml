@@ -5,6 +5,8 @@ on:
       - '.github/workflows/browser-compiler-candidate.yml'
       - 'play/tests/project-compiler-candidate.mjs'
       - 'play/tests/browser-project-e2e.mjs'
+      - 'play/examples/patterns/**'
+      - 'play/pattern-catalog.json'
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,9 +15,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
-      COMPILER_HEAD: dda2aae537ca152e668f1dd81c676f67e6370062
-      COMPILER_TREE: e54977007f442a46616dfcdd8c9162653cd15045
-      ATTO_RUST_WASM_SHA256: d2ec9f3504f6d602083cf3423f64064fcf4a9abe1216fd9e96913f41d5c46caa
+      COMPILER_HEAD: 54ca81eef9228f9ce47d7fc78578986f26af93f6
+      COMPILER_TREE: b7cffcaa70a253b6ccf8375be3c2a0250ca30b13
+      ATTO_RUST_WASM_SHA256: 78a0abc0dfa71e1c0cb1f77c3aa82572b30fadf1253fc9c4ead4ad2c7df37a3a
       ATTO_EXPECT_GROUPED_IMPORTS: '1'
       ATTO_EXPECT_BROWSER_CONSTRUCTS: '1'
     steps:

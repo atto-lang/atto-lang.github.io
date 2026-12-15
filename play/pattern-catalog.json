@@ -572,8 +572,8 @@
   },
   "parity_candidates": {
     "schema": "atto.play.pattern-parity-candidates.v1",
-    "source_head": "fe4d836fb4877f1dc9edda679db3c455942d9cb7",
-    "source_tree": "52ac7a6916fac7a68e554b8c75783d5cb5fa80c3",
+    "source_head": "be2ea56c0f2673894c4d48c56935318dc554aed5",
+    "source_tree": "4c4f6e6a35fe93e11cc068400382f3a6cd2ada86",
     "scope": "Candidate source blobs only; backend targets are historical comparator pins, not current-head or execution evidence.",
     "backends": [
       {
@@ -713,17 +713,17 @@
       {
         "id": "proxy",
         "path": "play/examples/patterns/proxy.atto",
-        "blob": "5e9b3a5cd7148f519c366b16ad7b8cdfb85ae7e4"
+        "blob": "71c49e99bd5cb424a260be3effcb7476ac5d7c36"
       },
       {
         "id": "chain-of-responsibility",
         "path": "play/examples/patterns/chain-of-responsibility.atto",
-        "blob": "3713d308faf4acbeb1c8cd010e4861df8534c017"
+        "blob": "5e6d2ba0b667ebb4ea93713d8643ca1bf9bae536"
       },
       {
         "id": "command",
         "path": "play/examples/patterns/command.atto",
-        "blob": "cb4071c4960de9eed38fce3b3f17c6afdc85ebb1"
+        "blob": "251de403162df9dc04f2a828ca3660f65d75af0a"
       },
       {
         "id": "interpreter",
@@ -818,7 +818,7 @@
       {
         "id": "monad",
         "path": "play/examples/patterns/monad.atto",
-        "blob": "512164729c553fc21443b26023abafa260c2adf0"
+        "blob": "356edc3cfb57ea8bb605581f2b2e7eabd4b362d0"
       },
       {
         "id": "lens",
@@ -833,17 +833,17 @@
       {
         "id": "fold",
         "path": "play/examples/patterns/fold.atto",
-        "blob": "1216277056cd0e22cefae8df402d5e6b85d584f9"
+        "blob": "760fdc11165045330f0f01a4c8e83427d3d05da3"
       },
       {
         "id": "unfold",
         "path": "play/examples/patterns/unfold.atto",
-        "blob": "529c185f6e5453b73c8e1929f528ad3809d995a9"
+        "blob": "cecf532368a2ed606b49c633d3f9d87ac809c7e5"
       },
       {
         "id": "memoization",
         "path": "play/examples/patterns/memoization.atto",
-        "blob": "2dac2dfdab34056173151916f06800606ec17928"
+        "blob": "67de3520ea29857f780ae4d31155e5568a046ebb"
       },
       {
         "id": "separate-code-data",
@@ -858,7 +858,7 @@
       {
         "id": "schema-as-data",
         "path": "play/examples/patterns/schema-as-data.atto",
-        "blob": "be06097295d7d45d31abbd148d3b64002521cc12"
+        "blob": "678ef2a0487e5d3b6cc107c0a42ae6c7712a8993"
       },
       {
         "id": "array-of-structs",
@@ -883,7 +883,7 @@
       {
         "id": "data-pipeline",
         "path": "play/examples/patterns/data-pipeline.atto",
-        "blob": "da2e181f47361685450c3ad9ebe039003b15a786"
+        "blob": "2e564a0abfe2d281cdbe2b5942a2e4f411d63e08"
       },
       {
         "id": "spectator",
@@ -893,12 +893,12 @@
       {
         "id": "regulator",
         "path": "play/examples/patterns/regulator.atto",
-        "blob": "4eec0552223525ddc37bdca2f1cf401e11939231"
+        "blob": "5336d04dd7092fc02250d54631af71d5f62f9d3f"
       },
       {
         "id": "patch",
         "path": "play/examples/patterns/patch.atto",
-        "blob": "411f7d849f94c8d541e36655dee1131d71100bb9"
+        "blob": "3594b64779e02a6fa604e7cdc5615c6a35acc184"
       },
       {
         "id": "extension",
@@ -908,7 +908,7 @@
       {
         "id": "heterarchical-design",
         "path": "play/examples/patterns/heterarchical-design.atto",
-        "blob": "e6e53bddff740ef0e7d53dbf70df081059240763"
+        "blob": "f302b6a7424ff88932d5f1272636206388db7f66"
       },
       {
         "id": "logging-aspect",
@@ -918,27 +918,27 @@
       {
         "id": "transaction-aspect",
         "path": "play/examples/patterns/transaction-aspect.atto",
-        "blob": "c4a64cadb7be8f155ece895b0201afaae5fada41"
+        "blob": "15abf17d95927e6ce4e11155c1994cbf4fc87460"
       },
       {
         "id": "authorization-aspect",
         "path": "play/examples/patterns/authorization-aspect.atto",
-        "blob": "fd5914569df063166296bb2bc7d588101efa91cf"
+        "blob": "4bab19ebab747f8bb4ebf54e4722a0ea11d8ddf9"
       },
       {
         "id": "caching-aspect",
         "path": "play/examples/patterns/caching-aspect.atto",
-        "blob": "7d4027cc76a502fa3e2405b75bb8dd00707ae52b"
+        "blob": "fe42af10d34cdfbdf08495de27da310aeedc7c39"
       },
       {
         "id": "repository",
         "path": "play/examples/patterns/repository.atto",
-        "blob": "d19d90b08f5eaa5cfe3e647765c16089b978f4a1"
+        "blob": "dc157f170c73f7d7e3afafa8946645df79f4bd4d"
       },
       {
         "id": "unit-of-work",
         "path": "play/examples/patterns/unit-of-work.atto",
-        "blob": "771532a9e803b3fc61529cc1568f1200f4406a2a"
+        "blob": "7cec84622c95eec6ed6abd5f162308cf5d832529"
       },
       {
         "id": "cqrs",
@@ -953,7 +953,7 @@
       {
         "id": "saga",
         "path": "play/examples/patterns/saga.atto",
-        "blob": "3a259a0227928621364a6da88c943ef91f9f9a1b"
+        "blob": "5d218409952357fcc3901247f21fe6f236265d5a"
       },
       {
         "id": "dependency-injection",
@@ -968,7 +968,7 @@
       {
         "id": "publish-subscribe",
         "path": "play/examples/patterns/publish-subscribe.atto",
-        "blob": "82b90f254e1bd62d39de6cb48af2b832151de029"
+        "blob": "8098b0cd021b00417568acf64fe4d1a3d513714c"
       },
       {
         "id": "producer-consumer",
@@ -978,22 +978,22 @@
       {
         "id": "supervision",
         "path": "play/examples/patterns/supervision.atto",
-        "blob": "a086079af7608d7e707cf5f26c8231065fb787db"
+        "blob": "4c47c8fa80cfd6d8f4a47f65dec08a8d4f0a50fe"
       },
       {
         "id": "backpressure",
         "path": "play/examples/patterns/backpressure.atto",
-        "blob": "259fe469df9c935ca61f831df812f847741b6547"
+        "blob": "4cf09937360e22f0936db9f63db50a85614fc562"
       },
       {
         "id": "retry",
         "path": "play/examples/patterns/retry.atto",
-        "blob": "941dad446e824232969bc7048581502b973454ab"
+        "blob": "e72db0df8d5bc8c79ecc6e3ec7377dd1760cffee"
       },
       {
         "id": "circuit-breaker",
         "path": "play/examples/patterns/circuit-breaker.atto",
-        "blob": "05b61e968cf41a6852ac772ea953c32cee17a8e5"
+        "blob": "24cd51853762a69c8ab058cbc40bae024fa23aa3"
       }
     ]
   },
