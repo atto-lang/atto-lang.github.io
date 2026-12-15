@@ -410,6 +410,17 @@ try {
           'pub fnc main(): int { let r = Reading{value: 40}; return bound(r.value + two(), 0, 100); }',
         ].join('\n'));
         assert.equal(await runPackage(), 'main() → 42', 'named record with compiler-owned and local imports');
+        await editSource('file-1', [
+          'use namespace math;',
+          'define pub const int limit = 20;',
+          'define const int offset = 2;',
+          'pub fnc add(int n): int { return n + offset; }',
+        ].join('\n'));
+        await editSource('file-0', [
+          'import const (limit), fnc (add) from "./math.atto";',
+          'pub fnc main(): int { return limit + add(limit); }',
+        ].join('\n'));
+        assert.equal(await runPackage(), 'main() → 42', 'grouped constant and function imports');
         console.log('PASS: new language constructs execute with the Package manifest profile');
       }
     }
