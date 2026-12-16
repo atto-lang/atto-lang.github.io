@@ -9,15 +9,15 @@ import {resolve} from 'node:path';
 
 export const ORIGIN='https://atto-lang.github.io';
 export const ROUTES=Object.freeze([
-  {url:'/',source:'index.html',head:'./assets/atto-logo.svg',foot:'./assets/atto-mark.svg'},
-  {url:'/play/',source:'play/index.html',head:'/assets/atto-mark.svg',foot:'/assets/atto-mark.svg'},
-  {url:'/whitepapers/',source:'whitepapers/index.html',head:'/assets/atto-mark.svg',foot:'/assets/atto-mark.svg'},
-  {url:'/whitepapers/01-language-design.html',source:'_layouts/whitepaper.html',head:'/assets/atto-mark.svg',foot:'/assets/atto-mark.svg'},
-  {url:'/play/architecture/',source:'play/architecture/index.html',head:'/assets/atto-mark.svg',foot:'/assets/atto-mark.svg'}
+  {url:'/',source:'index.html',head:'./assets/atto-logo-blue.png',foot:'./assets/atto-logo-blue.png'},
+  {url:'/play/',source:'play/index.html',head:'/assets/atto-logo-blue.png',foot:'/assets/atto-logo-blue.png'},
+  {url:'/whitepapers/',source:'whitepapers/index.html',head:'/assets/atto-logo-blue.png',foot:'/assets/atto-logo-blue.png'},
+  {url:'/whitepapers/01-language-design.html',source:'_layouts/whitepaper.html',head:'/assets/atto-logo-blue.png',foot:'/assets/atto-logo-blue.png'},
+  {url:'/play/architecture/',source:'play/architecture/index.html',head:'/assets/atto-logo-blue.png',foot:'/assets/atto-logo-blue.png'}
   // verification/ is a source-only dashboard excluded from Pages by _config.yml.
 ]);
 export const IMAGES=Object.freeze([
-  'assets/atto-logo.svg','assets/atto-mark.svg',
+  'assets/atto-logo-blue.png','assets/atto-logo.svg','assets/atto-mark.svg',
   'assets/favicon-32x32.png','assets/apple-touch-icon.png','assets/atto-social-preview.png'
 ]);
 const digest=b=>createHash('sha256').update(b).digest('hex');

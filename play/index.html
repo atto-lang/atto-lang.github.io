@@ -5,9 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Write AttoLang and compile to WebAssembly locally in your browser.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
-  <meta name="theme-color" content="#0b1020">
+  <meta name="theme-color" content="#05070d">
   <title>AttoLang Playground · Source → Wasm</title>
-  <link rel="icon" type="image/svg+xml" href="/assets/atto-mark.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32x32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
   <meta property="og:type" content="website">
@@ -23,7 +22,7 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="/" aria-label="AttoLang homepage"><img class="logo" src="/assets/atto-mark.svg" alt="" width="36" height="36"> <span>Atto<span class="brand-muted">Lang</span></span></a>
+    <a class="brand" href="/" aria-label="AttoLang homepage"><img class="logo" src="/assets/atto-logo-blue.png" alt="" width="36" height="36"> <span>Atto<span class="brand-muted">Lang</span></span></a>
     <span class="desktop-only tag">Playground <span class="version">/ subset compiler v0.3 preview</span></span>
     <a class="github" href="https://github.com/atto-lang/atto-playground" rel="noopener noreferrer">Source on GitHub ↗</a>
   </header>
@@ -61,7 +60,7 @@
     <section class="footnote"><h2>Real compiler. Explicit scope.</h2><p><strong>Compiler identity:</strong> The playground runs the Rust <a href="https://github.com/atto-lang/atto-source.rs" rel="noopener noreferrer">atto-source.rs</a> compiler as WebAssembly, and executes generated guest Wasm using your browser's WebAssembly engine—<strong>not Wasmtime</strong>. The separate Oreslang LLVM/Wasm, native Rust/Cranelift and JavaScript/ESM backends are not the deployed browser compiler. See <a href="/play/docs/COMPILER_CONTRACT.md">compiler contract and backend boundary</a>.</p><p>The playground compiles a subset of AttoLang, not the full language. It supports functions, recursion, <code>int</code> (checked 64-bit) and <code>bool</code>, <code>val</code>/<code>const</code>/<code>let</code> bindings, <code>if … then … fi</code>, <code>while … do … done</code>, <code>for</code>, <code>loop</code>, and <code>stdio.println</code>. Syntax follows the reference compiler. Advanced syntax in the preview dropdown (including generators, tasks, <code>is</code>, <code>using</code>, pipelines, and supervisors) is illustrative and not yet lowered by this pinned browser compiler. Preview code is never evaluated as JavaScript. A failed compilation never produces a guest Wasm artifact.</p></section>
   </main>
   <footer class="play-footer" aria-label="AttoLang site footer">
-    <a class="play-footer-brand" href="/" aria-label="AttoLang homepage"><img src="/assets/atto-mark.svg" alt="" width="36" height="36"><span>AttoLang</span></a>
+    <a class="play-footer-brand" href="/" aria-label="AttoLang homepage"><img src="/assets/atto-logo-blue.png" alt="" width="36" height="36"><span>AttoLang</span></a>
     <span>Browser playground · Experimental language subset</span>
     <a href="/whitepapers/">Technical papers</a>
   </footer>

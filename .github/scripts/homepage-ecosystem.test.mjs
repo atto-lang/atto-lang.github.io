@@ -65,13 +65,14 @@ test('official atto logo and square mark are present in every public navigation'
     assert.match(svg, /<desc\b/);
     assert.doesNotMatch(svg, /<script\b|<foreignObject\b|\bon[a-z]+\s*=|javascript\s*:|(?:href|xlink:href)\s*=/i);
   }
-  assert.match(homepage, /src="\.\/assets\/atto-logo\.svg"/);
+  assert.match(homepage, /src="\.\/assets\/atto-logo-blue\.png"/);
   for (const route of ['play/index.html', 'whitepapers/index.html', '_layouts/whitepaper.html']) {
     const content = readFileSync(new URL('../../' + route, import.meta.url), 'utf8');
-    assert.match(content, /src="\/assets\/atto-mark\.svg"/);
-    assert.match(content, /rel="icon" type="image\/svg\+xml" href="\/assets\/atto-mark\.svg"/);
+    assert.match(content, /src="\/assets\/atto-logo-blue\.png"/);
+    assert.match(content, /rel="icon" type="image\/png" sizes="32x32"/);
   }
   const packager = readFileSync(new URL('./package-playground.mjs', import.meta.url), 'utf8');
+  assert.match(packager, /'assets\/atto-logo-blue\.png'/);
   assert.match(packager, /'assets\/atto-logo\.svg'/);
   assert.match(packager, /'assets\/atto-mark\.svg'/);
 });

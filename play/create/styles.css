@@ -1,4 +1,4 @@
-:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #0b1020; color: #e6edf7; }
+:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #05070d; color: #e6edf7; }
 * { box-sizing: border-box; }
 body { max-width: 1500px; margin: auto; padding: clamp(1rem, 3vw, 2.5rem); }
 a { color: #8dcfff; }
@@ -76,7 +76,7 @@ textarea { display: block; width: 100%; min-height: 15rem; resize: vertical; bac
   caret-color: #e6edf7;
 }
 .project-editor textarea::selection { background: #465b9c80; color: transparent; }
-.project-syntax .tok-keyword { color: #b9a2ff; }
+.project-syntax .tok-keyword { color: #93c5fd; }
 .project-syntax .tok-type { color: #72d8df; }
 .project-syntax .tok-string { color: #9be59b; }
 .project-syntax .tok-number, .project-syntax .tok-literal { color: #f6c378; }
@@ -85,7 +85,7 @@ textarea { display: block; width: 100%; min-height: 15rem; resize: vertical; bac
 .project-syntax .tok-operator { color: #f7a2cb; }
 .project-syntax .tok-operator-accent, .project-syntax .tok-ownership-bang { color: #ff788a; }
 .project-syntax .tok-concurrency { color: #65deb9; }
-.project-syntax .tok-user-type { color: #e9b9ff; }
+.project-syntax .tok-user-type { color: #fda4af; }
 @media (forced-colors: active) {
   .project-syntax { display: none; }
   .project-editor textarea { color: CanvasText; }

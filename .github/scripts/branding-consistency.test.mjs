@@ -7,13 +7,13 @@ import {PUBLICATION_ASSETS} from './package-playground.mjs';
 // The architecture sidebar and the verification sidebar are the visible brand
 // headers for those dashboard layouts. Every page must also have a footer mark.
 const pages = [
-  {path:'index.html', head:'header', headerSrc:'./assets/atto-logo.svg', footerSrc:'./assets/atto-mark.svg'},
-  {path:'atto-the-pl/index.html', head:'header', headerSrc:'/assets/atto-logo.svg', footerSrc:'/assets/atto-mark.svg'},
-  {path:'play/index.html', head:'header', headerSrc:'/assets/atto-mark.svg', footerSrc:'/assets/atto-mark.svg'},
-  {path:'whitepapers/index.html', head:'header', headerSrc:'/assets/atto-mark.svg', footerSrc:'/assets/atto-mark.svg'},
-  {path:'_layouts/whitepaper.html', head:'header', headerSrc:'/assets/atto-mark.svg', footerSrc:'/assets/atto-mark.svg'},
-  {path:'play/architecture/index.html', head:'aside', headerSrc:'/assets/atto-mark.svg', footerSrc:'/assets/atto-mark.svg'},
-  {path:'verification/index.html', head:'aside', headerSrc:'../assets/atto-mark.svg', footerSrc:'../assets/atto-mark.svg'}
+  {path:'index.html', head:'header', headerSrc:'./assets/atto-logo-blue.png', footerSrc:'./assets/atto-logo-blue.png'},
+  {path:'atto-the-pl/index.html', head:'header', headerSrc:'/assets/atto-logo-blue.png', footerSrc:'/assets/atto-logo-blue.png'},
+  {path:'play/index.html', head:'header', headerSrc:'/assets/atto-logo-blue.png', footerSrc:'/assets/atto-logo-blue.png'},
+  {path:'whitepapers/index.html', head:'header', headerSrc:'/assets/atto-logo-blue.png', footerSrc:'/assets/atto-logo-blue.png'},
+  {path:'_layouts/whitepaper.html', head:'header', headerSrc:'/assets/atto-logo-blue.png', footerSrc:'/assets/atto-logo-blue.png'},
+  {path:'play/architecture/index.html', head:'aside', headerSrc:'/assets/atto-logo-blue.png', footerSrc:'/assets/atto-logo-blue.png'},
+  {path:'verification/index.html', head:'aside', headerSrc:'../assets/atto-logo-blue.png', footerSrc:'../assets/atto-logo-blue.png'}
 ];
 const root = new URL('../../', import.meta.url);
 const get = path => readFileSync(new URL(path, root), 'utf8');
@@ -51,6 +51,10 @@ test('every public page family has official Atto imagery in brand navigation and
 });
 
 test('shared logo assets are local, packaged, and readable from all routes', () => {
+  for (const asset of ['assets/atto-logo-blue.png']) {
+    assert.ok(PUBLICATION_ASSETS.includes(asset), asset + ' missing from release allowlist');
+    assert.ok(existsSync(new URL(asset,root)), asset + ' missing from repository');
+  }
   for (const asset of ['assets/atto-logo.svg','assets/atto-mark.svg']) {
     assert.ok(PUBLICATION_ASSETS.includes(asset), asset + ' missing from release allowlist');
     assert.ok(existsSync(new URL(asset,root)), asset + ' missing from repository');
@@ -63,9 +67,9 @@ test('shared logo assets are local, packaged, and readable from all routes', () 
   for (const page of pages) {
     const html = get(page.path);
     for (const img of assetLinks(html)) {
-      const match = img.match(/\bsrc="([^"]*atto-(?:logo|mark)\.svg)"/);
+      const match = img.match(/\bsrc="([^"]*atto-(?:logo-blue\.png|logo\.svg|mark\.svg))"/);
       if (!match) continue;
-      assert.ok(/^(?:\/assets\/|\.\/assets\/|\.\.\/assets\/)atto-(?:logo|mark)\.svg$/.test(match[1]),
+      assert.ok(/^(?:\/assets\/|\.\/assets\/|\.\.\/assets\/)atto-(?:logo-blue\.png|logo\.svg|mark\.svg)$/.test(match[1]),
         page.path + ': logo reference not same-origin and rooted at shared assets');
     }
   }

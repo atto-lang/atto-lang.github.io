@@ -8,10 +8,10 @@ dialog{background:#152330;border:1px solid #4b6574;border-radius:14px;color:var(
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
 /* Shared square brand in the architecture dashboard navigation and footer. */
-.brand-mark{display:block;width:36px;height:36px;border-radius:9px;flex:none;background:#fff}
+.brand-mark{display:block;width:36px;height:36px;border-radius:9px;flex:none}
 .architecture-footer-brand{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .architecture-footer-brand a{display:inline-flex;align-items:center;gap:10px;color:var(--text);font-weight:750;text-decoration:none;letter-spacing:normal}
-.architecture-footer-brand img{display:block;width:36px;height:36px;border-radius:8px;background:#fff}
+.architecture-footer-brand img{display:block;width:36px;height:36px;border-radius:8px}
 .architecture-footer-brand a:hover{text-decoration:underline}
 
 @media(max-width:760px){.footer{flex-wrap:wrap;align-items:center}.architecture-footer-brand a{min-width:0}}

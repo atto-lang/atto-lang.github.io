@@ -1,14 +1,14 @@
 {
   "schema": "atto.architecture.site.release-manifest.v1",
-  "generated_at": "2026-11-08T16:34:51.136Z",
+  "generated_at": "2026-12-16T04:35:59.778Z",
   "source_repo": "atto-lang/atto-lang.github.io",
   "source_commit": null,
   "disclosure_status": "not_applicable_to_dashboard",
   "deployment_url": null,
   "deployed_readback_status": "NOT_CHECKED",
   "files": {
-    "index.html": "4d8f4af6c80fe52096e87cca2b25266831068d54f085ddadae161ffa98da210e",
-    "styles.css": "3bf7c36f1fbc2f75beeee85780bf07c914fe0db32aaa9f82202311c4951033b5",
+    "index.html": "fe0d33c874a3a465d772307549b9dfaef880fdd8d1b846b921c60abbb4fc3f4e",
+    "styles.css": "a85931e0ffbe7e227a919827c0c376a0fad7411ab004420c31ab5840d33648c3",
     "data.js": "953cf63acc9c4d18376b9dc015895af42beedf73e5a6f5b7c95996341ec4be03",
     "receipt.js": "c533851349ed0fcc2f20784759afc8ec2fc6e546359389f1b5641cc1fe9f79e8",
     "app.js": "4295899b879209174a630ddb57d60bc3cd023c89595df0b00c7bd7d673a8668f",

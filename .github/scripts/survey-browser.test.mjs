@@ -86,7 +86,7 @@ test('Chromium executes all three survey steps, ranking, validation and intercep
  assert.ok(chromium,'Chromium is required for the survey browser regression');
  const html=(await read('survey/index.html')).replace('</body>','<script src="./driver.js" defer></script></body>');
  const js=await read('survey/survey.js'),css=await read('survey/survey.css');
- const site=await read('assets/site.css'),logo=await read('assets/atto-logo.svg'),mark=await read('assets/atto-mark.svg');
+ const site=await read('assets/site.css'),logo=await read('assets/atto-logo.svg'),mark=await read('assets/atto-mark.svg'),blue=await read('assets/atto-logo-blue.png'),favicon=await read('assets/favicon-32x32.png');
  const server=createServer((req,res)=>{
   const p=new URL(req.url,'http://localhost').pathname;
   const configured=p.startsWith('/configured/');
@@ -98,6 +98,8 @@ test('Chromium executes all three survey steps, ranking, validation and intercep
   else if(path==='survey.css'){content=css;type='text/css';}
   else if(path==='site.css'){content=site;type='text/css';}
   else if(path==='atto-logo.svg'||path==='atto-mark.svg'){content=path==='atto-logo.svg'?logo:mark;type='image/svg+xml';}
+  else if(path==='atto-logo-blue.png'){content=blue;type='image/png';}
+  else if(path==='favicon-32x32.png'){content=favicon;type='image/png';}
   else{res.writeHead(404);res.end();return;}
   res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store'});res.end(content);
  });

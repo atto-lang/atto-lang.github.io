@@ -218,7 +218,7 @@ test('packaging refuses active content in the logo allowlist', async t => {
 });
 
 test('approved PNG derivatives reject unknown or modified bytes', async () => {
-  for (const name of ['assets/favicon-32x32.png','assets/apple-touch-icon.png','assets/atto-social-preview.png']) {
+  for (const name of ['assets/atto-logo-blue.png','assets/favicon-32x32.png','assets/apple-touch-icon.png','assets/atto-social-preview.png']) {
     const source=await readFile(new URL('../../'+name,import.meta.url));
     assert.doesNotThrow(()=>validateBrandPng(source,name));
     assert.throws(()=>validateBrandPng(Buffer.concat([source,Buffer.from('injection')]),name),

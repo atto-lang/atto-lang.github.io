@@ -17,13 +17,13 @@ function fixture(overrides={},seen=[]){
     throw Error('unexpected URL '+path);
   }};
 }
-test('five approved static images and five published site families are observed without release certification',async()=>{
+test('six approved static images and five published site families are observed without release certification',async()=>{
   const seen=[];
   const result=await observeBranding(fixture({},seen));
   assert.equal(result.status,'BRANDING_OBSERVATION_ONLY_NOT_RELEASE_APPROVAL');
   assert.equal(result.all_visible,true);
-  assert.equal(result.checked_routes,5);assert.equal(result.checked_assets,5);
-  assert.equal(seen.length,10);
+  assert.equal(result.checked_routes,5);assert.equal(result.checked_assets,6);
+  assert.equal(seen.length,11);
   assert.deepEqual(result.findings,[]);
 });
 test('altered images and missing favicon are not considered visible',async()=>{
@@ -63,6 +63,6 @@ test('verification dashboard branding is source-only, not an advertised public P
   const config=await readFile(new URL('../../_config.yml',import.meta.url),'utf8');
   assert.match(config,/^\s+- verification\s*$/m);
   const source=await readFile(new URL('../../verification/index.html',import.meta.url),'utf8');
-  assert.match(source,/src="\.\.\/assets\/atto-mark\.svg"/);
+  assert.match(source,/src="\.\.\/assets\/atto-logo-blue\.png"/);
   assert.equal(ROUTES.some(route=>route.url==='/verification/'),false);
 });

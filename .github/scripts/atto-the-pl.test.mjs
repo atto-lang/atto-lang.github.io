@@ -9,9 +9,8 @@ const css=readFileSync(new URL('../../assets/site.css',import.meta.url),'utf8');
 
 test('Atto the PL has a standalone discoverable and allowlisted route',()=>{
   assert.ok(PUBLICATION_ASSETS.includes('atto-the-pl/index.html'));
-  assert.match(home,/href="\.\/atto-the-pl\/">AttoPL 🦙<\/a>/);
-  assert.match(home,/<h2 id="mascot-title"><strong>AttoPL<\/strong>/);
-  assert.match(home,/Read Atto's story/);
+  assert.match(home,/href="\.\/atto-the-pl\/">AttoPL<\/a>/);
+  assert.doesNotMatch(home,/mascot-title|Read Atto's story|programmable llama/i);
   assert.match(page,/<link rel="canonical" href="https:\/\/atto-lang.github.io\/atto-the-pl\/">/);
   assert.match(page,/<h1 id="llama-title">AttoPL <em>🦙<\/em><\/h1>/);
   assert.match(page,/<title>AttoPL 🦙/);
@@ -29,8 +28,9 @@ test('mascot page is static, accessible, branded and uses approved local assets'
   assert.match(page,/<nav aria-label="Main navigation">/);
   assert.match(page,/<header class="nav wrap">/);
   assert.match(page,/<footer class="wrap site-footer">/);
+  assert.match(page,/src="\/assets\/atto-logo-blue.png"/);
   assert.match(page,/src="\/assets\/atto-logo.svg"/);
-  assert.match(page,/src="\/assets\/atto-mark.svg"/);
+  assert.match(page,/href="\/assets\/atto-mark.svg"/);
   assert.match(page,/<meta http-equiv="Content-Security-Policy"/);
   assert.match(page,/default-src 'none'/);
   assert.match(page,/href="\/assets\/site.css"/);
@@ -39,7 +39,7 @@ test('mascot page is static, accessible, branded and uses approved local assets'
   assert.doesNotMatch(page,/<link[^>]+href="https?:\/\/(?!atto-lang.github.io\/atto-the-pl\/)/i);
   assert.match(css,/\.llama-hero\{display:grid/);
   assert.match(css,/\.llama-hero h1\{font-size:clamp\(56px,8vw,98px\)/);
-  assert.match(css,/\.mascot-teaser h2 strong\{color:#a0e9c7\}/);
+  assert.match(css,/\.llama-quote\{/);
   assert.match(css,/@media\(max-width:760px\)/);
   assert.doesNotMatch(css,/@import\b|url\s*\(/i);
 });

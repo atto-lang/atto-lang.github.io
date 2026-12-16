@@ -351,12 +351,13 @@ export function validateBrandSvg(source,name) {
 }
 
 
-/** Approved PNG derivatives of the fixed Atto mascot, pinned to exact bytes. */
+/** Approved PNG derivatives of the Atto wordmark, pinned to exact bytes. */
 export function validateBrandPng(bytes, name) {
   const pinned = {
-    'assets/favicon-32x32.png': [32,32,8,'dabefc06a9487b7d3ddc17c287ad4e98808c6cdd0d1965998609b376208a46aa'],
-    'assets/apple-touch-icon.png': [180,180,8,'16337ad7368b4879df3933c98830d04b78adc5c6db00ebfc1f09d1283923d0fc'],
-    'assets/atto-social-preview.png': [1200,630,2,'cb031083275f6f5d8e6113b682d64d7be3de26f8677d556b27c6660452bfc4ec']
+    'assets/atto-logo-blue.png': [384,384,8,'682bd83cbb0a46aba74ae28e540a52620c9f18599cbd605a08c4eeafd5875022'],
+    'assets/favicon-32x32.png': [32,32,8,'96b3b3557a6eafc087aac2cb9e542bfc8fd9f78ef1d61638d44bea141b51f116'],
+    'assets/apple-touch-icon.png': [180,180,8,'5c8feb054476c0d833bac6c6c37f8ac99dad2b7d7a886f99d120cab9fd891725'],
+    'assets/atto-social-preview.png': [1200,630,8,'3d0c25493a41ed2197d9882c3c943b02fba9c27f20a14241c4e6331c334b5af7']
   }[name];
   if (!pinned || !Buffer.isBuffer(bytes) || bytes.length < 70 ||
       bytes.length > 200000 ||
@@ -455,6 +456,7 @@ export const PUBLICATION_ASSETS = Object.freeze([
   'assets/site.css',
   'assets/contributing.css',
   'assets/contributing-search.js',
+  'assets/atto-logo-blue.png',
   'assets/atto-logo.svg',
   'assets/atto-mark.svg',
   'assets/favicon-32x32.png',
