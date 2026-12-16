@@ -366,6 +366,61 @@ export function validateBrandPng(bytes, name) {
   }
 }
 
+/**
+ * Owner-supplied wordmark gallery PNGs. Every file is pinned to exact bytes and
+ * dimensions so the gallery cannot silently ship an altered or substituted
+ * image, and the public page can only reference reviewed artwork.
+ */
+export const LOGO_PNGS = Object.freeze({
+  'logos/landscape/atto-audiowide-lilac-lime.png': [1920, 768, '2858e2e8e2567d767c3bef0cb4d3d2ddff87e3a0059183493ee077929d34eb92'],
+  'logos/landscape/atto-baloo-2-forest-apricot.png': [1920, 768, '736579c45990b25d3d29425f944068c24980191b22cc5215e1ba75a40cdfe735'],
+  'logos/landscape/atto-barlow-condensed-coral-peach.png': [1920, 768, 'ddda51b282678cbb3b8b442549d93591f6184b2681828400587faee9fceba070'],
+  'logos/landscape/atto-bricolage-grotesque-lagoon-copper.png': [1920, 768, '9321fe26a9cd6caee5abd74dd642da46d741874abc5bfb9bfcaa1af4e57ac890'],
+  'logos/landscape/atto-dela-gothic-one-gold-steel-blue.png': [1920, 768, 'a6e1f5e83d558ac0590773070d2f63e952dcfcf2333fc5f8a2525c86005304a2'],
+  'logos/landscape/atto-fraunces-plum-orange.png': [1920, 768, '4afc6a7ad6491bdbea0d564742e503592ec6ee51ddbacafba7bd01b2213887c3'],
+  'logos/landscape/atto-kanit-orchid-pink.png': [1920, 768, 'afc5f789374f7617b5e637e220ae0757c0a6fa76fc71d8501884404fd2223d16'],
+  'logos/landscape/atto-lilita-one-raspberry-violet.png': [1920, 768, '6c56b8fb5d918f6819639140159bef3f36938bc9b834cfba4f8f945bc0a5435b'],
+  'logos/landscape/atto-orbitron-aqua-rose.png': [1920, 768, '7710467d5687e5a9e9aa0129807ec230a6be2f03b36bb36d2cf5b08d3d654ea4'],
+  'logos/landscape/atto-rajdhani-cobalt-tangerine.png': [1920, 768, '5e8799db98400ad0a62fad16f96a73ebe85a44ef505cb68d64b26e6120eca1eb'],
+  'logos/landscape/atto-roboto-slab-oxblood-mauve.png': [1920, 768, 'e1b474b5e8cb5a9e500781569e1df70c38b631fddeb687342ae7a49f2a158cfe'],
+  'logos/landscape/atto-rowdies-amethyst-fuchsia.png': [1920, 768, 'c77e103a5dd0ba2c16a35415d32020f28ea4026e359bb7778b8fc9d4df7b3913'],
+  'logos/landscape/atto-rubik-ink-vermilion.png': [1920, 768, 'c94a7ae06400cc6f6629eb29dd1d00ab92f2d4e8ffe23febf8a73db018d4be5d'],
+  'logos/landscape/atto-saira-stencil-one-silver-cyan.png': [1920, 768, '00d205f75bac4377473792f6f73b8637dc7f8547dbe53f1e4f9f570152e8946d'],
+  'logos/landscape/atto-space-mono-pistachio-lemon.png': [1920, 768, 'bfabdd6eb0cbd556d69366fca5e6c83a5809c1cad26d59f29c6fb70e62c9d2eb'],
+  'logos/landscape/atto-unbounded-ember-amber.png': [1920, 768, 'e7668df2fd16fa533b547f68413288b9bf2e77eddfa16521d8d557a0160b99b5'],
+  'logos/square/atto-audiowide-lilac-lime.png': [1280, 1280, 'a22a9f77d858bfd27e104a03e965c79f30250565e4ae04ed416e6fbe5967b4f2'],
+  'logos/square/atto-baloo-2-forest-apricot.png': [1280, 1280, '489735f6bb95a0df322804e3d2090e07b77c0c3b23354817e26f9a3fadc6e68a'],
+  'logos/square/atto-barlow-condensed-coral-peach.png': [1280, 1280, '512a1771caa13d61bc01c34fd0ce53cd9804b11a4d29093cc701e18d5d521782'],
+  'logos/square/atto-bricolage-grotesque-lagoon-copper.png': [1280, 1280, '966b67e583ade19a90f488105337aab83da112947088acd1c911e09a8b6733d6'],
+  'logos/square/atto-dela-gothic-one-gold-steel-blue.png': [1280, 1280, '0e15224305e3e64404ecc2c115bd94e7be4a72019424a7cf446c8c20edfed206'],
+  'logos/square/atto-fraunces-plum-orange.png': [1280, 1280, '2d506d810c32f9d344023d84bc12e8fb887c7f1768e2e396d8a1e9ac65946199'],
+  'logos/square/atto-kanit-orchid-pink.png': [1280, 1280, 'f2f93311bc169e0923669842bf94d97368507bf2545eebb2099dae7cb874a0f4'],
+  'logos/square/atto-lilita-one-raspberry-violet.png': [1280, 1280, 'e0ee92accfb269dfdd22743f46052822e093158565ed09355e5fe27e4bb2c594'],
+  'logos/square/atto-orbitron-aqua-rose.png': [1280, 1280, 'f88c7d028db85721b3a1f0a2074d45e3df543d39a0d224ea4c6be15ce9f32861'],
+  'logos/square/atto-rajdhani-cobalt-tangerine.png': [1280, 1280, '0c61f393f019a84ea5cf6a2b1c44cb7bacb77736772d5e28aae17345e882fd07'],
+  'logos/square/atto-roboto-slab-oxblood-mauve.png': [1280, 1280, '85696aa4a620378cdd9f333c4f6429f58749ee730068a2d1bb2756ea9770c989'],
+  'logos/square/atto-rowdies-amethyst-fuchsia.png': [1280, 1280, '5966536ee265cdeacb828c40b2625d763255eaa4463b7c8743e851cb5b18f2c5'],
+  'logos/square/atto-rubik-ink-vermilion.png': [1280, 1280, 'cc140ccd78bc1db5d14a76b4d526ff14a0f3a87c7f573f4f69589b177a212b6d'],
+  'logos/square/atto-saira-stencil-one-silver-cyan.png': [1280, 1280, 'f2d33318c1a729272b312b3d70b9cb98aee4874580a3fec3b8382f3789691183'],
+  'logos/square/atto-space-mono-pistachio-lemon.png': [1280, 1280, 'b7ff2050329c1c58dfdc3f59b9b683633857e3b2400f55f102b8ab2daf87c416'],
+  'logos/square/atto-unbounded-ember-amber.png': [1280, 1280, '59ab39cd4659626fb4aece733809fb8c6567ed926ed481435700f3b79ad04faf'],
+});
+
+export function validateLogoPng(bytes, name) {
+  const pinned = LOGO_PNGS[name];
+  if (!pinned || !Buffer.isBuffer(bytes) || bytes.length < 70 ||
+      bytes.length > 200000 ||
+      bytes.subarray(0,8).toString('hex') !== '89504e470d0a1a0a' ||
+      bytes.readUInt32BE(8) !== 13 || bytes.toString('ascii',12,16) !== 'IHDR' ||
+      bytes.readUInt32BE(16) !== pinned[0] || bytes.readUInt32BE(20) !== pinned[1] ||
+      ![2,3,6].includes(bytes.readUInt8(25)) ||
+      bytes.readUInt32BE(bytes.length-12) !== 0 ||
+      bytes.toString('ascii',bytes.length-8,bytes.length-4) !== 'IEND' ||
+      createHash('sha256').update(bytes).digest('hex') !== pinned[2]) {
+    throw new Error('Invalid or altered Atto wordmark PNG: ' + name);
+  }
+}
+
 export const PUBLICATION_ASSETS = Object.freeze([
   'index.html',
   'atto-the-pl/index.html',
@@ -532,6 +587,42 @@ export const PUBLICATION_ASSETS = Object.freeze([
   'whitepapers/assets/69-rapid-actor-deployment.svg',
   'whitepapers/assets/70-par-inspired-actor-protocols.svg',
   'whitepapers/assets/70-par-progress-boundary.svg',
+  // Owner-supplied wordmark gallery: one reviewed index, one stylesheet and the
+  // 16 square + 16 landscape PNGs, each pinned by validateLogoPng.
+  'logos/index.html',
+  'logos/logos.css',
+  'logos/landscape/atto-audiowide-lilac-lime.png',
+  'logos/landscape/atto-baloo-2-forest-apricot.png',
+  'logos/landscape/atto-barlow-condensed-coral-peach.png',
+  'logos/landscape/atto-bricolage-grotesque-lagoon-copper.png',
+  'logos/landscape/atto-dela-gothic-one-gold-steel-blue.png',
+  'logos/landscape/atto-fraunces-plum-orange.png',
+  'logos/landscape/atto-kanit-orchid-pink.png',
+  'logos/landscape/atto-lilita-one-raspberry-violet.png',
+  'logos/landscape/atto-orbitron-aqua-rose.png',
+  'logos/landscape/atto-rajdhani-cobalt-tangerine.png',
+  'logos/landscape/atto-roboto-slab-oxblood-mauve.png',
+  'logos/landscape/atto-rowdies-amethyst-fuchsia.png',
+  'logos/landscape/atto-rubik-ink-vermilion.png',
+  'logos/landscape/atto-saira-stencil-one-silver-cyan.png',
+  'logos/landscape/atto-space-mono-pistachio-lemon.png',
+  'logos/landscape/atto-unbounded-ember-amber.png',
+  'logos/square/atto-audiowide-lilac-lime.png',
+  'logos/square/atto-baloo-2-forest-apricot.png',
+  'logos/square/atto-barlow-condensed-coral-peach.png',
+  'logos/square/atto-bricolage-grotesque-lagoon-copper.png',
+  'logos/square/atto-dela-gothic-one-gold-steel-blue.png',
+  'logos/square/atto-fraunces-plum-orange.png',
+  'logos/square/atto-kanit-orchid-pink.png',
+  'logos/square/atto-lilita-one-raspberry-violet.png',
+  'logos/square/atto-orbitron-aqua-rose.png',
+  'logos/square/atto-rajdhani-cobalt-tangerine.png',
+  'logos/square/atto-roboto-slab-oxblood-mauve.png',
+  'logos/square/atto-rowdies-amethyst-fuchsia.png',
+  'logos/square/atto-rubik-ink-vermilion.png',
+  'logos/square/atto-saira-stencil-one-silver-cyan.png',
+  'logos/square/atto-space-mono-pistachio-lemon.png',
+  'logos/square/atto-unbounded-ember-amber.png',
 ]);
 
 /**
@@ -614,6 +705,7 @@ export async function packagePlayground({
     const bytes = await readFile(current);
     if (!bytes.length || bytes.length > MAX_ASSET_BYTES) throw new Error('Invalid publication asset size: ' + name);
     if (name.startsWith('assets/') && name.endsWith('.png')) validateBrandPng(bytes,name);
+    if (name.startsWith('logos/') && name.endsWith('.png')) validateLogoPng(bytes,name);
     const content = bytes.toString('utf8');
     let releaseBytes = bytes;
     if (name.endsWith('.html')) {

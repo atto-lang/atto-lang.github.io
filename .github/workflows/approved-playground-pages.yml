@@ -65,6 +65,11 @@ jobs:
           test -s _site/index.html
           test -s _site/atto-the-pl/index.html
           test -s _site/assets/site.css
+          test -s _site/logos/index.html
+          test -s _site/logos/logos.css
+          test -s _site/logos/square/atto-orbitron-aqua-rose.png
+          test -s _site/logos/landscape/atto-bricolage-grotesque-lagoon-copper.png
+          grep -q 'Atto wordmarks, sixteen ways' _site/logos/index.html
           grep -q 'Open the playground' _site/index.html
           test -s _site/release-manifest.json
           node .github/scripts/verify-staged-release.mjs
