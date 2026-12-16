@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile, writeFile, mkdtemp, mkdir, symlink, rm, rename } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
-import { packagePlayground, ASSETS, PUBLICATION_ASSETS, validateBrandSvg, validateBrandPng } from './package-playground.mjs';
+import { packagePlayground, ASSETS, PUBLICATION_ASSETS, validateBrandSvg, validateBrandPng, validateLogoPng, LOGO_PNGS } from './package-playground.mjs';
 
 async function fixture(t) {
   const workspace = await mkdtemp(join(tmpdir(),'atto-public-package-'));
@@ -226,6 +226,18 @@ test('approved PNG derivatives reject unknown or modified bytes', async () => {
     const altered=Buffer.from(source);altered[20]^=1;
     assert.throws(()=>validateBrandPng(altered,name),/Invalid or altered Atto brand PNG/);
   }
+});
+test('wordmark gallery PNGs are pinned to exact bytes and dimensions', async () => {
+  for (const name of ['logos/square/atto-orbitron-aqua-rose.png','logos/core/atto-blue.png']) {
+    const source=await readFile(new URL('../../'+name,import.meta.url));
+    assert.doesNotThrow(()=>validateLogoPng(source,name));
+    assert.throws(()=>validateLogoPng(Buffer.concat([source,Buffer.from('injection')]),name),
+      /Invalid or altered Atto wordmark PNG/);
+    const altered=Buffer.from(source);altered[20]^=1;
+    assert.throws(()=>validateLogoPng(altered,name),/Invalid or altered Atto wordmark PNG/);
+    assert.throws(()=>validateLogoPng(source,'logos/core/unknown.png'),/Invalid or altered Atto wordmark PNG/);
+  }
+  assert.equal(Object.keys(LOGO_PNGS).length,PUBLICATION_ASSETS.filter(x=>x.startsWith('logos/')&&x.endsWith('.png')).length);
 });
 test('staged publication refuses a tampered social preview',async t=>{
   const f=await fixture(t);

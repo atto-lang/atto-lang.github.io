@@ -10,9 +10,14 @@ import { fileURLToPath } from 'node:url';
 // SHA-256 pin before running it.
 export const MAX_ASSET_BYTES = 1024 * 1024;
 export const MAX_COMPILER_BYTES = 4 * 1024 * 1024;
+// Owner-supplied classic marks in atto-lang/atto-static-assets are published at
+// their exact source size; seven of the thirteen are between 1 and 1.25 MiB.
+export const MAX_CORE_LOGO_BYTES = 2 * 1024 * 1024;
 export const COMPILER_ASSET = 'public/atto_compiler.wasm';
 export function maxAssetBytes(name) {
-  return name === COMPILER_ASSET || name === 'play/' + COMPILER_ASSET ? MAX_COMPILER_BYTES : MAX_ASSET_BYTES;
+  if (name === COMPILER_ASSET || name === 'play/' + COMPILER_ASSET) return MAX_COMPILER_BYTES;
+  if (name.startsWith('logos/core/')) return MAX_CORE_LOGO_BYTES;
+  return MAX_ASSET_BYTES;
 }
 
 export const ASSETS = Object.freeze([
@@ -372,6 +377,19 @@ export function validateBrandPng(bytes, name) {
  * image, and the public page can only reference reviewed artwork.
  */
 export const LOGO_PNGS = Object.freeze({
+  'logos/core/atto-1.png': [2172, 724, 'eb15442ca7dc8b7b311abf7f87e1c293f7ecb64912ec13194df42e67fc2053d8'],
+  'logos/core/atto-2.png': [2172, 724, 'd45bd9561342148b3c70d5020059063dd5ad33394e870936b88c185589187151'],
+  'logos/core/atto-black.png': [1254, 1254, '2ad063b7e8846a860958c98f67515b5c1cf07165349d81fb3729cbc8eee6a6c1'],
+  'logos/core/atto-blue.png': [1254, 1254, 'f5e3222bcc961da54c88dce1e3db0ddbb514ac5b712199dedd38b6e9793728ea'],
+  'logos/core/atto-bluewhite.png': [2172, 724, '0641a630219c7607140681de0e1a04c1373db9383f2f1189b2545dac8b461298'],
+  'logos/core/atto-gray-images.png': [1254, 1254, 'b596600098c1572350acb03da369699c0a909a341361c89658fe4027ec9cab19'],
+  'logos/core/atto-gray.png': [1254, 1254, 'e285b6c99b1299ed7963512c6a65af5567e56330aa15154fdb5f5ec10e35f743'],
+  'logos/core/atto-grr.png': [2172, 724, '9e91f713e7dfbd4d175d092949772b4e35959633b2f6579aa03f5ccf808ab4a0'],
+  'logos/core/atto-red-blue.png': [1254, 1254, '6927670f51afd5fdb0250df93a4e6035e7fafcf646cadd99ed9dda340e746fde'],
+  'logos/core/atto-red.png': [1536, 1024, 'd1e94e8fb7dfc5b8dc0b0a8ae737ef915323fa5e9d653f95dc8381a9cf5ace3b'],
+  'logos/core/atto-white-red.png': [1254, 1254, 'bbce589c12112b75dde48a27b6ba7cb54c1a335adf1bd071e6c60ccd5e36c5d0'],
+  'logos/core/atto-y.png': [2172, 724, 'eb4d5740b2266bba2145053cb11b05f882a9a7bbcd8f90b127ccb725d5fe2853'],
+  'logos/core/atto.png': [1254, 1254, '2ab46525be6fe642908588e24c27ac3b9dc9c9a4c9d3dd6b6740153fcb6a139e'],
   'logos/landscape/atto-audiowide-lilac-lime.png': [1920, 768, '2858e2e8e2567d767c3bef0cb4d3d2ddff87e3a0059183493ee077929d34eb92'],
   'logos/landscape/atto-baloo-2-forest-apricot.png': [1920, 768, '736579c45990b25d3d29425f944068c24980191b22cc5215e1ba75a40cdfe735'],
   'logos/landscape/atto-barlow-condensed-coral-peach.png': [1920, 768, 'ddda51b282678cbb3b8b442549d93591f6184b2681828400587faee9fceba070'],
@@ -409,7 +427,7 @@ export const LOGO_PNGS = Object.freeze({
 export function validateLogoPng(bytes, name) {
   const pinned = LOGO_PNGS[name];
   if (!pinned || !Buffer.isBuffer(bytes) || bytes.length < 70 ||
-      bytes.length > 200000 ||
+      bytes.length > maxAssetBytes(name) ||
       bytes.subarray(0,8).toString('hex') !== '89504e470d0a1a0a' ||
       bytes.readUInt32BE(8) !== 13 || bytes.toString('ascii',12,16) !== 'IHDR' ||
       bytes.readUInt32BE(16) !== pinned[0] || bytes.readUInt32BE(20) !== pinned[1] ||
@@ -591,6 +609,19 @@ export const PUBLICATION_ASSETS = Object.freeze([
   // 16 square + 16 landscape PNGs, each pinned by validateLogoPng.
   'logos/index.html',
   'logos/logos.css',
+  'logos/core/atto-1.png',
+  'logos/core/atto-2.png',
+  'logos/core/atto-black.png',
+  'logos/core/atto-blue.png',
+  'logos/core/atto-bluewhite.png',
+  'logos/core/atto-gray-images.png',
+  'logos/core/atto-gray.png',
+  'logos/core/atto-grr.png',
+  'logos/core/atto-red-blue.png',
+  'logos/core/atto-red.png',
+  'logos/core/atto-white-red.png',
+  'logos/core/atto-y.png',
+  'logos/core/atto.png',
   'logos/landscape/atto-audiowide-lilac-lime.png',
   'logos/landscape/atto-baloo-2-forest-apricot.png',
   'logos/landscape/atto-barlow-condensed-coral-peach.png',
@@ -703,7 +734,7 @@ export async function packagePlayground({
       }
     }
     const bytes = await readFile(current);
-    if (!bytes.length || bytes.length > MAX_ASSET_BYTES) throw new Error('Invalid publication asset size: ' + name);
+    if (!bytes.length || bytes.length > maxAssetBytes(name)) throw new Error('Invalid publication asset size: ' + name);
     if (name.startsWith('assets/') && name.endsWith('.png')) validateBrandPng(bytes,name);
     if (name.startsWith('logos/') && name.endsWith('.png')) validateLogoPng(bytes,name);
     const content = bytes.toString('utf8');

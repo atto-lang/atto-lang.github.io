@@ -20,6 +20,10 @@ Language documentation, learning material, and public ecosystem navigation.
 
 The [AttoLang Technical Papers](https://atto-lang.github.io/whitepapers/) provide versioned technical explanations of language design, compiler architecture, memory ownership, actor concurrency, and portable AOT. Each paper separates documented implementation evidence from design goals and planned capabilities.
 
+## Logos
+
+The [wordmark gallery](https://atto-lang.github.io/logos/) publishes 16 typeface and palette pairings in square and landscape PNG, plus the classic outline marks from [atto-static-assets](https://github.com/atto-lang/atto-static-assets). Every gallery image is pinned by exact bytes and dimensions in the reviewed release allowlist.
+
 ## Development and validation
 
 Use checked-in site build and publishing workflows for validation. Keep language claims tied to the canonical specification and tested backend support.
