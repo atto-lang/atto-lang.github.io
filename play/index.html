@@ -19,12 +19,15 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="/play/styles.css">
   <script type="module" src="/play/src/app.js"></script>
+  <link rel="stylesheet" href="/play/editor-themes.css">
+  <script type="module" src="/play/src/editor-themes.js"></script>
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="/" aria-label="AttoLang homepage"><img class="logo" src="/assets/atto-logo-blue.png" alt="" width="36" height="36"> <span>Atto<span class="brand-muted">Lang</span></span></a>
     <span class="desktop-only tag">Playground <span class="version">/ subset compiler v0.3 preview</span></span>
     <a class="github" href="https://github.com/atto-lang/atto-playground" rel="noopener noreferrer">Source on GitHub ↗</a>
+    <label class="editor-theme-control">Syntax theme <select data-editor-theme-picker><option value="atto">Atto (default)</option><option value="vscode">VS Code</option><option value="intellij">IntelliJ</option><option value="sublime">Sublime Text</option><option value="zed">Zed</option><option value="emacs">Emacs</option><option value="vim">Vim</option></select></label>
   </header>
   <main>
     <div class="intro">
