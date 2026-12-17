@@ -143,3 +143,18 @@ html[data-editor-theme="vim"] .syntax-layer .tok-concurrency,
 html[data-editor-theme="vim"] .project-syntax .tok-concurrency{color:#60ffff}
 html[data-editor-theme="vim"] .syntax-layer .tok-user-type,
 html[data-editor-theme="vim"] .project-syntax .tok-user-type{color:#60ff60}
+
+/* Let the header grow when navigation and theme controls wrap. */
+.topbar {
+  height: auto;
+  min-height: 70px;
+  flex-wrap: wrap;
+  row-gap: 8px;
+  padding-block: 10px;
+}
+@media (max-width: 600px) {
+  .topbar .editor-theme-control {
+    flex-basis: 100%;
+    justify-content: space-between;
+  }
+}
