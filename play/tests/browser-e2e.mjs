@@ -744,6 +744,42 @@ try {
       await js(`new Promise((resolve,reject)=>{const r=indexedDB.deleteDatabase(${literal});r.onsuccess=()=>resolve(true);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('tab test cleanup blocked'))})`);
     }
   }
+  // Check rendered styles on both the checkout and the staged release.
+  const themePicker = "document.querySelector('header [data-editor-theme-picker]')";
+  const chooseTheme = theme => js(`(() => {
+    const select = ${themePicker};
+    select.value = ${JSON.stringify(theme)};
+    select.dispatchEvent(new Event('change', {bubbles:true}));
+    return document.documentElement.dataset.editorTheme;
+  })()`);
+  async function checkThemeLayout() {
+    try {
+      for (const width of [320, 375, 600, 851, 1280]) {
+        await cdp('Emulation.setDeviceMetricsOverride', {width,height:800,deviceScaleFactor:1,mobile:false});
+        assert.ok(await js(`(() => {
+          const header = document.querySelector('header').getBoundingClientRect();
+          const box = ${themePicker}.getBoundingClientRect();
+          return box.width > 0 && box.height > 0 && box.left >= 0 && box.right <= innerWidth &&
+            box.top >= header.top && box.bottom <= header.bottom;
+        })()`), 'theme picker fits header at ' + width);
+      }
+    } finally {
+      await cdp('Emulation.clearDeviceMetricsOverride');
+    }
+  }
+  await example('fib');
+  const keywordColor = () => js("getComputedStyle(document.querySelector('.syntax-layer .tok-keyword')).color");
+  const beforeTheme = await js("document.querySelector('#source').value");
+  const paletteColors = new Set();
+  for (const theme of ['atto','vscode','intellij','sublime','zed','emacs','vim']) {
+    assert.equal(await chooseTheme(theme), theme);
+    paletteColors.add(await keywordColor());
+    assert.equal(await js("document.querySelector('#source').value"), beforeTheme);
+  }
+  assert.equal(paletteColors.size, 7, 'distinct rendered keyword colors');
+  await example('hello');
+  assert.equal(await keywordColor(), 'rgb(255, 255, 96)');
+  await checkThemeLayout();
   const createBefore = await js("localStorage.getItem('atto.playground.saved-programs.v1')");
   // /play/create/ is the separate project surface; the single-file
   // draft entry remains /play/?create=1. Never wait for the wrong editor DOM.
@@ -752,6 +788,16 @@ try {
   await poll(()=>js("location.pathname==='/play/create/' && document.querySelectorAll('textarea[data-project-file]').length===6 && document.querySelector('#package-manifest')"),'Create route opens project');
   assert.equal(await js("Boolean(document.querySelector('#source'))"),false);
   assert.equal(await js("localStorage.getItem('atto.playground.saved-programs.v1')"),createBefore);
+  await poll(()=>js("document.readyState === 'complete' && document.querySelectorAll('.project-syntax').length === 7"),'project highlighting ready');
+  assert.equal(await js(themePicker+'.value'), 'vim');
+  await checkThemeLayout();
+  const projectColors = () => js(`Array.from(document.querySelectorAll('.project-syntax'),
+    layer => getComputedStyle(layer.querySelector('.tok-keyword')).color)`);
+  assert.deepEqual(await projectColors(), Array(7).fill('rgb(255, 255, 96)'));
+  assert.equal(await chooseTheme('vscode'), 'vscode');
+  assert.deepEqual(await projectColors(), Array(7).fill('rgb(86, 156, 214)'));
+  await chooseTheme('atto');
+  ok('shared syntax theme follows examples, project files and manifest at mobile and desktop widths');
   ok('create route opens six-file project with manifest and without saved-program writes');
   await navigate(base+'?create=1');
   await poll(async()=>await js("document.querySelector('#example')?.value === 'custom:new'"),'Create query selects custom draft');
