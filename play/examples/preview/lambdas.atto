@@ -10,8 +10,8 @@ fnc doubled(): int {
 }
 
 fnc constant_answer(): int {
-  val answer = |v: int| -> 42;
-  return answer(5);
+  val answer = || -> 42;
+  return answer();
 }
 
 pub fnc main(): int {

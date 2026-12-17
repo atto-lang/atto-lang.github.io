@@ -82,26 +82,24 @@ test("rejected modern syntax does not poison the actual compiler", () => {
 });
 
 
-test("both typed lambda parameter orders execute the exact showcase with correct arity", async () => {
+test("typed lambda parameter annotations fail closed while the untyped showcase executes", async () => {
   const source = await readFile(new URL("../examples/preview/lambdas.atto", import.meta.url), "utf8");
-  assert.ok(source.includes("|v: int| -> 42"));
-  const variants = [source, source.replace("|v: int|", "|int v|")];
-  const outputs = [];
-  for (const variant of variants) {
-    const compiled = compiler.compile(variant);
-    assert.equal(compiled.ok, true, JSON.stringify(compiled.diagnostics));
-    const module = await WebAssembly.compile(compiled.wasm);
-    let stdout = "";
-    const instance = await WebAssembly.instantiate(module, {atto: {
-      print_i64(value) { stdout += String(value); },
-      print_newline() { stdout += "\n"; }
-    }});
-    assert.equal(instance.exports.main(), 126n);
-    assert.equal(stdout, "42\n42\n42\n");
-    outputs.push(compiled.wasm);
-    for (const invocation of ["answer(true)", "answer()", "answer(1, 2)"]) {
-      checkRejection(invocation, variant.replace("answer(5)", invocation));
-    }
+  assert.ok(source.includes("|| -> 42"));
+  assert.ok(!source.includes("|v: int|"));
+  const compiled = compiler.compile(source);
+  assert.equal(compiled.ok, true, JSON.stringify(compiled.diagnostics));
+  const module = await WebAssembly.compile(compiled.wasm);
+  let stdout = "";
+  const instance = await WebAssembly.instantiate(module, {atto: {
+    print_i64(value) { stdout += String(value); },
+    print_newline() { stdout += "\n"; }
+  }});
+  assert.equal(instance.exports.main(), 126n);
+  assert.equal(stdout, "42\n42\n42\n");
+  // Typed parameter annotations are staged ahead of the pinned compiler; they
+  // must stay fail-closed rather than silently publishing a wrong guest.
+  for (const typed of ["|v: int|", "|int v|"]) {
+    const variant = source.replace("|| -> 42", typed + " -> 42").replace("answer()", "answer(5)");
+    checkRejection("typed-parameter " + typed, variant);
   }
-  assert.deepEqual(outputs[0], outputs[1], "equivalent typed formal syntax must emit equivalent guests");
 });

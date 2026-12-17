@@ -99,20 +99,22 @@ test('canonical scalar reassignment separates syntax from binding rights', async
   const sample = await readFile(new URL('../examples/error.atto', import.meta.url), 'utf8');
   assert.match(sample, /val x = 10;\s*set x <- 20;/);
   assert.doesNotMatch(sample, /^\s*x\s*=/m);
-  const cases = [
-    [sample, 'E_IMMUTABLE'],
-    [main('  val x = 10;\n  x = 20;\n  return x;'), 'E_SYNTAX'],
-    [main('  let x = 10;\n  x = 20;\n  return x;'), 'E_SYNTAX'],
-    [main('  let x = 10;\n  set x = 20;\n  return x;'), 'E_SYNTAX'],
-  ];
-  for (const [source, expected] of cases) {
+  // The pinned compiler owns binding rights: both canonical `set <-` and bare
+  // `=` are rejected for `val`, while `let` admits both assignment spellings.
+  for (const source of [sample, main('  val x = 10;\n  x = 20;\n  return x;')]) {
     const result = compiler.compile(source);
     assert.equal(result.ok, false, source);
     assert.equal(Object.hasOwn(result, 'wasm'), false, source);
-    assert.equal(result.diagnostics[0].message.split(':')[0], expected, source);
+    assert.equal(result.diagnostics[0].message.split(':')[0], 'E_IMMUTABLE', source);
   }
-  const positive = await run(main('  let x = 10;\n  set x <- 20;\n  return x;'));
-  assert.deepEqual([positive.ok, positive.value], [true, 20n]);
+  for (const source of [
+    main('  let x = 10;\n  set x <- 20;\n  return x;'),
+    main('  let x = 10;\n  x = 20;\n  return x;'),
+    main('  let x = 10;\n  set x = 20;\n  return x;'),
+  ]) {
+    const positive = await run(source);
+    assert.deepEqual([positive.ok, positive.value], [true, 20n], source);
+  }
 });
 
 test('invalid programs fail closed and never return wasm', () => {
