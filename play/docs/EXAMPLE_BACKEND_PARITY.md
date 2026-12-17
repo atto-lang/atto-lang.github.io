@@ -20,7 +20,7 @@ compiler and executes generated guest Wasm where applicable.
   executes the emitted guest. For browser-v2 actors, each actor is a separate
   `WebAssembly.Instance` with private linear memory **inside the same tenant
   Worker**, not a separate Web Worker per actor.
-- `atto-source.wasm` is an integration/backend repository, **not** a second
+- `atto-runtime.wasm` is an integration/runtime repository, **not** a second
   interchangeable browser compiler. Its default branch only documents scope;
   draft branches contain additional verifiers and host integrations.
 - Java/GraalVM, LLVM-native, Forge and .NET Oreslang backends are independent

@@ -47,7 +47,7 @@ test('scoped observations retain their own immutable revision and job links with
   assert.equal(rows.length,18);
   assert.equal(new Set(rows.map(r=>r[1])).size,18);
   for(const [,job,row] of rows){
-    assert.match(row,/github\.com\/atto-lang\/atto-source\.[a-z]+\/tree\/[0-9a-f]{40}/);
+    assert.match(row,/github\.com\/atto-lang\/(?:atto-source\.[a-z]+|atto-runtime\.wasm)\/tree\/[0-9a-f]{40}/);
     assert.ok(row.includes('/job/'+job+'"'));
     assert.ok(row.includes('/actions/runs/'));
   }

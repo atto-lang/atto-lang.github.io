@@ -6,7 +6,7 @@ Official AttoLang documentation, language reference, tutorials, and ecosystem we
 
 ## Canonical AttoLang naming and language authority
 
-This is the canonical [atto-lang.github.io](https://github.com/atto-lang/atto-lang.github.io) repository. All current instructions and source examples use AttoLang, `.atto`, and `atto-*` repository names. [atto-spec](https://github.com/atto-lang/atto-spec) defines normative language semantics, and [atto-platform-conformance](https://github.com/atto-lang/atto-platform-conformance) tracks independently executed guest evidence. The [Rust browser compiler](https://github.com/atto-lang/atto-source.rs) is distinct from [Wasm backend integration](https://github.com/atto-lang/atto-source.wasm); neither project name nor a browser UI guarantees full language support.
+This is the canonical [atto-lang.github.io](https://github.com/atto-lang/atto-lang.github.io) repository. All current instructions and source examples use AttoLang, `.atto`, and `atto-*` repository names. [atto-spec](https://github.com/atto-lang/atto-spec) defines normative language semantics, and [atto-platform-conformance](https://github.com/atto-lang/atto-platform-conformance) tracks independently executed guest evidence. The [Rust browser compiler](https://github.com/atto-lang/atto-source.rs) is distinct from the [Wasm runtime and host integration](https://github.com/atto-lang/atto-runtime.wasm); neither project name nor a browser UI guarantees full language support.
 
 ## Project scope
 

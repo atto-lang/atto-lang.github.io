@@ -5,7 +5,7 @@ The GitHub Pages `/play/` release vendors **`atto_compiler.wasm` from `atto-lang
 | Repository | What it currently does | Runtime/target |
 | --- | --- | --- |
 | `atto-lang/atto-source.rs` | Rust source-to-Wasm compiler used by the site | Compiler itself runs as Wasm in a browser Worker, produces guest Wasm32; Pages pins an independently receipted artifact. |
-| `atto-lang/atto-source.wasm` | Atto Wasm integration/provenance and guest-runtime verification; `main` documents scope, while feature branches hold verifiers | **Not** a second independent Atto source frontend or the deployed browser compiler. |
+| `atto-lang/atto-runtime.wasm` | Atto Wasm integration/provenance and guest-runtime verification; `main` documents scope, while feature branches hold verifiers | **Not** a second independent Atto source frontend or the deployed browser compiler. |
 | `ores-truffle-oreslang/oreslang-source.wasm` | Node JS bridge to external native LLVM compiler and Clang/LLD | Produces Wasm guest; separately has **native Rust Wasmtime AOT** host and Node pooled Workers. Not the site compiler. |
 | `ores-truffle-oreslang/oreslang-source.rs` | Independent Rust/Cranelift compiler | Native object files only at present; **does not** use Wasmtime for actors. |
 | `ores-truffle-oreslang/oreslang-source.js` | Experimental source-to-JavaScript/ESM transpiler | Browser/Node JS module Workers for trusted handlers/scalar functions; not Wasm or full actor source compilation. |

@@ -6,7 +6,7 @@ const homepage = readFileSync(new URL('../../index.html', import.meta.url), 'utf
 const css = readFileSync(new URL('../../assets/site.css', import.meta.url), 'utf8');
 const repositories = [
   'atto-spec', 'atto-platform-conformance', 'atto-compilers-parity-testing',
-  'atto-source.java', 'atto-source.llvm', 'atto-source.wasm',
+  'atto-source.java', 'atto-source.llvm', 'atto-runtime.wasm',
   'atto-source.net', 'atto-source.forge', 'atto-source.rs',
   'atto-design-patterns', 'atto-vscode'
 ];

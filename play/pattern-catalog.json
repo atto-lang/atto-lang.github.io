@@ -606,7 +606,7 @@
       },
       {
         "id": "wasm",
-        "repository": "atto-lang/atto-source.wasm",
+        "repository": "atto-lang/atto-runtime.wasm",
         "candidate_commit": "1eb1bad0db0afb9f3d004eb9e59944cf87763437",
         "candidate_tree": "ae18a6f0c6bebdd9dbe6ce7f5bf69a4f635dce77",
         "status": "NOT_VERIFIED_FOR_PATTERNS"

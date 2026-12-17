@@ -53,7 +53,7 @@ and actor isolation wherever they apply.
 - **LLVM:** existing Java #908 references limited explicit rejection in an
   LLVM companion, **not** native runtime contract lowering. Verify on a fresh
   LLVM current-head fixture before promoting.
-- **Forge, .NET, atto-source.wasm, Cranelift, JS and other maintained backends:**
+- **Forge, .NET, atto-runtime.wasm, Cranelift, JS and other maintained backends:**
   no equivalent **exact-head compiled contract acceptance/rejection receipt**
   was established in this audit. Treat them as **UNVERIFIED**, not as passed
   or necessarily unsupported.

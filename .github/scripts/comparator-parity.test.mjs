@@ -23,7 +23,7 @@ function verify(x){
   assert.deepEqual(profile.preview.filter(p=>p.expect==='exec'),historicalProfile.preview.filter(p=>p.expect==='exec'),'live executable profile must match pinned historical corpus');
   assert.deepEqual(x.browser_compiler,{source_head:receipt.source_head,source_tree:receipt.source_tree,compiler_sha256:receipt.compiler_sha256,target:receipt.target});
   assert.deepEqual(x.backends.map(b=>b.id).sort(),names);
-  for(const b of x.backends){assert.equal(b.repository,'atto-lang/atto-source.'+b.id);assert.match(b.commit,sha);assert.match(b.tree,sha);assert.equal(b.observation,'NOT_VERIFIED_FOR_CORPUS');assert.ok(b.profile&&b.requirement);}
+  for(const b of x.backends){assert.equal(b.repository,b.id==='wasm'?'atto-lang/atto-runtime.wasm':'atto-lang/atto-source.'+b.id);assert.match(b.commit,sha);assert.match(b.tree,sha);assert.equal(b.observation,'NOT_VERIFIED_FOR_CORPUS');assert.ok(b.profile&&b.requirement);}
   const expected=profile.preview.filter(p=>p.expect==='exec');
   assert.deepEqual(x.cases.map(c=>c.name),expected.map(p=>p.name));
   for(const [i,c] of x.cases.entries()){assert.equal(c.path,'play/examples/preview/'+c.name+'.atto');assert.equal(c.blob,blob(read(c.path)));assert.equal(c.return,expected[i].return);assert.equal(c.stdout,expected[i].stdout);}

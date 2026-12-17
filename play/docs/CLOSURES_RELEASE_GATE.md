@@ -14,7 +14,7 @@ Private carrier execution:
 https://github.com/zed-pkg-test/oreslang-private-pr-validation-20261012/actions/runs/43756005890
 
 The successful run matched the complete Rust compiler source tree, exercised
-the independently developed atto-source.wasm PR #13 verifier, compiled and ran
+the independently developed atto-runtime.wasm PR #13 verifier, compiled and ran
 the exact playground sample (result 84), rejected mutable capture, nested
 capture shadowing and escaped closures without emitting guest Wasm, and
 confirmed compiler recovery after each rejection. The runner also passed 366

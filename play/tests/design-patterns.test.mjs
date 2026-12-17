@@ -95,7 +95,7 @@ test('pattern parity ledger binds all exact source blobs and rejects unsupported
   assert.match(ledger.source_tree, sha);
   assert.deepEqual(ledger.backends.map(b=>b.id).sort(), ['atto','cranelift','forge','hdl','java','js','llvm','net','realtime','rs','wasm']);
   for (const backend of ledger.backends) {
-    assert.equal(backend.repository, 'atto-lang/atto-source.'+backend.id);
+    assert.equal(backend.repository, backend.id === 'wasm' ? 'atto-lang/atto-runtime.wasm' : 'atto-lang/atto-source.'+backend.id);
     assert.match(backend.candidate_commit, sha);
     assert.match(backend.candidate_tree, sha);
     assert.equal(backend.status, 'NOT_VERIFIED_FOR_PATTERNS');

@@ -21,7 +21,7 @@
 | `atto-source.js` | [#46](https://github.com/atto-lang/atto-source.js/pull/46) caret/XOR and [#69](https://github.com/atto-lang/atto-source.js/pull/69) checked i64 | Non-overlapping combined transpiler test runs and shift-count admission |
 | `atto-source.forge` | [#102](https://github.com/atto-lang/atto-source.forge/pull/102) caret/XOR and [#107](https://github.com/atto-lang/atto-source.forge/pull/107) arithmetic boundary | Full native compiler parity and exact-head execution |
 | `atto-source.cranelift` | [#39](https://github.com/atto-lang/atto-source.cranelift/pull/39) scalar XOR and [#74](https://github.com/atto-lang/atto-source.cranelift/pull/74) i64 guest corpus | Operator supersession/integration and real JIT guest receipts |
-| `atto-source.wasm` | [#51](https://github.com/atto-lang/atto-source.wasm/pull/51) Result/trap gate | The actual browser source-to-Wasm compiler lives in `atto-source.rs`; this is **not** a second independent frontend |
+| `atto-runtime.wasm` | [#51](https://github.com/atto-lang/atto-runtime.wasm/pull/51) Result/trap gate | The actual browser source-to-Wasm compiler lives in `atto-source.rs`; this is **not** a second independent frontend |
 | `atto-source.hdl` | Hardware-target subset | `float` and general exception/actor semantics may be explicitly unsupported; fail closed instead of inventing synthesizable behavior |
 | `atto-source.atto` and `atto-source.realtime` | Bootstrap-only repositories | No working self-hosted or real-time compiler to certify |
 
