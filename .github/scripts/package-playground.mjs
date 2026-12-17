@@ -23,6 +23,8 @@ export function maxAssetBytes(name) {
 export const ASSETS = Object.freeze([
   'index.html',
   'styles.css',
+  'editor-themes.css',
+  'src/editor-themes.js',
   'showcase/index.html',
   'create/index.html',
   'create/styles.css',
