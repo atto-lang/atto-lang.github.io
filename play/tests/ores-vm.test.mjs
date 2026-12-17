@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createOresVM } from '../src/ores-vm.js';
-import { TASK_STATUS as S } from '../src/ores-scheduler.js';
+import { createScheduler, TASK_STATUS as S } from '../src/ores-scheduler.js';
 import { createReactor, createVirtualClock } from '../src/ores-reactor.js';
 import { createPostOffice, Mailbox } from '../src/ores-mailman.js';
 
@@ -335,4 +335,47 @@ test('nearest timer selection matches finite deadline and cancellation reference
     }
   }
   assert.equal(cases,216);
+});
+
+
+test('a duplicate timer completion cannot spend the next checked epoch', () => {
+  const events = [];
+  const epochs = [];
+  let op = 0;
+  const reactor = {
+    timer: () => ++op,
+    poll: () => events.splice(0),
+    get pendingCount() { return 1; },
+    cancel: () => {},
+  };
+  let epoch = 0;
+  const guest = {
+    main: () => 31n,
+    wakeEpoch: () => epoch,
+    resume(handle, _wake, registered) {
+      assert.equal(handle, 31n);
+      assert.equal(registered, epoch);
+      epochs.push(registered);
+      return ++epoch < 3 ? S.SLEEP : S.DONE;
+    },
+    request: () => 1n,
+    result: () => 42n,
+    close: () => {},
+  };
+  const scheduler = createScheduler({ guest, reactor });
+  try {
+    scheduler.start();
+    assert.equal(scheduler.runSlice(1), 'progress');
+    events.push({ owner: 1, op: 1 });
+    assert.equal(scheduler.runSlice(1), 'progress');
+    events.push({ owner: 1, op: 1 });
+    assert.equal(scheduler.runSlice(1), 'idle');
+    assert.deepEqual(epochs, [0, 1]);
+    events.push({ owner: 1, op: 2 });
+    assert.equal(scheduler.runSlice(2), 'done');
+    assert.deepEqual(epochs, [0, 1, 2]);
+    assert.equal(scheduler.outcome().value, 42n);
+  } finally {
+    scheduler.close();
+  }
 });

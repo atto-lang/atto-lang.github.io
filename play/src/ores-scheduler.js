@@ -39,8 +39,8 @@ export class TaskFault extends Error {
 }
 
 /**
- * guest: { main(): bigint, resume(handle, wake): number, request(handle): bigint,
- *          result(handle): bigint, close(handle): void }
+ * guest: { main(): bigint, resume(handle, wake, epoch): number, request(handle): bigint,
+ *          wakeEpoch?(handle): number, result(handle): bigint, close(handle): void }
  * reactor: createReactor() instance (timers / host readiness).
  * lanes: other turn sources (actor Mailmen) — { hasWork(), turn() }, both
  *   synchronous: a lane turn runs to completion on the carrier.
@@ -68,6 +68,7 @@ export function createScheduler({
     const id = nextId++;
     tasks.set(id, {
       id, handle, kind, parent, state: 'ready', wake: 0n, waiters: [],
+      epoch: guest.wakeEpoch?.(handle),
       awaiting: null, result: undefined, timer: null,
     });
     live++;
@@ -82,10 +83,11 @@ export function createScheduler({
     const handle = task.handle;
     task.handle = 0n;
     guest.close(handle); // the frame is recycled; the result lives on host-side
-    for (const waiterId of task.waiters) {
-      const waiter = tasks.get(waiterId);
+    for (const { id, epoch } of task.waiters) {
+      const waiter = tasks.get(id);
+      if (waiter?.state !== 'waiting' || waiter.awaiting !== task.id || waiter.epoch !== epoch) continue;
       // A caller resumes right after its CALL child, like a direct return.
-      const front = waiter.awaiting === task.id && task.kind === 'call';
+      const front = task.kind === 'call';
       waiter.awaiting = null;
       makeReady(waiter, value, front);
     }
@@ -115,7 +117,8 @@ export function createScheduler({
     const wake = task.wake;
     task.wake = 0n;
     turns++;
-    const status = guest.resume(task.handle, wake);
+    const status = guest.resume(task.handle, wake, task.epoch);
+    if (status !== TASK_STATUS.DONE) task.epoch = guest.wakeEpoch?.(task.handle);
     trace?.({ task: task.id, status: STATUS_NAME[status] ?? status, wake });
     switch (status) {
       case TASK_STATUS.DONE:
@@ -126,7 +129,7 @@ export function createScheduler({
         const child = tasks.get(childId);
         task.state = 'waiting';
         task.awaiting = childId;
-        child.waiters.push(task.id);
+        child.waiters.push({ id: task.id, epoch: task.epoch });
         // `await f()` runs f before anything else that was already ready,
         // like a direct call that may suspend.
         ready.unshift(childId);
@@ -143,7 +146,7 @@ export function createScheduler({
         }
         task.state = 'waiting';
         task.awaiting = id;
-        target.waiters.push(task.id);
+        target.waiters.push({ id: task.id, epoch: task.epoch });
         return;
       }
       case TASK_STATUS.SPAWN:
@@ -159,7 +162,7 @@ export function createScheduler({
       case TASK_STATUS.SLEEP: {
         const ms = guest.request(task.handle);
         task.state = 'sleeping';
-        task.timer = reactor.timer(ms, task.id);
+        task.timer = { op: reactor.timer(ms, task.id), epoch: task.epoch };
         return;
       }
       case TASK_STATUS.COOPERATE:
@@ -173,7 +176,8 @@ export function createScheduler({
   function collectReactorEvents() {
     for (const event of reactor.poll()) {
       const task = tasks.get(event.owner);
-      if (!task || task.state !== 'sleeping' || task.timer !== event.op) continue;
+      const timer = task?.timer;
+      if (task?.state !== 'sleeping' || !timer || timer.op !== event.op || timer.epoch !== task.epoch) continue;
       task.timer = null;
       if (event.failure) throw new TaskFault(String(event.failure));
       makeReady(task, event.value ?? 0n);
@@ -249,7 +253,7 @@ export function createScheduler({
     if (closed) return;
     closed = true;
     for (const task of tasks.values()) {
-      if (task.timer !== null) reactor.cancel(task.timer);
+      if (task.timer !== null) reactor.cancel(task.timer.op);
       if (task.handle !== 0n) { try { guest.close(task.handle); } catch { /* trapped guest */ } }
       task.handle = 0n;
     }

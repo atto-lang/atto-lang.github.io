@@ -1,5 +1,6 @@
 /** Host side of guest contract atto.browser.guest.v2 (see docs/COMPILER_CONTRACT.md). */
 import { stateGuestProfile } from './state-guest-profile.js';
+import { taskGuestExports } from './ores-vm.js';
 export const STDOUT_LIMIT = 64 * 1024;
 const PRINT = new Set(['print_i64', 'print_bool', 'print_str', 'print_newline', 'print_f64']);
 const ACTOR = new Set(['actor_spawn', 'actor_send']);
@@ -8,8 +9,6 @@ const PIPE_V3 = new Set(['actor_link', 'actor_emit']);
 // Granted only to the tenant's main instance, never to actor instances.
 const STATE = new Set(['state_register', 'state_enter', 'state_leave']);
 const ALLOWED_EXPORTS = new Set(['main', 'panic_code', 'memory', 'actor_init', 'actor_receive']);
-// atto.task.v1 (src/ores-vm.js): a susp main exports these instead of main.
-const TASK_EXPORTS = new Set(['atto_task_main', 'atto_task_resume', 'atto_task_request', 'atto_task_result', 'atto_task_close']);
 export const MAX_ACTOR_TYPES = 256;
 const ACTOR_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,127}$/;
 
@@ -157,8 +156,8 @@ export function guestImports(module, out, actors = null, actorEmit = null, { sta
   }
   const exports = WebAssembly.Module.exports(module);
   const main = exports.find(e => e.name === 'main');
-  const taskAbi = WebAssembly.Module.customSections(module, 'atto.task.v1').length > 0;
-  const allowed = name => ALLOWED_EXPORTS.has(name) || (taskAbi && TASK_EXPORTS.has(name));
+  const taskAbi = taskGuestExports(module);
+  const allowed = name => ALLOWED_EXPORTS.has(name) || taskAbi?.includes(name);
   const entry = taskAbi ? exports.find(e => e.name === 'atto_task_main') : main;
   if (!entry || entry.kind !== 'function' || (taskAbi && main) || exports.some(e => !allowed(e.name))) {
     throw new Error('Guest export contract mismatch');

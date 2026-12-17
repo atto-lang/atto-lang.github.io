@@ -18,28 +18,46 @@ import { carrierSupported, createCarrierChannel } from './ores-carrier-channel.j
 import { createPostOffice } from './ores-mailman.js';
 
 export const TASK_ABI_SECTION = 'atto.task.v1';
-export const TASK_EXPORTS = Object.freeze([
-  'atto_task_main', 'atto_task_resume', 'atto_task_request', 'atto_task_result', 'atto_task_close',
+const CHECKED_WAKE_SECTION = 'atto.task.checked_wake.v1';
+const COMMON_TASK_EXPORTS = ['atto_task_main', 'atto_task_request', 'atto_task_result', 'atto_task_close'];
+export const TASK_EXPORTS = Object.freeze([...COMMON_TASK_EXPORTS, 'atto_task_resume']);
+const CHECKED_TASK_EXPORTS = Object.freeze([
+  ...COMMON_TASK_EXPORTS, 'atto_task_resume_checked', 'atto_task_wake_epoch',
 ]);
 
-/** True when the module opts into the task ABI; malformed opt-ins reject. */
-export function taskGuestAbi(module) {
-  const sections = WebAssembly.Module.customSections(module, TASK_ABI_SECTION);
-  const exports = WebAssembly.Module.exports(module);
-  const present = exports.filter(e => TASK_EXPORTS.includes(e.name));
-  if (!sections.length) {
-    if (present.length) throw new Error('E_TASK_ABI: task exports without atto.task.v1 marker');
-    return false;
-  }
+function taskMarker(module, name) {
+  const sections = WebAssembly.Module.customSections(module, name);
+  if (!sections.length) return false;
   if (sections.length !== 1 || sections[0].byteLength !== 1 || new Uint8Array(sections[0])[0] !== 1) {
-    throw new Error('E_TASK_ABI: invalid atto.task.v1 marker');
+    throw new Error(`E_TASK_ABI: invalid ${name} marker`);
   }
-  for (const name of TASK_EXPORTS) {
+  return true;
+}
+
+/** Validate and return the exact task export set for a guest. */
+export function taskGuestExports(module) {
+  const base = taskMarker(module, TASK_ABI_SECTION);
+  const checked = taskMarker(module, CHECKED_WAKE_SECTION);
+  const exports = WebAssembly.Module.exports(module);
+  const present = exports.filter(e => TASK_EXPORTS.includes(e.name) || CHECKED_TASK_EXPORTS.includes(e.name));
+  if (!base) {
+    if (present.length || checked) throw new Error('E_TASK_ABI: task profile requires atto.task.v1 marker');
+    return null;
+  }
+  const required = checked ? CHECKED_TASK_EXPORTS : TASK_EXPORTS;
+  if (present.some(e => !required.includes(e.name))) {
+    throw new Error('E_TASK_ABI: mixed task wake profiles');
+  }
+  for (const name of required) {
     if (exports.find(e => e.name === name)?.kind !== 'function') {
       throw new Error(`E_TASK_ABI: missing task export ${name}`);
     }
   }
-  return true;
+  return required;
+}
+
+export function taskGuestAbi(module) {
+  return taskGuestExports(module) !== null;
 }
 
 /** Narrow, type-checked adapter over the guest's task exports. */
@@ -49,13 +67,21 @@ export function taskGuest(instance) {
     if (typeof v !== 'bigint') throw new TaskFault(`E_TASK_ABI: ${what} must return i64`);
     return v;
   };
+  const checked = typeof x.atto_task_resume_checked === 'function';
   return {
     main: () => big(x.atto_task_main(), 'atto_task_main'),
-    resume: (handle, wake) => {
-      const status = x.atto_task_resume(handle, wake);
-      if (!Number.isInteger(status)) throw new TaskFault('E_TASK_ABI: atto_task_resume must return i32');
+    resume: (handle, wake, epoch) => {
+      const status = checked ? x.atto_task_resume_checked(handle, wake, epoch) : x.atto_task_resume(handle, wake);
+      if (!Number.isInteger(status)) throw new TaskFault('E_TASK_ABI: task resume must return i32');
       return status;
     },
+    wakeEpoch: checked ? handle => {
+      const epoch = x.atto_task_wake_epoch(handle);
+      if (!Number.isInteger(epoch) || epoch < 0 || epoch > 0x7fffffff) {
+        throw new TaskFault('E_TASK_ABI: invalid task wake epoch');
+      }
+      return epoch;
+    } : undefined,
     request: handle => big(x.atto_task_request(handle), 'atto_task_request'),
     result: handle => big(x.atto_task_result(handle), 'atto_task_result'),
     close: handle => { x.atto_task_close(handle); },
