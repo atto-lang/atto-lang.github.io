@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="How to contribute to AttoLang: compilers, actors, ownership, AOT, tooling, CLI, actor types and define declarations — 37 sections with syntax, conformance, search and quick links.">
+  <meta name="description" content="How to contribute to AttoLang: compilers, actors, ownership, AOT, tooling, CLI, actor types and define declarations — 41 sections with syntax, conformance, search and quick links.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#05070d">
@@ -38,7 +38,7 @@
   </header>
   <main id="content">
     <section class="contrib-hero wrap">
-      <p class="eyebrow">Contributor guide · 37 sections</p>
+      <p class="eyebrow">Contributor guide · 41 sections</p>
       <h1>Contributing to <em>AttoLang</em></h1>
       <p class="lead">Everything a new contributor needs: how the <code>atto-source.*</code> compiler family compares, how actors own heaps and stacks, ownership and borrow checking, the AOT-first execution story, the tooling repos (index, debugger, profiler, coverage), zed-pkg dependency management, the <code>atto</code> CLI, the actor type system, and the define declaration family for dimensions, units and protocols. New contributors can start with <a href="#first-contribution">section 16</a>, explore the <a href="#actor-definition">language syntax track</a>, or read the <a href="#verification">verification guidance</a>. Syntax examples are target fragments unless independently qualified. Search below or jump straight to a section.</p>
 
@@ -86,6 +86,10 @@
         <li class="contrib-chip"><a href="#data-layout">35 · Data-oriented storage, structs and flattened values</a></li>
         <li class="contrib-chip"><a href="#verification">36 · Conformance, differential testing and formal verification</a></li>
         <li class="contrib-chip"><a href="#review-release">37 · Review, exact-head CI and responsible release</a></li>
+              <li class="contrib-chip"><a href="#ai-development">38 · Developing with AI and open models</a></li>
+        <li class="contrib-chip"><a href="#future-open-source">39 · The end of open-source software as we know it?</a></li>
+        <li class="contrib-chip"><a href="#monetization">40 · Monetization: sponsors and fast-deploy hosting</a></li>
+        <li class="contrib-chip"><a href="#compiler-unity">41 · Many compilers, one AttoLang</a></li>
       </ul>
     </section>
 
@@ -679,6 +683,22 @@ const Array&lt;X&gt; b = [1, 2, 3, 4, 5, 6];</code></pre><p>See <a href="https:/
       <section class="contrib-card" id="review-release" data-keywords="CI NOT_EXECUTED review merge conflict Pages release security">
         <h2><span class="contrib-num">37</span>Review, exact-head CI and responsible release</h2>
         <p>Keep draft PRs explicit about missing evidence, overlapping work and dependencies. Resolve Git conflicts semantically; re-run tests on the actual integration candidate. Require the repository’s effective review and branch rules, current-head material executed CI and any explicit safety holds. A green zero-step job or missing runner is NOT_EXECUTED.</p><p>If runner capacity is unavailable, use only an independently authorized private carrier with verified capacity and source/export approval; mirror exact tree identity without secrets or cross-org checkout. No unauthorized disclosure. Document what was and was not executed. For this public website, a source merge is not a deployment: use the reviewed Pages workflow and live HTTPS audit, without bypassing publication protections.</p><p><strong>Read next:</strong> <a href="https://github.com/atto-lang/.github/blob/main/AGENTS.md">Current organization contribution policy</a> · <a href="https://github.com/atto-lang/atto-lang.github.io#github-pages-secure-publishing-cutover-administrator-action">Site release instructions</a>.</p>
+      </section>
+      <section class="contrib-card" id="ai-development" data-keywords="OpenCode Qwen DeepSeek Flash GLM agents">
+        <h2><span class="contrib-num">38</span>Developing with AI and open models</h2>
+        <p>Use <a href="https://opencode.ai/">OpenCode</a> with suitable Qwen, DeepSeek Flash or GLM models. Choose model versions by coding quality, tool calling, latency, cost, hardware and license. Open weights do not necessarily mean open-source licensing.</p><h3>Contributor workflow</h3><p>Read the spec and repository instructions; plan a narrow change; generate implementation and negative tests; run exact-head CI; review the diff and publish evidence. Prefer local inference for sensitive code, or an approved provider with suitable data controls. Never send secrets to an agent.</p><p><strong>Principle:</strong> AI proposes; tests, proofs and human review qualify.</p>
+      </section>
+      <section class="contrib-card" id="future-open-source" data-keywords="AI economics proprietary licensing trade secrets">
+        <h2><span class="contrib-num">39</span>The end of open-source software as we know it?</h2>
+        <p>AI may reduce the cost of producing and replacing code. This is a strategic hypothesis, not a prediction that open source disappears. Shared standards, trusted maintenance, security and interoperability remain valuable.</p><h3>Open foundations, proprietary products</h3><p>Keep language contracts and interoperability accessible. Businesses can retain proprietary application logic, private repositories, operational data and managed services. Respect dependency licenses and contributor rights; existing open-source grants cannot simply be revoked. AOT binaries are not a guarantee against reverse engineering.</p><p>Compete on reliability, distribution, customer relationships, domain expertise and operational excellence rather than code volume alone.</p>
+      </section>
+      <section class="contrib-card" id="monetization" data-keywords="sponsors hosting Vercel hot upgrade hot deploy revenue">
+        <h2><span class="contrib-num">40</span>Monetization: sponsors and fast-deploy hosting</h2>
+        <p>Potential revenue includes individual and corporate sponsorships, paid support, enterprise tooling, managed hosting, private deployments and verification services.</p><h3>A Vercel-like platform for Atto</h3><p>Proposed experience: Git push → reproducible AOT build → signed artifact → preview environment → verified hot deployment → observability and rollback. Actor-aware upgrades should validate state schemas and protocol compatibility, drain or migrate safely, fence stale instances and retain rollback options.</p><p>Charge for compute, storage, traffic, build capacity and enterprise controls. Hot deployment and stateful upgrades are roadmap goals, not claims of production availability.</p>
+      </section>
+      <section class="contrib-card" id="compiler-unity" data-keywords="parity syntax core libraries semantics ABI effects ownership runtime">
+        <h2><span class="contrib-num">41</span>Many compilers, one AttoLang</h2>
+        <p>Independent implementations must share a versioned language contract, not necessarily a codebase or internal IR.</p><div class="table-scroll"><table><thead><tr><th>Shared contract</th><th>What must agree</th></tr></thead><tbody><tr><td>Syntax and editions</td><td>Grammar, precedence, imports, literals and feature gates</td></tr><tr><td>Type system</td><td>Inference, generics, overload resolution and layout guarantees</td></tr><tr><td>Core and standard libraries</td><td>Portable APIs, behavior, errors and versioning</td></tr><tr><td>Ownership and effects</td><td>Moves, borrows, lifetimes, suspension and cancellation</td></tr><tr><td>Actors and tasks</td><td>Typed messages, isolation, supervision, ordering and backpressure</td></tr><tr><td>Observable semantics</td><td>Evaluation order, arithmetic, equality, exceptions and panic</td></tr><tr><td>Packages and CLI</td><td>Manifest, dependency resolution, attoc flags and artifact metadata</td></tr><tr><td>ABI and interoperability</td><td>Versioned target-specific calling conventions, FFI and wire schemas</td></tr><tr><td>Tooling</td><td>Source spans, diagnostic identities, debugger, profiler, coverage and index protocols</td></tr><tr><td>Execution profiles</td><td>AOT, zero-GC guarantees where supported, capability and resource contracts</td></tr><tr><td>Verification</td><td>Shared positive and negative fixtures, differential guest tests and exact-head receipts</td></tr></tbody></table></div><p>Backend optimizations and host integration may differ without changing portable semantics. Unsupported features must be explicitly reported, never silently emulated with incompatible behavior. See <a href="https://github.com/atto-lang/atto-spec">atto-spec</a> and <a href="https://github.com/atto-lang/atto-platform-conformance">atto-platform-conformance</a>.</p>
       </section>
     </div>
 
