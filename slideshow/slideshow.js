@@ -85,6 +85,7 @@ function show(i, focus = false) {
   progress.max = slides.length;
   progress.value = current + 1;
   history.replaceState(null, "", "#slide-" + (current + 1));
+  window.scrollTo(0, 0);
   if (focus) slides[current].querySelector("h1").focus();
 }
 
@@ -97,7 +98,7 @@ prev.addEventListener("click", () => show(current - 1, true));
 next.addEventListener("click", () => show(current + 1, true));
 window.addEventListener("hashchange", fromHash);
 document.addEventListener("keydown", e => {
-  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target.closest("a,button,input,textarea,select,summary")) return;
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target.closest("a,button,input,textarea,select")) return;
   const keys = { ArrowRight: current + 1, ArrowLeft: current - 1, PageDown: current + 1, PageUp: current - 1, Home: 0, End: slides.length - 1, " ": current + 1 };
   if (Object.hasOwn(keys, e.key)) { e.preventDefault(); show(keys[e.key], true); }
 });

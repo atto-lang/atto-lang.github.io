@@ -25,7 +25,7 @@
 <div class="card blue"><span class="tag">DIFFERENT AI AGENTS</span><h3>More experiments</h3><p>Each of us tries different agents, models and workflows. We compare results and keep what actually works.</p></div>
 </div>
 <a class="cta" href="https://chat.google.com/room/AAQAoHKdzvI?cls=0" rel="noreferrer">Join the AttoLang Google Chat →</a>
-<details class="speaker-notes"><summary>Deeper context &amp; discussion</summary><p><strong>Ideas:</strong> independent viewpoints are the cheapest bug-finder we have. Disagree early, in the chat, before the code exists.</p><p><strong>Accounts:</strong> GitHub applies API rate limits per user and Actions minutes per account or org. When each contributor does real work under their own account, our combined capacity grows with the team. Use your own account for your own work; never share credentials or create artificial activity to get around limits.</p><p><strong>AI agents:</strong> if everyone uses the same agent and model, we learn one thing. If one person tries OpenCode with Qwen, another GLM, another DeepSeek Flash or a different harness, we learn which tools are reliable on compiler work. Share what worked, what failed and what it cost.</p><p><strong>Discussion:</strong> Bring one idea, one question or one experiment result to the group chat this week.</p></details>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>Ideas:</strong> independent viewpoints are the cheapest bug-finder we have. Disagree early, in the chat, before the code exists.</p><p><strong>Accounts:</strong> GitHub applies API rate limits per user and Actions minutes per account or org. When each contributor does real work under their own account, our combined capacity grows with the team. Use your own account for your own work; never share credentials or create artificial activity to get around limits.</p><p><strong>AI agents:</strong> if everyone uses the same agent and model, we learn one thing. If one person tries OpenCode with Qwen, another GLM, another DeepSeek Flash or a different harness, we learn which tools are reliable on compiler work. Share what worked, what failed and what it cost.</p><p><strong>Discussion:</strong> Bring one idea, one question or one experiment result to the group chat this week.</p></div>
 </section>
 
 <!-- 02 -->
@@ -45,7 +45,7 @@
 <figure><img src="./logo-atto-red-blue.png" alt="atto-red-blue logo alternative"><figcaption>atto-red-blue</figcaption></figure>
 <figure><img src="./logo-atto-bluewhite.png" alt="atto-bluewhite logo alternative"><figcaption>atto-bluewhite</figcaption></figure>
 </div>
-<details class="speaker-notes"><summary>Deeper context &amp; discussion</summary><p>Italian <i>atto</i> means act or deed; Japanese <i>attō</i> (圧倒) evokes overwhelming force; the SI prefix atto means 10⁻¹⁸. These are associations, not a claim of shared etymology. The four alternatives come from <code>atto-static-assets</code>.</p><p><strong>Discussion:</strong> What should our logo and language identity communicate to a developer seeing Atto for the first time?</p></details>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Italian <i>atto</i> means act or deed; Japanese <i>attō</i> (圧倒) evokes overwhelming force; the SI prefix atto means 10⁻¹⁸. These are associations, not a claim of shared etymology. The four alternatives come from <code>atto-static-assets</code>.</p><p><strong>Discussion:</strong> What should our logo and language identity communicate to a developer seeing Atto for the first time?</p></div>
 </section>
 
 <!-- 03 -->
@@ -88,7 +88,7 @@ gpu {
   integrate(particles, dt)
 }</code></pre>
 </div>
-<details class="speaker-notes"><summary>Deeper context &amp; discussion</summary><p>Actor-local heaps give us a place to reason about ownership, lifetime and upgrades. TenantVMs aim to add a separate guest isolation boundary. Zero-GC capable execution and AOT compilation are goals, not blanket guarantees.</p><p>Explicit GPU blocks should make device execution and transfers visible, with checked ownership, supported operations and synchronization. SoA (spelled <code>inverted struct</code> / <code>inverted class</code> in the spec draft) groups fields into contiguous arrays, which can improve field-wise processing, SIMD and GPU memory access; AoS can still be preferable for record-wise access.</p><p>The opinionated toolkit should provide interoperable primitives for distributed services and scientific workloads without requiring every project to assemble its own concurrency and numerical infrastructure. GPU block syntax and backend support are design targets, not claims of implementation.</p><p><strong>Discussion:</strong> Upgrade a stateful trading actor without losing its state; distribute a simulation across machines and accelerate its numerical kernels on GPUs.</p></details>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Actor-local heaps give us a place to reason about ownership, lifetime and upgrades. TenantVMs aim to add a separate guest isolation boundary. Zero-GC capable execution and AOT compilation are goals, not blanket guarantees.</p><p>Explicit GPU blocks should make device execution and transfers visible, with checked ownership, supported operations and synchronization. SoA (spelled <code>inverted struct</code> / <code>inverted class</code> in the spec draft) groups fields into contiguous arrays, which can improve field-wise processing, SIMD and GPU memory access; AoS can still be preferable for record-wise access.</p><p>The opinionated toolkit should provide interoperable primitives for distributed services and scientific workloads without requiring every project to assemble its own concurrency and numerical infrastructure. GPU block syntax and backend support are design targets, not claims of implementation.</p><p><strong>Discussion:</strong> Upgrade a stateful trading actor without losing its state; distribute a simulation across machines and accelerate its numerical kernels on GPUs.</p></div>
 </section>
 
 <!-- 04 -->
@@ -114,7 +114,7 @@ gpu {
 <div class="card"><span class="tag">METER</span><p>CPU, memory and message budgets are enforced <b>per tenant</b>.</p></div>
 <div class="card"><span class="tag">UPGRADE</span><p>Deploy new code to one tenant while the others keep running.</p></div>
 </div>
-<details class="speaker-notes"><summary>Deeper context &amp; discussion</summary><p>The root supervisor manages tenant lifecycle and budgets. Each tenant supervisor manages its own actors and restart policy. All three TenantVMs run inside the same OS process, not separate OS processes or containers. That is the point: container-like separation at in-process cost, similar in spirit to V8 isolates in Cloudflare Workers or GraalVM isolates.</p><p>Cross-tenant communication must use authorized interfaces; isolation requires verified memory, capability and resource enforcement, not just separate heaps. Design target: contain failures, meter resources and upgrade tenants independently. This diagram is not a security certification.</p></details>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>The root supervisor manages tenant lifecycle and budgets. Each tenant supervisor manages its own actors and restart policy. All three TenantVMs run inside the same OS process, not separate OS processes or containers. That is the point: container-like separation at in-process cost, similar in spirit to V8 isolates in Cloudflare Workers or GraalVM isolates.</p><p>Cross-tenant communication must use authorized interfaces; isolation requires verified memory, capability and resource enforcement, not just separate heaps. Design target: contain failures, meter resources and upgrade tenants independently. This diagram is not a security certification.</p></div>
 </section>
 
 <!-- 05 -->
@@ -138,7 +138,7 @@ gpu {
 <div><strong>3 · Production manifest</strong><span>Auth@A · Tax@B</span><span><span class="changed">Orders@C · Pricing@C</span></span><small>One running app, three commits</small></div>
 </div>
 <p class="hot-caption"><span class="hot">Compile incrementally. Deploy incrementally. Verify compositionally.</span> Unchanged namespaces reuse cached artifacts, and unaffected actors keep running.</p>
-<details class="speaker-notes"><summary>How hot upgrades work — detailed architecture</summary><ol><li><strong>Git integration:</strong> every commit or merge produces a candidate change set. CI qualifies the exact tree; production deployment follows explicit policy. Compare against the actual deployed manifest, not merely HEAD~1. Merge commits use the resulting tree and recorded ancestry.</li><li><strong>Dependency graph:</strong> compiler and indexer record symbol calls, imports, inlining, generic specialization, ABI, layouts, actor protocols, effects, capabilities, state schemas and native dependencies. Walk reverse edges to find the affected closure. Group cycles and incompatible interfaces into atomic upgrade units; unknown dynamic dependencies require conservative rebuilding.</li><li><strong>Patch generation:</strong> compile affected units for the target runtime and architecture. Package immutable code, relocations, interface hashes, migration functions, dependency constraints, tests, source commit and artifact digests. Use content-addressed incremental compilation caches keyed by source, dependency interface hashes, compiler version, target and flags. Recompile changed functions or namespaces and the necessary reverse dependency closure, not the entire application. Stable dispatch boundaries can avoid rebuilding callers when only a callee implementation changes; inlining, layout changes and specialization may require rebuilding callers. Package the smallest safe independently loadable component, which may be larger than the compilation unit. A patch may contain whole replacement modules rather than binary diffs. Reject unsupported hot-load changes or require rolling restart.</li><li><strong>Plan and stage:</strong> compare proposed units with the live manifest and validate the complete resulting composition, including transitive dependencies and mixed-version message compatibility. Authenticate artifacts, stage without activating, and canary a bounded subset of actors or tenants.</li><li><strong>Safe activation:</strong> reach actor safe points, stop admitting incompatible work, drain or preserve queued messages and continuations under explicit version rules. Checkpoint state, run validated schema migration, then atomically switch dispatch and fence stale generations. Existing frames may finish on old code only if compatible; retain old code until no references remain.</li><li><strong>Observe and recover:</strong> verify health, invariants, latency and resource limits. On failure, abort or restore a compatible generation and state where safe; irreversible external effects require idempotency, compensation or forward recovery. Journal activation and recover after controller crashes.</li><li><strong>Composite production:</strong> record a signed manifest per deployment scope with component versions, source commits, artifact hashes, dependency constraints, schema versions and activation epochs. The manifest plus immutable artifacts reproduces the deployed composition. No arbitrary cherry-picking: every composition must pass compatibility and qualification gates.</li></ol><p><strong>Example:</strong> commit A supplies Auth, commit B changes Tax, commit C changes Pricing and requires Orders to be rebuilt. Production can run Auth@A, Tax@B, Pricing@C and Orders@C if the combined manifest qualifies. An unchanged component need not be rebuilt or restarted merely because Git HEAD moved.</p><p><strong>Design target:</strong> full hot upgrade support depends on backend capabilities; this is a proposed architecture, not a claim of production readiness. The terminal output above is illustrative.</p></details>
+<div class="context"><h2 class="context-title">How hot upgrades work — detailed architecture</h2><ol><li><strong>Git integration:</strong> every commit or merge produces a candidate change set. CI qualifies the exact tree; production deployment follows explicit policy. Compare against the actual deployed manifest, not merely HEAD~1. Merge commits use the resulting tree and recorded ancestry.</li><li><strong>Dependency graph:</strong> compiler and indexer record symbol calls, imports, inlining, generic specialization, ABI, layouts, actor protocols, effects, capabilities, state schemas and native dependencies. Walk reverse edges to find the affected closure. Group cycles and incompatible interfaces into atomic upgrade units; unknown dynamic dependencies require conservative rebuilding.</li><li><strong>Patch generation:</strong> compile affected units for the target runtime and architecture. Package immutable code, relocations, interface hashes, migration functions, dependency constraints, tests, source commit and artifact digests. Use content-addressed incremental compilation caches keyed by source, dependency interface hashes, compiler version, target and flags. Recompile changed functions or namespaces and the necessary reverse dependency closure, not the entire application. Stable dispatch boundaries can avoid rebuilding callers when only a callee implementation changes; inlining, layout changes and specialization may require rebuilding callers. Package the smallest safe independently loadable component, which may be larger than the compilation unit. A patch may contain whole replacement modules rather than binary diffs. Reject unsupported hot-load changes or require rolling restart.</li><li><strong>Plan and stage:</strong> compare proposed units with the live manifest and validate the complete resulting composition, including transitive dependencies and mixed-version message compatibility. Authenticate artifacts, stage without activating, and canary a bounded subset of actors or tenants.</li><li><strong>Safe activation:</strong> reach actor safe points, stop admitting incompatible work, drain or preserve queued messages and continuations under explicit version rules. Checkpoint state, run validated schema migration, then atomically switch dispatch and fence stale generations. Existing frames may finish on old code only if compatible; retain old code until no references remain.</li><li><strong>Observe and recover:</strong> verify health, invariants, latency and resource limits. On failure, abort or restore a compatible generation and state where safe; irreversible external effects require idempotency, compensation or forward recovery. Journal activation and recover after controller crashes.</li><li><strong>Composite production:</strong> record a signed manifest per deployment scope with component versions, source commits, artifact hashes, dependency constraints, schema versions and activation epochs. The manifest plus immutable artifacts reproduces the deployed composition. No arbitrary cherry-picking: every composition must pass compatibility and qualification gates.</li></ol><p><strong>Example:</strong> commit A supplies Auth, commit B changes Tax, commit C changes Pricing and requires Orders to be rebuilt. Production can run Auth@A, Tax@B, Pricing@C and Orders@C if the combined manifest qualifies. An unchanged component need not be rebuilt or restarted merely because Git HEAD moved.</p><p><strong>Design target:</strong> full hot upgrade support depends on backend capabilities; this is a proposed architecture, not a claim of production readiness. The terminal output above is illustrative.</p></div>
 </section>
 
 <!-- 06 -->
@@ -151,7 +151,7 @@ gpu {
 <div class="card blue"><span class="tag">SOLVE</span><h2>Consulting</h2><p>Integration work with early adopters. Real customer problems sharpen the language.</p></div>
 <div class="card red"><span class="tag">OPERATE · RECURRING</span><h2>Managed hosting</h2><p>A platform for <b>stateful applications</b>: TenantVMs plus hot deploy, operated by us.</p></div>
 </div>
-<details class="speaker-notes"><summary>Deeper context &amp; discussion</summary><p>Sponsorship can fund shared infrastructure; consulting solves early customer problems and keeps us honest about what matters; managed hosting could turn operational expertise into recurring revenue. The hosting business is where TenantVMs and hot deploy stop being features and become the product.</p><p><strong>Discussion:</strong> Start with a customer problem: what would someone pay us to operate more reliably?</p></details>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Sponsorship can fund shared infrastructure; consulting solves early customer problems and keeps us honest about what matters; managed hosting could turn operational expertise into recurring revenue. The hosting business is where TenantVMs and hot deploy stop being features and become the product.</p><p><strong>Discussion:</strong> Start with a customer problem: what would someone pay us to operate more reliably?</p></div>
 </section>
 
 <!-- 07 -->
@@ -169,7 +169,7 @@ gpu {
 <tr><th scope="row">Rollback</th><td>Manual downgrade instructions</td><td>Manifest-driven rollback to a qualified composition</td></tr>
 </tbody></table></div>
 <p class="callout"><b>BENCHMARK</b>Erlang/OTP is the standard to beat, not a straw man. We prove safety and measure downtime before claiming anything.</p>
-<details class="speaker-notes"><summary>Deeper context &amp; discussion</summary><p>Erlang has supported runtime code replacement for decades, with appups and relups orchestrating release upgrades. The BEAM keeps at most two versions of a module; loading a third kills processes still running the oldest. Our opportunity is to combine that precedent with checked ownership, typed migration, generation fencing and rollback.</p><p><strong>Discussion:</strong> Measure upgrade downtime, state preservation and failure recovery against a comparable OTP workload. <a href="https://www.erlang.org/doc/system/release_handling.html">OTP release handling</a>.</p></details>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Erlang has supported runtime code replacement for decades, with appups and relups orchestrating release upgrades. The BEAM keeps at most two versions of a module; loading a third kills processes still running the oldest. Our opportunity is to combine that precedent with checked ownership, typed migration, generation fencing and rollback.</p><p><strong>Discussion:</strong> Measure upgrade downtime, state preservation and failure recovery against a comparable OTP workload. <a href="https://www.erlang.org/doc/system/release_handling.html">OTP release handling</a>.</p></div>
 </section>
 
 <!-- 08 -->
@@ -183,7 +183,7 @@ gpu {
 <div class="milestone big"><time>MAR 2028</time><h2>Version 1.0</h2><p>At least <mark>two compilers</mark> meet a published compatibility bar.</p></div>
 </div>
 <p class="callout"><b>RULE</b>Dates are targets. A release is earned through evidence, not by the calendar.</p>
-<details class="speaker-notes"><summary>Deeper context &amp; discussion</summary><p>Before announcing, we need a reproducible demo, approachable documentation and a clear contribution path. Before 1.0, at least two compilers should meet a published compatibility and runtime qualification bar.</p><p><strong>Discussion:</strong> Which two compilers? What is the minimum demo that would make someone star the repo and try it?</p></details>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Before announcing, we need a reproducible demo, approachable documentation and a clear contribution path. Before 1.0, at least two compilers should meet a published compatibility and runtime qualification bar.</p><p><strong>Discussion:</strong> Which two compilers? What is the minimum demo that would make someone star the repo and try it?</p></div>
 </section>
 
 <!-- 09 -->
@@ -192,7 +192,7 @@ gpu {
 <h1 id="title-9" tabindex="-1">Let's discuss the <span class="accent">bigger picture</span></h1>
 <p class="lead">Read the conversation together, then challenge its assumptions.</p>
 <a class="cta" href="https://chatgpt.com/share/6b2416e8-b3a0-83e9-b642-0187fdee2124" rel="noreferrer">Open the shared ChatGPT conversation →</a>
-<details class="speaker-notes"><summary>Deeper context &amp; discussion</summary><p>What parts of the vision are compelling? Which assumptions need experiments? Which ideas are distractions from getting a usable runtime out?</p><p><strong>Discussion:</strong> The linked conversation is a discussion resource, not a verified technical specification.</p></details>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>What parts of the vision are compelling? Which assumptions need experiments? Which ideas are distractions from getting a usable runtime out?</p><p><strong>Discussion:</strong> The linked conversation is a discussion resource, not a verified technical specification.</p></div>
 </section>
 
 <!-- 10 -->
@@ -220,7 +220,7 @@ end
 // Ownership: after take!, the old name is gone
 val conn = take! socket;</code></pre>
 </div>
-<details class="speaker-notes"><summary>Deeper context &amp; discussion</summary><p>Ownership can prevent classes of lifetime errors; typed protocols can reject invalid transitions; contracts can express invariants. None alone proves the absence of leaks or deadlocks.</p><p><strong>Discussion:</strong> Test repeated allocation, cancellation, failure paths and long-duration memory growth. Distinguish reachable retained state from unintended leaks.</p></details>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Ownership can prevent classes of lifetime errors; typed protocols can reject invalid transitions; contracts can express invariants. None alone proves the absence of leaks or deadlocks.</p><p><strong>Discussion:</strong> Test repeated allocation, cancellation, failure paths and long-duration memory growth. Distinguish reachable retained state from unintended leaks.</p></div>
 </section>
 
 <!-- 11 -->
@@ -269,7 +269,7 @@ worker.send(copy! batch.jobs[0])</code></pre>
 <div class="card blue"><span class="tag">FREEZE · freeze! / share!</span><p>Make the whole graph read-only, then share it. Nobody can write it again.</p></div>
 <div class="card blue"><span class="tag">COPY · copy!</span><p>Send an independent copy. The supervisor keeps its original.</p></div>
 </div>
-<details class="speaker-notes"><summary>Deeper context &amp; discussion</summary><p>Each actor owns a private heap, so a message cannot carry a pointer the sender still uses. <code>take!</code> transfers unique ownership; any later use of the old place is a compile-time use-after-move error. You cannot move out of a field while its parent still owns it: remove the element first, so the parent no longer holds an alias.</p><p><code>freeze! take! value</code> consumes the unique owner and yields a deep-immutable capability; the compiler must prove the whole reachable graph has no mutable aliases, interior mutability or mutable captures. <code>share!</code> then publishes it. <code>copy!</code> makes a fresh value; <code>copy!!</code> deep-copies a graph and preserves internal aliasing.</p><p>This is what makes actor isolation cheap: no locks for message data, no defensive copies by default, and hot upgrades can reason about exactly who owns what. See spec chapter 04 (ownership and memory). Exact spelling and backend support are design targets.</p><p><strong>Discussion:</strong> Which of the three should be the default when a developer writes <code>worker.send(m)</code> with no operator?</p></details>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Each actor owns a private heap, so a message cannot carry a pointer the sender still uses. <code>take!</code> transfers unique ownership; any later use of the old place is a compile-time use-after-move error. You cannot move out of a field while its parent still owns it: remove the element first, so the parent no longer holds an alias.</p><p><code>freeze! take! value</code> consumes the unique owner and yields a deep-immutable capability; the compiler must prove the whole reachable graph has no mutable aliases, interior mutability or mutable captures. <code>share!</code> then publishes it. <code>copy!</code> makes a fresh value; <code>copy!!</code> deep-copies a graph and preserves internal aliasing.</p><p>This is what makes actor isolation cheap: no locks for message data, no defensive copies by default, and hot upgrades can reason about exactly who owns what. See spec chapter 04 (ownership and memory). Exact spelling and backend support are design targets.</p><p><strong>Discussion:</strong> Which of the three should be the default when a developer writes <code>worker.send(m)</code> with no operator?</p></div>
 </section>
 
 <!-- 12 -->
@@ -282,7 +282,7 @@ worker.send(copy! batch.jobs[0])</code></pre>
 <div class="card blue"><span class="tag">PARALLEL</span><h3>Divide the work</h3><p>Clear issue ownership lets people move at once without duplicating effort.</p></div>
 <div class="card red"><span class="tag">LEGITIMATE</span><h3>Own your account</h3><p>Distribute real GitHub activity across individual contributors. Respect platform limits.</p></div>
 </div>
-<details class="speaker-notes"><summary>Deeper context &amp; discussion</summary><p>Independent reviews catch assumptions; shared ownership reduces bottlenecks; clear issue assignments let people work in parallel without duplicating effort.</p><p><strong>Discussion:</strong> Use individual GitHub accounts legitimately. Share knowledge and workload, never credentials or artificial activity.</p></details>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Independent reviews catch assumptions; shared ownership reduces bottlenecks; clear issue assignments let people work in parallel without duplicating effort.</p><p><strong>Discussion:</strong> Use individual GitHub accounts legitimately. Share knowledge and workload, never credentials or artificial activity.</p></div>
 </section>
 
 <!-- 13 -->
@@ -295,7 +295,7 @@ worker.send(copy! batch.jobs[0])</code></pre>
 <div class="card"><span class="tag">UNREALISTIC</span><p>What sounds too ambitious, or too vague to build?</p></div>
 <div class="card"><span class="tag">FIRST</span><p>If you owned the runtime, what would you build first?</p></div>
 </div>
-<details class="speaker-notes"><summary>Deeper context &amp; discussion</summary><p>Leave room for disagreement; record decisions and unresolved questions.</p></details>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Leave room for disagreement; record decisions and unresolved questions.</p></div>
 </section>
 
 <!-- 14 -->
@@ -355,7 +355,7 @@ worker.send(copy! batch.jobs[0])</code></pre>
 </tbody>
 </table></div>
 <p><a href="/deck/#/11">Original vision deck survey</a></p>
-<details class="speaker-notes"><summary>Deeper context &amp; discussion</summary><p>The table distinguishes existing language precedents from Atto proposals and targets. Par explores linear logic and session-typed communication; Pony explores capability-safe actor concurrency. Pia remains a research candidate until its intended project is identified.</p><p><strong>Discussion:</strong> Which ideas fit explicit Atto semantics, and which would introduce unnecessary complexity?</p></details>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>The table distinguishes existing language precedents from Atto proposals and targets. Par explores linear logic and session-typed communication; Pony explores capability-safe actor concurrency. Pia remains a research candidate until its intended project is identified.</p><p><strong>Discussion:</strong> Which ideas fit explicit Atto semantics, and which would introduce unnecessary complexity?</p></div>
 </section>
 
 <!-- 15 -->
@@ -370,7 +370,7 @@ worker.send(copy! batch.jobs[0])</code></pre>
 <div class="card"><h3>Authorized carrier</h3><p>When minutes run out, mirror the exact tree to an approved private test repo with budget.</p></div>
 <div class="card red"><h3>Bind to the commit</h3><p>Record the exact SHA, command and result. <b>Never fabricate passing checks.</b></p></div>
 </div>
-<details class="speaker-notes"><summary>Deeper context &amp; discussion</summary><p>Run fast tests locally, reserve hosted CI for qualification, and consider isolated self-hosted runners. When hosted minutes are exhausted, use an authorized private test repository with available budget, mirror the exact candidate tree without secrets, and record its identity. Never bypass billing or access controls. Untrusted PRs must not execute on a persistent machine containing credentials.</p><p><strong>Discussion:</strong> Record the exact commit, command and result. <a href="https://docs.github.com/en/actions/reference/security/secure-use">GitHub runner security guidance</a>.</p></details>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Run fast tests locally, reserve hosted CI for qualification, and consider isolated self-hosted runners. When hosted minutes are exhausted, use an authorized private test repository with available budget, mirror the exact candidate tree without secrets, and record its identity. Never bypass billing or access controls. Untrusted PRs must not execute on a persistent machine containing credentials.</p><p><strong>Discussion:</strong> Record the exact commit, command and result. <a href="https://docs.github.com/en/actions/reference/security/secure-use">GitHub runner security guidance</a>.</p></div>
 </section>
 
 <!-- 16 -->
@@ -383,7 +383,7 @@ worker.send(copy! batch.jobs[0])</code></pre>
 <div class="card blue"><span class="tag">EVALUATE</span><h2><span class="kw">Qwen</span> <span class="kw">GLM</span> <span class="kw">DeepSeek Flash</span></h2><p>Compare cost, latency and quality on <b>our</b> compiler tasks, not marketing benchmarks.</p></div>
 <div class="card red"><span class="tag">VERIFY</span><h2>Real tests</h2><p>Review every generated change. Run the actual tests. Confirm the model is available and approved.</p></div>
 </div>
-<details class="speaker-notes"><summary>Deeper context &amp; discussion</summary><p>OpenCode can serve as a coding harness; Qwen, GLM and DeepSeek Flash are candidates to evaluate, especially where open-weight or low-cost models make long agent runs affordable.</p><p><strong>Discussion:</strong> Measure accepted patches, regression rate, cost and latency. Never send private source to an unapproved provider.</p></details>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>OpenCode can serve as a coding harness; Qwen, GLM and DeepSeek Flash are candidates to evaluate, especially where open-weight or low-cost models make long agent runs affordable.</p><p><strong>Discussion:</strong> Measure accepted patches, regression rate, cost and latency. Never send private source to an unapproved provider.</p></div>
 </section>
 
 <!-- 17 -->
@@ -409,7 +409,7 @@ worker.send(copy! batch.jobs[0])</code></pre>
 <tr><th scope="row"><a href="https://github.com/atto-lang/atto-source.hdl">atto-source.hdl</a></th><td><span class="pill special">HARDWARE</span></td><td>Experimental hardware-description and synthesizable subset.</td></tr>
 </tbody></table></div>
 <p class="callout info"><b>13 REPOS</b>Not 13 production-ready compilers. One specification, different execution targets.</p>
-<details class="speaker-notes"><summary>Deeper context &amp; discussion</summary><p>Each backend should implement the same canonical semantics, with explicit target limitations. A shared conformance suite should cover ownership, effects, actor behavior and cancellation.</p><p><strong>Discussion:</strong> Report VERIFIED, PARTIAL, FAILED, NOT_EXECUTED, UNSUPPORTED or NOT_IMPLEMENTED based on evidence, not repository count.</p></details>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Each backend should implement the same canonical semantics, with explicit target limitations. A shared conformance suite should cover ownership, effects, actor behavior and cancellation.</p><p><strong>Discussion:</strong> Report VERIFIED, PARTIAL, FAILED, NOT_EXECUTED, UNSUPPORTED or NOT_IMPLEMENTED based on evidence, not repository count.</p></div>
 </section>
 
 <!-- 18 -->
@@ -422,7 +422,7 @@ worker.send(copy! batch.jobs[0])</code></pre>
 <div class="card"><span class="tag">UNLOCK</span><p>Which shared runtime contract would unblock the most work?</p></div>
 <div class="card red"><span class="tag">STOP</span><p>What should we stop doing?</p></div>
 </div>
-<details class="speaker-notes"><summary>Deeper context &amp; discussion</summary><p><strong>Discussion:</strong> Leave the meeting with one concrete next deliverable and one owner.</p></details>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>Discussion:</strong> Leave the meeting with one concrete next deliverable and one owner.</p></div>
 </section>
 
 <!-- 19 -->
@@ -436,7 +436,7 @@ worker.send(copy! batch.jobs[0])</code></pre>
 <div class="card blue"><span class="tag">SCHEDULING</span><h3>M:N schedulers</h3><p>Go goroutines vs Java virtual threads vs Rust async tasks.</p></div>
 <div class="card red"><span class="tag">ISOLATION</span><h3>Sandboxes</h3><p>V8 isolates, Graal isolates and Wasmtime: memory boundaries, host capabilities, threat models.</p></div>
 </div>
-<details class="speaker-notes"><summary>Deeper context &amp; discussion</summary><p>Compare AoS and SoA using cache locality; study borrow checking and actor isolation; compare M:N scheduling in Go, Java virtual threads and Rust async tasks.</p><p><strong>Discussion:</strong> Bring back one small benchmark or example to share with the team.</p></details>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Compare AoS and SoA using cache locality; study borrow checking and actor isolation; compare M:N scheduling in Go, Java virtual threads and Rust async tasks.</p><p><strong>Discussion:</strong> Bring back one small benchmark or example to share with the team.</p></div>
 </section>
 
 <!-- 20 -->
@@ -450,7 +450,7 @@ worker.send(copy! batch.jobs[0])</code></pre>
 <div class="card red"><span class="tag">TRUST</span><h2>Permission-aware</h2><p>Reproducible answers, measured accuracy, enforced permissions.</p></div>
 </div>
 <p class="callout info"><b>CONNECTS TO</b>Hot deploy (slide 5) needs the same semantic dependency graph that atto-index.rs builds.</p>
-<details class="speaker-notes"><summary>Deeper context &amp; discussion</summary><p>atto-index.rs should make code navigation and semantic queries reliable. atto-mcp can expose those capabilities through controlled tool interfaces.</p><p><strong>Discussion:</strong> Start with find-definition, references and dependency queries; measure accuracy and enforce permissions.</p></details>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>atto-index.rs should make code navigation and semantic queries reliable. atto-mcp can expose those capabilities through controlled tool interfaces.</p><p><strong>Discussion:</strong> Start with find-definition, references and dependency queries; measure accuracy and enforce permissions.</p></div>
 </section>
 
 <!-- 21 -->
@@ -468,7 +468,7 @@ worker.send(copy! batch.jobs[0])</code></pre>
 <div class="card"><span class="tag">DISTRIBUTED</span><h3>Fault-tolerant KV store</h3><p>Kill the primary, fence stale writers, lose no acknowledged writes.</p></div>
 <div class="card blue"><span class="tag">YOURS</span><h3>What's missing?</h3><p>Pitch a demo that would convince <b>you</b> to switch.</p></div>
 </div>
-<details class="speaker-notes"><summary>Deeper context &amp; discussion</summary><p>The multiplayer game server makes hot deploy visible: players stay connected while the rules change underneath them. The GPU simulation shows Atto is not only a backend language. The KV store demonstrates correctness under real failure conditions with a defined failure model.</p><p>These are proof-of-concept targets, not existing products or verified superiority claims. Publish reproducible workloads, resource measurements and failure-injection results. See <a href="https://developers.cloudflare.com/durable-objects/concepts/what-are-durable-objects/">Durable Objects</a>, <a href="https://hexdocs.pm/phoenix/overview.html">Phoenix</a> and <a href="https://docs.temporal.io/">Temporal</a> for comparison.</p></details>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>The multiplayer game server makes hot deploy visible: players stay connected while the rules change underneath them. The GPU simulation shows Atto is not only a backend language. The KV store demonstrates correctness under real failure conditions with a defined failure model.</p><p>These are proof-of-concept targets, not existing products or verified superiority claims. Publish reproducible workloads, resource measurements and failure-injection results. See <a href="https://developers.cloudflare.com/durable-objects/concepts/what-are-durable-objects/">Durable Objects</a>, <a href="https://hexdocs.pm/phoenix/overview.html">Phoenix</a> and <a href="https://docs.temporal.io/">Temporal</a> for comparison.</p></div>
 </section>
 
 <!-- 22 -->
@@ -481,7 +481,7 @@ worker.send(copy! batch.jobs[0])</code></pre>
 <li>Disclose uncertainty and known defects.</li>
 <li><mark>Never</mark> misrepresent test results or security guarantees.</li>
 </ul>
-<details class="speaker-notes"><summary>Deeper context &amp; discussion</summary><p>A compiler bug can silently corrupt user programs. A runtime bug can lose state. A security bug can expose data. Treat these consequences as real even before we have customers.</p><p><strong>Discussion:</strong> Disclose defects, preserve evidence and never claim a proof or test result we do not have.</p></details>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>A compiler bug can silently corrupt user programs. A runtime bug can lose state. A security bug can expose data. Treat these consequences as real even before we have customers.</p><p><strong>Discussion:</strong> Disclose defects, preserve evidence and never claim a proof or test result we do not have.</p></div>
 </section>
 
 <!-- 23 -->
@@ -494,7 +494,7 @@ worker.send(copy! batch.jobs[0])</code></pre>
 <div class="card"><span class="tag">REVIEW</span><h3>Resolve doubt</h3><p>Seek review, reproduce failures, resolve conflicts semantically and retest.</p></div>
 <div class="card red"><span class="tag">MERGE</span><h3>Keep the promise</h3><p>A merge says the change meets the standard. Merge when the evidence supports it.</p></div>
 </div>
-<details class="speaker-notes"><summary>Deeper context &amp; discussion</summary><p>A draft PR is a good place for an experiment. A merge is a promise that the change meets the agreed standard. Resolve conflicts semantically and retest the resulting tree.</p><p><strong>Discussion:</strong> If evidence is missing, explain the blocker and ask for help rather than manufacturing confidence.</p></details>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>A draft PR is a good place for an experiment. A merge is a promise that the change meets the agreed standard. Resolve conflicts semantically and retest the resulting tree.</p><p><strong>Discussion:</strong> If evidence is missing, explain the blocker and ask for help rather than manufacturing confidence.</p></div>
 </section>
 
 <!-- 24 -->
@@ -508,7 +508,7 @@ worker.send(copy! batch.jobs[0])</code></pre>
 <div class="card blue"><span class="tag">MODEL FAMILY 3</span><h3>Regressions</h3><p>e.g. Google: what used to work and might break now?</p></div>
 </div>
 <p class="callout"><b>STILL ESSENTIAL</b>Resolve findings with evidence. Human accountability and real CI make the final call.</p>
-<details class="speaker-notes"><summary>Deeper context &amp; discussion</summary><p>Use independent model families for correctness, security and regression review. Ask each to identify concrete failure cases before sharing other reviews.</p><p><strong>Discussion:</strong> Three models can still share the same blind spot. Human review, executable tests and formal evidence remain the deciding factors.</p></details>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Use independent model families for correctness, security and regression review. Ask each to identify concrete failure cases before sharing other reviews.</p><p><strong>Discussion:</strong> Three models can still share the same blind spot. Human review, executable tests and formal evidence remain the deciding factors.</p></div>
 </section>
 
 </main>
