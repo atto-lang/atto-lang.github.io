@@ -568,3 +568,8 @@ h1, .dense h1 { margin: .45em 0 .5em; }
 }
 .deploy-cmd .tk-prompt { margin-right: .35em; }
 .deploy-hero > span { color: var(--muted); font-size: .95rem; }
+
+/* ---------- "Any questions?" ---------- */
+.questions { text-align: center; }
+.questions .eyebrow { justify-content: center; }
+.questions h1 { font-size: clamp(3.5rem, 9vw, 7.5rem); max-width: none; margin: .3em auto; }

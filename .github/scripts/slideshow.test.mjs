@@ -21,28 +21,28 @@ test('the team slideshow is an exact allowlisted asset set', () => {
   }
 });
 
-test('nineteen uniquely numbered, labelled slides with matching footer', () => {
+test('twenty uniquely numbered, labelled slides with matching footer', () => {
   const ids = [...html.matchAll(/<section id="slide-([0-9]+)"/g)].map(m => Number(m[1]));
-  assert.deepEqual(ids, Array.from({ length: 19 }, (_, i) => i + 1));
+  assert.deepEqual(ids, Array.from({ length: 20 }, (_, i) => i + 1));
   for (const i of ids) {
     assert.match(html, new RegExp('aria-labelledby="title-' + i + '"'));
     assert.match(html, new RegExp('<h1 id="title-' + i + '" tabindex="-1">'));
     assert.match(html, new RegExp('ATTO / ' + String(i).padStart(2, '0')));
   }
-  assert.match(html, /<output id="count" aria-live="polite">1 \/ 19<\/output>/);
-  assert.match(html, /max="19"/);
+  assert.match(html, /<output id="count" aria-live="polite">1 \/ 20<\/output>/);
+  assert.match(html, /max="20"/);
 });
 
 test('slides keep the content the team asked for', () => {
   assert.match(html, /same OS process/);
-  const deploy = html.slice(html.indexOf('id="slide-5"'), html.indexOf('id="slide-6"'));
+  const deploy = html.slice(html.indexOf('id="slide-6"'), html.indexOf('id="slide-7"'));
   assert.match(deploy, /<code class="deploy-cmd"><span class="tk-prompt">\$<\/span> atto deploy<\/code>/);
   assert.match(html, /running out of GitHub Actions minutes and budget/);
   assert.match(html, /Qwen/);
   assert.match(html, /no actors, just tasks/);
   assert.match(html, /gpu \{/);
   assert.match(html, /Struct of Arrays/);
-  const borrow = html.slice(html.indexOf('id="slide-10"'), html.indexOf('id="slide-11"'));
+  const borrow = html.slice(html.indexOf('id="slide-11"'), html.indexOf('id="slide-12"'));
   assert.match(borrow, /worker\.send\(take! m\)/);
   assert.match(borrow, /m was moved to worker/);
   assert.match(borrow, /copy! jobs\[0\]/);
@@ -50,7 +50,7 @@ test('slides keep the content the team asked for', () => {
   assert.match(borrow, /jobs\.remove\(0\)/);
   for (const repo of ['net', 'java', 'llvm', 'cranelift', 'forge', 'rust', 'mini', 'rs', 'wasmtime', 'js', 'atto', 'realtime', 'hdl'])
     assert.match(html, new RegExp('github\\.com/atto-lang/atto-source\\.' + repo + '"'));
-  const survey = html.slice(html.indexOf('id="slide-12"'), html.indexOf('id="slide-13"'));
+  const survey = html.slice(html.indexOf('id="slide-13"'), html.indexOf('id="slide-14"'));
   assert.equal([...survey.matchAll(/<tr><th scope="row">/g)].length, 46);
   assert.match(survey, /Pony/);
   assert.match(survey, /Par Lang/);
