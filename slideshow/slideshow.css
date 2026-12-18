@@ -479,3 +479,11 @@ h1 { margin: .3em 0 .22em; }
 .dense .context { margin-top: .7rem; }
 .tenant-diagram .actor-grid div { padding: .25rem; }
 .tenant-diagram .os-process { padding-top: 1.3rem; }
+
+/* ---------- slide 6: marketing → adoption → profiting ---------- */
+.funnel { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); gap: .6rem; align-items: stretch; margin: .8rem 0; }
+.funnel-arrow { align-self: center; color: var(--red); font-size: 1.8rem; }
+.funnel .points.compact li { font-size: clamp(.88rem, 1.25vw, 1rem); margin: .35em 0; }
+.funnel .points li::before { width: .4rem; height: .4rem; }
+@media (max-width: 760px) { .funnel { grid-template-columns: 1fr; } .funnel-arrow { text-align: center; transform: rotate(90deg); } }
+.card.red { color: var(--text); } .card.red h2, .card.red h3 { color: var(--red-2); }
