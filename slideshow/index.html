@@ -389,14 +389,14 @@ worker.send(copy! jobs[0])  // original stays in jobs</code></pre>
 <!-- 16 -->
 <section id="slide-16" aria-labelledby="title-16">
 <p class="eyebrow">ATTO / 16</p>
-<h1 id="title-16" tabindex="-1">AI is a tool, not our engineering judgment</h1>
-<p class="lead">Use models to move faster, but make them <mark>show their work</mark>.</p>
+<h1 id="title-16" tabindex="-1">Frontier models vs economy models</h1>
+<p class="lead">Spend frontier tokens on <mark>hard problems</mark>. Use economy models for volume.</p>
 <div class="cards">
-<div class="card blue"><span class="tag">HARNESS</span><h2>OpenCode</h2><p>One coding harness, so we can swap models and compare results on equal terms.</p></div>
-<div class="card blue"><span class="tag">EVALUATE</span><h2><span class="kw">Qwen</span> <span class="kw">GLM</span> <span class="kw">DeepSeek Flash</span></h2><p>Compare cost, latency and quality on <b>our</b> compiler tasks, not marketing benchmarks.</p></div>
-<div class="card red"><span class="tag">VERIFY</span><h2>Real tests</h2><p>Review every generated change. Run the actual tests. Confirm the model is available and approved.</p></div>
+<div class="card red"><span class="tag">FRONTIER</span><h2>The hard parts</h2><p>OpenAI, Anthropic and Google's top models for language design, borrow-checker logic, tricky compiler bugs and reviews.</p></div>
+<div class="card blue"><span class="tag">ECONOMY</span><h2><span class="kw">Qwen</span> <span class="kw">GLM</span> <span class="kw">DeepSeek Flash</span></h2><p>Cheap enough for long agent runs: tests, ports between backends, boilerplate, docs.</p></div>
+<div class="card blue"><span class="tag">SAME HARNESS</span><h2>OpenCode</h2><p>Swap models behind one harness and compare them on <b>our</b> tasks, not marketing benchmarks.</p></div>
 </div>
-<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>OpenCode can serve as a coding harness; Qwen, GLM and DeepSeek Flash are candidates to evaluate, especially where open-weight or low-cost models make long agent runs affordable.</p><p><strong>Discussion:</strong> Measure accepted patches, regression rate, cost and latency. Never send private source to an unapproved provider.</p></div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Frontier models cost far more per token but are better at long reasoning chains, subtle semantics and catching their own mistakes. Economy and open-weight models make it affordable to run many agents for hours on well-specified, testable work. The trick is routing each task to the cheapest model that reliably passes our tests.</p><p><strong>Discussion:</strong> Track accepted patches, regression rate, cost and latency per model. Never send private source to an unapproved provider, and every generated change still goes through review and real tests.</p></div>
 </section>
 
 <!-- 17 -->
