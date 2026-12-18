@@ -215,10 +215,10 @@ gpu {
 <!-- 10 -->
 <section id="slide-10" aria-labelledby="title-10">
 <p class="eyebrow">ATTO / 10</p>
-<h1 id="title-10" tabindex="-1">Make bad states hard to express</h1>
+<h1 id="title-10" tabindex="-1">Correctness by construction</h1>
 <div class="split">
 <div>
-<p class="lead">A service that runs for months cannot rely on <mark>restarting</mark> to hide every defect.</p>
+<p class="lead">Make bad states <mark>hard to express</mark>. A service that runs for months cannot rely on restarting to hide every defect.</p>
 <ul class="points compact">
 <li><span class="hot">Ownership</span>, affine resources and deterministic cleanup.</li>
 <li><span class="hot">Typed protocols</span>: invalid transitions are rejected at compile time.</li>
@@ -237,7 +237,7 @@ end
 // Ownership: after take!, the old name is gone
 val conn = take! socket;</code></pre>
 </div>
-<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Ownership can prevent classes of lifetime errors; typed protocols can reject invalid transitions; contracts can express invariants. None alone proves the absence of leaks or deadlocks.</p><p><strong>Discussion:</strong> Test repeated allocation, cancellation, failure paths and long-duration memory growth. Distinguish reachable retained state from unintended leaks.</p></div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Correctness by construction means the compiler rejects whole classes of bugs before the program runs, instead of tests trying to find them afterwards. See <a href="/whitepapers/30-correct-by-construction.html">white paper 30: correct by construction</a>. Ownership can prevent classes of lifetime errors; typed protocols can reject invalid transitions; contracts can express invariants. None alone proves the absence of leaks or deadlocks.</p><p><strong>Discussion:</strong> Test repeated allocation, cancellation, failure paths and long-duration memory growth. Distinguish reachable retained state from unintended leaks.</p></div>
 </section>
 
 <!-- 11 -->
