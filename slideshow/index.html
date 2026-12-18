@@ -510,21 +510,7 @@ worker.send(copy! jobs[0])  // original stays in jobs</code></pre>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>A draft PR is a good place for an experiment. A merge is a promise that the change meets the agreed standard. Resolve conflicts semantically and retest the resulting tree.</p><p><strong>Discussion:</strong> If evidence is missing, explain the blocker and ask for help rather than manufacturing confidence.</p></div>
 </section>
 
-<!-- 24 -->
-<section id="slide-24" aria-labelledby="title-24">
-<p class="eyebrow">ATTO / 24</p>
-<h1 id="title-24" tabindex="-1">Three different AI perspectives</h1>
-<p class="lead">Do not let one model write the code and <mark>grade its own homework</mark>.</p>
-<div class="cards">
-<div class="card blue"><span class="tag">MODEL FAMILY 1</span><h3>Correctness</h3><p>e.g. OpenAI: does the change do what it claims, on every path?</p></div>
-<div class="card blue"><span class="tag">MODEL FAMILY 2</span><h3>Security</h3><p>e.g. Anthropic: what can an attacker or a malformed input do?</p></div>
-<div class="card blue"><span class="tag">MODEL FAMILY 3</span><h3>Regressions</h3><p>e.g. Google: what used to work and might break now?</p></div>
-</div>
-<p class="callout"><b>STILL ESSENTIAL</b>Resolve findings with evidence. Human accountability and real CI make the final call.</p>
-<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Use independent model families for correctness, security and regression review. Ask each to identify concrete failure cases before sharing other reviews.</p><p><strong>Discussion:</strong> Three models can still share the same blind spot. Human review, executable tests and formal evidence remain the deciding factors.</p></div>
-</section>
-
 </main>
-<footer><button id="prev" type="button">← Previous</button><output id="count" aria-live="polite">1 / 24</output><progress id="progress" value="1" max="24" aria-label="Slide progress"></progress><button id="next" type="button">Next →</button><button id="full" type="button">Fullscreen</button></footer>
+<footer><button id="prev" type="button">← Previous</button><output id="count" aria-live="polite">1 / 23</output><progress id="progress" value="1" max="23" aria-label="Slide progress"></progress><button id="next" type="button">Next →</button><button id="full" type="button">Fullscreen</button></footer>
 </body>
 </html>

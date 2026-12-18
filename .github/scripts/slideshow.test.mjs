@@ -21,16 +21,16 @@ test('the team slideshow is an exact allowlisted asset set', () => {
   }
 });
 
-test('twenty-four uniquely numbered, labelled slides with matching footer', () => {
+test('twenty-three uniquely numbered, labelled slides with matching footer', () => {
   const ids = [...html.matchAll(/<section id="slide-([0-9]+)"/g)].map(m => Number(m[1]));
-  assert.deepEqual(ids, Array.from({ length: 24 }, (_, i) => i + 1));
+  assert.deepEqual(ids, Array.from({ length: 23 }, (_, i) => i + 1));
   for (const i of ids) {
     assert.match(html, new RegExp('aria-labelledby="title-' + i + '"'));
     assert.match(html, new RegExp('<h1 id="title-' + i + '" tabindex="-1">'));
     assert.match(html, new RegExp('ATTO / ' + String(i).padStart(2, '0')));
   }
-  assert.match(html, /<output id="count" aria-live="polite">1 \/ 24<\/output>/);
-  assert.match(html, /max="24"/);
+  assert.match(html, /<output id="count" aria-live="polite">1 \/ 23<\/output>/);
+  assert.match(html, /max="23"/);
 });
 
 test('slides keep the content the team asked for', () => {
