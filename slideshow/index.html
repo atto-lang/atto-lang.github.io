@@ -345,7 +345,6 @@ worker.send(copy! jobs[0])  // original stays in jobs</code></pre>
 <section id="slide-13" aria-labelledby="title-13">
 <p class="eyebrow">ATTO / 13</p>
 <h1 id="title-13" tabindex="-1">Scaling GitHub Actions and Affordability</h1>
-<p class="lead">A green check means nothing if the tests never ran.</p>
 <p class="callout"><b>THE PROBLEM</b>We keep <span class="hot">running out of GitHub Actions minutes and budget</span>. Queued jobs and zero-step runs are <code>NOT_EXECUTED</code>, not test evidence.</p>
 <div class="ladder">
 <div class="card"><h3>Local first</h3><p>Run workflow-compatible tests with <code>act</code> or native scripts before pushing.</p></div>
