@@ -122,8 +122,8 @@ gpu {
 <p class="eyebrow">ATTO / 05</p>
 <h1 id="title-5" tabindex="-1">Hot Deploy: keep the service running</h1>
 <p class="lead">Production is a <mark>compatible composition</mark> of code from different Git commits. Ship the change, not the whole app.</p>
-<pre class="code terminal" data-lang="shell" data-title="zsh · illustrative output of the proposed CLI"><code>$ atto deploy
-  ✓ diff       main@c93e51 against live manifest #1041
+<div class="deploy-hero"><code class="deploy-cmd"><span class="tk-prompt">$</span> atto deploy</code><span>One command. Everything below happens for you.</span></div>
+<pre class="code terminal" data-lang="shell" data-title="what atto deploy does · illustrative output of the proposed CLI"><code>  ✓ diff       main@c93e51 against live manifest #1041
   ✓ graph      2 of 38 components affected: pricing → orders
   ✓ compile    2 rebuilt · 36 reused from the incremental cache
   ✓ verify     ABI · memory layouts · actor protocols · state schemas

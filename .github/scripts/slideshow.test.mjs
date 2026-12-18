@@ -35,7 +35,8 @@ test('twenty-three uniquely numbered, labelled slides with matching footer', () 
 
 test('slides keep the content the team asked for', () => {
   assert.match(html, /same OS process/);
-  assert.match(html, /\$ atto deploy/);
+  const deploy = html.slice(html.indexOf('id="slide-5"'), html.indexOf('id="slide-6"'));
+  assert.match(deploy, /<code class="deploy-cmd"><span class="tk-prompt">\$<\/span> atto deploy<\/code>/);
   assert.match(html, /running out of GitHub Actions minutes and budget/);
   assert.match(html, /Qwen/);
   assert.match(html, /no actors, just tasks/);
