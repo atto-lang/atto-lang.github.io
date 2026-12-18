@@ -197,12 +197,19 @@ gpu {
 </section>
 
 <!-- 09 -->
-<section id="slide-9" class="statement" aria-labelledby="title-9">
+<section id="slide-9" aria-labelledby="title-9">
 <p class="eyebrow">ATTO / 09 · DISCUSSION</p>
 <h1 id="title-9" tabindex="-1">Let's discuss the bigger picture</h1>
-<p class="lead">Read the conversation together, then challenge its assumptions.</p>
-<a class="cta" href="https://chatgpt.com/share/6b2416e8-b3a0-83e9-b642-0187fdee2124" rel="noreferrer">Open the shared ChatGPT conversation →</a>
-<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>What parts of the vision are compelling? Which assumptions need experiments? Which ideas are distractions from getting a usable runtime out?</p><p><strong>Discussion:</strong> The linked conversation is a discussion resource, not a verified technical specification.</p></div>
+<p class="lead">Why many developers, each with AI, beat <mark>one person with AI</mark>.</p>
+<ul class="points">
+<li><b>Human attention is the bottleneck.</b> One person can launch 30 agents, but still has to review, decide architecture and set priorities alone.</li>
+<li><b>Independent compilers test the spec.</b> If five people read it differently, the spec needs fixing; one AI writing five compilers repeats the same mistake five times.</li>
+<li><b>We are Atto's first users.</b> Writing real programs exposes awkward syntax, confusing diagnostics and missing <code>std</code> that 10,000 passing tests won't.</li>
+<li><b>Real platforms.</b> Native testing on Windows, Linux and macOS, ARM64 and x86-64, different CPUs and GPUs.</li>
+<li><b>Own a compiler, share the spec.</b> One owner per <span class="kw">atto-source.*</span> backend; spec, syntax and conformance stay central so we don't fork into dialects.</li>
+<li><b>More capacity, less risk.</b> Separate GitHub quotas and AI sessions run in parallel, and the project no longer depends on one person.</li>
+</ul>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Summarized from the team's shared ChatGPT conversation, "Multiple Compiler Developers". It proposes starting with 5–10 compiler developers, then 15–25 compiler and ecosystem developers, and aiming for 100+ early Atto programmers. These are targets, not calculated requirements.</p><p>The trade-off is coordination overhead, inconsistent decisions and merge conflicts; a shared specification, automated conformance tests and clear ownership keep that in check. The goal is an AI-native language organization, not just an AI-generated language.</p><p><strong>Discussion:</strong> Which of these do you agree with? Which backend would you want to own?</p></div>
 </section>
 
 <!-- 10 -->
