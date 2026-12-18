@@ -409,16 +409,18 @@ worker.send(copy! jobs[0])  // original stays in jobs</code></pre>
 
 <!-- 17 -->
 <section id="slide-17" aria-labelledby="title-17">
-<p class="eyebrow">ATTO / 17 · HOMEWORK</p>
-<h1 id="title-17" tabindex="-1">Homework: understand the machine</h1>
+<p class="eyebrow">ATTO / 17</p>
+<h1 id="title-17" tabindex="-1">Homework/Research</h1>
 <p class="lead">Learn why safe concurrency and fast memory access are difficult.</p>
-<div class="cards two">
+<div class="cards">
 <div class="card blue"><span class="tag">MEMORY</span><h3>Caches and layout</h3><p>CPU caches and locality; <span class="kw">AoS</span> vs <span class="kw">SoA</span>; why a column scan beats a pointer chase.</p></div>
 <div class="card blue"><span class="tag">SAFETY</span><h3>Borrow checking</h3><p>Borrow checking and safe multithreading; how actor isolation complements it.</p></div>
 <div class="card blue"><span class="tag">SCHEDULING</span><h3>M:N schedulers</h3><p>Go goroutines vs Java virtual threads vs Rust async tasks.</p></div>
 <div class="card red"><span class="tag">ISOLATION</span><h3>Sandboxes</h3><p>V8 isolates, Graal isolates and Wasmtime: memory boundaries, host capabilities, threat models.</p></div>
+<div class="card blue"><span class="tag">COMPILERS</span><h3>Compiler tricks, <span class="kw">AOT</span> vs <span class="kw">JIT</span></h3><p>Inlining, escape analysis, monomorphization, tiered JITs and profile-guided optimization; what AOT gives up and what JIT costs.</p></div>
+<div class="card red"><span class="tag">LINEAGE</span><h3>Rust + Erlang</h3><p>Rust's ownership and zero-cost abstractions meet Erlang's actors, supervision and hot code loading: what to take from each.</p></div>
 </div>
-<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Compare AoS and SoA using cache locality; study borrow checking and actor isolation; compare M:N scheduling in Go, Java virtual threads and Rust async tasks.</p><p><strong>Discussion:</strong> Bring back one small benchmark or example to share with the team.</p></div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Compare AoS and SoA using cache locality; study borrow checking and actor isolation; compare M:N scheduling in Go, Java virtual threads and Rust async tasks.</p><p>For compilers, compare GraalVM Native Image (AOT) with HotSpot's tiered JIT, and Cranelift (fast compile) with LLVM (optimized code). For Rust + Erlang, read how the BEAM does per-process heaps and release upgrades, then how Rust's borrow checker makes the same isolation checkable at compile time.</p><p><strong>Discussion:</strong> Bring back one small benchmark or example to share with the team.</p></div>
 </section>
 
 <!-- 18 -->
