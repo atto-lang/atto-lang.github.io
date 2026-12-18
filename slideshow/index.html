@@ -17,7 +17,7 @@
 <!-- 01 -->
 <section id="slide-1" class="statement" aria-labelledby="title-1">
 <p class="eyebrow">ATTO / 01</p>
-<h1 id="title-1" tabindex="-1">Building Atto <span class="accent">as a team</span></h1>
+<h1 id="title-1" tabindex="-1">Building Atto as a team</h1>
 <p class="lead">One person can start a language. It takes a team to <mark>finish</mark> one.</p>
 <div class="cards">
 <div class="card blue"><span class="tag">DIFFERENT IDEAS</span><h3>More perspectives</h3><p>Compiler, runtime, web and systems backgrounds catch different mistakes and see different opportunities.</p></div>
@@ -31,7 +31,7 @@
 <!-- 02 -->
 <section id="slide-2" aria-labelledby="title-2">
 <p class="eyebrow">ATTO / 02</p>
-<h1 id="title-2" tabindex="-1">Why the name <span class="accent">Atto</span>?</h1>
+<h1 id="title-2" tabindex="-1">Why the name Atto?</h1>
 <p class="lead">A short name with three good meanings: <strong>action</strong>, <strong>force</strong> and <strong>precision</strong>.</p>
 <div class="meaning">
 <div class="card"><span class="tag">ITALIAN</span><strong class="big">atto<span>.</span></strong><p>An <mark>act</mark> or deed. Actors act.</p></div>
@@ -51,7 +51,7 @@
 <!-- 03 -->
 <section id="slide-3" class="dense" aria-labelledby="title-3">
 <p class="eyebrow">ATTO / 03</p>
-<h1 id="title-3" tabindex="-1">Why build another programming language<span class="dot">?</span></h1>
+<h1 id="title-3" tabindex="-1">Why build another programming language?</h1>
 <div class="split">
 <div>
 <p class="lead">A language <strong>and</strong> an opinionated toolkit for <mark>distributed systems</mark> and <mark>scientific computing</mark>.</p>
@@ -94,7 +94,7 @@ gpu {
 <!-- 04 -->
 <section id="slide-4" class="dense" aria-labelledby="title-4">
 <p class="eyebrow">ATTO / 04</p>
-<h1 id="title-4" tabindex="-1">TenantVMs: one runtime, <span class="accent">separate tenants</span></h1>
+<h1 id="title-4" tabindex="-1">TenantVMs: one runtime, separate tenants</h1>
 <p class="lead">Give each customer their own <mark>execution and memory domain</mark>, in the <strong>same OS process</strong>.</p>
 <figure class="tenant-diagram" aria-label="One OS process containing a root supervisor that manages three TenantVMs, each with a tenant supervisor and four actors">
 <div class="os-process">
@@ -199,7 +199,7 @@ gpu {
 <!-- 09 -->
 <section id="slide-9" class="statement" aria-labelledby="title-9">
 <p class="eyebrow">ATTO / 09 · DISCUSSION</p>
-<h1 id="title-9" tabindex="-1">Let's discuss the <span class="accent">bigger picture</span></h1>
+<h1 id="title-9" tabindex="-1">Let's discuss the bigger picture</h1>
 <p class="lead">Read the conversation together, then challenge its assumptions.</p>
 <a class="cta" href="https://chatgpt.com/share/6b2416e8-b3a0-83e9-b642-0187fdee2124" rel="noreferrer">Open the shared ChatGPT conversation →</a>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>What parts of the vision are compelling? Which assumptions need experiments? Which ideas are distractions from getting a usable runtime out?</p><p><strong>Discussion:</strong> The linked conversation is a discussion resource, not a verified technical specification.</p></div>
@@ -208,7 +208,7 @@ gpu {
 <!-- 10 -->
 <section id="slide-10" aria-labelledby="title-10">
 <p class="eyebrow">ATTO / 10</p>
-<h1 id="title-10" tabindex="-1">Make bad states <span class="accent">hard to express</span></h1>
+<h1 id="title-10" tabindex="-1">Make bad states hard to express</h1>
 <div class="split">
 <div>
 <p class="lead">A service that runs for months cannot rely on <mark>restarting</mark> to hide every defect.</p>
@@ -236,7 +236,7 @@ val conn = take! socket;</code></pre>
 <!-- 11 -->
 <section id="slide-11" class="dense" aria-labelledby="title-11">
 <p class="eyebrow">ATTO / 11 · BORROW CHECKING</p>
-<h1 id="title-11" tabindex="-1">Sending a message <span class="accent">moves ownership</span></h1>
+<h1 id="title-11" tabindex="-1">Sending a message moves ownership</h1>
 <p class="lead">After <code class="hl">worker.send(take! m)</code>, the supervisor <mark>cannot touch <b>m</b> again</mark>. It now lives in the worker's heap.</p>
 <div class="split">
 <pre class="code" data-lang="atto" data-title="supervisor.atto · illustrative, design target"><code>val batch  = load_batch()     // heap object, owned here
@@ -285,7 +285,7 @@ worker.send(copy! batch.jobs[0])</code></pre>
 <!-- 12 -->
 <section id="slide-12" aria-labelledby="title-12">
 <p class="eyebrow">ATTO / 12</p>
-<h1 id="title-12" tabindex="-1">A team is more than <span class="accent">extra hands</span></h1>
+<h1 id="title-12" tabindex="-1">A team is more than extra hands</h1>
 <p class="lead">The best ideas rarely come from one person working alone.</p>
 <div class="cards">
 <div class="card blue"><span class="tag">CRITIQUE</span><h3>Better ideas</h3><p>Independent review catches the assumptions the author cannot see.</p></div>
@@ -298,7 +298,7 @@ worker.send(copy! batch.jobs[0])</code></pre>
 <!-- 13 -->
 <section id="slide-13" class="statement" aria-labelledby="title-13">
 <p class="eyebrow">ATTO / 13 · DISCUSSION</p>
-<h1 id="title-13" tabindex="-1">What are we <span class="accent">missing</span>?</h1>
+<h1 id="title-13" tabindex="-1">What are we missing?</h1>
 <p class="lead">Before we get into the engineering details, let's hear from everyone.</p>
 <div class="cards">
 <div class="card"><span class="tag">UNCLEAR</span><p>Which part of the vision doesn't make sense yet?</p></div>
@@ -311,7 +311,7 @@ worker.send(copy! batch.jobs[0])</code></pre>
 <!-- 14 -->
 <section id="slide-14" class="dense" aria-labelledby="title-14">
 <p class="eyebrow">ATTO / 14 · LANGUAGE DESIGN INFLUENCES</p>
-<h1 id="title-14" tabindex="-1">PL <span class="accent">Survey</span></h1>
+<h1 id="title-14" tabindex="-1">PL Survey</h1>
 <p class="lead">We are borrowing good ideas, not pretending we invented everything. <span class="red">46 features</span>, each credited to its precedent.</p>
 <div class="table-wrap scroll" tabindex="0" role="region" aria-label="Programming language feature comparison"><table class="data-table" aria-labelledby="title-14">
 <thead><tr><th scope="col">Feature</th><th scope="col">Atto spelling / concept</th><th scope="col">Inspiration / precedent</th></tr></thead>
@@ -371,7 +371,7 @@ worker.send(copy! batch.jobs[0])</code></pre>
 <!-- 15 -->
 <section id="slide-15" aria-labelledby="title-15">
 <p class="eyebrow">ATTO / 15</p>
-<h1 id="title-15" tabindex="-1">Make testing affordable <span class="accent">without making it weaker</span></h1>
+<h1 id="title-15" tabindex="-1">Make testing affordable without making it weaker</h1>
 <p class="lead">A green check means nothing if the tests never ran.</p>
 <p class="callout"><b>THE PROBLEM</b>We keep <span class="hot">running out of GitHub Actions minutes and budget</span>. Queued jobs and zero-step runs are <code>NOT_EXECUTED</code>, not test evidence.</p>
 <div class="ladder">
@@ -386,7 +386,7 @@ worker.send(copy! batch.jobs[0])</code></pre>
 <!-- 16 -->
 <section id="slide-16" aria-labelledby="title-16">
 <p class="eyebrow">ATTO / 16</p>
-<h1 id="title-16" tabindex="-1">AI is a tool, <span class="accent">not our engineering judgment</span></h1>
+<h1 id="title-16" tabindex="-1">AI is a tool, not our engineering judgment</h1>
 <p class="lead">Use models to move faster, but make them <mark>show their work</mark>.</p>
 <div class="cards">
 <div class="card blue"><span class="tag">HARNESS</span><h2>OpenCode</h2><p>One coding harness, so we can swap models and compare results on equal terms.</p></div>
@@ -399,7 +399,7 @@ worker.send(copy! batch.jobs[0])</code></pre>
 <!-- 17 -->
 <section id="slide-17" class="dense" aria-labelledby="title-17">
 <p class="eyebrow">ATTO / 17</p>
-<h1 id="title-17" tabindex="-1">Many compilers, <span class="accent">one language</span></h1>
+<h1 id="title-17" tabindex="-1">Many compilers, one language</h1>
 <p class="lead">The goal is not thirteen different interpretations of Atto.</p>
 <div class="table-wrap" role="region" aria-label="Compiler portfolio"><table class="data-table">
 <thead><tr><th scope="col">Repository</th><th scope="col">Kind</th><th scope="col">Why it exists</th></tr></thead>
@@ -425,7 +425,7 @@ worker.send(copy! batch.jobs[0])</code></pre>
 <!-- 18 -->
 <section id="slide-18" class="statement" aria-labelledby="title-18">
 <p class="eyebrow">ATTO / 18 · DISCUSSION</p>
-<h1 id="title-18" tabindex="-1">Where should we <span class="accent">focus next</span>?</h1>
+<h1 id="title-18" tabindex="-1">Where should we focus next?</h1>
 <p class="lead">We cannot do everything at once.</p>
 <div class="cards">
 <div class="card"><span class="tag">PICK ONE</span><p>Which compiler becomes production-ready first?</p></div>
@@ -438,7 +438,7 @@ worker.send(copy! batch.jobs[0])</code></pre>
 <!-- 19 -->
 <section id="slide-19" aria-labelledby="title-19">
 <p class="eyebrow">ATTO / 19 · HOMEWORK</p>
-<h1 id="title-19" tabindex="-1">Homework: understand <span class="accent">the machine</span></h1>
+<h1 id="title-19" tabindex="-1">Homework: understand the machine</h1>
 <p class="lead">Learn why safe concurrency and fast memory access are difficult.</p>
 <div class="cards two">
 <div class="card blue"><span class="tag">MEMORY</span><h3>Caches and layout</h3><p>CPU caches and locality; <span class="kw">AoS</span> vs <span class="kw">SoA</span>; why a column scan beats a pointer chase.</p></div>
@@ -452,7 +452,7 @@ worker.send(copy! batch.jobs[0])</code></pre>
 <!-- 20 -->
 <section id="slide-20" aria-labelledby="title-20">
 <p class="eyebrow">ATTO / 20</p>
-<h1 id="title-20" tabindex="-1">Tools that <span class="accent">understand Atto</span></h1>
+<h1 id="title-20" tabindex="-1">Tools that understand Atto</h1>
 <p class="lead">Imagine an agent that knows our symbols, types and repository relationships.</p>
 <div class="cards">
 <div class="card blue"><span class="tag">INDEX</span><h2>atto-index.rs</h2><p>Code indexing and navigation: definitions, references, dependency graphs.</p></div>
@@ -466,7 +466,7 @@ worker.send(copy! batch.jobs[0])</code></pre>
 <!-- 21 -->
 <section id="slide-21" class="dense" aria-labelledby="title-21">
 <p class="eyebrow">ATTO / 21</p>
-<h1 id="title-21" tabindex="-1">What should we build to <span class="accent">prove Atto</span>?</h1>
+<h1 id="title-21" tabindex="-1">What should we build to prove Atto?</h1>
 <p class="lead">Real demos that show why someone would choose Atto over an existing stack.</p>
 <div class="cards four">
 <div class="card"><span class="tag">MESSAGING</span><h3>Message queues</h3><p>Durable delivery, bounded backpressure, acks, retries and crash recovery.</p></div>
@@ -497,7 +497,7 @@ worker.send(copy! batch.jobs[0])</code></pre>
 <!-- 23 -->
 <section id="slide-23" aria-labelledby="title-23">
 <p class="eyebrow">ATTO / 23</p>
-<h1 id="title-23" tabindex="-1">It is better to wait than <span class="accent">ship uncertainty</span></h1>
+<h1 id="title-23" tabindex="-1">It is better to wait than ship uncertainty</h1>
 <p class="lead">Speed is useful only when we know what we are changing.</p>
 <div class="cards">
 <div class="card"><span class="tag">DRAFT</span><h3>Experiment freely</h3><p>Use draft PRs for unfinished work. A draft is a safe place to be wrong.</p></div>
@@ -510,7 +510,7 @@ worker.send(copy! batch.jobs[0])</code></pre>
 <!-- 24 -->
 <section id="slide-24" aria-labelledby="title-24">
 <p class="eyebrow">ATTO / 24</p>
-<h1 id="title-24" tabindex="-1">Three different <span class="accent">AI perspectives</span></h1>
+<h1 id="title-24" tabindex="-1">Three different AI perspectives</h1>
 <p class="lead">Do not let one model write the code and <mark>grade its own homework</mark>.</p>
 <div class="cards">
 <div class="card blue"><span class="tag">MODEL FAMILY 1</span><h3>Correctness</h3><p>e.g. OpenAI: does the change do what it claims, on every path?</p></div>
