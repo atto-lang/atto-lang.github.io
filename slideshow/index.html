@@ -244,49 +244,46 @@ val conn = take! socket;</code></pre>
 <section id="slide-11" class="dense" aria-labelledby="title-11">
 <p class="eyebrow">ATTO / 11 · BORROW CHECKING</p>
 <h1 id="title-11" tabindex="-1">Sending a message moves ownership</h1>
-<p class="lead">After <code class="hl">worker.send(take! m)</code>, the supervisor <mark>cannot touch <b>m</b> again</mark>. It now lives in the worker's heap.</p>
-<div class="split">
-<pre class="code" data-lang="atto" data-title="supervisor.atto · illustrative, design target"><code>val batch  = load_batch()     // heap object, owned here
-val config = load_config()
+<p class="lead">After <code class="hl">worker.send(take! m)</code>, <b>m</b> belongs to the worker. The supervisor <mark>cannot use it again</mark>.</p>
+<div class="split code-wide">
+<pre class="code" data-lang="atto" data-title="supervisor.atto · illustrative, design target"><code>// The supervisor owns a list of jobs (a heap object)
+val jobs   = load_jobs()
 val worker = spawn Worker()
 
-// ✗ rejected: batch still owns jobs[0]
-worker.send(take! batch.jobs[0])
+// 1. Take one job out of the list: m is now its only owner
+val m = jobs.remove(0)
 
-// ✓ 1 · remove it from the heap object, then move it
-val m = batch.jobs.remove(0)  // m is now the unique owner
-worker.send(take! m)          // m moves into worker's heap
-print(m.id)                   // ✗ use after take!
+// 2. Send it: take! moves ownership to the worker
+worker.send(take! m)
 
-// ✓ 2 · freeze it, then share it read-only
-val cfg = freeze! take! config
-worker.send(share! cfg)       // both may read
-cfg.retries = 5               // ✗ cfg is frozen
+// 3. The supervisor can no longer touch m
+print(m.id)               // ✗ m was moved to worker
 
-// ✓ 3 · copy it: the original stays here
-worker.send(copy! batch.jobs[0])</code></pre>
-<figure class="heap-diagram" aria-label="Supervisor heap and worker heap: job one is removed from the batch and moved to the worker; config is frozen into a shared read-only region">
+// You can't send what the list still holds
+worker.send(take! jobs[0])  // ✗ jobs still owns it
+
+// Need to keep it? Send a copy instead
+worker.send(copy! jobs[0])  // original stays in jobs</code></pre>
+<figure class="heap-diagram" aria-label="Before the send, job 1 is in the supervisor's jobs list. After the send, it lives only in the worker's heap and the supervisor's m is unusable.">
 <div class="heap-row">
 <div class="heap"><div class="heap-label">Supervisor heap</div>
-<div class="obj"><b>batch</b><div class="slots"><span class="moved">jobs[0]</span><span>jobs[1]</span><span>jobs[2]</span></div></div>
+<div class="obj"><b>jobs</b><div class="slots"><span class="moved">job 1</span><span>job 2</span><span>job 3</span></div><small>job 1 removed by jobs.remove(0)</small></div>
 <div class="obj gone"><b>m</b><small>moved · unusable</small></div>
-<div class="obj gone"><b>config</b><small>consumed by freeze!</small></div>
 </div>
 <div class="heap-arrow" aria-hidden="true"><code>send(take! m)</code><span>→</span></div>
 <div class="heap worker"><div class="heap-label">Worker heap</div>
-<div class="obj owned"><b>m</b><small>job #1 · sole owner</small></div>
+<div class="obj owned"><b>m</b><small>job 1 · sole owner</small></div>
 </div>
 </div>
-<div class="frozen-region"><b>Frozen shared region</b><span><code>cfg</code> · deep-immutable · readable by both, writable by neither</span></div>
-<figcaption>No shared mutable state between actors: <span class="red">move it, freeze it, or copy it.</span></figcaption>
+<figcaption>One owner at a time. Actors never share mutable data: <span class="red">move it or copy it.</span></figcaption>
 </figure>
 </div>
 <div class="cards">
-<div class="card red"><span class="tag">MOVE · take!</span><p>Remove it from the heap object first. The old name becomes a <b>compile-time error</b>.</p></div>
-<div class="card blue"><span class="tag">FREEZE · freeze! / share!</span><p>Make the whole graph read-only, then share it. Nobody can write it again.</p></div>
-<div class="card blue"><span class="tag">COPY · copy!</span><p>Send an independent copy. The supervisor keeps its original.</p></div>
+<div class="card red"><span class="tag">MOVE · take!</span><p>Remove it from the heap object, then send it. The worker becomes the only owner.</p></div>
+<div class="card blue"><span class="tag">COPY · copy!</span><p>Send an independent copy. The supervisor keeps the original.</p></div>
+<div class="card blue"><span class="tag">CHECKED AT COMPILE TIME</span><p>Using <b>m</b> after the send is a compiler error, not a runtime crash or data race.</p></div>
 </div>
-<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Each actor owns a private heap, so a message cannot carry a pointer the sender still uses. <code>take!</code> transfers unique ownership; any later use of the old place is a compile-time use-after-move error. You cannot move out of a field while its parent still owns it: remove the element first, so the parent no longer holds an alias.</p><p><code>freeze! take! value</code> consumes the unique owner and yields a deep-immutable capability; the compiler must prove the whole reachable graph has no mutable aliases, interior mutability or mutable captures. <code>share!</code> then publishes it. <code>copy!</code> makes a fresh value; <code>copy!!</code> deep-copies a graph and preserves internal aliasing.</p><p>This is what makes actor isolation cheap: no locks for message data, no defensive copies by default, and hot upgrades can reason about exactly who owns what. See spec chapter 04 (ownership and memory). Exact spelling and backend support are design targets.</p><p><strong>Discussion:</strong> Which of the three should be the default when a developer writes <code>worker.send(m)</code> with no operator?</p></div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Each actor owns a private heap, so a message cannot carry a pointer the sender still uses. <code>take!</code> transfers unique ownership; any later use of the old name is a compile-time use-after-move error.</p><p>You cannot move something out of a list while the list still holds it, because then two places would own the same job. Remove it first (<code>jobs.remove(0)</code>), and only then send it. If the supervisor still needs the data, <code>copy!</code> sends an independent value instead.</p><p>This is what makes actor isolation cheap: no locks around message data, no defensive copies by default, and hot upgrades can reason about exactly who owns what. See spec chapter 04 (ownership and memory). Exact spelling and backend support are design targets.</p><p><strong>Discussion:</strong> When someone writes <code>worker.send(m)</code> with no operator, should Atto move it or copy it?</p></div>
 </section>
 
 <!-- 12 -->

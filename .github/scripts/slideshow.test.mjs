@@ -43,9 +43,10 @@ test('slides keep the content the team asked for', () => {
   assert.match(html, /Struct of Arrays/);
   const borrow = html.slice(html.indexOf('id="slide-11"'), html.indexOf('id="slide-12"'));
   assert.match(borrow, /worker\.send\(take! m\)/);
-  assert.match(borrow, /use after take!/);
-  assert.match(borrow, /freeze! take!/);
-  assert.match(borrow, /batch\.jobs\.remove\(0\)/);
+  assert.match(borrow, /m was moved to worker/);
+  assert.match(borrow, /copy! jobs\[0\]/);
+  assert.doesNotMatch(borrow, /freeze!/);
+  assert.match(borrow, /jobs\.remove\(0\)/);
   for (const repo of ['net', 'java', 'llvm', 'cranelift', 'forge', 'rust', 'mini', 'rs', 'wasmtime', 'js', 'atto', 'realtime', 'hdl'])
     assert.match(html, new RegExp('github\\.com/atto-lang/atto-source\\.' + repo + '"'));
   const survey = html.slice(html.indexOf('id="slide-14"'), html.indexOf('id="slide-15"'));

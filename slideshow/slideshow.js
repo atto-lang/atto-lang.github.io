@@ -23,7 +23,7 @@ function highlightAtto(text) {
   while ((m = re.exec(text))) {
     if (m.index > last) out.push(document.createTextNode(text.slice(last, m.index)));
     const [all, com, str, num, sym, word, op] = m;
-    if (com) out.push(token(com.includes("✗") ? "tk-com tk-err" : com.includes("✓") ? "tk-com tk-good" : "tk-com", com));
+    if (com) out.push(token(com.includes("✗") ? "tk-com tk-err" : "tk-com", com));
     else if (str) out.push(token("tk-str", str));
     else if (num) out.push(token("tk-num", num));
     else if (sym) out.push(token("tk-sym", sym));
