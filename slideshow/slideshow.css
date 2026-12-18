@@ -487,3 +487,59 @@ h1 { margin: .3em 0 .22em; }
 .funnel .points li::before { width: .4rem; height: .4rem; }
 @media (max-width: 760px) { .funnel { grid-template-columns: 1fr; } .funnel-arrow { text-align: center; transform: rotate(90deg); } }
 .card.red { color: var(--text); } .card.red h2, .card.red h3 { color: var(--red-2); }
+
+/* ---------- card rows v2: open columns, a dot and a fading hairline above each ---------- */
+.card,
+.card.red,
+.card.blue {
+  --dot: var(--muted);
+  --dot-ring: rgba(147, 167, 200, .16);
+  position: relative;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  padding: 1.55rem 1.2rem 0 0;
+}
+.card.blue { --dot: var(--blue); --dot-ring: rgba(131, 185, 255, .18); }
+.card.red { --dot: var(--red); --dot-ring: rgba(255, 77, 94, .2); }
+.card::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0;
+  width: .62rem; height: .62rem;
+  border-radius: 50%;
+  background: var(--dot);
+  box-shadow: 0 0 0 .32rem var(--dot-ring), 0 0 14px var(--dot);
+}
+.card::after {
+  content: "";
+  position: absolute;
+  top: .3rem; left: 1.25rem; right: 1rem;
+  height: 1px;
+  background: linear-gradient(90deg, var(--dot), transparent);
+  opacity: .45;
+}
+.card .tag { color: var(--dot); letter-spacing: .16em; margin-bottom: .3rem; }
+.card.blue .tag { color: var(--blue-2); }
+.card.red .tag { color: var(--red-2); }
+.card h2, .card h3 { color: var(--text); }
+.card.red h2, .card.red h3 { color: var(--text); }
+.card p { color: var(--muted); }
+
+/* CI ladder: the dot carries the step number. */
+.ladder .card::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 1.35rem; height: 1.35rem;
+  top: -.35rem;
+  margin: 0;
+  font: 700 .7rem var(--mono);
+  color: var(--bg);
+}
+.ladder .card { padding-top: 1.6rem; }
+
+/* Slide 6 funnel: arrows sit on the dot line. */
+.funnel { align-items: start; }
+.funnel-arrow { align-self: start; margin-top: -.55rem; font-size: 1.4rem; }
