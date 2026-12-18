@@ -452,6 +452,13 @@ export const PUBLICATION_ASSETS = Object.freeze([
   'deck/index.html',
   'deck/deck.css',
   'deck/deck.js',
+  'slideshow/index.html',
+  'slideshow/slideshow.css',
+  'slideshow/slideshow.js',
+  'slideshow/logo-atto-1.png',
+  'slideshow/logo-atto-2.png',
+  'slideshow/logo-atto-red-blue.png',
+  'slideshow/logo-atto-bluewhite.png',
   'survey/index.html',
   'survey/survey.css',
   'survey/survey.js',
@@ -775,6 +782,11 @@ export async function packagePlayground({
         }
         validationHtml = inspected.replace(trustedTag, '');
       }
+      if (name === 'slideshow/index.html') {
+        const trustedTag = '<script src="./slideshow.js" defer></script>';
+        if (inspected.split(trustedTag).length !== 2) throw new Error('Missing or duplicate slideshow entry script');
+        validationHtml = inspected.replace(trustedTag, '');
+      }
       if (name === 'survey/index.html') {
         const trustedTag = '<script src="./survey.js" defer></script>';
         if (inspected.split(trustedTag).length !== 2) throw new Error('Missing or duplicate survey entry script');
@@ -804,7 +816,7 @@ export async function packagePlayground({
       if (/@import\b|url\s*\(/i.test(content)) throw new Error('External CSS dependency is forbidden: ' + name);
     } else if (name.endsWith('.js')) {
       // Restrict executable website JS to this audited, small, offline-only file.
-      if (!['deck/deck.js','survey/survey.js','assets/contributing-search.js'].includes(name) || bytes.length > 16384 ||
+      if (!['deck/deck.js','slideshow/slideshow.js','survey/survey.js','assets/contributing-search.js'].includes(name) || bytes.length > 16384 ||
           /\b(?:eval|Function)\s*\(|document\.write\s*\(|\.innerHTML\s*=|\bfetch\s*\(|XMLHttpRequest|WebSocket|\bimport\s*\(/.test(content)) {
         throw new Error('Unsafe publication script: ' + name);
       }
