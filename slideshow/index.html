@@ -197,24 +197,8 @@ gpu {
 
 <!-- 09 -->
 <section id="slide-9" aria-labelledby="title-9">
-<p class="eyebrow">ATTO / 09 · DISCUSSION</p>
-<h1 id="title-9" tabindex="-1">Let's discuss the bigger picture</h1>
-<p class="lead">Working as a group.</p>
-<ul class="points">
-<li><b>Human attention is the bottleneck.</b> One person can launch 30 agents, but still has to review, decide architecture and set priorities alone.</li>
-<li><b>Independent compilers test the spec.</b> If five people read it differently, the spec needs fixing; one AI writing five compilers repeats the same mistake five times.</li>
-<li><b>We are Atto's first users.</b> Writing real programs exposes awkward syntax, confusing diagnostics and missing <code>std</code> that 10,000 passing tests won't.</li>
-<li><b>Real platforms.</b> Native testing on Windows, Linux and macOS, ARM64 and x86-64, different CPUs and GPUs.</li>
-<li><b>Own a compiler, share the spec.</b> One owner per <span class="kw">atto-source.*</span> backend; spec, syntax and conformance stay central so we don't fork into dialects.</li>
-<li><b>More capacity, less risk.</b> Separate GitHub quotas and AI sessions run in parallel, and the project no longer depends on one person.</li>
-</ul>
-<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Summarized from the team's shared ChatGPT conversation, "Multiple Compiler Developers". It proposes starting with 5–10 compiler developers, then 15–25 compiler and ecosystem developers, and aiming for 100+ early Atto programmers. These are targets, not calculated requirements.</p><p>The trade-off is coordination overhead, inconsistent decisions and merge conflicts; a shared specification, automated conformance tests and clear ownership keep that in check. The goal is an AI-native language organization, not just an AI-generated language.</p><p><strong>Discussion:</strong> Which of these do you agree with? Which backend would you want to own?</p></div>
-</section>
-
-<!-- 10 -->
-<section id="slide-10" aria-labelledby="title-10">
-<p class="eyebrow">ATTO / 10</p>
-<h1 id="title-10" tabindex="-1">Correctness by construction</h1>
+<p class="eyebrow">ATTO / 09</p>
+<h1 id="title-9" tabindex="-1">Correctness by construction</h1>
 <div class="split">
 <div>
 <p class="lead">Make bad states <mark>hard to express</mark>. A service that runs for months cannot rely on restarting to hide every defect.</p>
@@ -239,10 +223,10 @@ val conn = take! socket;</code></pre>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Correctness by construction means the compiler rejects whole classes of bugs before the program runs, instead of tests trying to find them afterwards. See <a href="/whitepapers/30-correct-by-construction.html">white paper 30: correct by construction</a>. Ownership can prevent classes of lifetime errors; typed protocols can reject invalid transitions; contracts can express invariants. None alone proves the absence of leaks or deadlocks.</p><p><strong>Discussion:</strong> Test repeated allocation, cancellation, failure paths and long-duration memory growth. Distinguish reachable retained state from unintended leaks.</p></div>
 </section>
 
-<!-- 11 -->
-<section id="slide-11" class="dense" aria-labelledby="title-11">
-<p class="eyebrow">ATTO / 11 · BORROW CHECKING</p>
-<h1 id="title-11" tabindex="-1">Sending a message moves ownership</h1>
+<!-- 10 -->
+<section id="slide-10" class="dense" aria-labelledby="title-10">
+<p class="eyebrow">ATTO / 10 · BORROW CHECKING</p>
+<h1 id="title-10" tabindex="-1">Sending a message moves ownership</h1>
 <p class="lead">After <code class="hl">worker.send(take! m)</code>, <b>m</b> belongs to the worker. The supervisor <mark>cannot use it again</mark>.</p>
 <div class="split code-wide">
 <pre class="code" data-lang="atto" data-title="supervisor.atto · illustrative, design target"><code>// The supervisor owns a list of jobs (a heap object)
@@ -285,10 +269,10 @@ worker.send(copy! jobs[0])  // original stays in jobs</code></pre>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Each actor owns a private heap, so a message cannot carry a pointer the sender still uses. <code>take!</code> transfers unique ownership; any later use of the old name is a compile-time use-after-move error.</p><p>You cannot move something out of a list while the list still holds it, because then two places would own the same job. Remove it first (<code>jobs.remove(0)</code>), and only then send it. If the supervisor still needs the data, <code>copy!</code> sends an independent value instead.</p><p>This is what makes actor isolation cheap: no locks around message data, no defensive copies by default, and hot upgrades can reason about exactly who owns what. See spec chapter 04 (ownership and memory). Exact spelling and backend support are design targets.</p><p><strong>Discussion:</strong> When someone writes <code>worker.send(m)</code> with no operator, should Atto move it or copy it?</p></div>
 </section>
 
-<!-- 12 -->
-<section id="slide-12" aria-labelledby="title-12">
-<p class="eyebrow">ATTO / 12</p>
-<h1 id="title-12" tabindex="-1">A team is more than extra hands</h1>
+<!-- 11 -->
+<section id="slide-11" aria-labelledby="title-11">
+<p class="eyebrow">ATTO / 11</p>
+<h1 id="title-11" tabindex="-1">A team is more than extra hands</h1>
 <p class="lead">The best ideas rarely come from one person working alone.</p>
 <div class="cards">
 <div class="card blue"><span class="tag">CRITIQUE</span><h3>Better ideas</h3><p>Independent review catches the assumptions the author cannot see.</p></div>
@@ -298,10 +282,10 @@ worker.send(copy! jobs[0])  // original stays in jobs</code></pre>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Independent reviews catch assumptions; shared ownership reduces bottlenecks; clear issue assignments let people work in parallel without duplicating effort.</p><p><strong>Discussion:</strong> Use individual GitHub accounts legitimately. Share knowledge and workload, never credentials or artificial activity.</p></div>
 </section>
 
-<!-- 13 -->
-<section id="slide-13" class="statement" aria-labelledby="title-13">
-<p class="eyebrow">ATTO / 13 · DISCUSSION</p>
-<h1 id="title-13" tabindex="-1">What are we missing?</h1>
+<!-- 12 -->
+<section id="slide-12" class="statement" aria-labelledby="title-12">
+<p class="eyebrow">ATTO / 12 · DISCUSSION</p>
+<h1 id="title-12" tabindex="-1">What are we missing?</h1>
 <p class="lead">Before we get into the engineering details, let's hear from everyone.</p>
 <div class="cards">
 <div class="card"><span class="tag">UNCLEAR</span><p>Which part of the vision doesn't make sense yet?</p></div>
@@ -311,11 +295,11 @@ worker.send(copy! jobs[0])  // original stays in jobs</code></pre>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Leave room for disagreement; record decisions and unresolved questions.</p></div>
 </section>
 
-<!-- 14 -->
-<section id="slide-14" class="dense" aria-labelledby="title-14">
-<p class="eyebrow">ATTO / 14 · LANGUAGE DESIGN INFLUENCES</p>
-<h1 id="title-14" tabindex="-1">PL Survey</h1>
-<div class="table-wrap scroll" tabindex="0" role="region" aria-label="Programming language feature comparison"><table class="data-table" aria-labelledby="title-14">
+<!-- 13 -->
+<section id="slide-13" class="dense" aria-labelledby="title-13">
+<p class="eyebrow">ATTO / 13 · LANGUAGE DESIGN INFLUENCES</p>
+<h1 id="title-13" tabindex="-1">PL Survey</h1>
+<div class="table-wrap scroll" tabindex="0" role="region" aria-label="Programming language feature comparison"><table class="data-table" aria-labelledby="title-13">
 <thead><tr><th scope="col">Feature</th><th scope="col">Atto spelling / concept</th><th scope="col">Inspiration / precedent</th></tr></thead>
 <tbody>
 <tr><th scope="row">Return shorthand</th><td><code>^ value;</code></td><td><a href="https://www.gnu.org/software/smalltalk/manual/html_node/Syntax.html">Smalltalk</a></td></tr>
@@ -370,10 +354,10 @@ worker.send(copy! jobs[0])  // original stays in jobs</code></pre>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>The table distinguishes existing language precedents from Atto proposals and targets. Par explores linear logic and session-typed communication; Pony explores capability-safe actor concurrency. Pia remains a research candidate until its intended project is identified.</p><p><strong>Discussion:</strong> Which ideas fit explicit Atto semantics, and which would introduce unnecessary complexity?</p></div>
 </section>
 
-<!-- 15 -->
-<section id="slide-15" aria-labelledby="title-15">
-<p class="eyebrow">ATTO / 15</p>
-<h1 id="title-15" tabindex="-1">Scaling GitHub Actions and Affordability</h1>
+<!-- 14 -->
+<section id="slide-14" aria-labelledby="title-14">
+<p class="eyebrow">ATTO / 14</p>
+<h1 id="title-14" tabindex="-1">Scaling GitHub Actions and Affordability</h1>
 <p class="lead">A green check means nothing if the tests never ran.</p>
 <p class="callout"><b>THE PROBLEM</b>We keep <span class="hot">running out of GitHub Actions minutes and budget</span>. Queued jobs and zero-step runs are <code>NOT_EXECUTED</code>, not test evidence.</p>
 <div class="ladder">
@@ -385,10 +369,10 @@ worker.send(copy! jobs[0])  // original stays in jobs</code></pre>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Run fast tests locally, reserve hosted CI for qualification, and consider isolated self-hosted runners. When hosted minutes are exhausted, use an authorized private test repository with available budget, mirror the exact candidate tree without secrets, and record its identity. Never bypass billing or access controls. Untrusted PRs must not execute on a persistent machine containing credentials.</p><p><strong>Discussion:</strong> Record the exact commit, command and result. <a href="https://docs.github.com/en/actions/reference/security/secure-use">GitHub runner security guidance</a>.</p></div>
 </section>
 
-<!-- 16 -->
-<section id="slide-16" aria-labelledby="title-16">
-<p class="eyebrow">ATTO / 16</p>
-<h1 id="title-16" tabindex="-1">Frontier models vs economy models</h1>
+<!-- 15 -->
+<section id="slide-15" aria-labelledby="title-15">
+<p class="eyebrow">ATTO / 15</p>
+<h1 id="title-15" tabindex="-1">Frontier models vs economy models</h1>
 <p class="lead">Spend frontier tokens on <mark>hard problems</mark>. Use economy models for volume.</p>
 <div class="cards">
 <div class="card red"><span class="tag">FRONTIER</span><h2>The hard parts</h2><p>OpenAI, Anthropic and Google's top models for language design, borrow-checker logic, tricky compiler bugs and reviews.</p></div>
@@ -398,10 +382,10 @@ worker.send(copy! jobs[0])  // original stays in jobs</code></pre>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Frontier models cost far more per token but are better at long reasoning chains, subtle semantics and catching their own mistakes. Economy and open-weight models make it affordable to run many agents for hours on well-specified, testable work. The trick is routing each task to the cheapest model that reliably passes our tests.</p><p><strong>Discussion:</strong> Track accepted patches, regression rate, cost and latency per model. Never send private source to an unapproved provider, and every generated change still goes through review and real tests.</p></div>
 </section>
 
-<!-- 17 -->
-<section id="slide-17" class="dense" aria-labelledby="title-17">
-<p class="eyebrow">ATTO / 17</p>
-<h1 id="title-17" tabindex="-1">Many compilers, one language</h1>
+<!-- 16 -->
+<section id="slide-16" class="dense" aria-labelledby="title-16">
+<p class="eyebrow">ATTO / 16</p>
+<h1 id="title-16" tabindex="-1">Many compilers, one language</h1>
 <p class="lead">The goal is not thirteen different interpretations of Atto.</p>
 <div class="table-wrap" role="region" aria-label="Compiler portfolio"><table class="data-table">
 <thead><tr><th scope="col">Repository</th><th scope="col">Kind</th><th scope="col">Why it exists</th></tr></thead>
@@ -424,10 +408,10 @@ worker.send(copy! jobs[0])  // original stays in jobs</code></pre>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Each backend should implement the same canonical semantics, with explicit target limitations. A shared conformance suite should cover ownership, effects, actor behavior and cancellation.</p><p><strong>Discussion:</strong> Report VERIFIED, PARTIAL, FAILED, NOT_EXECUTED, UNSUPPORTED or NOT_IMPLEMENTED based on evidence, not repository count.</p></div>
 </section>
 
-<!-- 18 -->
-<section id="slide-18" class="statement" aria-labelledby="title-18">
-<p class="eyebrow">ATTO / 18 · DISCUSSION</p>
-<h1 id="title-18" tabindex="-1">Where should we focus next?</h1>
+<!-- 17 -->
+<section id="slide-17" class="statement" aria-labelledby="title-17">
+<p class="eyebrow">ATTO / 17 · DISCUSSION</p>
+<h1 id="title-17" tabindex="-1">Where should we focus next?</h1>
 <p class="lead">We cannot do everything at once.</p>
 <div class="cards">
 <div class="card"><span class="tag">PICK ONE</span><p>Which compiler becomes production-ready first?</p></div>
@@ -437,10 +421,10 @@ worker.send(copy! jobs[0])  // original stays in jobs</code></pre>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>Discussion:</strong> Leave the meeting with one concrete next deliverable and one owner.</p></div>
 </section>
 
-<!-- 19 -->
-<section id="slide-19" aria-labelledby="title-19">
-<p class="eyebrow">ATTO / 19 · HOMEWORK</p>
-<h1 id="title-19" tabindex="-1">Homework: understand the machine</h1>
+<!-- 18 -->
+<section id="slide-18" aria-labelledby="title-18">
+<p class="eyebrow">ATTO / 18 · HOMEWORK</p>
+<h1 id="title-18" tabindex="-1">Homework: understand the machine</h1>
 <p class="lead">Learn why safe concurrency and fast memory access are difficult.</p>
 <div class="cards two">
 <div class="card blue"><span class="tag">MEMORY</span><h3>Caches and layout</h3><p>CPU caches and locality; <span class="kw">AoS</span> vs <span class="kw">SoA</span>; why a column scan beats a pointer chase.</p></div>
@@ -451,10 +435,10 @@ worker.send(copy! jobs[0])  // original stays in jobs</code></pre>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Compare AoS and SoA using cache locality; study borrow checking and actor isolation; compare M:N scheduling in Go, Java virtual threads and Rust async tasks.</p><p><strong>Discussion:</strong> Bring back one small benchmark or example to share with the team.</p></div>
 </section>
 
-<!-- 20 -->
-<section id="slide-20" aria-labelledby="title-20">
-<p class="eyebrow">ATTO / 20</p>
-<h1 id="title-20" tabindex="-1">Tools that understand Atto</h1>
+<!-- 19 -->
+<section id="slide-19" aria-labelledby="title-19">
+<p class="eyebrow">ATTO / 19</p>
+<h1 id="title-19" tabindex="-1">Tools that understand Atto</h1>
 <p class="lead">Imagine an agent that knows our symbols, types and repository relationships.</p>
 <div class="cards">
 <div class="card blue"><span class="tag">INDEX</span><h2>atto-index.rs</h2><p>Code indexing and navigation: definitions, references, dependency graphs.</p></div>
@@ -465,10 +449,10 @@ worker.send(copy! jobs[0])  // original stays in jobs</code></pre>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>atto-index.rs should make code navigation and semantic queries reliable. atto-mcp can expose those capabilities through controlled tool interfaces.</p><p><strong>Discussion:</strong> Start with find-definition, references and dependency queries; measure accuracy and enforce permissions.</p></div>
 </section>
 
-<!-- 21 -->
-<section id="slide-21" class="dense" aria-labelledby="title-21">
-<p class="eyebrow">ATTO / 21</p>
-<h1 id="title-21" tabindex="-1">What should we build to prove Atto?</h1>
+<!-- 20 -->
+<section id="slide-20" class="dense" aria-labelledby="title-20">
+<p class="eyebrow">ATTO / 20</p>
+<h1 id="title-20" tabindex="-1">What should we build to prove Atto?</h1>
 <p class="lead">Real demos that show why someone would choose Atto over an existing stack.</p>
 <div class="cards four">
 <div class="card"><span class="tag">MESSAGING</span><h3>Message queues</h3><p>Durable delivery, bounded backpressure, acks, retries and crash recovery.</p></div>
@@ -483,10 +467,10 @@ worker.send(copy! jobs[0])  // original stays in jobs</code></pre>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>The multiplayer game server makes hot deploy visible: players stay connected while the rules change underneath them. The GPU simulation shows Atto is not only a backend language. The KV store demonstrates correctness under real failure conditions with a defined failure model.</p><p>These are proof-of-concept targets, not existing products or verified superiority claims. Publish reproducible workloads, resource measurements and failure-injection results. See <a href="https://developers.cloudflare.com/durable-objects/concepts/what-are-durable-objects/">Durable Objects</a>, <a href="https://hexdocs.pm/phoenix/overview.html">Phoenix</a> and <a href="https://docs.temporal.io/">Temporal</a> for comparison.</p></div>
 </section>
 
-<!-- 22 -->
-<section id="slide-22" class="statement" aria-labelledby="title-22">
-<p class="eyebrow">ATTO / 22</p>
-<h1 id="title-22" tabindex="-1">Our engineering oath</h1>
+<!-- 21 -->
+<section id="slide-21" class="statement" aria-labelledby="title-21">
+<p class="eyebrow">ATTO / 21</p>
+<h1 id="title-21" tabindex="-1">Our engineering oath</h1>
 <p class="lead"><span class="hot">First, do no harm.</span></p>
 <ul class="points">
 <li>Protect <b>users</b>, <b>data</b> and <b>system integrity</b>.</li>
@@ -496,10 +480,10 @@ worker.send(copy! jobs[0])  // original stays in jobs</code></pre>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>A compiler bug can silently corrupt user programs. A runtime bug can lose state. A security bug can expose data. Treat these consequences as real even before we have customers.</p><p><strong>Discussion:</strong> Disclose defects, preserve evidence and never claim a proof or test result we do not have.</p></div>
 </section>
 
-<!-- 23 -->
-<section id="slide-23" aria-labelledby="title-23">
-<p class="eyebrow">ATTO / 23</p>
-<h1 id="title-23" tabindex="-1">It is better to wait than ship uncertainty</h1>
+<!-- 22 -->
+<section id="slide-22" aria-labelledby="title-22">
+<p class="eyebrow">ATTO / 22</p>
+<h1 id="title-22" tabindex="-1">It is better to wait than ship uncertainty</h1>
 <p class="lead">Speed is useful only when we know what we are changing.</p>
 <div class="cards">
 <div class="card"><span class="tag">DRAFT</span><h3>Experiment freely</h3><p>Use draft PRs for unfinished work. A draft is a safe place to be wrong.</p></div>
@@ -510,6 +494,6 @@ worker.send(copy! jobs[0])  // original stays in jobs</code></pre>
 </section>
 
 </main>
-<footer><button id="prev" type="button">← Previous</button><output id="count" aria-live="polite">1 / 23</output><progress id="progress" value="1" max="23" aria-label="Slide progress"></progress><button id="next" type="button">Next →</button><button id="full" type="button">Fullscreen</button></footer>
+<footer><button id="prev" type="button">← Previous</button><output id="count" aria-live="polite">1 / 22</output><progress id="progress" value="1" max="22" aria-label="Slide progress"></progress><button id="next" type="button">Next →</button><button id="full" type="button">Fullscreen</button></footer>
 </body>
 </html>
