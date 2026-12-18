@@ -552,3 +552,4 @@ h1, .dense h1 { margin: .45em 0 .5em; }
 .callout { margin: 1.6rem 0; }
 .table-wrap { margin: 0 0 1.4rem; }
 .context, .dense .context { margin-top: 2rem; }
+.context.one-col { columns: 1; } .context.one-col li { margin: 0 0 .3rem; }
