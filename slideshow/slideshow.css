@@ -474,7 +474,7 @@ h1 { margin: .3em 0 .22em; }
 .cards { margin: .7rem 0; }
 .context { margin-top: .9rem; font-size: clamp(.8rem, 1.05vw, .92rem); line-height: 1.48; }
 .context p { margin-bottom: .55rem; }
-.table-wrap.scroll { max-height: 44vh; }
+.table-wrap.scroll { max-height: 48.4vh; }
 .dense .data-table th, .dense .data-table td { padding: .22rem .6rem; }
 .dense .context { margin-top: .7rem; }
 .tenant-diagram .actor-grid div { padding: .25rem; }
