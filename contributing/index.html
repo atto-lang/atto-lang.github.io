@@ -170,6 +170,16 @@
         <p><strong>Contributor exercise:</strong> Define the target triple and ABI, compile an unchanged guest and inspect the artifact before running it. Check static dispatch, complete imports, error/cleanup paths and absence of a hidden interpreter or JIT fallback. Cross-compilation is not execution: record the native or Wasm runner and target-specific results.</p>
       </section>
 
+      <section class="contrib-card" id="linkage">
+        <h2>Linking dependencies and dispatching calls</h2>
+        <p>Full AOT supports all four combinations on capable targets. Linkage determines where compiled code comes from. Dispatch selects which compiled implementation runs.</p>
+        <table><thead><tr><th>Dependency</th><th>Static dispatch</th><th>Dynamic dispatch</th></tr></thead><tbody>
+          <tr><th>Statically linked</th><td>Fixed function in the executable</td><td>Receiver selects a prelinked method</td></tr>
+          <tr><th>Dynamically linked</th><td>Fixed import from a precompiled library</td><td>Receiver selects an admitted library method</td></tr>
+        </tbody></table>
+        <p>Sealed builds keep guest dependencies static while allowing bounded method selection. Mixed builds choose linkage per dependency. Verify precompiled modules before initialization. Only actors qualify for live replacement.</p>
+      </section>
+
       <section class="contrib-card" id="jit" data-keywords="jit cranelift dynamic tooling indexing debugging coverage profiling instrumentation probes enable masks attoc --index">
         <h2><span class="contrib-num">7</span>JIT options and dynamic-tooling surfaces</h2>
         <p>JIT may only optimize existing compiled paths or instrument authorized side effects such as logs and traces. Run the same image with JIT disabled first. Exercise probe removal and guard failure. Resume compiled code without repeating a send, losing a required log or bypassing cleanup. Historical JIT-only experiments do not qualify.</p>
