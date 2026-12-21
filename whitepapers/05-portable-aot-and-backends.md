@@ -74,7 +74,9 @@ The boundary is not always obvious. Memory layout and scheduling can affect obse
 
 AOT compilation moves code generation before program execution. It benefits from statically known types, callable targets, object layouts, and effect contracts. Unrestricted reflection, arbitrary dynamic loading, runtime-generated code, and open-ended dynamic dispatch complicate this model.
 
-AttoLang's design should therefore make dynamic capabilities explicit and bounded. Generic specialization, hygienic macros, and compile-time transformation can offer extensibility without requiring arbitrary runtime code generation. Where runtime JIT is allowed for untrusted or dynamic workloads, it should be described as a separately governed execution mode rather than presented as evidence of static AOT.
+AttoLang's design should therefore make dynamic capabilities explicit and bounded. Generic specialization, hygienic macros, and compile-time transformation can offer extensibility without requiring arbitrary runtime code generation. Every supported Atto deployment requires **full guest AOT**, including development, tests and debugging. OresVM hosts compiled code and owns scheduling, isolation and lifecycle. It must never interpret Atto source, AST, IR or bytecode. Every reachable path must work with JIT disabled. Reject unsupported programs before executable output.
+
+Only optional optimization of existing AOT code and authorized instrumentation of side effects (such as logging and tracing) may use JIT. Never use it for initial compilation, missing targets or recovery. Sealed builds disable JIT entirely. Preserve application effects and cleanup when probes are disabled, refused or removed. Qualify zero guest tracing GC and process zero GC independently.
 
 AOT does not eliminate the need for runtime services. Scheduling, timers, I/O readiness, actor mailboxes, memory admission, and capability checks may remain runtime responsibilities even when guest code is fully compiled ahead of time.
 

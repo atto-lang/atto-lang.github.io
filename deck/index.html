@@ -119,12 +119,12 @@
           <div class="slide-main">
             <p class="eyebrow">05 / EXECUTION STRATEGY</p>
             <h2 id="slide-6-title">Actor ergonomics.<br><span class="gradient-text">Native-code ambition.</span></h2>
-            <p class="slide-lead">Atto is targeting AOT-native execution for major runtimes, with selective JIT and hot-loading strategies where they provide value.</p>
+            <p class="slide-lead">Atto requires full guest AOT everywhere. Optional JIT can optimize compiled paths or instrument logs and traces.</p>
             <div class="runtime-table" role="table" aria-label="Execution model comparison">
               <div class="runtime-row runtime-head" role="row"><span role="columnheader">SYSTEM</span><span role="columnheader">EXECUTION MODEL</span><span role="columnheader">DESIGN TRADEOFF</span></div>
               <div class="runtime-row" role="row"><strong role="cell">Erlang / OTP</strong><span role="cell">Compiled BEAM bytecode + JIT</span><span role="cell">Mature soft realtime, resilience, dynamic runtime</span></div>
               <div class="runtime-row" role="row"><strong role="cell">Rust</strong><span role="cell">Typically native ahead-of-time</span><span role="cell">Predictability and performance, actors via libraries</span></div>
-              <div class="runtime-row highlight-row" role="row"><strong role="cell">AttoPL <small>target</small></strong><span role="cell">Native AOT + selected JIT tiers</span><span role="cell">Actor semantics with low runtime overhead</span></div>
+              <div class="runtime-row highlight-row" role="row"><strong role="cell">AttoPL <small>target</small></strong><span role="cell">Full guest AOT</span><span role="cell">Actor semantics with low runtime overhead</span></div>
             </div>
             <p class="fine-print">BEAM is not simply “interpreted”: Erlang/OTP includes a native-code JIT. Performance depends on workload; no benchmark win is claimed here.</p>
           </div>
