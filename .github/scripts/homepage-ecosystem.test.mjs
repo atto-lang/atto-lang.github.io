@@ -77,3 +77,6 @@ test('official atto logo and square mark are present in every public navigation'
   assert.match(packager, /'assets\/atto-mark\.svg'/);
 });
 
+test('homepage exposes the blog in primary navigation', () => {
+  assert.ok(homepage.includes('<a href="./blog/">Blog</a>'));
+});

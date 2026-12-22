@@ -444,6 +444,8 @@ export function validateLogoPng(bytes, name) {
 
 export const PUBLICATION_ASSETS = Object.freeze([
   'index.html',
+  'blog/index.html',
+  'blog/five-benefits-of-actors.html',
   'atto-the-pl/index.html',
   'comparisons/index.html',
   'comparisons/comparisons.css',

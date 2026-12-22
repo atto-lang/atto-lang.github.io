@@ -49,6 +49,8 @@ test('publishes only reviewed assets with a digest manifest', async t => {
   assert.ok(Object.hasOwn(r.assets, 'whitepapers/11-async-programming-and-structured-concurrency.html'));
   assert.ok(Object.hasOwn(r.assets, 'whitepapers/assets/11-structured-concurrency.svg'));
   assert.ok(Object.hasOwn(r.assets, 'index.html'));
+  assert.ok(Object.hasOwn(r.assets, 'blog/index.html'));
+  assert.ok(Object.hasOwn(r.assets, 'blog/five-benefits-of-actors.html'));
   await assert.rejects(readFile(join(f.outputRoot,'_site/whitepapers/unreviewed.html')),/ENOENT/);
 });
 test('rejects compiler mismatches and unapproved digest', async t => {
