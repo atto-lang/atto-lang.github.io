@@ -19,20 +19,20 @@ test('slideshow-2 is an exact allowlisted asset set', () => {
   }
 });
 
-test('fourteen uniquely numbered, labelled slides with matching footer', () => {
+test('fifteen uniquely numbered, labelled slides with matching footer', () => {
   const ids = [...html.matchAll(/<section id="slide-([0-9]+)"/g)].map(m => Number(m[1]));
-  assert.deepEqual(ids, Array.from({ length: 14 }, (_, i) => i + 1));
+  assert.deepEqual(ids, Array.from({ length: 15 }, (_, i) => i + 1));
   for (const i of ids) {
     assert.match(html, new RegExp('aria-labelledby="title-' + i + '"'));
     assert.match(html, new RegExp('<h1 id="title-' + i + '" tabindex="-1">'));
     assert.match(html, new RegExp('ATTO / ' + String(i).padStart(2, '0')));
   }
-  assert.match(html, /<output id="count" aria-live="polite">1 \/ 14<\/output>/);
-  assert.match(html, /max="14"/);
+  assert.match(html, /<output id="count" aria-live="polite">1 \/ 15<\/output>/);
+  assert.match(html, /max="15"/);
 });
 
-test('slide 4 explains why Deno Deploy could not succeed, honestly', () => {
-  const deno = html.slice(html.indexOf('id="slide-4"'), html.indexOf('id="slide-5"'));
+test('slide 5 explains why Deno Deploy could not succeed, honestly', () => {
+  const deno = html.slice(html.indexOf('id="slide-5"'), html.indexOf('id="slide-6"'));
   assert.match(deno, /Deno Deploy/);
   assert.match(deno, /April 2027/);
   assert.match(deno, /deno\.com\/blog\/cloudflare/);
@@ -42,7 +42,7 @@ test('slide 4 explains why Deno Deploy could not succeed, honestly', () => {
 });
 
 test('final slide assigns every developer to two compilers, first names only', () => {
-  const assign = html.slice(html.indexOf('id="slide-14"'), html.indexOf('</main>'));
+  const assign = html.slice(html.indexOf('id="slide-15"'), html.indexOf('</main>'));
   const devs = ['Abishek', 'Anas A.', 'Anton FS', 'Kirtika G.', 'Ganesh B.', 'Marcell W.', 'Muzzamil H.', 'Qasim H.'];
   for (const dev of devs) assert.match(assign, new RegExp(dev.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   for (const repo of ['rs', 'llvm', 'cranelift', 'java', 'net', 'js', 'rust', 'forge'])
@@ -53,6 +53,12 @@ test('final slide assigns every developer to two compilers, first names only', (
   for (const full of ['Abhishek', 'Anas Achouri', 'Force Security', 'G Kirtika', 'Ganesh Kumar B', 'Marcell Winkler', 'Muzzamil Hissan', 'Qasim Hassan'])
     assert.doesNotMatch(html, new RegExp(full));
   assert.match(assign, /Who owns what/);
+});
+
+test('slide 3 explains five market forces and Atto responses', () => {
+  const slide = html.slice(html.indexOf('id="slide-3"'), html.indexOf('id="slide-4"'));
+  assert.equal([...slide.matchAll(/<tr><th scope="row">/g)].length, 5);
+  for (const phrase of ['Hardware is still expensive', 'AI agents', 'TenantVMs', 'AOT hot deployment', 'self-hosted']) assert.ok(slide.includes(phrase));
 });
 
 test('vision preserves trend chart and engineering proof', () => {
