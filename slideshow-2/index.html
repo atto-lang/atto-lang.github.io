@@ -373,7 +373,137 @@ val conn = take! socket;</code></pre>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>The ontology is a versioned, typed desired-state graph, not a dump of mutable actor state. Compile and validate it before activation; preserve durable identities across revisions. Reconciliation must be idempotent, authorized, observable and recoverable. Bootstrap and distributed authority require explicit protocols; no claim of completed implementation.</p></div>
 </section>
 
+<!-- 25 -->
+<section id="slide-25" aria-labelledby="title-25">
+<p class="eyebrow">ATTO / 25 · PART 3 · OPEN INFRA</p>
+<h1 id="title-25" tabindex="-1">Three ideas, one architecture</h1>
+<p class="lead">workerd runs code. Durable Objects give state an identity. celld explores simpler self-hosted distribution.</p>
+<div class="cards">
+<div class="card blue"><span class="tag">WORKERD</span><h3>Execution</h3><p>A self-hostable Workers runtime, with request handling and isolate-based execution.</p></div>
+<div class="card red"><span class="tag">DURABLE OBJECTS</span><h3>Stateful identity</h3><p>Address a logical object that coordinates requests and owns durable state.</p></div>
+<div class="card blue"><span class="tag">CELLD</span><h3>Distributed substrate</h3><p>Explore a simpler operational substrate for Workers and Durable Objects.</p></div>
+</div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Atto aims to integrate analogous capabilities into an actor-native, AOT programming model. These are complementary inspirations, not claims of API compatibility. <a href="https://github.com/cloudflare/workerd">workerd</a> · <a href="https://developers.cloudflare.com/durable-objects/">Durable Objects</a>.</p></div>
+</section>
+
+<!-- 26 -->
+<section id="slide-26" aria-labelledby="title-26">
+<p class="eyebrow">ATTO / 26 · PART 3 · OPEN INFRA</p>
+<h1 id="title-26" tabindex="-1">From a Worker to an actor</h1>
+<p class="lead">Request handling and stateful computation should compose in the same language.</p>
+<div class="cards">
+<div class="card blue"><span class="tag">INGRESS</span><h3>HTTP actor</h3><p>Accept requests and route them to typed actor identities.</p></div>
+<div class="card red"><span class="tag">STATE</span><h3>Durable actor</h3><p>Serialize state transitions within an actor turn; persist according to its contract.</p></div>
+<div class="card blue"><span class="tag">ISOLATION</span><h3>TenantVM</h3><p>Run untrusted guests in WASM TenantVMs; trusted actors use native heaps under their trust profile.</p></div>
+</div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>OresVM hosts the scheduler; it is not an interpreter. Full AOT is the target. Tenant isolation, quotas and capability enforcement are explicit; an actor heap alone is not a security sandbox.</p></div>
+</section>
+
+<!-- 27 -->
+<section id="slide-27" aria-labelledby="title-27">
+<p class="eyebrow">ATTO / 27 · PART 3 · OPEN INFRA</p>
+<h1 id="title-27" tabindex="-1">A Durable Object is a starting point</h1>
+<p class="lead">A durable actor is a logical identity, a protocol, a lifecycle and persistent state.</p>
+<div class="cards">
+<div class="card blue"><span class="tag">ADDRESS</span><h3>Room / 42</h3><p>Resolve an actor by typed identity, not by IP address.</p></div>
+<div class="card red"><span class="tag">ACTIVATE</span><h3>Wake on demand</h3><p>Restore state when needed; hibernate inactive actors to release memory.</p></div>
+<div class="card blue"><span class="tag">COORDINATE</span><h3>One authority</h3><p>Serialize authoritative state transitions; fence stale owners during relocation.</p></div>
+</div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Durability is not automatic exactly-once delivery. Specify acknowledgements, deduplication, persistence boundaries and recovery. Suspension and reentrancy must preserve the declared state invariants.</p></div>
+</section>
+
+<!-- 28 -->
+<section id="slide-28" aria-labelledby="title-28">
+<p class="eyebrow">ATTO / 28 · PART 3 · OPEN INFRA</p>
+<h1 id="title-28" tabindex="-1">The celld lesson: simplify operations</h1>
+<p class="lead">Start with the smallest useful infrastructure unit, then add capacity.</p>
+<div class="cards">
+<div class="card blue"><span class="tag">BOOTSTRAP</span><h3>One executable</h3><p>Start an AOT Atto infrastructure process with its validated ontology.</p></div>
+<div class="card red"><span class="tag">PERSIST</span><h3>Choose storage</h3><p>Local disk or an appropriate open storage adapter; define the durability contract.</p></div>
+<div class="card blue"><span class="tag">EXPAND</span><h3>Join more nodes</h3><p>Discover peers, establish authority and distribute actors under placement policies.</p></div>
+</div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>A simple installation does not remove the need for consensus, fencing, backup, networking or observability. Object storage is not automatically a transactional database or a consensus service.</p></div>
+</section>
+
+<!-- 29 -->
+<section id="slide-29" aria-labelledby="title-29">
+<p class="eyebrow">ATTO / 29 · PART 3 · OPEN INFRA</p>
+<h1 id="title-29" tabindex="-1">The infrastructure is a living actor graph</h1>
+<p class="lead">The router, queue and workflow engine are actors too — not mandatory external products.</p>
+<div class="cards">
+<div class="card blue"><span class="tag">CONTROL</span><h3>Reconciler actors</h3><p>Observe desired state, plan authorized transitions and record outcomes.</p></div>
+<div class="card red"><span class="tag">DATA</span><h3>Infrastructure actors</h3><p>Route, queue, store, replicate and execute workflows through typed protocols.</p></div>
+<div class="card blue"><span class="tag">APPLICATION</span><h3>Business actors</h3><p>Rooms, carts and agents use the same identity and lifecycle model.</p></div>
+</div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Control-plane authority must be bootstrapped and protected from circular dependencies. Application and infrastructure actors need not share a trust domain. A process crash is a shared failure domain.</p></div>
+</section>
+
+<!-- 30 -->
+<section id="slide-30" aria-labelledby="title-30">
+<p class="eyebrow">ATTO / 30 · PART 3 · OPEN INFRA</p>
+<h1 id="title-30" tabindex="-1">One ontology, three deployment sizes</h1>
+<p class="lead">The logical infrastructure remains stable while its physical placement changes.</p>
+<div class="cards">
+<div class="card blue"><span class="tag">LAPTOP</span><h3>Local</h3><p>One process, local durable storage, explicitly declared single-node guarantees.</p></div>
+<div class="card red"><span class="tag">PRIVATE CLUSTER</span><h3>Self-hosted</h3><p>Multiple processes, independent failure domains and replicated state.</p></div>
+<div class="card blue"><span class="tag">FLEET</span><h3>Managed or independent</h3><p>Shard both infrastructure and application actors; add ingress capacity and rebalance.</p></div>
+</div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Use explicit topology profiles when guarantees differ. Never silently reduce replication or availability. <a href="https://github.com/atto-lang/atto-spec/pull/1015">Ontology specification proposal</a> · <a href="https://github.com/atto-lang/atto-platform-conformance/pull/2361">Conformance proposal</a>.</p></div>
+</section>
+
+<!-- 31 -->
+<section id="slide-31" aria-labelledby="title-31">
+<p class="eyebrow">ATTO / 31 · PART 3 · OPEN INFRA</p>
+<h1 id="title-31" tabindex="-1">Follow a chat room through failure</h1>
+<p class="lead">The application addresses Room 42. The runtime resolves its current authorized placement.</p>
+<div class="cards">
+<div class="card blue"><span class="tag">BEFORE</span><h3>Node A owns Room 42</h3><p>Persist acknowledged state according to the declared durability policy.</p></div>
+<div class="card red"><span class="tag">FAILURE</span><h3>Fence the old owner</h3><p>Acquire authority only with the required quorum; reject stale epochs.</p></div>
+<div class="card blue"><span class="tag">RECOVERY</span><h3>Node B activates Room 42</h3><p>Restore durable state and route requests to the same logical identity.</p></div>
+</div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Test crash boundaries, network partitions, retries and duplicates. If authority cannot be established, report unavailability rather than risk split brain. Migration is not a promise of zero downtime.</p></div>
+</section>
+
+<!-- 32 -->
+<section id="slide-32" aria-labelledby="title-32">
+<p class="eyebrow">ATTO / 32 · PART 3 · OPEN INFRA</p>
+<h1 id="title-32" tabindex="-1">Open infrastructure is a product strategy</h1>
+<p class="lead">Make local hosting the adoption path, self-hosting the ownership path and managed hosting an option.</p>
+<div class="cards">
+<div class="card blue"><span class="tag">DEVELOPER</span><h3>Start without a cloud account</h3><p>Run a useful stateful service locally with reproducible commands.</p></div>
+<div class="card red"><span class="tag">OPERATOR</span><h3>Own the deployment</h3><p>Choose machines, storage, networking and operational policies.</p></div>
+<div class="card blue"><span class="tag">PROVIDER</span><h3>Offer managed capacity</h3><p>Sell convenience and operations, not mandatory access to the programming model.</p></div>
+</div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>The goal is portable semantics, not identical performance or availability on every topology. Independent operation and data export must be demonstrated.</p></div>
+</section>
+
+<!-- 33 -->
+<section id="slide-33" aria-labelledby="title-33">
+<p class="eyebrow">ATTO / 33 · PART 3 · OPEN INFRA</p>
+<h1 id="title-33" tabindex="-1">Prove the whole story</h1>
+<p class="lead">A single stateful application must graduate from one process to a fleet without a rewrite.</p>
+<div class="cards">
+<div class="card blue"><span class="tag">DEMO 1</span><h3>Local durable chat</h3><p>Run router, rooms and persistence in one process; restart and recover.</p></div>
+<div class="card red"><span class="tag">DEMO 2</span><h3>Self-hosted cluster</h3><p>Add nodes, shard rooms and infrastructure actors, inject a failure.</p></div>
+<div class="card blue"><span class="tag">DEMO 3</span><h3>Independent deployment</h3><p>Repeat on another infrastructure provider; compare recovery, latency, memory and cost.</p></div>
+</div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Publish commands, ontology revisions, backend versions and evidence. Require full AOT, zero-GC-capable execution, bounded resources, stable identity and explicit failure semantics. These are milestones, not completed features.</p></div>
+</section>
+
+<!-- 34 -->
+<section id="slide-34" aria-labelledby="title-34">
+<p class="eyebrow">ATTO / 34 · PART 3 · OPEN INFRA</p>
+<h1 id="title-34" tabindex="-1">The language is the platform</h1>
+<p class="lead">Atto Open Infra: the process is the infrastructure; the ontology is its contract.</p>
+<div class="cards">
+<div class="card blue"><span class="tag">LANGUAGE</span><h3>Atto</h3><p>Typed actor protocols, ownership, effects and supervision.</p></div>
+<div class="card red"><span class="tag">RUNTIME</span><h3>OresVM</h3><p>Scheduling, actor lifecycle, isolation and portable AOT execution.</p></div>
+<div class="card blue"><span class="tag">INFRASTRUCTURE</span><h3>Open Infra</h3><p>Durability, placement, reconciliation and independent operation.</p></div>
+</div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>The ambition is to make distributed stateful computation as approachable as asynchronous I/O became with Node.js, while keeping operational guarantees explicit. Start small, scale by actors, own the infrastructure.</p></div>
+</section>
+
 </main>
-<footer><button id="prev" type="button">← Previous</button><output id="count" aria-live="polite">1 / 24</output><progress id="progress" value="1" max="24" aria-label="Slide progress"></progress><button id="next" type="button">Next →</button><button id="full" type="button">Fullscreen</button></footer>
+<footer><button id="prev" type="button">← Previous</button><output id="count" aria-live="polite">1 / 34</output><progress id="progress" value="1" max="34" aria-label="Slide progress"></progress><button id="next" type="button">Next →</button><button id="full" type="button">Fullscreen</button></footer>
 </body>
 </html>
