@@ -20,7 +20,7 @@
 <h1 id="title-1" tabindex="-1">Stay. Build. Ship.</h1>
 <p class="lead">This deck is not the vision. It is the <mark>assignment</mark>: one compiler you lead, one you support, one task you can finish this week.</p>
 <div class="cards">
-<div class="card blue"><span class="tag">YOUR NAME</span><h3>On slide 3</h3><p>Every developer here owns exactly <b>two</b> compilers — one as lead, one as support. No single-owner compilers.</p></div>
+<div class="card blue"><span class="tag">YOUR NAME</span><h3>On slide 4</h3><p>Every developer here owns exactly <b>two</b> compilers — one as lead, one as support. No single-owner compilers.</p></div>
 <div class="card red"><span class="tag">FIRST TASK</span><h3>7 days, not 7 months</h3><p>One small, verifiable task per lead compiler. Done means a PR, a test, or a recorded result — not a plan.</p></div>
 <div class="card blue"><span class="tag">WEEKLY</span><h3>Demo, don't report</h3><p>Show the thing running in the group chat. If it doesn't run, show the diagnostic. Both are progress.</p></div>
 </div>
@@ -29,9 +29,26 @@
 </section>
 
 <!-- 02 -->
-<section id="slide-2" aria-labelledby="title-2">
-<p class="eyebrow">ATTO / 02</p>
-<h1 id="title-2" tabindex="-1">Why stay?</h1>
+<section id="slide-2" class="dense" aria-labelledby="title-2">
+<p class="eyebrow">ATTO / 02 · WHY ATTO</p>
+<h1 id="title-2" tabindex="-1">Deno Deploy proved the demand — then hit its ceiling</h1>
+<p class="lead">Deploy made hosting JavaScript feel instant. It could not make a <mark>stateful, long-lived service</mark> a first-class citizen — so on 9 October 2026 the Deno team joined Cloudflare and <mark>Deno Deploy was sunset in April 2027</mark>. Atto starts from that gap.</p>
+<div class="table-wrap" role="region" aria-label="What Deno Deploy could not solve, and Atto's bet"><table class="data-table">
+<thead><tr><th scope="col">What Deno Deploy hit</th><th scope="col">Why, in its own model</th><th scope="col">Atto's bet — design target, not a claim</th></tr></thead>
+<tbody>
+<tr><th scope="row">Apps start on a request, stop when idle</th><td>Serverless lifecycle: started on demand, <code>SIGINT</code> then <code>SIGKILL</code> after 5s–10 min idle, instances evictable. State lives in the instance, not in the language.</td><td><b>Actors stay alive.</b> One owner per heap, supervised restart, state that survives an upgrade — not a request-scoped process.</td></tr>
+<tr><th scope="row">Scale = more isolated instances</th><td>Each instance is isolated and shares no CPU, memory or disk. Tenants are separate boxes, not neighbours in one process.</td><td><b>TenantVMs.</b> Many tenants in one OS process, each with its own supervisor, heap and budgets — upgrade one tenant, leave the others running.</td></tr>
+<tr><th scope="row">Deploying meant a new version, not a live upgrade</th><td>Shipping code meant starting a fresh instance, not upgrading a live, stateful service in place.</td><td><b>Hot deploy.</b> Diff, verify, migrate state at a safe point, switch dispatch — the actor never stops. Smallest proof first: slide 13.</td></tr>
+<tr><th scope="row">Runtime and hosting were two layers</th><td>Operating Deploy meant multiple public clouds, databases and deeply entangled services underneath a simple dashboard — Ryan Dahl's own account of why he moved to <code>celld</code>.</td><td><b>One language, one runtime, one deploy model.</b> Ownership, protocols and state schemas checked by the compiler, not assembled per app.</td></tr>
+</tbody></table></div>
+<p class="callout"><b>HONESTY</b>Deno Deploy was good at what it was for: fast, secure, request-scoped JavaScript at the edge. Atto is not a replacement for it yet — every row above is a design target. The bet is that the next platform needs stateful actors in the language, not bolted on after the runtime.</p>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>Sources:</strong> <a href="https://deno.com/blog/cloudflare">Ryan Dahl, “Deno is joining Cloudflare” (9 Oct 2026)</a> — the team would put future work into a shared platform rather than a separate runtime and hosting service; Deno Deploy continued for six months before shutting down. <a href="https://docs.deno.com/deploy/">Deno Deploy docs</a> — “will be sunset in April 2027”. <a href="https://docs.deno.com/deploy/reference/runtime/">Runtime lifecycle</a> — apps are not always running, are stopped after idle, and can be evicted.</p><p><strong>What we keep from Deno:</strong> explicit host permissions (<code>--allow-net</code>, <code>--allow-read</code>) and the idea that security should be a property of the runtime, not a convention. Deck 1's PL survey already credits Deno for that.</p><p><strong>Discussion:</strong> Did you build on Deno Deploy? What broke when an app went idle, was evicted, or needed a live upgrade? That experience is the spec for slides 13–14.</p></div>
+</section>
+
+<!-- 03 -->
+<section id="slide-3" aria-labelledby="title-3">
+<p class="eyebrow">ATTO / 03</p>
+<h1 id="title-3" tabindex="-1">Why stay?</h1>
 <p class="lead">Three reasons that are about <mark>you</mark>, not about the roadmap.</p>
 <div class="cards">
 <div class="card blue"><span class="tag">NO SINGLE POINT OF FAILURE</span><h3>Two owners per compiler</h3><p>Every compiler has a lead and a support owner. If one of you is blocked, sick, or busy, the other keeps it moving. Nobody is irreplaceable — and nobody is alone.</p></div>
@@ -41,10 +58,10 @@
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>Retention is a design problem.</strong> People leave projects where work is invisible, ownership is ambiguous, or the first task is “fix the compiler”. This deck fixes all three: named ownership, a 7-day first task, and a weekly demo.</p><p><strong>Credit:</strong> leads get the first PR and the demo slot; support owners get the parity check and the second review. Both are recorded. Both count.</p><p><strong>Discussion:</strong> What would make you stop? Name it now, while we can still change the assignment.</p></div>
 </section>
 
-<!-- 03 -->
-<section id="slide-3" class="dense" aria-labelledby="title-3">
-<p class="eyebrow">ATTO / 03 · ASSIGNMENTS</p>
-<h1 id="title-3" tabindex="-1">Who owns what</h1>
+<!-- 04 -->
+<section id="slide-4" class="dense" aria-labelledby="title-4">
+<p class="eyebrow">ATTO / 04 · ASSIGNMENTS</p>
+<h1 id="title-4" tabindex="-1">Who owns what</h1>
 <p class="lead">8 developers · 8 compilers · <mark>each dev owns 2</mark> (1 lead + 1 support) · <mark>each compiler has 2 owners</mark>.</p>
 <div class="table-wrap" role="region" aria-label="Compiler assignments"><table class="data-table assign-table">
 <caption class="sr-only">Developer assignments: lead compiler, support compiler, and first 7-day task</caption>
@@ -63,10 +80,10 @@
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>How the table was built:</strong> compilers are listed in a fixed order; each developer leads one and supports the next one in the cycle. That gives every compiler exactly one lead and one support, and every developer exactly two compilers — no favourites, no gaps. Swap freely in the chat if a pairing doesn't fit.</p><p><strong>Names only:</strong> personal email addresses are deliberately not published on this public page. Reach people in the Google Chat linked on slide 1.</p><p><strong>Discussion:</strong> Confirm your lead and support in the chat, or propose a swap. Unconfirmed assignments are not assignments.</p></div>
 </section>
 
-<!-- 04 -->
-<section id="slide-4" aria-labelledby="title-4">
-<p class="eyebrow">ATTO / 04</p>
-<h1 id="title-4" tabindex="-1">Lead and support: two jobs, not one</h1>
+<!-- 05 -->
+<section id="slide-5" aria-labelledby="title-5">
+<p class="eyebrow">ATTO / 05</p>
+<h1 id="title-5" tabindex="-1">Lead and support: two jobs, not one</h1>
 <div class="cards two">
 <div class="card red"><span class="tag">LEAD</span><h3>Owns the first PR</h3><p>Builds it, runs it, writes the first test, opens the PR, and demos it. The lead is the person other people ask when the compiler breaks.</p></div>
 <div class="card blue"><span class="tag">SUPPORT</span><h3>Owns the second pair of eyes</h3><p>Reviews the lead's PR, runs the same example on their own compiler, and reports parity or divergence. If the lead is blocked for more than 3 days, the support owner picks up the task — not a new person.</p></div>
@@ -75,10 +92,10 @@
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>Why pairs?</strong> Single-owner compilers die when one person goes quiet. Pairs survive holidays, burnout and bad weeks — and they cross-train the team on two backends each.</p><p><strong>Rotation:</strong> leads rotate monthly if the pair agrees. Rotation is how a support owner becomes a lead without a fight over territory.</p><p><strong>Discussion:</strong> Who is your pair? Post your lead + support pairing in the chat and confirm the other person agrees.</p></div>
 </section>
 
-<!-- 05 -->
-<section id="slide-5" aria-labelledby="title-5">
-<p class="eyebrow">ATTO / 05</p>
-<h1 id="title-5" tabindex="-1">Your first 7 days</h1>
+<!-- 06 -->
+<section id="slide-6" aria-labelledby="title-6">
+<p class="eyebrow">ATTO / 06</p>
+<h1 id="title-6" tabindex="-1">Your first 7 days</h1>
 <p class="lead">Small enough to finish. Visible enough to keep you.</p>
 <div class="ladder">
 <div class="card"><h3>Build it</h3><p>Clone your lead compiler. Get a clean build. If it doesn't build, that <b>is</b> your first finding — record it.</p></div>
@@ -89,10 +106,10 @@
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>Day 1–2</strong> are setup, not failure. Most compiler work is unblocking, not heroics. <strong>Day 3–4</strong> produce the first artifact. <strong>Day 5</strong> is the demo — the moment the work becomes visible to the team.</p><p><strong>Stuck?</strong> Post the exact error in the chat the same day. A blocked lead with a visible error gets help; a silent lead gets forgotten.</p><p><strong>Discussion:</strong> What is your Day 1 command? Post it in the chat before you start.</p></div>
 </section>
 
-<!-- 06 -->
-<section id="slide-6" class="dense" aria-labelledby="title-6">
-<p class="eyebrow">ATTO / 06</p>
-<h1 id="title-6" tabindex="-1">Eight compilers, one language</h1>
+<!-- 07 -->
+<section id="slide-7" class="dense" aria-labelledby="title-7">
+<p class="eyebrow">ATTO / 07</p>
+<h1 id="title-7" tabindex="-1">Eight compilers, one language</h1>
 <p class="lead">Not eight interpretations of Atto. One spec, eight execution targets — and now, eight owners.</p>
 <div class="table-wrap" role="region" aria-label="The eight assigned compilers"><table class="data-table">
 <thead><tr><th scope="col">Compiler</th><th scope="col">Kind</th><th scope="col">Role</th><th scope="col">Lead → Support</th></tr></thead>
@@ -106,14 +123,14 @@
 <tr><th scope="row"><a href="https://github.com/atto-lang/atto-source.rust">atto-source.rust</a></th><td><span class="pill native">NATIVE</span></td><td>Independent Rust-authored native compiler; own machine-code emission.</td><td>Muzzamil H. → Marcell W.</td></tr>
 <tr><th scope="row"><a href="https://github.com/atto-lang/atto-source.forge">atto-source.forge</a></th><td><span class="pill native">NATIVE</span></td><td>Adaptive engine: automatic resource policies, JIT and AOT.</td><td>Qasim H. → Muzzamil H.</td></tr>
 </tbody></table></div>
-<p class="callout info"><b>HONESTY</b>None of these is claimed production-ready. Status is whatever the evidence on slide 5 says it is: passed, failed, unsupported, or not executed.</p>
+<p class="callout info"><b>HONESTY</b>None of these is claimed production-ready. Status is whatever the evidence on slide 6 says it is: passed, failed, unsupported, or not executed.</p>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Other <code>atto-source.*</code> repos exist (self-hosting, hardware, real-time, mini) — they are not assigned yet because they are not the eight with a demonstrable path to a first demo. Assigning a compiler nobody can build yet is how volunteers disappear.</p><p><strong>Discussion:</strong> Which of the eight should become production-ready first? The leads should argue for their own — with evidence, not enthusiasm.</p></div>
 </section>
 
-<!-- 07 -->
-<section id="slide-7" aria-labelledby="title-7">
-<p class="eyebrow">ATTO / 07</p>
-<h1 id="title-7" tabindex="-1">The rules that keep us honest</h1>
+<!-- 08 -->
+<section id="slide-8" aria-labelledby="title-8">
+<p class="eyebrow">ATTO / 08</p>
+<h1 id="title-8" tabindex="-1">The rules that keep us honest</h1>
 <div class="cards">
 <div class="card red"><span class="tag">FAIL CLOSED</span><h3>Reject, don't approximate</h3><p>Unsupported features produce a diagnostic, never a silently wrong artifact. A compiler that guesses is worse than a compiler that refuses.</p></div>
 <div class="card blue"><span class="tag">EVIDENCE</span><h3>Bind every claim to a commit</h3><p>Exact head, command and result. Zero-step CI runs are <code>NOT_EXECUTED</code>, not passes. Never fabricate a check.</p></div>
@@ -122,19 +139,19 @@
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>Models:</strong> use frontier models for hard compiler bugs and reviews; use economy models (Qwen, GLM, DeepSeek Flash) for volume work like tests and ports. Route each task to the cheapest model that passes our tests — and never send private source to an unapproved provider.</p><p><strong>No blame:</strong> a failed example, a broken build, an unsupported feature — all are findings. The only unforgivable thing is hiding one.</p><p><strong>Discussion:</strong> Which rule have you already broken? Fix it this week, in the open.</p></div>
 </section>
 
-<!-- 08 -->
-<section id="slide-8" class="statement questions" aria-labelledby="title-8">
-<p class="eyebrow">ATTO / 08</p>
-<h1 id="title-8" tabindex="-1">Your name is on a compiler.</h1>
+<!-- 09 -->
+<section id="slide-9" class="statement questions" aria-labelledby="title-9">
+<p class="eyebrow">ATTO / 09</p>
+<h1 id="title-9" tabindex="-1">Your name is on a compiler.</h1>
 <p class="lead">Confirm your lead and support in the chat. Run your first example. Demo it.</p>
 <a class="cta" href="https://chat.google.com/room/AAQAoHKdzvI?cls=0" rel="noreferrer">Post your confirmation →</a>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>Next step:</strong> one message in the chat — your lead compiler, your support compiler, and your Day 1 command. That message is the assignment becoming real.</p><p><strong>Any questions?</strong> Ask them now, while the table is on screen. Unanswered questions become silent dropouts.</p></div>
 </section>
 
-<!-- 09 -->
-<section id="slide-9" aria-labelledby="title-9">
-<p class="eyebrow">ATTO / 09 · PART 2</p>
-<h1 id="title-9" tabindex="-1">The 30-minute build</h1>
+<!-- 10 -->
+<section id="slide-10" aria-labelledby="title-10">
+<p class="eyebrow">ATTO / 10 · PART 2</p>
+<h1 id="title-10" tabindex="-1">The 30-minute build</h1>
 <p class="lead">Clone it. Build it. Run <mark>one</mark> example. Record what happened.</p>
 <div class="ladder">
 <div class="card"><h3>Clone</h3><p>Your lead compiler, under your own account. Note the exact head you checked out.</p></div>
@@ -145,10 +162,10 @@
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>Why 30 minutes?</strong> Deck 1 promised a “fast first hour”. This slide is the test of that promise, per compiler. If a lead cannot get one example running in 30 minutes, the compiler's onboarding — not the lead — is the problem, and fixing it is a legitimate first PR.</p><p><strong>Support owners:</strong> do the same 30 minutes on your support compiler this week. Two people who have both built both compilers is the whole point of the pairing.</p><p><strong>Discussion:</strong> Post your Day 1 command and result in the chat. Broken builds are welcome here — they are findings, not embarrassments.</p></div>
 </section>
 
-<!-- 10 -->
-<section id="slide-10" class="dense" aria-labelledby="title-10">
-<p class="eyebrow">ATTO / 10 · PART 2</p>
-<h1 id="title-10" tabindex="-1">Evidence, not vibes</h1>
+<!-- 11 -->
+<section id="slide-11" class="dense" aria-labelledby="title-11">
+<p class="eyebrow">ATTO / 11 · PART 2</p>
+<h1 id="title-11" tabindex="-1">Evidence, not vibes</h1>
 <p class="lead">Every claim about a compiler gets one of four words — and a commit to back it.</p>
 <div class="table-wrap" role="region" aria-label="Evidence statuses"><table class="data-table">
 <thead><tr><th scope="col">Status</th><th scope="col">Means</th><th scope="col">Evidence required</th></tr></thead>
@@ -162,10 +179,10 @@
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>Parity:</strong> the same example should run on your lead and your support compiler. Divergence is a finding; agreement is evidence. The shared harness lives in <a href="https://github.com/atto-lang/atto-compilers-parity-testing">atto-compilers-parity-testing</a> — leads should run it, not just read about it.</p><p><strong>Fail closed:</strong> unsupported features produce a diagnostic and no artifact. A compiler that silently approximates is worse than one that refuses.</p><p><strong>Discussion:</strong> What is the smallest example that proves your compiler works? Post it, and its status, in the chat.</p></div>
 </section>
 
-<!-- 11 -->
-<section id="slide-11" class="dense" aria-labelledby="title-11">
-<p class="eyebrow">ATTO / 11 · PART 2 · OWNERSHIP</p>
-<h1 id="title-11" tabindex="-1">Ownership in practice</h1>
+<!-- 12 -->
+<section id="slide-12" class="dense" aria-labelledby="title-12">
+<p class="eyebrow">ATTO / 12 · PART 2 · OWNERSHIP</p>
+<h1 id="title-12" tabindex="-1">Ownership in practice</h1>
 <p class="lead">Same example, two compilers. <mark>Move it or copy it</mark> — the type says which.</p>
 <div class="split">
 <div>
@@ -196,10 +213,10 @@ val conn = take! socket;</code></pre>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Each actor owns a private heap, so a message cannot carry a pointer the sender still uses. <code>take!</code> transfers unique ownership; <code>copy!</code> sends an independent value; <code>borrow!</code> lends without transferring. Exact spelling and backend support are design targets — which is why this slide is a test, not a claim.</p><p><strong>Shared vs. local:</strong> the shared borrow checker (<a href="https://github.com/atto-lang/atto-borrow-checker.rs">atto-borrow-checker.rs</a>) is the oracle; backend-local fast paths may bypass it only with an equivalence proof. Any disagreement rejects the program.</p><p><strong>Discussion:</strong> When someone writes <code>worker.send(m)</code> with no operator, should Atto move it or copy it? Leads: bring your compiler's answer.</p></div>
 </section>
 
-<!-- 12 -->
-<section id="slide-12" aria-labelledby="title-12">
-<p class="eyebrow">ATTO / 12 · PART 2 · HOT DEPLOY</p>
-<h1 id="title-12" tabindex="-1">The smallest hot-deploy demo</h1>
+<!-- 13 -->
+<section id="slide-13" aria-labelledby="title-13">
+<p class="eyebrow">ATTO / 13 · PART 2 · HOT DEPLOY</p>
+<h1 id="title-13" tabindex="-1">The smallest hot-deploy demo</h1>
 <p class="lead">Not the full <code>atto deploy</code> vision. The <mark>minimum proof</mark> that a live actor can change code without losing state.</p>
 <div class="ladder">
 <div class="card"><h3>One actor</h3><p>A single stateful actor — a counter, a balance, a cart. State you can see change.</p></div>
@@ -211,10 +228,10 @@ val conn = take! socket;</code></pre>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Deck 1's hot-deploy slide described the full architecture: diff, dependency graph, incremental compile, verify, canary, safe-point activation, manifest. This slide is the first rung of that ladder — one actor, one upgrade, one visible state. Leads who can do this have earned the right to argue about the rest.</p><p><strong>Honesty:</strong> this is a design target, not a production-readiness claim. A demo that works once, on one machine, is a demo — label it as such.</p><p><strong>Discussion:</strong> Which lead will attempt the smallest demo first? Post the actor and the state you will preserve.</p></div>
 </section>
 
-<!-- 13 -->
-<section id="slide-13" aria-labelledby="title-13">
-<p class="eyebrow">ATTO / 13 · PART 2 · TENANTVMS</p>
-<h1 id="title-13" tabindex="-1">TenantVMs, honestly</h1>
+<!-- 14 -->
+<section id="slide-14" aria-labelledby="title-14">
+<p class="eyebrow">ATTO / 14 · PART 2 · TENANTVMS</p>
+<h1 id="title-14" tabindex="-1">TenantVMs, honestly</h1>
 <p class="lead">One OS process, separate tenants — <mark>isolation is a claim you have to earn</mark>, not a diagram.</p>
 <div class="cards">
 <div class="card"><span class="tag">CONTAIN</span><h3>Failures stop at the boundary</h3><p>A crash in tenant A restarts A's actors, not B's or C's. Test it by crashing A on purpose.</p></div>
@@ -225,10 +242,10 @@ val conn = take! socket;</code></pre>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Deck 1 showed three TenantVMs in one OS process, each with its own supervisor and actors. The honest version: the diagram is a design target. What makes it real is a test that crashes one tenant and proves the others keep running, and a test that tries to exceed a budget and proves the enforcement fires.</p><p><strong>Discussion:</strong> What is the worst thing a tenant could do to its neighbours? Name the attack, then name the test that stops it.</p></div>
 </section>
 
-<!-- 14 -->
-<section id="slide-14" class="dense" aria-labelledby="title-14">
-<p class="eyebrow">ATTO / 14 · PART 2 · AGENTS &amp; MODELS</p>
-<h1 id="title-14" tabindex="-1">Agents &amp; models, routed</h1>
+<!-- 15 -->
+<section id="slide-15" class="dense" aria-labelledby="title-15">
+<p class="eyebrow">ATTO / 15 · PART 2 · AGENTS &amp; MODELS</p>
+<h1 id="title-15" tabindex="-1">Agents &amp; models, routed</h1>
 <p class="lead">Spend frontier tokens on <mark>hard problems</mark>. Use economy models for volume. Measure both.</p>
 <div class="table-wrap" role="region" aria-label="Model routing"><table class="data-table">
 <thead><tr><th scope="col">Route</th><th scope="col">Use for</th><th scope="col">Rule</th></tr></thead>
@@ -241,10 +258,10 @@ val conn = take! socket;</code></pre>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Frontier models cost far more per token but catch their own mistakes and reason through long chains. Economy and open-weight models (Qwen, GLM, DeepSeek Flash) make it affordable to run many agents for hours on well-specified work. The trick is routing each task to the cheapest model that reliably passes our tests.</p><p><strong>Keep a log:</strong> model, task, accepted patches, regressions, cost. Without the log, “this model is better” is just an opinion with a price tag.</p><p><strong>Discussion:</strong> Which model did you use for your first task? What did it get wrong?</p></div>
 </section>
 
-<!-- 15 -->
-<section id="slide-15" aria-labelledby="title-15">
-<p class="eyebrow">ATTO / 15 · PART 2 · CI</p>
-<h1 id="title-15" tabindex="-1">CI that doesn't run out</h1>
+<!-- 16 -->
+<section id="slide-16" aria-labelledby="title-16">
+<p class="eyebrow">ATTO / 16 · PART 2 · CI</p>
+<h1 id="title-16" tabindex="-1">CI that doesn't run out</h1>
 <p class="callout"><b>THE PROBLEM</b>We keep <span class="hot">running out of GitHub Actions minutes</span>. Queued jobs and zero-step runs are <code>NOT_EXECUTED</code>, not test evidence.</p>
 <div class="ladder">
 <div class="card"><h3>Local first</h3><p>Run workflow-compatible tests with <code>act</code> or native scripts before pushing. Most failures should die on your machine.</p></div>
@@ -255,10 +272,10 @@ val conn = take! socket;</code></pre>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Run fast tests locally, reserve hosted CI for qualification, and consider isolated self-hosted runners. When hosted minutes are exhausted, use an authorized private test repository with available budget, mirror the exact candidate tree without secrets, and record its identity. Never bypass billing or access controls. Untrusted PRs must not execute on a persistent machine containing credentials.</p><p><strong>Discussion:</strong> What did you run locally before your last push? If the answer is “nothing”, fix that this week.</p></div>
 </section>
 
-<!-- 16 -->
-<section id="slide-16" class="statement" aria-labelledby="title-16">
-<p class="eyebrow">ATTO / 16 · PART 2 · KEEPING PEOPLE</p>
-<h1 id="title-16" tabindex="-1">Weekly demo. Monthly rotation.</h1>
+<!-- 17 -->
+<section id="slide-17" class="statement" aria-labelledby="title-17">
+<p class="eyebrow">ATTO / 17 · PART 2 · KEEPING PEOPLE</p>
+<h1 id="title-17" tabindex="-1">Weekly demo. Monthly rotation.</h1>
 <p class="lead">Retention is a calendar, not a speech.</p>
 <div class="cards">
 <div class="card blue"><span class="tag">WEEKLY</span><h3>Demo, don't report</h3><p>One demo slot in the chat: something running, or the diagnostic that stopped it. Both count. Both are visible.</p></div>
@@ -266,10 +283,10 @@ val conn = take! socket;</code></pre>
 <div class="card blue"><span class="tag">BLOCKED &gt; 3 DAYS</span><h3>Support picks it up</h3><p>Not a new person, not a new assignment. The pair already knows the compiler. Escalate in the chat, same day.</p></div>
 </div>
 <a class="cta" href="https://chat.google.com/room/AAQAoHKdzvI?cls=0" rel="noreferrer">Book your demo slot →</a>
-<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>Recognition:</strong> leads get the first PR and the demo slot; support owners get the parity check and the second review. Both are recorded, both count. Invisible work is how good people quietly leave.</p><p><strong>Part 2, in one line:</strong> deck 1 said what Atto should be; slides 9–16 say what each of you will prove this month. If a slide here doesn't produce a demo, a test, or a recorded result, it was just another vision slide.</p><p><strong>Discussion:</strong> Who demos first? Post your slot and your example in the chat.</p></div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>Recognition:</strong> leads get the first PR and the demo slot; support owners get the parity check and the second review. Both are recorded, both count. Invisible work is how good people quietly leave.</p><p><strong>Part 2, in one line:</strong> deck 1 said what Atto should be; slides 10–17 say what each of you will prove this month. If a slide here doesn't produce a demo, a test, or a recorded result, it was just another vision slide.</p><p><strong>Discussion:</strong> Who demos first? Post your slot and your example in the chat.</p></div>
 </section>
 
 </main>
-<footer><button id="prev" type="button">← Previous</button><output id="count" aria-live="polite">1 / 16</output><progress id="progress" value="1" max="16" aria-label="Slide progress"></progress><button id="next" type="button">Next →</button><button id="full" type="button">Fullscreen</button></footer>
+<footer><button id="prev" type="button">← Previous</button><output id="count" aria-live="polite">1 / 17</output><progress id="progress" value="1" max="17" aria-label="Slide progress"></progress><button id="next" type="button">Next →</button><button id="full" type="button">Fullscreen</button></footer>
 </body>
 </html>
