@@ -19,16 +19,16 @@ test('slideshow-2 is an exact allowlisted asset set', () => {
   }
 });
 
-test('fifteen uniquely numbered, labelled slides with matching footer', () => {
+test('seventeen uniquely numbered, labelled slides with matching footer', () => {
   const ids = [...html.matchAll(/<section id="slide-([0-9]+)"/g)].map(m => Number(m[1]));
-  assert.deepEqual(ids, Array.from({ length: 15 }, (_, i) => i + 1));
+  assert.deepEqual(ids, Array.from({ length: 17 }, (_, i) => i + 1));
   for (const i of ids) {
     assert.match(html, new RegExp('aria-labelledby="title-' + i + '"'));
     assert.match(html, new RegExp('<h1 id="title-' + i + '" tabindex="-1">'));
     assert.match(html, new RegExp('ATTO / ' + String(i).padStart(2, '0')));
   }
-  assert.match(html, /<output id="count" aria-live="polite">1 \/ 15<\/output>/);
-  assert.match(html, /max="15"/);
+  assert.match(html, /<output id="count" aria-live="polite">1 \/ 17<\/output>/);
+  assert.match(html, /max="17"/);
 });
 
 test('slide 5 explains why Deno Deploy could not succeed, honestly', () => {
@@ -42,7 +42,7 @@ test('slide 5 explains why Deno Deploy could not succeed, honestly', () => {
 });
 
 test('final slide assigns every developer to two compilers, first names only', () => {
-  const assign = html.slice(html.indexOf('id="slide-15"'), html.indexOf('</main>'));
+  const assign = html.slice(html.indexOf('id="slide-17"'), html.indexOf('</main>'));
   const devs = ['Abishek', 'Anas A.', 'Anton FS', 'Kirtika G.', 'Ganesh B.', 'Marcell W.', 'Muzzamil H.', 'Qasim H.'];
   for (const dev of devs) assert.match(assign, new RegExp(dev.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   for (const repo of ['rs', 'llvm', 'cranelift', 'java', 'net', 'js', 'rust', 'forge'])
