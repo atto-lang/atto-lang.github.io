@@ -19,20 +19,30 @@ test('slideshow-2 is an exact allowlisted asset set', () => {
   }
 });
 
-test('sixteen uniquely numbered, labelled slides with matching footer', () => {
+test('seventeen uniquely numbered, labelled slides with matching footer', () => {
   const ids = [...html.matchAll(/<section id="slide-([0-9]+)"/g)].map(m => Number(m[1]));
-  assert.deepEqual(ids, Array.from({ length: 16 }, (_, i) => i + 1));
+  assert.deepEqual(ids, Array.from({ length: 17 }, (_, i) => i + 1));
   for (const i of ids) {
     assert.match(html, new RegExp('aria-labelledby="title-' + i + '"'));
     assert.match(html, new RegExp('<h1 id="title-' + i + '" tabindex="-1">'));
     assert.match(html, new RegExp('ATTO / ' + String(i).padStart(2, '0')));
   }
-  assert.match(html, /<output id="count" aria-live="polite">1 \/ 16<\/output>/);
-  assert.match(html, /max="16"/);
+  assert.match(html, /<output id="count" aria-live="polite">1 \/ 17<\/output>/);
+  assert.match(html, /max="17"/);
 });
 
-test('slide 3 assigns every developer to two compilers, first names only', () => {
-  const assign = html.slice(html.indexOf('id="slide-3"'), html.indexOf('id="slide-4"'));
+test('slide 2 explains why Deno Deploy could not succeed, honestly', () => {
+  const deno = html.slice(html.indexOf('id="slide-2"'), html.indexOf('id="slide-3"'));
+  assert.match(deno, /Deno Deploy/);
+  assert.match(deno, /April 2027/);
+  assert.match(deno, /deno\.com\/blog\/cloudflare/);
+  assert.match(deno, /design target/);
+  assert.match(deno, /TenantVMs/);
+  assert.match(deno, /Hot deploy/);
+});
+
+test('slide 4 assigns every developer to two compilers, first names only', () => {
+  const assign = html.slice(html.indexOf('id="slide-4"'), html.indexOf('id="slide-5"'));
   const devs = ['Abishek', 'Anas A.', 'Anton FS', 'Kirtika G.', 'Ganesh B.', 'Marcell W.', 'Muzzamil H.', 'Qasim H.'];
   for (const dev of devs) assert.match(assign, new RegExp(dev.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   for (const repo of ['rs', 'llvm', 'cranelift', 'java', 'net', 'js', 'rust', 'forge'])
@@ -42,8 +52,8 @@ test('slide 3 assigns every developer to two compilers, first names only', () =>
   assert.doesNotMatch(html, /@gmail\.com/i);
   for (const full of ['Abhishek', 'Anas Achouri', 'Force Security', 'G Kirtika', 'Ganesh Kumar B', 'Marcell Winkler', 'Muzzamil Hissan', 'Qasim Hassan'])
     assert.doesNotMatch(html, new RegExp(full));
-  // Slide 6 repeats the lead -> support cycle.
-  const eight = html.slice(html.indexOf('id="slide-6"'), html.indexOf('id="slide-7"'));
+  // Slide 7 repeats the lead -> support cycle.
+  const eight = html.slice(html.indexOf('id="slide-7"'), html.indexOf('id="slide-8"'));
   assert.match(eight, /Abishek → Qasim H\./);
   assert.match(eight, /Qasim H\. → Muzzamil H\./);
 });
