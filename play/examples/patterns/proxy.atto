@@ -7,12 +7,12 @@ define class Service as
 end
 define class Proxy as
   pub read(bool allowed): int {
-    if allowed { const service = new Service(); return service.read(); }
+    if allowed { const service = new Service(); return service.read(); } fi
     return -1;
   }
 end
 pub fnc main(): int {
   const proxy = new Proxy();
-  if proxy.read(false) eq -1 { return proxy.read(true); }
+  if proxy.read(false) eq -1 { return proxy.read(true); } fi
   return -1;
 }

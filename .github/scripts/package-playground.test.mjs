@@ -19,7 +19,7 @@ async function fixture(t) {
   for (const name of PUBLICATION_ASSETS) {
     const file = join(renderedSiteRoot, name);
     await mkdir(dirname(file), {recursive:true});
-    const bytes = ['deck/index.html','slideshow/index.html','survey/index.html','comparisons/index.html','contributing/index.html','logos/index.html'].includes(name) || name.endsWith('.js') || name.endsWith('.svg') || name.endsWith('.css') || name.endsWith('.png')
+    const bytes = ['deck/index.html','slideshow/index.html','slideshow-2/index.html','survey/index.html','comparisons/index.html','contributing/index.html','logos/index.html'].includes(name) || name.endsWith('.js') || name.endsWith('.svg') || name.endsWith('.css') || name.endsWith('.png')
       ? await readFile(new URL('../../' + name, import.meta.url))
       : Buffer.from('<!doctype html><html lang="en"><head><title>Documentation fixture</title></head><body>Reviewed ' + name + '</body></html>');
     await writeFile(file, bytes);
@@ -49,6 +49,8 @@ test('publishes only reviewed assets with a digest manifest', async t => {
   assert.ok(Object.hasOwn(r.assets, 'whitepapers/11-async-programming-and-structured-concurrency.html'));
   assert.ok(Object.hasOwn(r.assets, 'whitepapers/assets/11-structured-concurrency.svg'));
   assert.ok(Object.hasOwn(r.assets, 'index.html'));
+  assert.ok(Object.hasOwn(r.assets, 'blog/index.html'));
+  assert.ok(Object.hasOwn(r.assets, 'blog/five-benefits-of-actors.html'));
   await assert.rejects(readFile(join(f.outputRoot,'_site/whitepapers/unreviewed.html')),/ENOENT/);
 });
 test('rejects compiler mismatches and unapproved digest', async t => {
