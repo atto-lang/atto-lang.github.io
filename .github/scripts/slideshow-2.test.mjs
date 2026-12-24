@@ -56,8 +56,8 @@ test('final slide assigns every developer to two compilers, first names only', (
 });
 
 test('vision preserves trend chart and engineering proof', () => {
-  for (const phrase of ['Six trends converge', 'Mar 2027', '#dc2626', 'Engineering the proof', 'NOT_EXECUTED', 'atto-compilers-parity-testing']) assert.ok(html.includes(phrase));
-  assert.equal([...html.matchAll(/<polyline\b/g)].length, 11);
+  for (const phrase of ['Eight trends converge', 'Mar 2027', '#dc2626', 'Engineering the proof', 'NOT_EXECUTED', 'atto-compilers-parity-testing']) assert.ok(html.includes(phrase));
+  assert.equal([...html.matchAll(/<polyline\b/g)].length, 15);
 });
 
 test('CSP and local-only JS and CSS retain the release boundary', () => {
