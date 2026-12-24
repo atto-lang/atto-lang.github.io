@@ -3,7 +3,7 @@
 // Intended return: 42. Pinned browser compiler support is not yet established.
 
 fnc positive(int n): Option<int> {
-  if n > 0 { return Some(n); }
+  if n > 0 { return Some(n); } fi
   return None;
 }
 fnc compute(int n): Option<int> {

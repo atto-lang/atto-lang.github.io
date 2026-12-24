@@ -19,20 +19,20 @@ test('slideshow-2 is an exact allowlisted asset set', () => {
   }
 });
 
-test('seventeen uniquely numbered, labelled slides with matching footer', () => {
+test('nineteen uniquely numbered, labelled slides with matching footer', () => {
   const ids = [...html.matchAll(/<section id="slide-([0-9]+)"/g)].map(m => Number(m[1]));
-  assert.deepEqual(ids, Array.from({ length: 17 }, (_, i) => i + 1));
+  assert.deepEqual(ids, Array.from({ length: 19 }, (_, i) => i + 1));
   for (const i of ids) {
     assert.match(html, new RegExp('aria-labelledby="title-' + i + '"'));
     assert.match(html, new RegExp('<h1 id="title-' + i + '" tabindex="-1">'));
     assert.match(html, new RegExp('ATTO / ' + String(i).padStart(2, '0')));
   }
-  assert.match(html, /<output id="count" aria-live="polite">1 \/ 17<\/output>/);
-  assert.match(html, /max="17"/);
+  assert.match(html, /<output id="count" aria-live="polite">1 \/ 19<\/output>/);
+  assert.match(html, /max="19"/);
 });
 
-test('slide 2 explains why Deno Deploy could not succeed, honestly', () => {
-  const deno = html.slice(html.indexOf('id="slide-2"'), html.indexOf('id="slide-3"'));
+test('slide 5 explains why Deno Deploy could not succeed, honestly', () => {
+  const deno = html.slice(html.indexOf('id="slide-5"'), html.indexOf('id="slide-6"'));
   assert.match(deno, /Deno Deploy/);
   assert.match(deno, /April 2027/);
   assert.match(deno, /deno\.com\/blog\/cloudflare/);
@@ -41,8 +41,8 @@ test('slide 2 explains why Deno Deploy could not succeed, honestly', () => {
   assert.match(deno, /Hot deploy/);
 });
 
-test('slide 4 assigns every developer to two compilers, first names only', () => {
-  const assign = html.slice(html.indexOf('id="slide-4"'), html.indexOf('id="slide-5"'));
+test('final slide assigns every developer to two compilers, first names only', () => {
+  const assign = html.slice(html.indexOf('id="slide-19"'), html.indexOf('</main>'));
   const devs = ['Abishek', 'Anas A.', 'Anton FS', 'Kirtika G.', 'Ganesh B.', 'Marcell W.', 'Muzzamil H.', 'Qasim H.'];
   for (const dev of devs) assert.match(assign, new RegExp(dev.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   for (const repo of ['rs', 'llvm', 'cranelift', 'java', 'net', 'js', 'rust', 'forge'])
@@ -52,21 +52,18 @@ test('slide 4 assigns every developer to two compilers, first names only', () =>
   assert.doesNotMatch(html, /@gmail\.com/i);
   for (const full of ['Abhishek', 'Anas Achouri', 'Force Security', 'G Kirtika', 'Ganesh Kumar B', 'Marcell Winkler', 'Muzzamil Hissan', 'Qasim Hassan'])
     assert.doesNotMatch(html, new RegExp(full));
-  // Slide 7 repeats the lead -> support cycle.
-  const eight = html.slice(html.indexOf('id="slide-7"'), html.indexOf('id="slide-8"'));
-  assert.match(eight, /Abishek → Qasim H\./);
-  assert.match(eight, /Qasim H\. → Muzzamil H\./);
+  assert.match(assign, /Who owns what/);
 });
 
-test('part 2 covers evidence, ownership, hot deploy, TenantVMs, agents, CI and rotation', () => {
-  for (const phrase of ['Evidence, not vibes', 'Ownership in practice', 'The smallest hot-deploy demo',
-    'TenantVMs, honestly', 'Agents &amp; models, routed', "CI that doesn't run out",
-    'Weekly demo. Monthly rotation.'])
-    assert.match(html, new RegExp(phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
-  assert.match(html, /NOT EXECUTED/);
-  assert.match(html, /worker\.send\(42\)/);
-  assert.match(html, /val conn = take! socket;/);
-  assert.match(html, /atto-compilers-parity-testing/);
+test('slide 3 explains five market forces and Atto responses', () => {
+  const slide = html.slice(html.indexOf('id="slide-3"'), html.indexOf('id="slide-4"'));
+  assert.equal([...slide.matchAll(/<tr><th scope="row">/g)].length, 5);
+  for (const phrase of ['Hardware is still expensive', 'AI agents', 'TenantVMs', 'AOT hot deployment', 'self-hosted']) assert.ok(slide.includes(phrase));
+});
+
+test('vision preserves trend chart and engineering proof', () => {
+  for (const phrase of ['Eight trends converge', 'Mar 2027', '#dc2626', 'Engineering the proof', 'NOT_EXECUTED', 'atto-compilers-parity-testing']) assert.ok(html.includes(phrase));
+  assert.equal([...html.matchAll(/<polyline\b/g)].length, 15);
 });
 
 test('CSP and local-only JS and CSS retain the release boundary', () => {

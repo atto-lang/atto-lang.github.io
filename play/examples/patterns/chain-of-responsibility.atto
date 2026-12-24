@@ -4,7 +4,7 @@
 
 fnc fallback(int request): int { return request * 2; }
 fnc first(int request): int {
-  if request eq 0 { return 0; }
+  if request eq 0 { return 0; } fi
   return fallback(request);
 }
 pub fnc main(): int { return first(21); }
