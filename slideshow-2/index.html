@@ -32,7 +32,7 @@
 <section id="slide-2" class="dense" aria-labelledby="title-2">
 <p class="eyebrow">ATTO / 02 · WHY ATTO</p>
 <h1 id="title-2" tabindex="-1">Deno Deploy proved the demand — then hit its ceiling</h1>
-<p class="lead">Deploy made hosting JavaScript feel instant. It could not make a <mark>stateful, long-lived service</mark> a first-class citizen — so on 9 October 2026 the Deno team joined Cloudflare and <mark>Deno Deploy was sunset in April 2027</mark>. Atto starts from that gap.</p>
+<p class="lead">Deploy made hosting JavaScript feel instant. Its hosting model exposed the complexity of <mark>stateful distributed services</mark> — so on 9 October 2026 the Deno team joined Cloudflare and <mark>Deno Deploy is scheduled to sunset in April 2027</mark>. Atto starts from that gap.</p>
 <div class="table-wrap" role="region" aria-label="What Deno Deploy could not solve, and Atto's bet"><table class="data-table">
 <thead><tr><th scope="col">What Deno Deploy hit</th><th scope="col">Why, in its own model</th><th scope="col">Atto's bet — design target, not a claim</th></tr></thead>
 <tbody>
@@ -42,7 +42,7 @@
 <tr><th scope="row">Runtime and hosting were two layers</th><td>Operating Deploy meant multiple public clouds, databases and deeply entangled services underneath a simple dashboard — Ryan Dahl's own account of why he moved to <code>celld</code>.</td><td><b>One language, one runtime, one deploy model.</b> Ownership, protocols and state schemas checked by the compiler, not assembled per app.</td></tr>
 </tbody></table></div>
 <p class="callout"><b>HONESTY</b>Deno Deploy was good at what it was for: fast, secure, request-scoped JavaScript at the edge. Atto is not a replacement for it yet — every row above is a design target. The bet is that the next platform needs stateful actors in the language, not bolted on after the runtime.</p>
-<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>Sources:</strong> <a href="https://deno.com/blog/cloudflare">Ryan Dahl, “Deno is joining Cloudflare” (9 Oct 2026)</a> — the team would put future work into a shared platform rather than a separate runtime and hosting service; Deno Deploy continued for six months before shutting down. <a href="https://docs.deno.com/deploy/">Deno Deploy docs</a> — “will be sunset in April 2027”. <a href="https://docs.deno.com/deploy/reference/runtime/">Runtime lifecycle</a> — apps are not always running, are stopped after idle, and can be evicted.</p><p><strong>What we keep from Deno:</strong> explicit host permissions (<code>--allow-net</code>, <code>--allow-read</code>) and the idea that security should be a property of the runtime, not a convention. Deck 1's PL survey already credits Deno for that.</p><p><strong>Discussion:</strong> Did you build on Deno Deploy? What broke when an app went idle, was evicted, or needed a live upgrade? That experience is the spec for slides 13–14.</p></div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>Sources:</strong> <a href="https://deno.com/blog/cloudflare">Ryan Dahl, “Deno is joining Cloudflare” (9 Oct 2026)</a> — the team would put future work into a shared platform rather than a separate runtime and hosting service; Deno announced six more months of Deno Deploy operation before shutdown. <a href="https://docs.deno.com/deploy/">Deno Deploy docs</a> — “will be sunset in April 2027”. <a href="https://docs.deno.com/deploy/reference/runtime/">Runtime lifecycle</a> — apps are not always running, are stopped after idle, and can be evicted.</p><p><strong>What we keep from Deno:</strong> explicit host permissions (<code>--allow-net</code>, <code>--allow-read</code>) and the idea that security should be a property of the runtime, not a convention. Deck 1's PL survey already credits Deno for that.</p><p><strong>Discussion:</strong> Did you build on Deno Deploy? What broke when an app went idle, was evicted, or needed a live upgrade? That experience is the spec for slides 13–14.</p></div>
 </section>
 
 <!-- 03 -->
@@ -286,7 +286,80 @@ val conn = take! socket;</code></pre>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>Recognition:</strong> leads get the first PR and the demo slot; support owners get the parity check and the second review. Both are recorded, both count. Invisible work is how good people quietly leave.</p><p><strong>Part 2, in one line:</strong> deck 1 said what Atto should be; slides 10–17 say what each of you will prove this month. If a slide here doesn't produce a demo, a test, or a recorded result, it was just another vision slide.</p><p><strong>Discussion:</strong> Who demos first? Post your slot and your example in the chat.</p></div>
 </section>
 
+
+<!-- 18 -->
+<section id="slide-18" aria-labelledby="title-18">
+<p class="eyebrow">ATTO / 18 · PART 3 · OPEN INFRASTRUCTURE</p>
+<h1 id="title-18" tabindex="-1">From Node.js to a distributed server model</h1>
+<p class="lead">The next abstraction is not another JavaScript runtime. It is a stateful, addressable unit of computation.</p>
+<div class="cards"><div class="card blue"><h3>Node.js</h3><p>Async networking made concurrent servers easier to write.</p></div><div class="card red"><h3>Deno → Deploy</h3><p>A cohesive toolchain and hosting experience exposed the complexity underneath.</p></div><div class="card blue"><h3>celld → workerd</h3><p>Deno and Cloudflare announced plans to combine their work on scalable self-hosting.</p></div></div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>On 9 October 2026 the teams announced their collaboration. This is an architectural direction, not evidence that the merger of runtimes is complete. <a href="https://deno.com/blog/cloudflare">Deno announcement</a> · <a href="https://blog.cloudflare.com/deno-joins-cloudflare/">Joint announcement</a>.</p></div>
+</section>
+
+<!-- 19 -->
+<section id="slide-19" aria-labelledby="title-19">
+<p class="eyebrow">ATTO / 19 · PART 3 · OPEN INFRASTRUCTURE</p>
+<h1 id="title-19" tabindex="-1">One chat room = one durable object</h1>
+<p class="lead">Partition the application by identity before partitioning the machines.</p>
+<div class="cards"><div class="card blue"><h3>Room A</h3><p>Own state, SQLite database and connected clients.</p></div><div class="card red"><h3>Room B</h3><p>Independent execution and state; may run on another machine.</p></div><div class="card blue"><h3>Room C</h3><p>Activate on demand; recover from durable state.</p></div></div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>A hot room remains a potential bottleneck. Cross-room operations still need explicit coordination. <a href="https://github.com/denoland/celld">celld architecture</a>.</p></div>
+</section>
+
+<!-- 20 -->
+<section id="slide-20" aria-labelledby="title-20">
+<p class="eyebrow">ATTO / 20 · PART 3 · OPEN INFRASTRUCTURE</p>
+<h1 id="title-20" tabindex="-1">SQLite and buckets are complementary</h1>
+<p class="lead">Local SQL is the active database; remote object storage preserves recoverable history.</p>
+<div class="cards"><div class="card blue"><h3>Local SQLite</h3><p>Transactional state for an individual object.</p></div><div class="card red"><h3>Incremental log</h3><p>LTX captures committed changes; peers can persist copies.</p></div><div class="card blue"><h3>Bucket</h3><p>Long-term history and conditional ownership records.</p></div></div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>celld documents bucket acknowledgement for a single node and peer-disk acknowledgement in multi-node configurations before later upload. Failure tolerance depends on the selected replication policy. <a href="https://github.com/denoland/celld">Source</a>.</p></div>
+</section>
+
+<!-- 21 -->
+<section id="slide-21" aria-labelledby="title-21">
+<p class="eyebrow">ATTO / 21 · PART 3 · OPEN INFRASTRUCTURE</p>
+<h1 id="title-21" tabindex="-1">A laptop can become a fleet</h1>
+<p class="lead">Same logical identities. Different physical placement.</p>
+<div class="cards"><div class="card blue"><h3>1 machine</h3><p>Many logical shards, local execution and storage.</p></div><div class="card red"><h3>3 machines</h3><p>Route by identity; replicate and recover after failure.</p></div><div class="card blue"><h3>50 machines</h3><p>Capacity-aware placement, multiple gateways and rolling upgrades.</p></div></div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Atto design target: no application rewrite merely to change placement. Remote calls still have latency, deadlines and failure. Demonstrate each scale independently.</p></div>
+</section>
+
+<!-- 22 -->
+<section id="slide-22" aria-labelledby="title-22">
+<p class="eyebrow">ATTO / 22 · PART 3 · OPEN INFRASTRUCTURE</p>
+<h1 id="title-22" tabindex="-1">Atto: durability belongs in the language</h1>
+<p class="lead">Make persistent state and actor lifecycle explicit in the type system.</p>
+<div class="cards"><div class="card blue"><h3>Representation</h3><p>Typed actor identity, owned heap, serializable persistent state.</p></div><div class="card red"><h3>Execution</h3><p>AOT code, stackless continuations, deterministic reclamation without tracing GC.</p></div><div class="card blue"><h3>Lifecycle</h3><p>Checkpoint, hibernate, activate and migrate under fenced ownership.</p></div></div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Proposed language contracts must be reconciled with atto-spec and executable backend conformance. External effects require idempotency or transactional outbox protocols; durability is not exactly-once execution.</p></div>
+</section>
+
+<!-- 23 -->
+<section id="slide-23" aria-labelledby="title-23">
+<p class="eyebrow">ATTO / 23 · PART 3 · OPEN INFRASTRUCTURE</p>
+<h1 id="title-23" tabindex="-1">Open infrastructure, not mandatory Kubernetes</h1>
+<p class="lead">Modular repositories do not have to mean dozens of deployed services.</p>
+<div class="cards"><div class="card blue"><h3>Open components</h3><p>Storage, replication, routing, queues, timers and telemetry.</p></div><div class="card red"><h3>Integrated runtime</h3><p>Target one deployable node binary with optional bucket or peer storage.</p></div><div class="card blue"><h3>Optional integrations</h3><p>OCI, Kubernetes, external databases and OTLP collectors when useful.</p></div></div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Atto targets independent self-hosting, with public components never requiring private infrastructure. <a href="https://github.com/atto-open-infra">Open infrastructure</a> · <a href="https://github.com/atto-infra">Integrated infrastructure</a>.</p></div>
+</section>
+
+<!-- 24 -->
+<section id="slide-24" aria-labelledby="title-24">
+<p class="eyebrow">ATTO / 24 · PART 3 · OPEN INFRASTRUCTURE</p>
+<h1 id="title-24" tabindex="-1">Durable actors are a foundation for AI agents</h1>
+<p class="lead">An agent is a long-lived identity, not necessarily a long-lived process.</p>
+<div class="cards"><div class="card blue"><h3>Remember</h3><p>Persist workflow state and tool receipts.</p></div><div class="card red"><h3>Sleep</h3><p>Release compute while waiting for a response or timer.</p></div><div class="card blue"><h3>Resume</h3><p>Restore state, enforce budgets and avoid duplicate external effects.</p></div></div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Design target: typed capabilities, cancellation, bounded memory, tenant isolation and trace links across activations. Never promise exactly-once third-party tool execution without a supporting protocol.</p></div>
+</section>
+
+<!-- 25 -->
+<section id="slide-25" aria-labelledby="title-25">
+<p class="eyebrow">ATTO / 25 · PART 3 · OPEN INFRASTRUCTURE</p>
+<h1 id="title-25" tabindex="-1">The demo that makes this credible</h1>
+<p class="lead">Prove local-first hosting before claiming a distributed platform.</p>
+<div class="cards"><div class="card blue"><h3>Week 1</h3><p>One durable actor, SQLite transaction, restart and recover.</p></div><div class="card red"><h3>Next milestone</h3><p>Three nodes; kill the owner, restore state, reject stale writes.</p></div><div class="card blue"><h3>Qualification</h3><p>Measure acknowledged-write loss, recovery time, resource bounds and trace overhead.</p></div></div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Record exact commit, commands, durability profile and results. No Kubernetes required for the baseline. Unsupported or not executed is not a pass.</p></div>
+</section>
+
 </main>
-<footer><button id="prev" type="button">← Previous</button><output id="count" aria-live="polite">1 / 17</output><progress id="progress" value="1" max="17" aria-label="Slide progress"></progress><button id="next" type="button">Next →</button><button id="full" type="button">Fullscreen</button></footer>
+<footer><button id="prev" type="button">← Previous</button><output id="count" aria-live="polite">1 / 25</output><progress id="progress" value="1" max="25" aria-label="Slide progress"></progress><button id="next" type="button">Next →</button><button id="full" type="button">Fullscreen</button></footer>
 </body>
 </html>
