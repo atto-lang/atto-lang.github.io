@@ -3,10 +3,10 @@
 // Intended return: 42. Pinned browser compiler support is not yet established.
 
 fnc commit(int old, int first, int second, bool valid): int {
-  if valid { return old + first + second; }
+  if valid { return old + first + second; } fi
   return old;
 }
 pub fnc main(): int {
-  if commit(20, 10, 12, false) eq 20 { return commit(20, 10, 12, true); }
+  if commit(20, 10, 12, false) eq 20 { return commit(20, 10, 12, true); } fi
   return -1;
 }

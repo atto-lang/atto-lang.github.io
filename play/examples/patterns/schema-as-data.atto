@@ -7,7 +7,7 @@ define record Range as
   int maximum;
 end
 fnc validate(Range schema, int input): Result<int, string> {
-  if input < schema.minimum || input > schema.maximum { return Err("outside range"); }
+  if input < schema.minimum || input > schema.maximum { return Err("outside range"); } fi
   return Ok(input);
 }
 pub fnc main(): int {

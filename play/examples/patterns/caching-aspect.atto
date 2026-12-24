@@ -4,7 +4,7 @@
 
 fnc core(int input): int { return input * 2; }
 fnc cached(int input, int key, int value): int {
-  if input eq key { return value; }
+  if input eq key { return value; } fi
   return core(input);
 }
 pub fnc main(): int { return cached(21, 21, 42); }

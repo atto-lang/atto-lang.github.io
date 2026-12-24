@@ -4,7 +4,7 @@
 
 fnc admit(int used, int capacity): bool { return used < capacity; }
 pub fnc main(): int {
-  if admit(2, 2) { return -1; }
-  if admit(1, 2) { return 42; }
+  if admit(2, 2) { return -1; } fi
+  if admit(1, 2) { return 42; } fi
   return -1;
 }

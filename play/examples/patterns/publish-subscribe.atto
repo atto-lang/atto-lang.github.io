@@ -5,7 +5,7 @@
 fnc subscriber_a(int value): int { return value; }
 fnc subscriber_b(int value): int { return value; }
 fnc publish(int topic, int value): int {
-  if topic eq 1 { return subscriber_a(value) + subscriber_b(value); }
+  if topic eq 1 { return subscriber_a(value) + subscriber_b(value); } fi
   return 0;
 }
 pub fnc main(): int { return publish(1, 21); }
