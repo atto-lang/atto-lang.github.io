@@ -360,7 +360,20 @@ val conn = take! socket;</code></pre>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>The process is the infrastructure:</strong> application and infrastructure actors share a programming and deployment model, not necessarily a trust domain. Persistent state survives process restarts through durable storage; replication across independent failure domains is needed for machine-loss tolerance. Network partitions, fencing, recovery and resource isolation remain explicit obligations. This is the architectural target, not a claim that every component is implemented.</p></div>
 </section>
 
+<!-- 24 -->
+<section id="slide-24" aria-labelledby="title-24">
+<p class="eyebrow">ATTO / 24 · PART 3 · OPEN INFRA</p>
+<h1 id="title-24" tabindex="-1">An ontology, not just a manifest.</h1>
+<p class="lead">Declare what the infrastructure means. <mark>The running actor graph must conform to that declaration.</mark></p>
+<div class="cards">
+<div class="card blue"><span class="tag">DESIRED STATE</span><h3>Typed infrastructure ontology</h3><p>Actor types, logical identities, relationships, capabilities, durability, placement policies and lifecycle invariants.</p></div>
+<div class="card red"><span class="tag">RECONCILIATION</span><h3>Observe, plan, converge</h3><p>Validate the ontology, compare observed state, and apply authorized transitions with fencing and crash recovery.</p></div>
+<div class="card blue"><span class="tag">PORTABILITY</span><h3>One ontology, many topologies</h3><p>Run on one machine or distribute across a fleet. Report unsatisfied constraints rather than silently weakening guarantees.</p></div>
+</div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>The ontology is a versioned, typed desired-state graph, not a dump of mutable actor state. Compile and validate it before activation; preserve durable identities across revisions. Reconciliation must be idempotent, authorized, observable and recoverable. Bootstrap and distributed authority require explicit protocols; no claim of completed implementation.</p></div>
+</section>
+
 </main>
-<footer><button id="prev" type="button">← Previous</button><output id="count" aria-live="polite">1 / 23</output><progress id="progress" value="1" max="23" aria-label="Slide progress"></progress><button id="next" type="button">Next →</button><button id="full" type="button">Fullscreen</button></footer>
+<footer><button id="prev" type="button">← Previous</button><output id="count" aria-live="polite">1 / 24</output><progress id="progress" value="1" max="24" aria-label="Slide progress"></progress><button id="next" type="button">Next →</button><button id="full" type="button">Fullscreen</button></footer>
 </body>
 </html>
