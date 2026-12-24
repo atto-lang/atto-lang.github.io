@@ -347,7 +347,20 @@ val conn = take! socket;</code></pre>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Acceptance requires stable logical identities, no concurrent authoritative owners, documented delivery guarantees, state recovery, bounded resources and reproducible commands. Test failures and partitions explicitly. No production-readiness claim until evidence exists.</p></div>
 </section>
 
+<!-- 23 -->
+<section id="slide-23" class="statement" aria-labelledby="title-23">
+<p class="eyebrow">ATTO / 23 · PART 3 · OPEN INFRA</p>
+<h1 id="title-23" tabindex="-1">The process IS the infrastructure.</h1>
+<p class="lead">One Atto process, many persistent and durable actors. <mark>Scale out by distributing actors, not by redesigning the application.</mark></p>
+<div class="cards">
+<div class="card blue"><span class="tag">ONE PROCESS</span><h3>Infrastructure as actors</h3><p>HTTP routing, queues, durable objects, workflows, storage and supervision can coexist as isolated actors in one process.</p></div>
+<div class="card red"><span class="tag">MANY PROCESSES</span><h3>Shard the same infrastructure</h3><p>Add machines, place actors across processes and preserve logical identities. Infrastructure actors can themselves be distributed.</p></div>
+<div class="card blue"><span class="tag">YOUR MACHINES</span><h3>Local is real</h3><p>Run the infrastructure locally, self-host it on a cluster, or operate it as a managed service. No mandatory proprietary control plane.</p></div>
+</div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>The process is the infrastructure:</strong> application and infrastructure actors share a programming and deployment model, not necessarily a trust domain. Persistent state survives process restarts through durable storage; replication across independent failure domains is needed for machine-loss tolerance. Network partitions, fencing, recovery and resource isolation remain explicit obligations. This is the architectural target, not a claim that every component is implemented.</p></div>
+</section>
+
 </main>
-<footer><button id="prev" type="button">← Previous</button><output id="count" aria-live="polite">1 / 22</output><progress id="progress" value="1" max="22" aria-label="Slide progress"></progress><button id="next" type="button">Next →</button><button id="full" type="button">Fullscreen</button></footer>
+<footer><button id="prev" type="button">← Previous</button><output id="count" aria-live="polite">1 / 23</output><progress id="progress" value="1" max="23" aria-label="Slide progress"></progress><button id="next" type="button">Next →</button><button id="full" type="button">Fullscreen</button></footer>
 </body>
 </html>
