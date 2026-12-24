@@ -5,63 +5,157 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
-<title>AttoLang · Slideshow 2 — Stay, build, ship</title>
+<title>AttoLang · Slideshow 2 — Open Infra</title>
 <link rel="canonical" href="https://atto-lang.github.io/slideshow-2/">
 <link rel="stylesheet" href="./slideshow.css">
 <script src="./slideshow.js" defer></script>
 </head>
 <body>
-<header><a href="/"><img src="/assets/atto-logo-blue.png" width="32" height="32" alt=""> AttoLang</a><span>SLIDESHOW 2 · FOR THE PEOPLE WHO SHOWED UP · DEC 2026</span><a href="/slideshow/">Original slideshow →</a></header>
+<header><a href="/"><img src="/assets/atto-logo-blue.png" width="32" height="32" alt=""> AttoLang</a><span>SLIDESHOW 2 · OPEN INFRA VISION · DEC 2026</span><a href="/slideshow/">Original slideshow →</a></header>
 <main id="slides">
-
-<!-- 01 -->
 <section id="slide-1" class="statement" aria-labelledby="title-1">
-<p class="eyebrow">ATTO / 01</p>
-<h1 id="title-1" tabindex="-1">Stay. Build. Ship.</h1>
-<p class="lead">This deck is not the vision. It is the <mark>assignment</mark>: one compiler you lead, one you support, one task you can finish this week.</p>
+<p class="eyebrow">ATTO / 01 · OPEN INFRA VISION</p>
+<h1 id="title-1" tabindex="-1">The next frontier is stateful infrastructure</h1>
+<p class="lead">Cloudflare made stateless server deployments cheap and easy. Atto aims to do the same for stateful services.</p>
 <div class="cards">
-<div class="card blue"><span class="tag">YOUR NAME</span><h3>On slide 4</h3><p>Every developer here owns exactly <b>two</b> compilers — one as lead, one as support. No single-owner compilers.</p></div>
-<div class="card red"><span class="tag">FIRST TASK</span><h3>7 days, not 7 months</h3><p>One small, verifiable task per lead compiler. Done means a PR, a test, or a recorded result — not a plan.</p></div>
-<div class="card blue"><span class="tag">WEEKLY</span><h3>Demo, don't report</h3><p>Show the thing running in the group chat. If it doesn't run, show the diagnostic. Both are progress.</p></div>
+<div class="card blue"><span class="tag">TODAY</span><h3>Stateless</h3><p>Deploy request handlers without managing a server.</p></div>
+<div class="card red"><span class="tag">NEXT</span><h3>Stateful</h3><p>Deploy services that own durable state, coordinate work and survive restarts.</p></div>
+<div class="card blue"><span class="tag">ATTO</span><h3>Open infrastructure</h3><p>Make secure, economical stateful hosting a native property of the language and runtime.</p></div>
 </div>
-<a class="cta" href="https://chat.google.com/room/AAQAoHKdzvI?cls=0" rel="noreferrer">Join the AttoLang Google Chat →</a>
-<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>Why a second deck?</strong> The original slideshow sells the language. This one keeps the people who already volunteered: it gives each of you a named compiler, a named partner, and a first task small enough to finish before motivation runs out.</p><p><strong>What “done” means:</strong> an exact commit, a command, and a result — passed, failed, unsupported, or not executed. Never a fabricated pass.</p><p><strong>Discussion:</strong> If your first task is wrong for you, say so in the chat this week and swap lanes with your support partner. The assignment is a starting point, not a job description.</p></div>
+<div class="context"><h2 class="context-title">Technical context</h2><p>This is the product vision, not a claim of measured cost or completed implementation.</p></div>
 </section>
 
-<!-- 02 -->
-<section id="slide-2" class="dense" aria-labelledby="title-2">
-<p class="eyebrow">ATTO / 02 · WHY ATTO</p>
-<h1 id="title-2" tabindex="-1">Deno Deploy proved the demand — then hit its ceiling</h1>
-<p class="lead">Deploy made hosting JavaScript feel instant. It could not make a <mark>stateful, long-lived service</mark> a first-class citizen — so on 9 October 2026 the Deno team joined Cloudflare and <mark>Deno Deploy was sunset in April 2027</mark>. Atto starts from that gap.</p>
+<section id="slide-2" aria-labelledby="title-2"><p class="eyebrow">ATTO / 02 · MARKET THESIS</p><h1 id="title-2" tabindex="-1">Six trends converge on stateful computing</h1><p class="lead">AI automation, memory safety, formal verification and durable services create an opening for Atto.</p><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 870 430" width="100%" role="img" aria-labelledby="trend-title trend-desc"><title id="trend-title">Illustrative mindshare 2016–2028</title><desc id="trend-desc">Six qualitative independent curves, not measured data; Atto begins hypothetically in March 2027.</desc><rect width="870" height="430" rx="12" fill="#f8fafc"/><rect x="762.3700000000006" y="40" width="63.62999999999943" height="270" fill="#e2e8f0"/><g font-family="system-ui,sans-serif" font-size="12" fill="#334155"><path d="M70 310 H826" stroke="#cbd5e1"/><path d="M70 245 H826" stroke="#cbd5e1"/><path d="M70 180 H826" stroke="#cbd5e1"/><path d="M70 115 H826" stroke="#cbd5e1"/><path d="M70 50 H826" stroke="#cbd5e1"/><path d="M70 40 V310 H826" stroke="#64748b" fill="none"/><text x="60" y="54" text-anchor="end">High</text><text x="60" y="314" text-anchor="end">Low</text><text x="70" y="330" text-anchor="middle">2016</text><text x="196" y="330" text-anchor="middle">2018</text><text x="322" y="330" text-anchor="middle">2020</text><text x="448" y="330" text-anchor="middle">2022</text><text x="574" y="330" text-anchor="middle">2024</text><text x="700" y="330" text-anchor="middle">2026</text><text x="826" y="330" text-anchor="middle">2028</text><text transform="translate(18 180) rotate(-90)" text-anchor="middle">Mindshare (illustrative)</text><text x="448" y="350" text-anchor="middle">Time</text><text x="763" y="25">Scenario</text><path d="M773.5000000000048 40 V310" stroke="#dc2626" stroke-dasharray="3 5"/><text x="768.5000000000048" y="43" text-anchor="end" fill="#b91c1c">Mar 2027</text></g><polyline points="70,226.8 133,208.6 196,177.4 259,156.6 322,138.4 385,128 448,115 511,104.6 574,96.79999999999998 637,94.19999999999999 700,91.6" stroke="#2563eb" stroke-width="3.5" fill="none" stroke-linejoin="round"/><polyline points="700,91.6 763,91.6 826,91.6" stroke="#2563eb" stroke-width="3.5" stroke-dasharray="7 5" fill="none"/><polyline points="70,297 133,291.8 196,284 259,276.2 322,268.4 385,258 448,247.6 511,237.2 574,224.2 637,190.39999999999998 700,151.4" stroke="#ea580c" stroke-width="3.5" fill="none" stroke-linejoin="round"/><polyline points="700,151.4 763,120.19999999999999 826,94.19999999999999" stroke="#ea580c" stroke-width="3.5" stroke-dasharray="7 5" fill="none"/><polyline points="70,291.8 133,289.2 196,286.6 259,284 322,281.4 385,278.8 448,273.6 511,268.4 574,255.4 637,219 700,185.2" stroke="#9333ea" stroke-width="3.5" fill="none" stroke-linejoin="round"/><polyline points="700,185.2 763,148.79999999999998 826,115" stroke="#9333ea" stroke-width="3.5" stroke-dasharray="7 5" fill="none"/><polyline points="70,289.2 133,286.6 196,284 259,278.8 322,271 385,258 448,232 511,182.6 574,133.2 637,91.6 700,65.6" stroke="#db2777" stroke-width="3.5" fill="none" stroke-linejoin="round"/><polyline points="700,65.6 763,57.79999999999998 826,52.599999999999966" stroke="#db2777" stroke-width="3.5" stroke-dasharray="7 5" fill="none"/><polyline points="70,294.4 133,291.8 196,286.6 259,281.4 322,273.6 385,265.8 448,255.4 511,245 574,226.8 637,198.2 700,161.79999999999998" stroke="#0d9488" stroke-width="3.5" fill="none" stroke-linejoin="round"/><polyline points="700,161.79999999999998 763,128 826,96.79999999999998" stroke="#0d9488" stroke-width="3.5" stroke-dasharray="7 5" fill="none"/><polyline points="773.5000000000048,304.8 794.5,263.2 826,167" stroke="#dc2626" stroke-width="5" stroke-dasharray="7 5" fill="none"/><g><path d="M400 125 L400 112" stroke="#2563eb" stroke-width="1.2" fill="none"/><text x="400" y="108" text-anchor="end" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#2563eb" stroke="#f8fafc" stroke-width="3" paint-order="stroke">JS / TS</text></g><g><path d="M637 190.4 L609 178" stroke="#ea580c" stroke-width="1.2" fill="none"/><text x="609" y="174" text-anchor="end" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#ea580c" stroke="#f8fafc" stroke-width="3" paint-order="stroke">Rust</text></g><g><path d="M700 185.2 L680 217" stroke="#9333ea" stroke-width="1.2" fill="none"/><text x="680" y="213" text-anchor="end" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#9333ea" stroke="#f8fafc" stroke-width="3" paint-order="stroke">Formal verification</text></g><g><path d="M574 133.2 L555 123" stroke="#db2777" stroke-width="1.2" fill="none"/><text x="555" y="119" text-anchor="end" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#db2777" stroke="#f8fafc" stroke-width="3" paint-order="stroke">AI automation</text></g><g><path d="M511 245 L485 232" stroke="#0d9488" stroke-width="1.2" fill="none"/><text x="485" y="228" text-anchor="end" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#0d9488" stroke="#f8fafc" stroke-width="3" paint-order="stroke">Durable / stateful</text></g><g><path d="M794.5 263.2 L760 250" stroke="#dc2626" stroke-width="1.2" fill="none"/><text x="760" y="246" text-anchor="end" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="#dc2626" stroke="#f8fafc" stroke-width="3" paint-order="stroke">Atto</text></g><path d="M12 375 h20" stroke="#2563eb" stroke-width="4"/><text x="38" y="379" font-family="system-ui,sans-serif" font-size="12" fill="#0f172a">JS / TS</text><path d="M299 375 h20" stroke="#ea580c" stroke-width="4"/><text x="325" y="379" font-family="system-ui,sans-serif" font-size="12" fill="#0f172a">Rust</text><path d="M586 375 h20" stroke="#9333ea" stroke-width="4"/><text x="612" y="379" font-family="system-ui,sans-serif" font-size="12" fill="#0f172a">Formal methods / verification</text><path d="M12 405 h20" stroke="#db2777" stroke-width="4"/><text x="38" y="409" font-family="system-ui,sans-serif" font-size="12" fill="#0f172a">AI workflows / automation</text><path d="M299 405 h20" stroke="#0d9488" stroke-width="4"/><text x="325" y="409" font-family="system-ui,sans-serif" font-size="12" fill="#0f172a">Durable processes / stateful computing</text><path d="M586 405 h20" stroke="#dc2626" stroke-width="4" stroke-dasharray="6 4"/><text x="612" y="409" font-family="system-ui,sans-serif" font-size="12" fill="#0f172a">Atto (hypothetical)</text></svg><p><strong>Illustrative strategic scenario — not Google Trends or measured market share.</strong> Curves are independent; dashed segments are hypothetical. Atto begins in March 2027.</p><div class="context"><h2 class="context-title">The opportunity</h2><p>Ryan Dahl’s <a href="https://deno.com/blog/cloudflare">JavaScript Containers vision</a> brings compute, storage and communication together. Atto aims to offer a stateful, actor-native language alternative to that programming model, with infrastructure and runtime designed together. This is a thesis, not a prediction of adoption or replacement.</p></div></section>
+
+<section id="slide-3" aria-labelledby="title-3">
+<p class="eyebrow">ATTO / 03 · OPEN INFRA VISION</p>
+<h1 id="title-3" tabindex="-1">Cloudflare showed the way</h1>
+<p class="lead">workerd, Durable Objects and celld point toward a simpler hosting model.</p>
+<div class="cards">
+<div class="card blue"><span class="tag">WORKERD</span><h3>Cheap execution</h3><p>Isolate-based request execution and a self-hostable runtime.</p></div>
+<div class="card red"><span class="tag">DURABLE OBJECTS</span><h3>Stateful services</h3><p>Addressable objects combine computation, coordination and durable storage.</p></div>
+<div class="card blue"><span class="tag">CELLD</span><h3>Simpler infrastructure</h3><p>Explore a simpler self-hostable distributed substrate for stateful applications.</p></div>
+</div>
+<div class="context"><h2 class="context-title">Technical context</h2><p>Cloudflare's acquisition of Deno connects these efforts. Atto takes inspiration from them rather than promising API compatibility. <a href="https://github.com/cloudflare/workerd">workerd</a> · <a href="https://developers.cloudflare.com/durable-objects/">Durable Objects</a> · <a href="https://blog.cloudflare.com/deno-joins-cloudflare/">Deno and celld</a>.</p></div>
+</section>
+
+<section id="slide-4" class="dense" aria-labelledby="title-4">
+<p class="eyebrow">ATTO / 04 · WHY ATTO</p>
+<h1 id="title-4" tabindex="-1">Deno Deploy proved the demand — then hit its ceiling</h1>
+<p class="lead">Deploy made hosting JavaScript feel instant. It could not make a <mark>stateful, long-lived service</mark> a first-class citizen — so on 9 October 2026 the Deno team joined Cloudflare and <mark>Deno Deploy is scheduled to sunset in April 2027</mark>. Atto starts from that gap.</p>
 <div class="table-wrap" role="region" aria-label="What Deno Deploy could not solve, and Atto's bet"><table class="data-table">
 <thead><tr><th scope="col">What Deno Deploy hit</th><th scope="col">Why, in its own model</th><th scope="col">Atto's bet — design target, not a claim</th></tr></thead>
 <tbody>
 <tr><th scope="row">Apps start on a request, stop when idle</th><td>Serverless lifecycle: started on demand, <code>SIGINT</code> then <code>SIGKILL</code> after 5s–10 min idle, instances evictable. State lives in the instance, not in the language.</td><td><b>Actors stay alive.</b> One owner per heap, supervised restart, state that survives an upgrade — not a request-scoped process.</td></tr>
 <tr><th scope="row">Scale = more isolated instances</th><td>Each instance is isolated and shares no CPU, memory or disk. Tenants are separate boxes, not neighbours in one process.</td><td><b>TenantVMs.</b> Many tenants in one OS process, each with its own supervisor, heap and budgets — upgrade one tenant, leave the others running.</td></tr>
-<tr><th scope="row">Deploying meant a new version, not a live upgrade</th><td>Shipping code meant starting a fresh instance, not upgrading a live, stateful service in place.</td><td><b>Hot deploy.</b> Diff, verify, migrate state at a safe point, switch dispatch — the actor never stops. Smallest proof first: slide 13.</td></tr>
+<tr><th scope="row">Deploying meant a new version, not a live upgrade</th><td>Shipping code meant starting a fresh instance, not upgrading a live, stateful service in place.</td><td><b>Hot deploy.</b> Diff, verify, migrate state at a safe point, switch dispatch — preserve actor identity and state at a safe point.</td></tr>
 <tr><th scope="row">Runtime and hosting were two layers</th><td>Operating Deploy meant multiple public clouds, databases and deeply entangled services underneath a simple dashboard — Ryan Dahl's own account of why he moved to <code>celld</code>.</td><td><b>One language, one runtime, one deploy model.</b> Ownership, protocols and state schemas checked by the compiler, not assembled per app.</td></tr>
 </tbody></table></div>
 <p class="callout"><b>HONESTY</b>Deno Deploy was good at what it was for: fast, secure, request-scoped JavaScript at the edge. Atto is not a replacement for it yet — every row above is a design target. The bet is that the next platform needs stateful actors in the language, not bolted on after the runtime.</p>
-<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>Sources:</strong> <a href="https://deno.com/blog/cloudflare">Ryan Dahl, “Deno is joining Cloudflare” (9 Oct 2026)</a> — the team would put future work into a shared platform rather than a separate runtime and hosting service; Deno Deploy continued for six months before shutting down. <a href="https://docs.deno.com/deploy/">Deno Deploy docs</a> — “will be sunset in April 2027”. <a href="https://docs.deno.com/deploy/reference/runtime/">Runtime lifecycle</a> — apps are not always running, are stopped after idle, and can be evicted.</p><p><strong>What we keep from Deno:</strong> explicit host permissions (<code>--allow-net</code>, <code>--allow-read</code>) and the idea that security should be a property of the runtime, not a convention. Deck 1's PL survey already credits Deno for that.</p><p><strong>Discussion:</strong> Did you build on Deno Deploy? What broke when an app went idle, was evicted, or needed a live upgrade? That experience is the spec for slides 13–14.</p></div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>Sources:</strong> <a href="https://deno.com/blog/cloudflare">Ryan Dahl, “Deno is joining Cloudflare” (9 Oct 2026)</a> — the team would put future work into a shared platform rather than a separate runtime and hosting service; Deno Deploy was announced to continue for six months, with shutdown scheduled for April 2027. <a href="https://docs.deno.com/deploy/">Deno Deploy docs</a> — “will be sunset in April 2027”. <a href="https://docs.deno.com/deploy/reference/runtime/">Runtime lifecycle</a> — apps are not always running, are stopped after idle, and can be evicted.</p><p><strong>What we keep from Deno:</strong> explicit host permissions (<code>--allow-net</code>, <code>--allow-read</code>) and the idea that security should be a property of the runtime, not a convention. Deck 1's PL survey already credits Deno for that.</p><p><strong>Discussion:</strong> Did you build on Deno Deploy? What broke when an app went idle, was evicted, or needed a live upgrade? That experience is the spec for the hot-deployment and isolation tests.</p></div>
 </section>
 
-<!-- 03 -->
-<section id="slide-3" aria-labelledby="title-3">
-<p class="eyebrow">ATTO / 03</p>
-<h1 id="title-3" tabindex="-1">Why stay?</h1>
-<p class="lead">Three reasons that are about <mark>you</mark>, not about the roadmap.</p>
+<section id="slide-5" aria-labelledby="title-5">
+<p class="eyebrow">ATTO / 05 · OPEN INFRA VISION</p>
+<h1 id="title-5" tabindex="-1">Stateful should be as easy as stateless</h1>
+<p class="lead">A chat room, shopping cart, workflow or agent session should be deployable as a durable actor.</p>
 <div class="cards">
-<div class="card blue"><span class="tag">NO SINGLE POINT OF FAILURE</span><h3>Two owners per compiler</h3><p>Every compiler has a lead and a support owner. If one of you is blocked, sick, or busy, the other keeps it moving. Nobody is irreplaceable — and nobody is alone.</p></div>
-<div class="card red"><span class="tag">VISIBLE WORK</span><h3>Your name on a real backend</h3><p>Not “helping out”. You lead a compiler that other people run. Your PRs, tests and demos are the evidence the project is real.</p></div>
-<div class="card blue"><span class="tag">LEARN BY DOING</span><h3>Two compilers, two skills</h3><p>Leading one backend and supporting another teaches you the shared spec from two angles — frontend, runtime, or codegen — without a course.</p></div>
+<div class="card blue"><span class="tag">IDENTITY</span><h3>Address the actor</h3><p>Use a logical identity independent of machine or process.</p></div>
+<div class="card red"><span class="tag">STATE</span><h3>Keep its history</h3><p>Persist state, hibernate when idle and reactivate on demand.</p></div>
+<div class="card blue"><span class="tag">SCALE</span><h3>Shard by identity</h3><p>Distribute independent actors across machines without rewriting application logic.</p></div>
 </div>
-<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>Retention is a design problem.</strong> People leave projects where work is invisible, ownership is ambiguous, or the first task is “fix the compiler”. This deck fixes all three: named ownership, a 7-day first task, and a weekly demo.</p><p><strong>Credit:</strong> leads get the first PR and the demo slot; support owners get the parity check and the second review. Both are recorded. Both count.</p><p><strong>Discussion:</strong> What would make you stop? Name it now, while we can still change the assignment.</p></div>
+<div class="context"><h2 class="context-title">Technical context</h2><p>Durability, replication, delivery guarantees and failure handling are explicit contracts.</p></div>
 </section>
 
-<!-- 04 -->
-<section id="slide-4" class="dense" aria-labelledby="title-4">
-<p class="eyebrow">ATTO / 04 · ASSIGNMENTS</p>
-<h1 id="title-4" tabindex="-1">Who owns what</h1>
+<section id="slide-6" aria-labelledby="title-6">
+<p class="eyebrow">ATTO / 06 · OPEN INFRA VISION</p>
+<h1 id="title-6" tabindex="-1">The process IS the infrastructure</h1>
+<p class="lead">A long-running Atto process contains application actors AND infrastructure actors.</p>
+<div class="cards">
+<div class="card blue"><span class="tag">APPLICATION</span><h3>Rooms, carts, agents</h3><p>Typed stateful services with their own lifecycle.</p></div>
+<div class="card red"><span class="tag">INFRASTRUCTURE</span><h3>Queues, routing, workflows</h3><p>Composable Atto packages running as supervised actors, not mandatory external daemons.</p></div>
+<div class="card blue"><span class="tag">RUNTIME</span><h3>OresVM and scheduler</h3><p>AOT execution, actor lifecycle, memory management and isolation.</p></div>
+</div>
+<div class="context"><h2 class="context-title">Technical context</h2><p>Atto-first infrastructure implementation. Rust and C support necessary runtime internals and native adapters; they are not the default control-plane application language. Separate repositories need not mean separate processes.</p></div>
+</section>
+
+<section id="slide-7" aria-labelledby="title-7">
+<p class="eyebrow">ATTO / 07 · OPEN INFRA VISION</p>
+<h1 id="title-7" tabindex="-1">The runtime and infrastructure work together</h1>
+<p class="lead">Hot deployment makes part of the infrastructure a runtime responsibility.</p>
+<div class="cards">
+<div class="card blue"><span class="tag">COMPILE</span><h3>AOT code artifacts</h3><p>Build changed components before activation; no interpreter required.</p></div>
+<div class="card red"><span class="tag">DEPLOY</span><h3>Runtime-aware upgrades</h3><p>Supervisors coordinate activation, quiescence and compatible state transitions.</p></div>
+<div class="card blue"><span class="tag">RECOVER</span><h3>Durable lifecycle</h3><p>Preserve logical identities, fence stale owners and recover or roll back safely.</p></div>
+</div>
+<div class="context"><h2 class="context-title">Technical context</h2><p>The runtime supplies execution and lifecycle primitives; infrastructure actors implement placement, rollout policy and reconciliation. Hot deployment is a target, not a blanket zero-downtime guarantee.</p></div>
+</section>
+
+<section id="slide-8" aria-labelledby="title-8">
+<p class="eyebrow">ATTO / 08 · OPEN INFRA VISION</p>
+<h1 id="title-8" tabindex="-1">Secure density makes stateful hosting affordable</h1>
+<p class="lead">Many isolated services should share a process and machine without requiring a VM or container per service.</p>
+<div class="cards">
+<div class="card blue"><span class="tag">TRUSTED</span><h3>Native actor heaps</h3><p>Explicit ownership and deterministic reclamation for trusted code.</p></div>
+<div class="card red"><span class="tag">UNTRUSTED</span><h3>WASM TenantVMs</h3><p>Multiple actors per isolated tenant, with capability and resource limits.</p></div>
+<div class="card blue"><span class="tag">ECONOMICS</span><h3>Pay for active work</h3><p>Hibernate idle actors, share scheduling and reduce per-service overhead.</p></div>
+</div>
+<div class="context"><h2 class="context-title">Technical context</h2><p>Native heaps alone are not a security sandbox. Validate tenant boundaries, CPU and memory quotas, storage costs, recovery and workload density. Cost advantages require benchmarks.</p></div>
+</section>
+
+<section id="slide-9" aria-labelledby="title-9">
+<p class="eyebrow">ATTO / 09 · OPEN INFRA VISION</p>
+<h1 id="title-9" tabindex="-1">An ontology, not a pile of manifests</h1>
+<p class="lead">Declare the actor graph, relationships, durability, capabilities and placement policies.</p>
+<div class="cards">
+<div class="card blue"><span class="tag">DECLARE</span><h3>Typed ontology</h3><p>AOT-validate infrastructure requirements and invariants.</p></div>
+<div class="card red"><span class="tag">RECONCILE</span><h3>Living actor graph</h3><p>Infrastructure actors compare desired and observed state.</p></div>
+<div class="card blue"><span class="tag">ENFORCE</span><h3>Explicit guarantees</h3><p>Reject unsatisfiable constraints rather than silently weakening them.</p></div>
+</div>
+<div class="context"><h2 class="context-title">Technical context</h2><p>The ontology is distinct from mutable actor state. <a href="https://github.com/atto-lang/atto-spec/pull/1015">Specification draft</a> · <a href="https://github.com/atto-lang/atto-platform-conformance/pull/2361">Conformance draft</a>.</p></div>
+</section>
+
+<section id="slide-10" aria-labelledby="title-10">
+<p class="eyebrow">ATTO / 10 · OPEN INFRA VISION</p>
+<h1 id="title-10" tabindex="-1">Local hosting is the first shard</h1>
+<p class="lead">One programming model, from laptop to private cluster to managed fleet.</p>
+<div class="cards">
+<div class="card blue"><span class="tag">ONE MACHINE</span><h3>Run locally</h3><p>One Atto process with local durable storage.</p></div>
+<div class="card red"><span class="tag">THREE MACHINES</span><h3>Self-host</h3><p>Join nodes, shard actors and replicate across independent failure domains.</p></div>
+<div class="card blue"><span class="tag">FIFTY MACHINES</span><h3>Scale out</h3><p>Distribute application and infrastructure actors; rebalance placement and ingress.</p></div>
+</div>
+<div class="context"><h2 class="context-title">Technical context</h2><p>Local mode cannot provide machine-loss tolerance. Multi-node operation requires explicit authority, fencing, networking and replication. No mandatory proprietary control plane.</p></div>
+</section>
+
+<section id="slide-11" aria-labelledby="title-11">
+<p class="eyebrow">ATTO / 11 · OPEN INFRA VISION</p>
+<h1 id="title-11" tabindex="-1">Prove it with one stateful application</h1>
+<p class="lead">Build a durable chat service and take it from one process to a cluster.</p>
+<div class="cards">
+<div class="card blue"><span class="tag">1</span><h3>Local</h3><p>Run routing, rooms and persistence; restart and recover acknowledged state.</p></div>
+<div class="card red"><span class="tag">2</span><h3>Scale</h3><p>Add nodes, shard rooms, hot-deploy a compatible update.</p></div>
+<div class="card blue"><span class="tag">3</span><h3>Qualify</h3><p>Inject failures and measure isolation, recovery, memory, latency and cost.</p></div>
+</div>
+<div class="context"><h2 class="context-title">Technical context</h2><p>Publish reproducible commands and evidence. Full AOT, zero-GC-capable execution, stable actor identity and no concurrent authoritative writers are acceptance requirements.</p></div>
+</section>
+
+<section id="slide-12" class="statement" aria-labelledby="title-12">
+<p class="eyebrow">ATTO / 12 · OPEN INFRA VISION</p>
+<h1 id="title-12" tabindex="-1">Atto Open Infra</h1>
+<p class="lead">Make secure, cheap stateful services as natural to deploy as stateless functions.</p>
+<div class="cards">
+<div class="card blue"><span class="tag">LANGUAGE</span><h3>Atto</h3><p>Actor-native computation and typed protocols.</p></div>
+<div class="card red"><span class="tag">RUNTIME</span><h3>OresVM</h3><p>Execution, isolation, supervision and hot deployment.</p></div>
+<div class="card blue"><span class="tag">INFRASTRUCTURE</span><h3>Atto Open Infra</h3><p>Durable actors, ontology-driven reconciliation and independent hosting.</p></div>
+</div>
+<div class="context"><h2 class="context-title">Technical context</h2><p>The process is the infrastructure. The ontology is its contract. Actors are its building blocks. Sharding is how it scales. <a href="https://github.com/atto-open-infra">Atto Open Infra repositories</a>.</p></div>
+</section>
+
+<section id="slide-13" aria-labelledby="title-13"><p class="eyebrow">ATTO / 13</p><h1 id="title-13" tabindex="-1">Engineering the proof</h1><div class="cards"><div class="card blue"><h3>Compiler parity</h3><p>One spec, full AOT, zero-GC-capable execution. Reject unsupported features; test ownership and typed actor messaging.</p></div><div class="card red"><h3>Evidence and CI</h3><p>Exact commit, command and result. Zero-step CI is NOT_EXECUTED. Local tests, isolated runners and authorized private test mirrors only.</p></div><div class="card blue"><h3>AI-assisted engineering</h3><p>Frontier models for difficult compiler work; economy models for tests and ports. Review every patch, record model and results, protect private source.</p></div></div><div class="context"><h2 class="context-title">Execution</h2><p>Demonstrate one live actor upgrade with state preserved; crash one tenant and verify its neighbors survive. Enforce quotas and capability boundaries. Weekly demos and agreed ownership rotation. <a href="https://github.com/atto-lang/atto-compilers-parity-testing">Compiler parity testing</a>.</p></div></section>
+
+<section id="slide-14" class="dense" aria-labelledby="title-14">
+<p class="eyebrow">ATTO / 14 · TEAM APPENDIX</p>
+<h1 id="title-14" tabindex="-1">Who owns what</h1>
 <p class="lead">8 developers · 8 compilers · <mark>each dev owns 2</mark> (1 lead + 1 support) · <mark>each compiler has 2 owners</mark>.</p>
 <div class="table-wrap" role="region" aria-label="Compiler assignments"><table class="data-table assign-table">
 <caption class="sr-only">Developer assignments: lead compiler, support compiler, and first 7-day task</caption>
@@ -77,216 +171,9 @@
 <tr><th scope="row">Qasim H.</th><td><a href="https://github.com/atto-lang/atto-source.forge"><code>atto-source.forge</code></a> <span class="pill native">NATIVE</span></td><td><a href="https://github.com/atto-lang/atto-source.rs"><code>atto-source.rs</code></a></td><td>Run one example and record <b>which adaptive policy Forge chose</b> (or that it used the default). Observable decisions only.</td></tr>
 </tbody></table></div>
 <p class="callout info"><b>SUPPORT DUTY</b>Review your lead partner's first PR and run the same example on your support compiler. Report parity or divergence — that second pair of eyes is the whole point.</p>
-<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>How the table was built:</strong> compilers are listed in a fixed order; each developer leads one and supports the next one in the cycle. That gives every compiler exactly one lead and one support, and every developer exactly two compilers — no favourites, no gaps. Swap freely in the chat if a pairing doesn't fit.</p><p><strong>Names only:</strong> personal email addresses are deliberately not published on this public page. Reach people in the Google Chat linked on slide 1.</p><p><strong>Discussion:</strong> Confirm your lead and support in the chat, or propose a swap. Unconfirmed assignments are not assignments.</p></div>
+<div class="context"><h2 class="context-title">Execution</h2><p>Confirm assignments and run the listed tasks. Report exact commit, command and result. <a href="https://chat.google.com/room/AAQAoHKdzvI?cls=0">Team chat</a>.</p></div>
 </section>
-
-<!-- 05 -->
-<section id="slide-5" aria-labelledby="title-5">
-<p class="eyebrow">ATTO / 05</p>
-<h1 id="title-5" tabindex="-1">Lead and support: two jobs, not one</h1>
-<div class="cards two">
-<div class="card red"><span class="tag">LEAD</span><h3>Owns the first PR</h3><p>Builds it, runs it, writes the first test, opens the PR, and demos it. The lead is the person other people ask when the compiler breaks.</p></div>
-<div class="card blue"><span class="tag">SUPPORT</span><h3>Owns the second pair of eyes</h3><p>Reviews the lead's PR, runs the same example on their own compiler, and reports parity or divergence. If the lead is blocked for more than 3 days, the support owner picks up the task — not a new person.</p></div>
-</div>
-<p class="callout"><b>RULE</b>Support is not a second full workload. It is one review and one parity run per week. If support becomes a second lead job, the pairing is broken — say so.</p>
-<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>Why pairs?</strong> Single-owner compilers die when one person goes quiet. Pairs survive holidays, burnout and bad weeks — and they cross-train the team on two backends each.</p><p><strong>Rotation:</strong> leads rotate monthly if the pair agrees. Rotation is how a support owner becomes a lead without a fight over territory.</p><p><strong>Discussion:</strong> Who is your pair? Post your lead + support pairing in the chat and confirm the other person agrees.</p></div>
-</section>
-
-<!-- 06 -->
-<section id="slide-6" aria-labelledby="title-6">
-<p class="eyebrow">ATTO / 06</p>
-<h1 id="title-6" tabindex="-1">Your first 7 days</h1>
-<p class="lead">Small enough to finish. Visible enough to keep you.</p>
-<div class="ladder">
-<div class="card"><h3>Build it</h3><p>Clone your lead compiler. Get a clean build. If it doesn't build, that <b>is</b> your first finding — record it.</p></div>
-<div class="card"><h3>Run one example</h3><p>One example, end to end. Record the exact head, command and result. No example, no progress.</p></div>
-<div class="card"><h3>First test or PR</h3><p>One negative test, one parity check, or one fix. Small beats perfect. Open the PR.</p></div>
-<div class="card red"><h3>Demo it</h3><p>Post the result in the group chat — running, or the diagnostic. Then do the same parity run on your support compiler.</p></div>
-</div>
-<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>Day 1–2</strong> are setup, not failure. Most compiler work is unblocking, not heroics. <strong>Day 3–4</strong> produce the first artifact. <strong>Day 5</strong> is the demo — the moment the work becomes visible to the team.</p><p><strong>Stuck?</strong> Post the exact error in the chat the same day. A blocked lead with a visible error gets help; a silent lead gets forgotten.</p><p><strong>Discussion:</strong> What is your Day 1 command? Post it in the chat before you start.</p></div>
-</section>
-
-<!-- 07 -->
-<section id="slide-7" class="dense" aria-labelledby="title-7">
-<p class="eyebrow">ATTO / 07</p>
-<h1 id="title-7" tabindex="-1">Eight compilers, one language</h1>
-<p class="lead">Not eight interpretations of Atto. One spec, eight execution targets — and now, eight owners.</p>
-<div class="table-wrap" role="region" aria-label="The eight assigned compilers"><table class="data-table">
-<thead><tr><th scope="col">Compiler</th><th scope="col">Kind</th><th scope="col">Role</th><th scope="col">Lead → Support</th></tr></thead>
-<tbody>
-<tr><th scope="row"><a href="https://github.com/atto-lang/atto-source.rs">atto-source.rs</a></th><td><span class="pill web">WASM</span></td><td>Rust → WebAssembly; browser playground, fail-closed admitted subset.</td><td>Abishek → Qasim H.</td></tr>
-<tr><th scope="row"><a href="https://github.com/atto-lang/atto-source.llvm">atto-source.llvm</a></th><td><span class="pill native">NATIVE</span></td><td>Precision engine: optimized AOT, fine-grained resource control.</td><td>Anas A. → Abishek</td></tr>
-<tr><th scope="row"><a href="https://github.com/atto-lang/atto-source.cranelift">atto-source.cranelift</a></th><td><span class="pill native">NATIVE</span></td><td>Rapid engine: fast compilation, lightweight JIT and AOT.</td><td>Anton FS → Anas A.</td></tr>
-<tr><th scope="row"><a href="https://github.com/atto-lang/atto-source.java">atto-source.java</a></th><td><span class="pill managed">JVM</span></td><td>JVM and GraalVM Native Image; managed ecosystem.</td><td>Kirtika G. → Anton FS</td></tr>
-<tr><th scope="row"><a href="https://github.com/atto-lang/atto-source.net">atto-source.net</a></th><td><span class="pill managed">.NET</span></td><td>.NET CIL and Native AOT; Windows and Linux.</td><td>Ganesh B. → Kirtika G.</td></tr>
-<tr><th scope="row"><a href="https://github.com/atto-lang/atto-source.js">atto-source.js</a></th><td><span class="pill web">JS</span></td><td>Atto → JavaScript transpilation and runtime compatibility.</td><td>Marcell W. → Ganesh B.</td></tr>
-<tr><th scope="row"><a href="https://github.com/atto-lang/atto-source.rust">atto-source.rust</a></th><td><span class="pill native">NATIVE</span></td><td>Independent Rust-authored native compiler; own machine-code emission.</td><td>Muzzamil H. → Marcell W.</td></tr>
-<tr><th scope="row"><a href="https://github.com/atto-lang/atto-source.forge">atto-source.forge</a></th><td><span class="pill native">NATIVE</span></td><td>Adaptive engine: automatic resource policies, JIT and AOT.</td><td>Qasim H. → Muzzamil H.</td></tr>
-</tbody></table></div>
-<p class="callout info"><b>HONESTY</b>None of these is claimed production-ready. Status is whatever the evidence on slide 6 says it is: passed, failed, unsupported, or not executed.</p>
-<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Other <code>atto-source.*</code> repos exist (self-hosting, hardware, real-time, mini) — they are not assigned yet because they are not the eight with a demonstrable path to a first demo. Assigning a compiler nobody can build yet is how volunteers disappear.</p><p><strong>Discussion:</strong> Which of the eight should become production-ready first? The leads should argue for their own — with evidence, not enthusiasm.</p></div>
-</section>
-
-<!-- 08 -->
-<section id="slide-8" aria-labelledby="title-8">
-<p class="eyebrow">ATTO / 08</p>
-<h1 id="title-8" tabindex="-1">The rules that keep us honest</h1>
-<div class="cards">
-<div class="card red"><span class="tag">FAIL CLOSED</span><h3>Reject, don't approximate</h3><p>Unsupported features produce a diagnostic, never a silently wrong artifact. A compiler that guesses is worse than a compiler that refuses.</p></div>
-<div class="card blue"><span class="tag">EVIDENCE</span><h3>Bind every claim to a commit</h3><p>Exact head, command and result. Zero-step CI runs are <code>NOT_EXECUTED</code>, not passes. Never fabricate a check.</p></div>
-<div class="card blue"><span class="tag">YOUR ACCOUNT</span><h3>Work under your own name</h3><p>Rate limits and Actions minutes are per account. Your work under your own account grows the project's capacity — and your record.</p></div>
-</div>
-<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>Models:</strong> use frontier models for hard compiler bugs and reviews; use economy models (Qwen, GLM, DeepSeek Flash) for volume work like tests and ports. Route each task to the cheapest model that passes our tests — and never send private source to an unapproved provider.</p><p><strong>No blame:</strong> a failed example, a broken build, an unsupported feature — all are findings. The only unforgivable thing is hiding one.</p><p><strong>Discussion:</strong> Which rule have you already broken? Fix it this week, in the open.</p></div>
-</section>
-
-<!-- 09 -->
-<section id="slide-9" class="statement questions" aria-labelledby="title-9">
-<p class="eyebrow">ATTO / 09</p>
-<h1 id="title-9" tabindex="-1">Your name is on a compiler.</h1>
-<p class="lead">Confirm your lead and support in the chat. Run your first example. Demo it.</p>
-<a class="cta" href="https://chat.google.com/room/AAQAoHKdzvI?cls=0" rel="noreferrer">Post your confirmation →</a>
-<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>Next step:</strong> one message in the chat — your lead compiler, your support compiler, and your Day 1 command. That message is the assignment becoming real.</p><p><strong>Any questions?</strong> Ask them now, while the table is on screen. Unanswered questions become silent dropouts.</p></div>
-</section>
-
-<!-- 10 -->
-<section id="slide-10" aria-labelledby="title-10">
-<p class="eyebrow">ATTO / 10 · PART 2</p>
-<h1 id="title-10" tabindex="-1">The 30-minute build</h1>
-<p class="lead">Clone it. Build it. Run <mark>one</mark> example. Record what happened.</p>
-<div class="ladder">
-<div class="card"><h3>Clone</h3><p>Your lead compiler, under your own account. Note the exact head you checked out.</p></div>
-<div class="card"><h3>Build</h3><p>Follow that repo's README build command. If the README and reality disagree, that disagreement <b>is</b> your first finding.</p></div>
-<div class="card"><h3>Run one example</h3><p>One example, end to end. Expected output written down <b>before</b> you run it, so you can tell pass from guess.</p></div>
-<div class="card red"><h3>Record</h3><p>Head, command, result: passed, failed, unsupported, or not executed. Post it in the chat. Done.</p></div>
-</div>
-<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>Why 30 minutes?</strong> Deck 1 promised a “fast first hour”. This slide is the test of that promise, per compiler. If a lead cannot get one example running in 30 minutes, the compiler's onboarding — not the lead — is the problem, and fixing it is a legitimate first PR.</p><p><strong>Support owners:</strong> do the same 30 minutes on your support compiler this week. Two people who have both built both compilers is the whole point of the pairing.</p><p><strong>Discussion:</strong> Post your Day 1 command and result in the chat. Broken builds are welcome here — they are findings, not embarrassments.</p></div>
-</section>
-
-<!-- 11 -->
-<section id="slide-11" class="dense" aria-labelledby="title-11">
-<p class="eyebrow">ATTO / 11 · PART 2</p>
-<h1 id="title-11" tabindex="-1">Evidence, not vibes</h1>
-<p class="lead">Every claim about a compiler gets one of four words — and a commit to back it.</p>
-<div class="table-wrap" role="region" aria-label="Evidence statuses"><table class="data-table">
-<thead><tr><th scope="col">Status</th><th scope="col">Means</th><th scope="col">Evidence required</th></tr></thead>
-<tbody>
-<tr><th scope="row"><span class="pill web">PASSED</span></th><td>The example ran and produced the expected output.</td><td>Exact head, command, output. Nonzero executed steps.</td></tr>
-<tr><th scope="row"><span class="pill native">FAILED</span></th><td>The example ran and produced the wrong output, or crashed.</td><td>Exact head, command, actual vs. expected output.</td></tr>
-<tr><th scope="row"><span class="pill managed">UNSUPPORTED</span></th><td>The feature is outside the admitted subset, with a diagnostic.</td><td>The diagnostic itself. A rejection is a result, not a failure.</td></tr>
-<tr><th scope="row"><span class="pill special">NOT EXECUTED</span></th><td>It did not run — zero-step CI, missing toolchain, timeout.</td><td>State why. Never upgrade this to “passed”.</td></tr>
-</tbody></table></div>
-<p class="callout"><b>RULE</b>Negative tests count. A program that <i>must not</i> compile, with the expected diagnostic, is evidence — often better evidence than another happy-path example.</p>
-<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>Parity:</strong> the same example should run on your lead and your support compiler. Divergence is a finding; agreement is evidence. The shared harness lives in <a href="https://github.com/atto-lang/atto-compilers-parity-testing">atto-compilers-parity-testing</a> — leads should run it, not just read about it.</p><p><strong>Fail closed:</strong> unsupported features produce a diagnostic and no artifact. A compiler that silently approximates is worse than one that refuses.</p><p><strong>Discussion:</strong> What is the smallest example that proves your compiler works? Post it, and its status, in the chat.</p></div>
-</section>
-
-<!-- 12 -->
-<section id="slide-12" class="dense" aria-labelledby="title-12">
-<p class="eyebrow">ATTO / 12 · PART 2 · OWNERSHIP</p>
-<h1 id="title-12" tabindex="-1">Ownership in practice</h1>
-<p class="lead">Same example, two compilers. <mark>Move it or copy it</mark> — the type says which.</p>
-<div class="split">
-<div>
-<pre class="code" data-lang="atto" data-title="send.atto · illustrative"><code>// A send can fail: the type says so
-val result = worker.send(42);
-
-do match result over
-  on Ok(ack)  -> { mark_admitted(ack); }
-  on Err(err) -> { handle_send_error(err); }
-end
-
-// Ownership: after take!, the old name is gone
-val conn = take! socket;</code></pre>
-</div>
-<div>
-<ul class="points compact">
-<li><span class="hot">Move · take!</span> — ownership transfers to the worker. Using the old name again is a compile-time error.</li>
-<li><span class="hot">Copy · copy!</span> — send an independent copy. The original stays put.</li>
-<li><span class="hot">Borrow · borrow!</span> — shared or exclusive loan, checked for lifetime and escape.</li>
-<li><span class="hot">Checked at compile time</span> — no data races, no use-after-move, no defensive copies by default.</li>
-</ul>
-</div>
-</div>
-<div class="cards">
-<div class="card blue"><span class="tag">LEAD TASK</span><h3>Run it on your lead compiler</h3><p>Does it compile? Does it reject the use-after-move version? Record passed, failed, or unsupported.</p></div>
-<div class="card red"><span class="tag">SUPPORT TASK</span><h3>Run it on your support compiler</h3><p>Same example, same expected result. Divergence between the two is a parity finding — report it, don't smooth it over.</p></div>
-</div>
-<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Each actor owns a private heap, so a message cannot carry a pointer the sender still uses. <code>take!</code> transfers unique ownership; <code>copy!</code> sends an independent value; <code>borrow!</code> lends without transferring. Exact spelling and backend support are design targets — which is why this slide is a test, not a claim.</p><p><strong>Shared vs. local:</strong> the shared borrow checker (<a href="https://github.com/atto-lang/atto-borrow-checker.rs">atto-borrow-checker.rs</a>) is the oracle; backend-local fast paths may bypass it only with an equivalence proof. Any disagreement rejects the program.</p><p><strong>Discussion:</strong> When someone writes <code>worker.send(m)</code> with no operator, should Atto move it or copy it? Leads: bring your compiler's answer.</p></div>
-</section>
-
-<!-- 13 -->
-<section id="slide-13" aria-labelledby="title-13">
-<p class="eyebrow">ATTO / 13 · PART 2 · HOT DEPLOY</p>
-<h1 id="title-13" tabindex="-1">The smallest hot-deploy demo</h1>
-<p class="lead">Not the full <code>atto deploy</code> vision. The <mark>minimum proof</mark> that a live actor can change code without losing state.</p>
-<div class="ladder">
-<div class="card"><h3>One actor</h3><p>A single stateful actor — a counter, a balance, a cart. State you can see change.</p></div>
-<div class="card"><h3>One upgrade</h3><p>Change one behaviour, deploy it, keep the actor running. No restart, no reset.</p></div>
-<div class="card"><h3>Prove the state</h3><p>Show the state before and after the upgrade. If the state is gone, the demo failed — say so.</p></div>
-<div class="card red"><h3>Record it</h3><p>Head, command, before/after state. A screenshot or a log line beats a paragraph of claims.</p></div>
-</div>
-<p class="callout info"><b>WHAT COUNTS</b>State preserved + actor never stopped + new behaviour visible. Anything less is a restart with better marketing.</p>
-<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Deck 1's hot-deploy slide described the full architecture: diff, dependency graph, incremental compile, verify, canary, safe-point activation, manifest. This slide is the first rung of that ladder — one actor, one upgrade, one visible state. Leads who can do this have earned the right to argue about the rest.</p><p><strong>Honesty:</strong> this is a design target, not a production-readiness claim. A demo that works once, on one machine, is a demo — label it as such.</p><p><strong>Discussion:</strong> Which lead will attempt the smallest demo first? Post the actor and the state you will preserve.</p></div>
-</section>
-
-<!-- 14 -->
-<section id="slide-14" aria-labelledby="title-14">
-<p class="eyebrow">ATTO / 14 · PART 2 · TENANTVMS</p>
-<h1 id="title-14" tabindex="-1">TenantVMs, honestly</h1>
-<p class="lead">One OS process, separate tenants — <mark>isolation is a claim you have to earn</mark>, not a diagram.</p>
-<div class="cards">
-<div class="card"><span class="tag">CONTAIN</span><h3>Failures stop at the boundary</h3><p>A crash in tenant A restarts A's actors, not B's or C's. Test it by crashing A on purpose.</p></div>
-<div class="card"><span class="tag">METER</span><h3>Budgets are enforced</h3><p>CPU, memory and message budgets per tenant. A tenant that exceeds its budget is rejected or throttled — never silently allowed.</p></div>
-<div class="card"><span class="tag">CAPABILITIES</span><h3>Guests get explicit grants</h3><p>Host access is granted, not ambient. Cross-tenant communication goes through authorized interfaces only.</p></div>
-</div>
-<p class="callout"><b>NOT A CERTIFICATE</b>Separate heaps and supervisors are necessary, not sufficient. Isolation requires verified memory, capability and resource enforcement — this slide is a threat model, not a security certification.</p>
-<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Deck 1 showed three TenantVMs in one OS process, each with its own supervisor and actors. The honest version: the diagram is a design target. What makes it real is a test that crashes one tenant and proves the others keep running, and a test that tries to exceed a budget and proves the enforcement fires.</p><p><strong>Discussion:</strong> What is the worst thing a tenant could do to its neighbours? Name the attack, then name the test that stops it.</p></div>
-</section>
-
-<!-- 15 -->
-<section id="slide-15" class="dense" aria-labelledby="title-15">
-<p class="eyebrow">ATTO / 15 · PART 2 · AGENTS &amp; MODELS</p>
-<h1 id="title-15" tabindex="-1">Agents &amp; models, routed</h1>
-<p class="lead">Spend frontier tokens on <mark>hard problems</mark>. Use economy models for volume. Measure both.</p>
-<div class="table-wrap" role="region" aria-label="Model routing"><table class="data-table">
-<thead><tr><th scope="col">Route</th><th scope="col">Use for</th><th scope="col">Rule</th></tr></thead>
-<tbody>
-<tr><th scope="row"><span class="pill native">FRONTIER</span></th><td>Language design, borrow-checker logic, tricky compiler bugs, reviews.</td><td>Long reasoning chains. Worth the cost when the bug is subtle.</td></tr>
-<tr><th scope="row"><span class="pill web">ECONOMY</span></th><td>Tests, ports between backends, boilerplate, docs.</td><td>Cheap enough for long agent runs. Well-specified, testable work only.</td></tr>
-<tr><th scope="row"><span class="pill managed">SAME HARNESS</span></th><td>OpenCode, swapping models behind one harness.</td><td>Compare on <b>our</b> tasks: accepted patches, regression rate, cost, latency.</td></tr>
-</tbody></table></div>
-<p class="callout"><b>NEVER</b>Send private source to an unapproved provider. Every generated change still goes through review and real tests — the model proposes, the compiler disposes.</p>
-<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Frontier models cost far more per token but catch their own mistakes and reason through long chains. Economy and open-weight models (Qwen, GLM, DeepSeek Flash) make it affordable to run many agents for hours on well-specified work. The trick is routing each task to the cheapest model that reliably passes our tests.</p><p><strong>Keep a log:</strong> model, task, accepted patches, regressions, cost. Without the log, “this model is better” is just an opinion with a price tag.</p><p><strong>Discussion:</strong> Which model did you use for your first task? What did it get wrong?</p></div>
-</section>
-
-<!-- 16 -->
-<section id="slide-16" aria-labelledby="title-16">
-<p class="eyebrow">ATTO / 16 · PART 2 · CI</p>
-<h1 id="title-16" tabindex="-1">CI that doesn't run out</h1>
-<p class="callout"><b>THE PROBLEM</b>We keep <span class="hot">running out of GitHub Actions minutes</span>. Queued jobs and zero-step runs are <code>NOT_EXECUTED</code>, not test evidence.</p>
-<div class="ladder">
-<div class="card"><h3>Local first</h3><p>Run workflow-compatible tests with <code>act</code> or native scripts before pushing. Most failures should die on your machine.</p></div>
-<div class="card"><h3>Self-hosted</h3><p>Registered, isolated self-hosted runners give genuine GitHub Actions results — without burning hosted minutes.</p></div>
-<div class="card"><h3>Authorized carrier</h3><p>When minutes run out, mirror the exact tree to an approved private test repo with budget. Same tree, same SHA.</p></div>
-<div class="card red"><h3>Bind to the commit</h3><p>Record the exact SHA, command and result. <b>Never fabricate passing checks.</b></p></div>
-</div>
-<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Run fast tests locally, reserve hosted CI for qualification, and consider isolated self-hosted runners. When hosted minutes are exhausted, use an authorized private test repository with available budget, mirror the exact candidate tree without secrets, and record its identity. Never bypass billing or access controls. Untrusted PRs must not execute on a persistent machine containing credentials.</p><p><strong>Discussion:</strong> What did you run locally before your last push? If the answer is “nothing”, fix that this week.</p></div>
-</section>
-
-<!-- 17 -->
-<section id="slide-17" class="statement" aria-labelledby="title-17">
-<p class="eyebrow">ATTO / 17 · PART 2 · KEEPING PEOPLE</p>
-<h1 id="title-17" tabindex="-1">Weekly demo. Monthly rotation.</h1>
-<p class="lead">Retention is a calendar, not a speech.</p>
-<div class="cards">
-<div class="card blue"><span class="tag">WEEKLY</span><h3>Demo, don't report</h3><p>One demo slot in the chat: something running, or the diagnostic that stopped it. Both count. Both are visible.</p></div>
-<div class="card red"><span class="tag">MONTHLY</span><h3>Leads rotate</h3><p>Lead and support swap if the pair agrees. Rotation is how a support owner becomes a lead — without a fight over territory.</p></div>
-<div class="card blue"><span class="tag">BLOCKED &gt; 3 DAYS</span><h3>Support picks it up</h3><p>Not a new person, not a new assignment. The pair already knows the compiler. Escalate in the chat, same day.</p></div>
-</div>
-<a class="cta" href="https://chat.google.com/room/AAQAoHKdzvI?cls=0" rel="noreferrer">Book your demo slot →</a>
-<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>Recognition:</strong> leads get the first PR and the demo slot; support owners get the parity check and the second review. Both are recorded, both count. Invisible work is how good people quietly leave.</p><p><strong>Part 2, in one line:</strong> deck 1 said what Atto should be; slides 10–17 say what each of you will prove this month. If a slide here doesn't produce a demo, a test, or a recorded result, it was just another vision slide.</p><p><strong>Discussion:</strong> Who demos first? Post your slot and your example in the chat.</p></div>
-</section>
-
 </main>
-<footer><button id="prev" type="button">← Previous</button><output id="count" aria-live="polite">1 / 17</output><progress id="progress" value="1" max="17" aria-label="Slide progress"></progress><button id="next" type="button">Next →</button><button id="full" type="button">Fullscreen</button></footer>
+<footer><button id="prev" type="button">← Previous</button><output id="count" aria-live="polite">1 / 14</output><progress id="progress" value="1" max="14" aria-label="Slide progress"></progress><button id="next" type="button">Next →</button><button id="full" type="button">Fullscreen</button></footer>
 </body>
 </html>
