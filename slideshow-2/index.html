@@ -269,7 +269,85 @@ val conn = take! socket;</code></pre>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>Recognition:</strong> leads get the first PR and the demo slot; support owners get the parity check and the second review. Both are recorded, both count. Invisible work is how good people quietly leave.</p><p><strong>Part 2, in one line:</strong> deck 1 said what Atto should be; slides 9–16 say what each of you will prove this month. If a slide here doesn't produce a demo, a test, or a recorded result, it was just another vision slide.</p><p><strong>Discussion:</strong> Who demos first? Post your slot and your example in the chat.</p></div>
 </section>
 
+<!-- 17 -->
+<section id="slide-17" aria-labelledby="title-17">
+<p class="eyebrow">ATTO / 17 · PART 3 · OPEN INFRA</p>
+<h1 id="title-17" tabindex="-1">From Node.js to distributed computing</h1>
+<p class="lead">Make distribution a property of the programming model, not a separate infrastructure project.</p>
+<div class="cards">
+<div class="card blue"><span class="tag">NODE.JS</span><h3>Async I/O</h3><p>Made concurrent network services accessible to ordinary developers.</p></div>
+<div class="card red"><span class="tag">CELLD</span><h3>Distributed objects</h3><p>Ryan Dahl applies the same idea to stateful services spread across machines.</p></div>
+<div class="card blue"><span class="tag">ATTO</span><h3>Actor-native language</h3><p>Take the abstraction into types, ownership, supervision and AOT compilation.</p></div>
+</div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Dahl's original IRC example ran on one server. Partitioning chat rooms across machines should be a natural extension of the program, not a rewrite. <a href="https://blog.cloudflare.com/deno-joins-cloudflare/">Read Dahl and Varda's announcement</a>.</p></div>
+</section>
+
+<!-- 18 -->
+<section id="slide-18" aria-labelledby="title-18">
+<p class="eyebrow">ATTO / 18 · PART 3 · OPEN INFRA</p>
+<h1 id="title-18" tabindex="-1">Deno Deploy: the lesson</h1>
+<p class="lead">A simple deployment interface does not necessarily mean simple infrastructure.</p>
+<div class="cards">
+<div class="card blue"><span class="tag">OCT 9, 2026</span><h3>Cloudflare acquires Deno</h3><p>Deno announced a six-month wind-down of Deploy and a year of runtime maintenance.</p></div>
+<div class="card red"><span class="tag">CELLD</span><h3>Simplify the substrate</h3><p>A Rust binary and object storage underpin a self-hostable Workers and Durable Objects model.</p></div>
+<div class="card blue"><span class="tag">ATTO OPEN INFRA</span><h3>Open infrastructure first</h3><p>Make independent operation a core design constraint, not an escape hatch.</p></div>
+</div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Deno's acquisition is not proof that its technology failed. Dahl described operational complexity across clouds, databases and services; Cloudflare plans to merge celld ideas into workerd. <a href="https://deno.com/blog/cloudflare">Deno announcement</a> · <a href="https://blog.cloudflare.com/deno-joins-cloudflare/">Cloudflare announcement</a>.</p></div>
+</section>
+
+<!-- 19 -->
+<section id="slide-19" aria-labelledby="title-19">
+<p class="eyebrow">ATTO / 19 · PART 3 · OPEN INFRA</p>
+<h1 id="title-19" tabindex="-1">Local hosting is the first shard</h1>
+<p class="lead">The same actor identity and protocol should work on a laptop, a private cluster or a cloud fleet.</p>
+<div class="cards">
+<div class="card blue"><span class="tag">1 MACHINE</span><h3>Local hosting</h3><p>Run actors, routing and durable state locally. No mandatory remote control plane.</p></div>
+<div class="card red"><span class="tag">3 MACHINES</span><h3>Self-hosting</h3><p>Add nodes and distribute actor identities across them. Keep the same application model.</p></div>
+<div class="card blue"><span class="tag">50 MACHINES</span><h3>Scale out</h3><p>Rebalance placement and route requests to the current owner; add capacity without rewriting business logic.</p></div>
+</div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Local hosting is a one-node deployment of the intended architecture, not a mock of a proprietary cloud. Single-node mode cannot demonstrate network partitions or high availability; multi-node qualification must test those separately.</p></div>
+</section>
+
+<!-- 20 -->
+<section id="slide-20" aria-labelledby="title-20">
+<p class="eyebrow">ATTO / 20 · PART 3 · OPEN INFRA</p>
+<h1 id="title-20" tabindex="-1">Shard actors, not applications</h1>
+<p class="lead">A chat room, shopping cart or agent session is an independently addressable unit of computation and state.</p>
+<div class="cards">
+<div class="card blue"><span class="tag">IDENTITY</span><h3>Room A → node 1</h3><p>Route messages by logical actor identity, not a hard-coded machine address.</p></div>
+<div class="card red"><span class="tag">PLACEMENT</span><h3>Room B → node 2</h3><p>Partition independent actors across nodes; colocate when locality matters.</p></div>
+<div class="card blue"><span class="tag">MIGRATION</span><h3>Room C → node 3</h3><p>Checkpoint durable state, fence the old owner and restore on another node.</p></div>
+</div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>A logical actor ID maps to an authorized placement and epoch. Durable storage and replication are separate from execution placement. A hot actor may still need application-level partitioning; sharding does not eliminate coordination, latency or failure.</p></div>
+</section>
+
+<!-- 21 -->
+<section id="slide-21" aria-labelledby="title-21">
+<p class="eyebrow">ATTO / 21 · PART 3 · OPEN INFRA</p>
+<h1 id="title-21" tabindex="-1">Why Atto can go further</h1>
+<p class="lead">Do not just package a distributed runtime. Make the language and the infrastructure agree.</p>
+<div class="cards">
+<div class="card blue"><span class="tag">LANGUAGE</span><h3>Typed actors</h3><p>Typed messages, ownership, explicit suspension and checked failure paths.</p></div>
+<div class="card red"><span class="tag">RUNTIME</span><h3>Portable execution</h3><p>Full AOT, zero-GC capable execution, supervision, resource budgets and durable actor lifecycle.</p></div>
+<div class="card blue"><span class="tag">OPEN INFRA</span><h3>Own your deployment</h3><p>Open storage adapters, placement, routing, replication and recovery on infrastructure you choose.</p></div>
+</div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>These are design targets, not claims of completed backend parity. The opportunity is adoption without a mandatory hosting subscription, with the same semantics across local, self-hosted and managed deployments. <a href="https://github.com/atto-open-infra">Atto Open Infra</a>.</p></div>
+</section>
+
+<!-- 22 -->
+<section id="slide-22" aria-labelledby="title-22">
+<p class="eyebrow">ATTO / 22 · PART 3 · OPEN INFRA</p>
+<h1 id="title-22" tabindex="-1">The demo that earns the claim</h1>
+<p class="lead">One application. One programming model. Three deployment sizes.</p>
+<div class="cards">
+<div class="card blue"><span class="tag">LOCAL</span><h3>Run a stateful chat</h3><p>Start locally; create rooms and persist messages.</p></div>
+<div class="card red"><span class="tag">CLUSTER</span><h3>Add nodes</h3><p>Distribute room actors, verify routing, then remove a node and recover durable state.</p></div>
+<div class="card blue"><span class="tag">EVIDENCE</span><h3>Prove portability</h3><p>Run the same application on independent infrastructure; measure recovery, duplicates, latency and memory.</p></div>
+</div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Acceptance requires stable logical identities, no concurrent authoritative owners, documented delivery guarantees, state recovery, bounded resources and reproducible commands. Test failures and partitions explicitly. No production-readiness claim until evidence exists.</p></div>
+</section>
+
 </main>
-<footer><button id="prev" type="button">← Previous</button><output id="count" aria-live="polite">1 / 16</output><progress id="progress" value="1" max="16" aria-label="Slide progress"></progress><button id="next" type="button">Next →</button><button id="full" type="button">Fullscreen</button></footer>
+<footer><button id="prev" type="button">← Previous</button><output id="count" aria-live="polite">1 / 22</output><progress id="progress" value="1" max="22" aria-label="Slide progress"></progress><button id="next" type="button">Next →</button><button id="full" type="button">Fullscreen</button></footer>
 </body>
 </html>
