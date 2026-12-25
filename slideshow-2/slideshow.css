@@ -599,3 +599,6 @@ h1, .dense h1 { margin: .45em 0 .5em; }
 #slide-16 .lead { margin-bottom: .75rem; }
 #slide-16 .cards { margin: .65rem 0; }
 #slide-16 .context { margin-top: .75rem; }
+
+#slide-2 { container-type: inline-size; min-width: 0; }
+#slide-2 h1 { max-width: none; white-space: nowrap; font-size: min(4.4rem, 4.05cqi); }
