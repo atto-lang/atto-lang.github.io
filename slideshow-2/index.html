@@ -193,18 +193,19 @@ resume! agent</code></pre><div class="context"><h2 class="context-title">Deeper 
 </section>
 <section id="slide-16" class="dense" aria-labelledby="title-16">
 <p class="eyebrow">ATTO / 16 · OPEN INFRA VISION</p>
-<h1 id="title-16" tabindex="-1">Prove it with one stateful application</h1>
-<p class="lead">Build a durable chat service and take it from one process to a cluster.</p>
+<h1 id="title-16" tabindex="-1">Prove it with three stateful applications</h1>
+<p class="lead">Three real workloads, each running locally first and then across a fleet. Prove different guarantees, not just a successful demo.</p>
 <div class="cards">
-<div class="card blue"><span class="tag">1</span><h3>Local</h3><p>Run routing, rooms and persistence; restart and recover acknowledged state.</p></div>
-<div class="card red"><span class="tag">2</span><h3>Scale</h3><p>Add nodes, shard rooms, hot-deploy a compatible update.</p></div>
-<div class="card blue"><span class="tag">3</span><h3>Qualify</h3><p>Inject failures and measure isolation, recovery, memory, latency and cost.</p></div>
+<div class="card blue"><span class="tag">1 · REAL-TIME STATE</span><h3>Durable chat / collaboration</h3><p>Shard rooms across nodes, reconnect clients, preserve acknowledged messages and room identity after restart and hot deployment.</p><p><b>Proof:</b> no lost acknowledged messages within the configured durability policy; measure fan-out latency.</p></div>
+<div class="card red"><span class="tag">2 · DURABLE EXECUTION</span><h3>AI agents / workflow engine</h3><p>Checkpoint agent memory, hibernate, wake on a timer, resume on another machine and reconcile tool receipts.</p><p><b>Proof:</b> recover workflow progress without duplicate committed transitions; measure dormant memory and wake latency.</p></div>
+<div class="card blue"><span class="tag">3 · TRANSACTIONAL STATE</span><h3>Inventory / order service</h3><p>Use actor-owned SQLite, sync to remote PostgreSQL, tolerate remote outages and fence stale owners during failover.</p><p><b>Proof:</b> no overselling under concurrent requests within the authoritative inventory boundary; verify sync convergence and recovery.</p></div>
 </div>
-<p><strong>Illustrative qualification workflow — proposed CLI</strong></p><pre class="code" data-lang="shell"><code>$ atto deploy --target local
+<p><strong>Shared qualification workflow — illustrative CLI</strong></p><pre class="code" data-lang="shell"><code>$ atto deploy --target local
 $ atto cluster join node-b
 $ atto cluster join node-c
 $ atto deploy --target cluster
-# Verify room identity and acknowledged messages after restart</code></pre><div class="context"><h2 class="context-title">Technical context</h2><p>Publish reproducible commands and evidence. Full AOT, zero-GC-capable execution, stable actor identity and no concurrent authoritative writers are acceptance requirements.</p></div>
+# Inject failures; verify workload-specific invariants</code></pre>
+<div class="context"><h2 class="context-title">Acceptance criteria</h2><p>Publish reproducible commands, fault-injection results, isolation and memory measurements, recovery times, latency and cost. Full AOT, zero-GC-capable execution and fenced ownership are common requirements. These are proposed proofs, not completed qualification.</p></div>
 </section>
 <section id="slide-17" class="statement" aria-labelledby="title-17">
 <p class="eyebrow">ATTO / 17 · OPEN INFRA VISION</p>
