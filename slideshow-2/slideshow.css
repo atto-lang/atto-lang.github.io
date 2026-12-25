@@ -593,3 +593,9 @@ h1, .dense h1 { margin: .45em 0 .5em; }
 #slide-2 svg:has(.trend-line.trend-dc2626:hover, .trend-milestone.trend-dc2626:hover, .trend-milestone.trend-dc2626:focus) .trend-milestone.trend-dc2626 .milestone-dot { opacity: 1; }
 #slide-2 svg:has(.trend-line.trend-475569:hover, .trend-milestone.trend-475569:hover, .trend-milestone.trend-475569:focus) .trend-milestone.trend-475569 .milestone-dot { opacity: 1; }
 #slide-2 svg:has(.trend-line.trend-a16207:hover, .trend-milestone.trend-a16207:hover, .trend-milestone.trend-a16207:focus) .trend-milestone.trend-a16207 .milestone-dot { opacity: 1; }
+
+/* Compact proof slide: keep three workloads and commands readable. */
+#slide-16 h1 { font-size: clamp(1.5rem, 2.8vw, 2.3rem); margin: .3em 0 .35em; }
+#slide-16 .lead { margin-bottom: .75rem; }
+#slide-16 .cards { margin: .65rem 0; }
+#slide-16 .context { margin-top: .75rem; }
