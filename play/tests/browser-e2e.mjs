@@ -158,6 +158,12 @@ try {
   assert.ok(initialGuide.cards.length >= 34);
   assert.deepEqual(initialGuide.cards, initialGuide.chips);
   assert.equal(new Set(initialGuide.cards.map(c=>c.id)).size, initialGuide.cards.length);
+  await guideSearch('linkage');
+  const linkageGuide = await guideView();
+  assert.deepEqual(linkageGuide.cards, linkageGuide.chips);
+  assert.ok(linkageGuide.cards.some(c=>c.id==='linkage'&&!c.hidden));
+  await js("document.querySelector('.contrib-chip a[href=\"#linkage\"]').click()");
+  assert.equal((await guideView()).query,'');
   await guideSearch('  ReCoRd   delimiter  ');
   const filteredGuide = await guideView();
   assert.deepEqual(filteredGuide.cards, filteredGuide.chips);
