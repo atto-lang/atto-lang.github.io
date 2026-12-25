@@ -102,7 +102,7 @@
 </div>
 <div class="context"><h2 class="context-title">Technical context</h2><p>Durability, replication, delivery guarantees and failure handling are explicit contracts.</p></div>
 </section>
-<section id="slide-9" aria-labelledby="title-9">
+<section id="slide-9" class="dense" aria-labelledby="title-9">
 <p class="eyebrow">ATTO / 09 · OPEN INFRA VISION</p>
 <h1 id="title-9" tabindex="-1">The process IS the infrastructure</h1>
 <p class="lead">A long-running Atto process contains application actors AND infrastructure actors.</p>
@@ -111,9 +111,13 @@
 <div class="card red"><span class="tag">INFRASTRUCTURE</span><h3>Queues, routing, workflows</h3><p>Composable Atto packages running as supervised actors, not mandatory external daemons.</p></div>
 <div class="card blue"><span class="tag">RUNTIME</span><h3>OresVM and scheduler</h3><p>AOT execution, actor lifecycle, memory management and isolation.</p></div>
 </div>
-<div class="context"><h2 class="context-title">Technical context</h2><p>Atto-first infrastructure implementation. Rust and C support necessary runtime internals and native adapters; they are not the default control-plane application language. Separate repositories need not mean separate processes.</p></div>
+<p><strong>Illustrative Atto composition API — proposed</strong></p><pre class="code" data-lang="atto"><code>// One process, supervised application + infrastructure actors
+let root = spawn! RootSupervisor()
+let rooms = spawn! RoomService(root)
+let sync = spawn! DatabaseSync(root)
+let ingress = spawn! HttpIngress(root)</code></pre><div class="context"><h2 class="context-title">Technical context</h2><p>Atto-first infrastructure implementation. Rust and C support necessary runtime internals and native adapters; they are not the default control-plane application language. Separate repositories need not mean separate processes.</p></div>
 </section>
-<section id="slide-10" aria-labelledby="title-10">
+<section id="slide-10" class="dense" aria-labelledby="title-10">
 <p class="eyebrow">ATTO / 10 · OPEN INFRA VISION</p>
 <h1 id="title-10" tabindex="-1">The runtime and infrastructure work together</h1>
 <p class="lead">Hot deployment makes part of the infrastructure a runtime responsibility.</p>
@@ -122,7 +126,10 @@
 <div class="card red"><span class="tag">DEPLOY</span><h3>Runtime-aware upgrades</h3><p>Supervisors coordinate activation, quiescence and compatible state transitions.</p></div>
 <div class="card blue"><span class="tag">RECOVER</span><h3>Durable lifecycle</h3><p>Preserve logical identities, fence stale owners and recover or roll back safely.</p></div>
 </div>
-<div class="context"><h2 class="context-title">Technical context</h2><p>The runtime supplies execution and lifecycle primitives; infrastructure actors implement placement, rollout policy and reconciliation. Hot deployment is a target, not a blanket zero-downtime guarantee.</p></div>
+<p><strong>Illustrative CLI — proposed</strong></p><pre class="code" data-lang="shell"><code>$ atto build --aot
+$ atto deploy --target local
+# Verify compatible state, quiesce actors, switch dispatch
+# Roll back on failed activation</code></pre><div class="context"><h2 class="context-title">Technical context</h2><p>The runtime supplies execution and lifecycle primitives; infrastructure actors implement placement, rollout policy and reconciliation. Hot deployment is a target, not a blanket zero-downtime guarantee.</p></div>
 </section>
 <section id="slide-11" aria-labelledby="title-11">
 <p class="eyebrow">ATTO / 11 · OPEN INFRA VISION</p>
@@ -135,7 +142,7 @@
 </div>
 <div class="context"><h2 class="context-title">Technical context</h2><p>Native heaps alone are not a security sandbox. Validate tenant boundaries, CPU and memory quotas, storage costs, recovery and workload density. Cost advantages require benchmarks.</p></div>
 </section>
-<section id="slide-12" aria-labelledby="title-12">
+<section id="slide-12" class="dense" aria-labelledby="title-12">
 <p class="eyebrow">ATTO / 12 · OPEN INFRA VISION</p>
 <h1 id="title-12" tabindex="-1">An ontology, not a pile of manifests</h1>
 <p class="lead">Declare the actor graph, relationships, durability, capabilities and placement policies.</p>
@@ -144,7 +151,13 @@
 <div class="card red"><span class="tag">RECONCILE</span><h3>Living actor graph</h3><p>Infrastructure actors compare desired and observed state.</p></div>
 <div class="card blue"><span class="tag">ENFORCE</span><h3>Explicit guarantees</h3><p>Reject unsatisfiable constraints rather than silently weakening them.</p></div>
 </div>
-<div class="context"><h2 class="context-title">Technical context</h2><p>The ontology is distinct from mutable actor state. <a href="https://github.com/atto-lang/atto-spec/pull/1015">Specification draft</a> · <a href="https://github.com/atto-lang/atto-platform-conformance/pull/2361">Conformance draft</a>.</p></div>
+<p><strong>Illustrative typed ontology — proposed syntax</strong></p><pre class="code" data-lang="atto"><code>// Desired graph, not mutable application state
+ontology ChatFleet
+    service rooms: RoomService
+    durability = replicated
+    placement = spread_across_nodes
+    replicas = 3
+end</code></pre><div class="context"><h2 class="context-title">Technical context</h2><p>The ontology is distinct from mutable actor state. <a href="https://github.com/atto-lang/atto-spec/pull/1015">Specification draft</a> · <a href="https://github.com/atto-lang/atto-platform-conformance/pull/2361">Conformance draft</a>.</p></div>
 </section>
 <section id="slide-13" aria-labelledby="title-13">
 <p class="eyebrow">ATTO / 13 · OPEN INFRA VISION</p>
@@ -164,14 +177,21 @@
 <div class="cards"><div class="card blue"><h3>Local SQLite</h3><p>Transactional state for an individual object.</p></div><div class="card red"><h3>Incremental log</h3><p>LTX captures committed changes; peers can persist copies.</p></div><div class="card blue"><h3>Bucket</h3><p>Long-term history and conditional ownership records.</p></div></div>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>celld documents bucket acknowledgement for a single node and peer-disk acknowledgement in multi-node configurations before later upload. Failure tolerance depends on the selected replication policy. <a href="https://github.com/denoland/celld">Source</a>.</p></div>
 </section>
-<section id="slide-15" aria-labelledby="title-15">
+<section id="slide-15" class="dense" aria-labelledby="title-15">
 <p class="eyebrow">ATTO / 15 · PART 3 · OPEN INFRASTRUCTURE</p>
 <h1 id="title-15" tabindex="-1">Durable actors are a foundation for AI agents</h1>
 <p class="lead">An agent is a long-lived identity, not necessarily a long-lived process.</p>
-<div class="cards"><div class="card blue"><h3>Remember</h3><p>Persist workflow state and tool receipts.</p></div><div class="card red"><h3>Sleep</h3><p>Release compute while waiting for a response or timer.</p></div><div class="card blue"><h3>Resume</h3><p>Restore state, enforce budgets and avoid duplicate external effects.</p></div></div>
-<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Design target: typed capabilities, cancellation, bounded memory, tenant isolation and trace links across activations. Never promise exactly-once third-party tool execution without a supporting protocol.</p></div>
+<div class="cards"><div class="card blue"><h3>Process A · checkpoint</h3><p>Persist agent ID, memory, workflow cursor, inbox, timers and tool receipts in SQLite; commit a recoverable checkpoint to durable storage.</p></div><div class="card red"><h3>Dormant · no heap</h3><p>Release execution memory. A durable timer or incoming message can wake the agent.</p></div><div class="card blue"><h3>Process B · restore</h3><p>Acquire fenced ownership, load checkpoint, replay committed events, rebuild heap and resume workflow. Retrieve relevant memories for the next LLM call.</p></div></div>
+<p><strong>Illustrative Atto lifecycle API — proposed, not compiler-qualified</strong></p><pre class="code" data-lang="atto"><code>// Process A: persist before releasing the heap
+checkpoint! agent
+hibernate! agent
+
+// Process B: same stable identity, new execution heap
+let agent = restore! agent_id
+// Restore workflow cursor, inbox and memory; resume on wake
+resume! agent</code></pre><div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Design target: typed capabilities, cancellation, bounded memory, tenant isolation and trace links across activations. Persist tool receipts and reconcile uncertain external effects; never promise exactly-once third-party execution without a supporting protocol. Remote recovery requires a remotely durable checkpoint; raw pointers, sockets and live model sessions are not serialized.</p></div>
 </section>
-<section id="slide-16" aria-labelledby="title-16">
+<section id="slide-16" class="dense" aria-labelledby="title-16">
 <p class="eyebrow">ATTO / 16 · OPEN INFRA VISION</p>
 <h1 id="title-16" tabindex="-1">Prove it with one stateful application</h1>
 <p class="lead">Build a durable chat service and take it from one process to a cluster.</p>
@@ -180,7 +200,11 @@
 <div class="card red"><span class="tag">2</span><h3>Scale</h3><p>Add nodes, shard rooms, hot-deploy a compatible update.</p></div>
 <div class="card blue"><span class="tag">3</span><h3>Qualify</h3><p>Inject failures and measure isolation, recovery, memory, latency and cost.</p></div>
 </div>
-<div class="context"><h2 class="context-title">Technical context</h2><p>Publish reproducible commands and evidence. Full AOT, zero-GC-capable execution, stable actor identity and no concurrent authoritative writers are acceptance requirements.</p></div>
+<p><strong>Illustrative qualification workflow — proposed CLI</strong></p><pre class="code" data-lang="shell"><code>$ atto deploy --target local
+$ atto cluster join node-b
+$ atto cluster join node-c
+$ atto deploy --target cluster
+# Verify room identity and acknowledged messages after restart</code></pre><div class="context"><h2 class="context-title">Technical context</h2><p>Publish reproducible commands and evidence. Full AOT, zero-GC-capable execution, stable actor identity and no concurrent authoritative writers are acceptance requirements.</p></div>
 </section>
 <section id="slide-17" class="statement" aria-labelledby="title-17">
 <p class="eyebrow">ATTO / 17 · OPEN INFRA VISION</p>
