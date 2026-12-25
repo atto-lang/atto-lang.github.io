@@ -24,6 +24,10 @@ const expectPackage = WebAssembly.Module.exports(compilerModule).some(e=>e.name=
 const expectGroupedImports = process.env.ATTO_EXPECT_GROUPED_IMPORTS === '1';
 if (expectGroupedImports) assert.ok(expectPackage, 'grouped local imports require the package compiler');
 const expectBrowserConstructs = process.env.ATTO_EXPECT_BROWSER_CONSTRUCTS === '1';
+// A compiler that links module, namespace, fnc and class imports in one
+// package program (atto-source.rs #1923). Older pins must keep the button off.
+const expectAllImportKinds = process.env.ATTO_EXPECT_ALL_IMPORT_KINDS === '1';
+if (expectAllImportKinds) assert.ok(candidate && expectPackage, 'all import kinds qualification requires the package candidate');
 if (expectBrowserConstructs) assert.ok(candidate && expectPackage, 'language construct qualification requires the package candidate');
 const browserConstructs = [
   ['hex and defaulted generics', 'fnc answer<T=int>(T n): T { return n; } pub fnc main(): int { val n = 0x2a; return answer(n); }'],
@@ -212,6 +216,7 @@ try {
   assert.equal(await js("document.querySelector('#project-profile').options[1].disabled"),!expectTransitive);
   assert.equal(await js("document.querySelector('#load-package').disabled"),!expectPackage);
   assert.equal(await js("document.querySelector('#load-module').disabled"),!expectPackage);
+  assert.equal(await js("document.querySelector('#load-all-kinds').disabled"),!expectAllImportKinds);
   if (!expectProject) {
     assert.equal(await js("document.querySelector('#project-status').dataset.state"),'unsupported');
     assert.equal(await js("document.querySelector('#run-project').disabled"),true);
@@ -526,12 +531,105 @@ try {
   assert.equal(await js("document.querySelector('#file-6').value"),helper);
   assert.equal(await js("document.querySelector('#file-6').previousElementSibling.querySelector('.tok-comment').textContent"),'// café 😀');
   assert.equal(await js("document.querySelector('#project-status').dataset.state"),'unchecked');
-  for (let index = 9; index < 16; index++) {
+  // Rename, move and delete: imports that target the file are rewritten.
+  const renameTo = (from, to) => js(`(() => {
+    const editor = [...document.querySelectorAll('[data-project-file]')].find(e => e.dataset.projectFile === ${JSON.stringify(from)});
+    const panel = editor.closest('article');
+    panel.querySelector('.file-path').value = ${JSON.stringify(to)};
+    panel.querySelector('.rename-file').click();
+    return document.querySelector('#project-file-status').textContent;
+  })()`);
+  const paths = () => js("[...document.querySelectorAll('[data-project-file]')].map(e => e.dataset.projectFile)");
+  const runSeven = async label => {
+    if (!expectProject) return;
+    if (await js("document.querySelector('#run-project').disabled")) {
+      await js("document.querySelector('#check-project').click()");
+      await until("document.querySelector('#project-status').dataset.state==='ready'", label + ' (capability)');
+      await js("(() => { const p = document.querySelector('#project-profile'); p.value = 'direct'; p.dispatchEvent(new Event('change')); })()");
+    }
+    await js("document.querySelector('#run-project').click()");
+    await until("['success','error'].includes(document.querySelector('#project-status').dataset.state)", label);
+    assert.equal(await js("document.querySelector('#project-output').textContent"),'main() → 7', label);
+  };
+  assert.match(await renameTo('src/offset.atto','lib/util/offset.atto'),/updated imports in 1 file/);
+  assert.match(await js("document.querySelector('#file-0').value"),/from "\.\/lib\/util\/offset\.atto"/);
+  assert.equal(await js("document.querySelector('#file-6').dataset.projectFile"),'lib/util/offset.atto');
+  assert.equal(await js("document.querySelector('label[for=\"file-6\"]').textContent"),'lib/util/offset.atto');
+  await runSeven('run after renaming an imported file');
+  assert.match(await renameTo('main.atto','app/main.atto'),/Renamed main\.atto to app\/main\.atto/);
+  assert.match(await js("document.querySelector('#file-0').value"),/from "\.\.\/lib\/util\/offset\.atto"/);
+  await runSeven('run after moving the entry file');
+  assert.match(await renameTo('data.atto','EXTRA.atto'),/conflicts/);
+  assert.match(await renameTo('data.atto','../data.atto'),/project-relative/);
+  assert.ok((await paths()).includes('data.atto'));
+  assert.equal(await js("document.querySelector('#file-0').closest('article').querySelector('.delete-file').disabled"),true);
+  const deleted = await js(`(() => {
+    const confirm = window.confirm; let asked = '';
+    try {
+      window.confirm = text => { asked = text; return true; };
+      [...document.querySelectorAll('[data-project-file]')].find(e => e.dataset.projectFile === 'extra.atto')
+        .closest('article').querySelector('.delete-file').click();
+    } finally { window.confirm = confirm; }
+    return asked;
+  })()`);
+  assert.equal(deleted,'Delete extra.atto?');
+  assert.equal((await paths()).length,8);
+  assert.ok(!(await paths()).includes('extra.atto'));
+  assert.deepEqual(await js("[...document.querySelectorAll('[data-project-file]')].map(e => e.id)"),
+    Array.from({length: 8}, (_, i) => 'file-' + i));
+  await runSeven('run after deleting a file');
+  // Deleting a file that is still imported names its importers.
+  const warned = await js(`(() => {
+    const confirm = window.confirm; let asked = '';
+    try {
+      window.confirm = text => { asked = text; return false; };
+      document.querySelector('#file-6').closest('article').querySelector('.delete-file').click();
+    } finally { window.confirm = confirm; }
+    return asked;
+  })()`);
+  assert.equal(await js("document.querySelector('#file-6').dataset.projectFile"),'lib/util/offset.atto');
+  assert.match(warned,/Still imported by: app\/main\.atto/);
+  assert.equal((await paths()).length,8);
+  // The renamed layout survives Save and reload.
+  await js("document.querySelector('#save-project').click()");
+  await until("document.querySelector('#project-file-status').textContent==='Saved in this browser.'", 'save renamed layout');
+  const renamedLayout = await paths();
+  await send('Page.reload');
+  await until("document.querySelector('#project-file-status').textContent.includes('Restored')",'restore renamed layout');
+  assert.deepEqual(await paths(), renamedLayout);
+  assert.match(await js("document.querySelector('#file-0').value"),/from "\.\.\/lib\/util\/offset\.atto"/);
+  console.log('PASS: rename, move and delete rewrite imports, keep ids ordered, run, and restore');
+  for (let index = 8; index < 16; index++) {
     assert.equal(await addProjectFile(`file${index}.atto`,'pub fnc value(): int { return 0; }'),true);
   }
   assert.equal(await js("document.querySelectorAll('[data-project-file]').length"),16);
   assert.equal(await js("document.querySelector('#add-project-file').disabled"),true);
   console.log('PASS: original and new editors highlight, nine files compile, ZIP contains every file, Save restores the draft, and sixteen files fit');
+  if (expectAllImportKinds) {
+    const runAll = async label => {
+      await js("document.querySelector('#run-project').click()");
+      await until("['success','error'].includes(document.querySelector('#project-status').dataset.state)", label);
+      assert.equal(await js("document.querySelector('#project-status').dataset.state"), 'success',
+        label + ': ' + await js("document.querySelector('#project-output').textContent"));
+      assert.equal(await js("document.querySelector('#project-output').textContent"), 'main() → 42', label);
+    };
+    await js("document.querySelector('#check-project').click()");
+    await until("document.querySelector('#project-status').dataset.state==='ready'", 'capability before all import kinds');
+    assert.equal(await js("document.querySelector('#load-all-kinds').disabled"), false);
+    assert.equal(await replaceExample('#load-all-kinds', true), true);
+    assert.equal(await js("document.querySelector('#project-profile').value"), 'package');
+    assert.deepEqual(await paths(), ['main.atto', 'math.atto', 'lib/lib.atto', 'shapes/point.atto']);
+    await runAll('all import kinds example');
+    assert.match(await renameTo('lib/lib.atto', 'modules/core/lib.atto'), /updated imports in 1 file/);
+    assert.match(await renameTo('shapes/point.atto', 'point.atto'), /updated imports in 1 file/);
+    assert.match(await js("document.querySelector('#file-0').value"), /from "\.\/modules\/core\/lib\.atto"[\s\S]*from "\.\/point\.atto"/);
+    await runAll('all import kinds after moving providers');
+    await js("(() => { const f = document.querySelector('#file-0'); f.value = f.value.replace('import fnc double as twice', 'import fnc add as twice'); f.dispatchEvent(new Event('input')); })()");
+    await js("document.querySelector('#run-project').click()");
+    await until("document.querySelector('#project-status').dataset.state==='error'", 'private fnc selection rejected');
+    assert.match(await js("document.querySelector('#project-output').textContent"), /E_PRIVATE/);
+    console.log('PASS: module, namespace, fnc and class imports run in one program, before and after moving providers');
+  }
   if (expectBrowserConstructs) {
     const nav = await send('Page.navigate', {url: `http://127.0.0.1:${serverPort}/play/`});
     assert.ok(!nav.errorText, nav.errorText);

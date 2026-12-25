@@ -93,3 +93,8 @@ textarea { display: block; width: 100%; min-height: 15rem; resize: vertical; bac
 }
 textarea:focus-visible, a:focus-visible { outline: 2px solid #8dcfff; outline-offset: 3px; }
 button { padding: .55rem .8rem; margin-right: .4rem; }
+
+/* Per-file path editing: rename/move and delete. */
+.file-actions { display: flex; gap: .4rem; align-items: center; margin: .25rem 0 .5rem; }
+.file-actions .file-path { flex: 1; min-width: 0; font: inherit; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .9em; }
+.file-actions button { white-space: nowrap; }

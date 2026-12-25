@@ -5,6 +5,7 @@ on:
       - '.github/workflows/browser-compiler-candidate.yml'
       - 'play/tests/project-compiler-candidate.mjs'
       - 'play/tests/browser-project-e2e.mjs'
+      - 'play/create/**'
       - 'play/examples/patterns/**'
       - 'play/pattern-catalog.json'
   workflow_dispatch:
@@ -20,6 +21,7 @@ jobs:
       ATTO_RUST_WASM_SHA256: 78a0abc0dfa71e1c0cb1f77c3aa82572b30fadf1253fc9c4ead4ad2c7df37a3a
       ATTO_EXPECT_GROUPED_IMPORTS: '1'
       ATTO_EXPECT_BROWSER_CONSTRUCTS: '1'
+      ATTO_EXPECT_ALL_IMPORT_KINDS: '1'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:

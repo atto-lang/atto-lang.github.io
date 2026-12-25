@@ -1,7 +1,8 @@
 import { createWorkerTask } from '../src/worker-task.js';
 import { encodeProjectPackageV1, encodeProjectV1, MAX_PROJECT_FILES, projectDiagnosticOffset } from '../src/compiler.js';
 import { renderHighlighted, tokenizeToml } from '../src/syntax-highlight.js';
-import { checkNewPath, MANIFEST_PATH, PROJECT_STORAGE_KEY, readProject, serializeProject } from './project-backup.js';
+import { checkNewPath, checkRenamePath, MANIFEST_PATH, PROJECT_STORAGE_KEY, readProject, serializeProject } from './project-backup.js';
+import { importersOf, renameInProject } from './project-paths.js';
 import { projectZip } from './project-zip.js';
 import { saveProjectAtomically } from './project-save.js';
 
@@ -9,6 +10,8 @@ import { saveProjectAtomically } from './project-save.js';
 const fileGrid = document.querySelector('#project-files');
 const editors = [...document.querySelectorAll('textarea[data-project-file]')];
 const starterPaths = editors.map(editor => editor.dataset.projectFile);
+const starterSources = editors.map(editor => editor.defaultValue);
+const starterManifest = document.querySelector('#package-manifest').defaultValue;
 const manifest = document.querySelector('#package-manifest');
 const newPath = document.querySelector('#new-file-path');
 const addFile = document.querySelector('#add-project-file');
@@ -29,6 +32,16 @@ const groupedExample = document.querySelector('#load-grouped');
 const transitiveExample = document.querySelector('#load-transitive');
 const packageExample = document.querySelector('#load-package');
 const moduleExample = document.querySelector('#load-module');
+const allKindsExample = document.querySelector('#load-all-kinds');
+// Module, namespace, fnc and class imports across folders in one program
+// (atto-spec static-imports-v2). Package manifest profile; main() returns 42.
+const allKindsFiles = [
+  ['main.atto', 'use namespace demo;\nimport module Lib as L from "./lib/lib.atto";\nimport namespace math, fnc one from "./math.atto";\nimport fnc double as twice from "./math.atto";\nimport class Point from "./shapes/point.atto";\n\npub fnc main(): int {\n  let p: Point = new Point();\n  return p.x + one() + one() + L.answer() - twice(21) + math.double(0);\n}'],
+  ['math.atto', 'use namespace math;\n\nfnc add(int a, int b): int { return a + b; }\npub fnc double(int x): int { return add(x, x); }\npub fnc one(): int { return 1; }'],
+  ['lib/lib.atto', 'export pub module Lib;\ndefine module Lib as\n  fnc base(): int { return 21; }\n  pub fnc twice(int x): int { return x + x; }\n  pub fnc answer(): int { return twice(base()); }\nend'],
+  ['shapes/point.atto', 'use namespace shapes;\n\npub define class Point as\n  pub int x: 40;\nend']
+];
+const allKindsManifest = '[package]\nname = "playground-demo"\nversion = "0.1.0"\n';
 const transitiveSources = [
   'use namespace demo;\nimport * as math from "./math.atto";\nimport * as fee from "./fee.atto";\nimport * as bonus from "./bonus.atto";\npub fnc main(): int { return math.double(20) + fee.amount() + bonus.amount(); }',
   'use namespace math;\nimport * as tax from "./tax.atto";\nfnc twice(int x): int { return x+x; }\npub fnc double(int x): int { return twice(x) + tax.amount(); }',
@@ -76,6 +89,7 @@ function controls() {
   transitiveExample.disabled = busy || fenced || !supported.has('transitive');
   packageExample.disabled = busy || fenced || !supported.has('package');
   moduleExample.disabled = packageExample.disabled;
+  allKindsExample.disabled = busy || fenced || !supported.has('all-kinds');
   compile.disabled = busy || fenced || !supported.has(profile.value);
   run.disabled = compile.disabled;
   addFile.disabled = newPath.disabled = editors.length >= MAX_PROJECT_FILES;
@@ -136,7 +150,15 @@ async function act(kind) {
       if (!result?.ok) throw new Error(diagnostic(result));
       if (result.supportsProjectV1 === true) supported.add('direct');
       if (result.supportsProjectTransitiveV1 === true) supported.add('transitive');
-      if (result.supportsProjectPackageV1 === true) supported.add('package');
+      if (result.supportsProjectPackageV1 === true) {
+        supported.add('package');
+        // Probe, do not assume: older package compilers reject typed class
+        // and mixed selections. Enable the example only if it really links.
+        const probe = await task.request(compilerURL, {kind: profiles.package, files: allKindsFiles,
+          entry: 0, manifest: allKindsManifest}, 10000, 'Import kinds check');
+        if (!current()) return;
+        if (probe?.ok === true) supported.add('all-kinds');
+      }
       if (supported.has(result.groupedProfile)) groupedProfile = result.groupedProfile;
       if (!supported.has(selectedProfile)) profile.value = supported.values().next().value ?? 'direct';
       if (supported.size) {
@@ -243,7 +265,107 @@ function appendFile(path, source = '') {
   fileGrid.append(panel);
   installHighlight(editor);
   editors.push(editor);
+  decorateFile(editor);
+  renumber();
   return editor;
+}
+// Each source panel carries an editable path with Rename and Delete. Element
+// ids stay file-<index> in current order so diagnostics address the right
+// editor; the entry (index 0) can be renamed or moved but never deleted.
+function panelOf(editor) { return editor.closest('article'); }
+function labelOf(editor) { return panelOf(editor).querySelector('label'); }
+function decorateFile(editor) {
+  const row = document.createElement('div');
+  row.className = 'file-actions';
+  const input = document.createElement('input');
+  Object.assign(input, {type: 'text', className: 'file-path', value: editor.dataset.projectFile,
+    maxLength: 256, spellcheck: false, autocomplete: 'off', autocapitalize: 'off'});
+  const rename = document.createElement('button');
+  Object.assign(rename, {type: 'button', className: 'rename-file', textContent: 'Rename'});
+  const remove = document.createElement('button');
+  Object.assign(remove, {type: 'button', className: 'delete-file', textContent: 'Delete'});
+  row.append(input, rename, remove);
+  labelOf(editor).after(row);
+  const apply = () => renameFile(editor, input.value.trim());
+  rename.addEventListener('click', apply);
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); apply(); }
+    if (event.key === 'Escape') input.value = editor.dataset.projectFile;
+  });
+  remove.addEventListener('click', () => deleteFile(editor));
+}
+function renumber() {
+  editors.forEach((editor, index) => {
+    editor.id = 'file-' + index;
+    const label = labelOf(editor);
+    label.htmlFor = editor.id;
+    label.textContent = editor.dataset.projectFile;
+    const panel = panelOf(editor);
+    const input = panel.querySelector('.file-path');
+    if (input) {
+      input.value = editor.dataset.projectFile;
+      input.setAttribute('aria-label', 'Path of ' + editor.dataset.projectFile);
+    }
+    const remove = panel.querySelector('.delete-file');
+    if (remove) {
+      remove.disabled = index === 0;
+      remove.title = index === 0 ? 'The entry file cannot be deleted' : '';
+    }
+  });
+}
+function renameFile(editor, path) {
+  const previous = editor.dataset.projectFile;
+  if (path === previous) return;
+  try {
+    checkRenamePath(path, editors.map(e => e.dataset.projectFile), previous);
+    const result = renameInProject(snapshot(), manifest.value, previous, path);
+    result.files.forEach(([next, source], index) => {
+      editors[index].dataset.projectFile = next;
+      if (editors[index].value !== source) setSource(editors[index], source);
+    });
+    if (result.manifestUpdated) setSource(manifest, result.manifest);
+    renumber();
+    invalidateProject();
+    const notes = [];
+    if (result.updatedFiles) notes.push(`updated imports in ${result.updatedFiles} file${result.updatedFiles === 1 ? '' : 's'}`);
+    if (result.manifestUpdated) notes.push('updated .atto.pkg.toml');
+    fileStatus.textContent = `Renamed ${previous} to ${path}` + (notes.length ? `; ${notes.join(' and ')}.` : '.');
+  } catch (error) {
+    panelOf(editor).querySelector('.file-path').value = previous;
+    fileStatus.textContent = error.message;
+  }
+}
+function deleteFile(editor) {
+  const index = editors.indexOf(editor);
+  if (index <= 0) return;
+  const path = editor.dataset.projectFile;
+  const users = importersOf(snapshot(), path);
+  const warning = users.length ? `\n\nStill imported by: ${users.join(', ')}.` : '';
+  if (!window.confirm(`Delete ${path}?${warning}`)) return;
+  panelOf(editor).remove();
+  editors.splice(index, 1);
+  renumber();
+  invalidateProject();
+  fileStatus.textContent = `Deleted ${path}. ${editors.length} of ${MAX_PROJECT_FILES} source files.` +
+    (users.length ? ` Update the imports in ${users.join(', ')}.` : '');
+}
+// Replace every source panel (restore and examples); keep the manifest
+// unless one is supplied.
+function replaceProject(files, manifestText) {
+  for (const editor of editors) panelOf(editor).remove();
+  editors.length = 0;
+  for (const [path, source] of files) appendFile(path, source);
+  if (manifestText !== undefined) setSource(manifest, manifestText);
+  renumber();
+}
+// Examples are written against the starter layout; restore it first so a
+// renamed or deleted starter file cannot misalign them.
+// A file without an example source keeps its current text when it still
+// exists at its starter path.
+function starterFiles(sources) {
+  const current = new Map(snapshot());
+  return starterPaths.map((path, index) =>
+    [path, sources[index] ?? current.get(path) ?? starterSources[index]]);
 }
 function createFile() {
   const path = newPath.value.trim();
@@ -259,17 +381,14 @@ function createFile() {
   }
 }
 
-for (const editor of editors) installHighlight(editor);
+for (const editor of editors) { installHighlight(editor); decorateFile(editor); }
+renumber();
 installHighlight(manifest, tokenizeToml);
 try {
   savedProject = localStorage.getItem(PROJECT_STORAGE_KEY);
   if (savedProject !== null) {
     const stored = readProject(savedProject, starterPaths);
-    stored.files.forEach(([path, source], index) => {
-      if (index < starterPaths.length) setSource(editors[index], source);
-      else appendFile(path, source);
-    });
-    setSource(manifest, stored.manifest);
+    replaceProject(stored.files, stored.manifest);
     fileStatus.textContent = 'Restored your saved project.';
   }
 } catch (error) {
@@ -324,29 +443,34 @@ groupedExample.addEventListener('click', () => {
   const changes = replaceManifest ? 'main.atto, math.atto, and the manifest' : 'main.atto and math.atto';
   if (!window.confirm(`Replace ${changes} with the grouped imports example?`)) return;
   profile.value = groupedProfile;
-  groupedImports[groupedProfile].forEach(([, source], index) => setSource(editors[index], source));
+  replaceProject(starterFiles(groupedImports[groupedProfile].map(([, source]) => source)));
   if (replaceManifest) setSource(manifest, moduleManifest);
   invalidateProject();
 });
 transitiveExample.addEventListener('click', () => {
   if (transitiveExample.disabled || !window.confirm('Replace the starter files with the transitive example?')) return;
   profile.value = 'transitive';
-  transitiveSources.forEach((source, index) => setSource(editors[index], source));
+  replaceProject(starterFiles(transitiveSources));
   invalidateProject();
 });
 packageExample.addEventListener('click', () => {
   if (packageExample.disabled || !window.confirm('Replace the starter files and manifest with the package example?')) return;
   profile.value = 'package';
-  packageSources.forEach((source, index) => setSource(editors[index], source));
-  setSource(manifest, manifest.defaultValue);
+  replaceProject(starterFiles(packageSources), starterManifest);
   invalidateProject();
 });
 moduleExample.addEventListener('click', () => {
   if (moduleExample.disabled || !window.confirm('Replace the starter files and manifest with the module example?')) return;
   profile.value = 'package';
-  moduleSources.forEach((source, index) => setSource(editors[index], source));
-  setSource(manifest, moduleManifest);
+  replaceProject(starterFiles(moduleSources), moduleManifest);
   invalidateProject();
+});
+allKindsExample.addEventListener('click', () => {
+  if (allKindsExample.disabled || !window.confirm('Replace the project and manifest with the all import kinds example?')) return;
+  profile.value = 'package';
+  replaceProject(allKindsFiles, allKindsManifest);
+  invalidateProject();
+  fileStatus.textContent = 'Loaded module, namespace, fnc and class imports across three folders.';
 });
 // Export does not require a compiler, and is separate from compilation state.
 exportButton.addEventListener('click', () => {

@@ -32,6 +32,7 @@ export const ASSETS = Object.freeze([
   'create/project-backup.js',
   'create/project-save.js',
   'create/project-zip.js',
+  'create/project-paths.js',
   'showcase/styles.css',
   'src/app.js',
   'src/editor.js',
