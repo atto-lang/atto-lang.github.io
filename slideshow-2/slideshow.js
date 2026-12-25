@@ -98,7 +98,11 @@ prev.addEventListener("click", () => show(current - 1, true));
 next.addEventListener("click", () => show(current + 1, true));
 window.addEventListener("hashchange", fromHash);
 document.addEventListener("keydown", e => {
-  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target.closest("a,button,input,textarea,select")) return;
+  if (e.defaultPrevented || e.isComposing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const target = e.target instanceof Element ? e.target : null;
+  if (target?.closest("input,textarea,select,[contenteditable]:not([contenteditable=\"false\"])")) return;
+  const arrow = e.key === "ArrowRight" || e.key === "ArrowLeft";
+  if (!arrow && target?.closest("a,button")) return;
   const keys = { ArrowRight: current + 1, ArrowLeft: current - 1, PageDown: current + 1, PageUp: current - 1, Home: 0, End: slides.length - 1, " ": current + 1 };
   if (Object.hasOwn(keys, e.key)) { e.preventDefault(); show(keys[e.key], true); }
 });
