@@ -580,3 +580,7 @@ h1, .dense h1 { margin: .45em 0 .5em; }
 .assign-table th, .assign-table td { padding: .45rem .65rem; }
 .assign-table td:last-child { color: #c9d6ec; }
 .assign-table code { overflow-wrap: anywhere; }
+
+/* Fit the chart title to the actual slide width, not the viewport. */
+#slide-2 { container-type: inline-size; min-width: 0; }
+#slide-2 h1 { max-width: none; white-space: nowrap; font-size: min(4.4rem, 4.05cqi); }
