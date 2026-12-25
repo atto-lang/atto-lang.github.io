@@ -116,7 +116,7 @@ full.addEventListener("click", async () => {
 document.addEventListener("fullscreenchange", () => {
   full.textContent = document.fullscreenElement ? "Exit fullscreen" : "Fullscreen";
 });
-// Slide 2 trend chart: drawn from #trend-data. Names appear only for the clicked
+// Slide 2 trend chart: drawn from the data-* markup in #trend-chart. Names appear only for the clicked
 // (selected) trend; event labels appear for the hovered, focused or selected trend.
 const SVG_NS = "http://www.w3.org/2000/svg";
 function svgEl(tag, attrs = {}, parent = null) {
@@ -150,9 +150,18 @@ function monotoneSpline(pts) {
 
 function initTrendChart() {
   const svg = document.getElementById("trend-chart");
-  const dataEl = document.getElementById("trend-data");
-  if (!svg || !dataEl) return;
-  const data = JSON.parse(dataEl.textContent);
+  const src = svg?.querySelector(".trend-data");
+  if (!src) return;
+  // Trend data lives in the SVG markup as data-* attributes (publication pages allow one script).
+  const data = {
+    projectFrom: Number(src.dataset.projectFrom),
+    trends: [...src.children].map(g => ({
+      name: g.dataset.trend, color: g.dataset.color, hypothetical: g.hasAttribute("data-hypothetical"),
+      points: g.dataset.points.split(",").map(p => p.trim().split(/\s+/).map(Number)),
+      milestones: [...g.children].map(m => ({ t: Number(m.dataset.t), when: m.dataset.when,
+        label: m.dataset.label, detail: m.textContent.trim() })),
+    })),
+  };
   const X = yr => 70 + (yr - 2016) * 53, Y = v => 310 - v * 2.6;
   const PLOT = { left: 72, right: 866, top: 42, bottom: 306 };
   const caption = svg.querySelector(".trend-caption");
