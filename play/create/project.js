@@ -32,6 +32,16 @@ const groupedExample = document.querySelector('#load-grouped');
 const transitiveExample = document.querySelector('#load-transitive');
 const packageExample = document.querySelector('#load-package');
 const moduleExample = document.querySelector('#load-module');
+const allKindsExample = document.querySelector('#load-all-kinds');
+// Module, namespace, fnc and class imports across folders in one program
+// (atto-spec static-imports-v2). Package manifest profile; main() returns 42.
+const allKindsFiles = [
+  ['main.atto', 'use namespace demo;\nimport module Lib as L from "./lib/lib.atto";\nimport namespace math, fnc one from "./math.atto";\nimport fnc double as twice from "./math.atto";\nimport class Point from "./shapes/point.atto";\n\npub fnc main(): int {\n  let p: Point = new Point();\n  return p.x + one() + one() + L.answer() - twice(21) + math.double(0);\n}'],
+  ['math.atto', 'use namespace math;\n\nfnc add(int a, int b): int { return a + b; }\npub fnc double(int x): int { return add(x, x); }\npub fnc one(): int { return 1; }'],
+  ['lib/lib.atto', 'export pub module Lib;\ndefine module Lib as\n  fnc base(): int { return 21; }\n  pub fnc twice(int x): int { return x + x; }\n  pub fnc answer(): int { return twice(base()); }\nend'],
+  ['shapes/point.atto', 'use namespace shapes;\n\npub define class Point as\n  pub int x: 40;\nend']
+];
+const allKindsManifest = '[package]\nname = "playground-demo"\nversion = "0.1.0"\n';
 const transitiveSources = [
   'use namespace demo;\nimport * as math from "./math.atto";\nimport * as fee from "./fee.atto";\nimport * as bonus from "./bonus.atto";\npub fnc main(): int { return math.double(20) + fee.amount() + bonus.amount(); }',
   'use namespace math;\nimport * as tax from "./tax.atto";\nfnc twice(int x): int { return x+x; }\npub fnc double(int x): int { return twice(x) + tax.amount(); }',
@@ -79,6 +89,7 @@ function controls() {
   transitiveExample.disabled = busy || fenced || !supported.has('transitive');
   packageExample.disabled = busy || fenced || !supported.has('package');
   moduleExample.disabled = packageExample.disabled;
+  allKindsExample.disabled = busy || fenced || !supported.has('all-kinds');
   compile.disabled = busy || fenced || !supported.has(profile.value);
   run.disabled = compile.disabled;
   addFile.disabled = newPath.disabled = editors.length >= MAX_PROJECT_FILES;
@@ -139,7 +150,15 @@ async function act(kind) {
       if (!result?.ok) throw new Error(diagnostic(result));
       if (result.supportsProjectV1 === true) supported.add('direct');
       if (result.supportsProjectTransitiveV1 === true) supported.add('transitive');
-      if (result.supportsProjectPackageV1 === true) supported.add('package');
+      if (result.supportsProjectPackageV1 === true) {
+        supported.add('package');
+        // Probe, do not assume: older package compilers reject typed class
+        // and mixed selections. Enable the example only if it really links.
+        const probe = await task.request(compilerURL, {kind: profiles.package, files: allKindsFiles,
+          entry: 0, manifest: allKindsManifest}, 10000, 'Import kinds check');
+        if (!current()) return;
+        if (probe?.ok === true) supported.add('all-kinds');
+      }
       if (supported.has(result.groupedProfile)) groupedProfile = result.groupedProfile;
       if (!supported.has(selectedProfile)) profile.value = supported.values().next().value ?? 'direct';
       if (supported.size) {
@@ -445,6 +464,13 @@ moduleExample.addEventListener('click', () => {
   profile.value = 'package';
   replaceProject(starterFiles(moduleSources), moduleManifest);
   invalidateProject();
+});
+allKindsExample.addEventListener('click', () => {
+  if (allKindsExample.disabled || !window.confirm('Replace the project and manifest with the all import kinds example?')) return;
+  profile.value = 'package';
+  replaceProject(allKindsFiles, allKindsManifest);
+  invalidateProject();
+  fileStatus.textContent = 'Loaded module, namespace, fnc and class imports across three folders.';
 });
 // Export does not require a compiler, and is separate from compilation state.
 exportButton.addEventListener('click', () => {
