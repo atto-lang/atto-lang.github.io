@@ -78,3 +78,22 @@ test('CSP and local-only JS and CSS retain the release boundary', () => {
   assert.match(css, /@media print/);
   assert.match(css, /prefers-reduced-motion/);
 });
+
+
+test('arrow navigation works even when a footer button or link has focus', () => {
+  const handler = js.slice(js.indexOf('document.addEventListener("keydown"'), js.indexOf('full.hidden'));
+  const moves = [];
+  class Element { constructor(kind) { this.kind = kind; } closest(selector) { return selector.split(',').includes(this.kind) ? this : null; } }
+  let listener;
+  const document = { addEventListener(type, fn) { assert.equal(type, 'keydown'); listener = fn; } };
+  const current = 4, slides = Array(19), show = (i, focus) => moves.push([i, focus]);
+  // Execute the actual registered handler in an isolated VM.
+  new Script(handler).runInNewContext({ document, Element, current, slides, show });
+  const send = (key, kind, extra = {}) => { let prevented = false; listener({ key, target: new Element(kind), preventDefault() { prevented = true; }, ...extra }); return prevented; };
+  assert.equal(send('ArrowRight', 'button'), true);
+  assert.equal(send('ArrowLeft', 'a'), true);
+  assert.equal(send('ArrowRight', 'input'), false);
+  assert.equal(send('ArrowLeft', 'button', { altKey: true }), false);
+  assert.equal(send(' ', 'button'), false);
+  assert.deepEqual(moves, [[5, true], [3, true]]);
+});
