@@ -63,7 +63,18 @@ test('slide 3 explains five market forces and Atto responses', () => {
 
 test('vision preserves trend chart and engineering proof', () => {
   for (const phrase of ['Eight trends converge', 'Mar 2027', '#dc2626', 'Engineering the proof', 'NOT_EXECUTED', 'atto-compilers-parity-testing']) assert.ok(html.includes(phrase));
-  assert.equal([...html.matchAll(/<polyline\b/g)].length, 15);
+  // The trend chart is drawn by slideshow.js from data-* markup inside #trend-chart.
+  const chart = html.slice(html.indexOf('id="trend-chart"'), html.indexOf('</svg>', html.indexOf('id="trend-chart"')));
+  const trends = [...chart.matchAll(/<g data-trend="([^"]+)" data-color="(#[0-9a-f]{6})" data-points="([^"]+)"/g)];
+  assert.equal(trends.length, 8);
+  for (const [, name, , points] of trends) {
+    const pts = points.split(',').map(p => p.trim().split(/\s+/).map(Number));
+    assert.ok(pts.length >= 4 && pts.every(([x, y]) => x >= 2016 && x <= 2030 && y >= 0 && y <= 100), name);
+    assert.ok(pts.every((p, i) => i === 0 || p[0] > pts[i - 1][0]), name + ' years ascending');
+  }
+  assert.match(chart, /data-trend="Atto \(hypothetical\)" data-color="#dc2626"[^>]*data-hypothetical=""/);
+  assert.ok([...chart.matchAll(/<g data-t="[0-9.]+" data-when="[^"]+" data-label="[^"]+"><title>[^<]+<\/title><\/g>/g)].length >= 25);
+  assert.match(js, /function initTrendChart\(\)/);
 });
 
 test('CSP and local-only JS and CSS retain the release boundary', () => {
