@@ -580,3 +580,9 @@ h1, .dense h1 { margin: .45em 0 .5em; }
 .assign-table th, .assign-table td { padding: .45rem .65rem; }
 .assign-table td:last-child { color: #c9d6ec; }
 .assign-table code { overflow-wrap: anywhere; }
+
+/* Compact proof slide: keep three workloads and commands readable. */
+#slide-16 h1 { font-size: clamp(1.5rem, 2.8vw, 2.3rem); margin: .3em 0 .35em; }
+#slide-16 .lead { margin-bottom: .75rem; }
+#slide-16 .cards { margin: .65rem 0; }
+#slide-16 .context { margin-top: .75rem; }
