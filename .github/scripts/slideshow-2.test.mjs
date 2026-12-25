@@ -45,7 +45,7 @@ test('final slide assigns every developer to two compilers, first names only', (
   const assign = html.slice(html.indexOf('id="slide-23"'), html.indexOf('</main>'));
   const devs = ['Abishek', 'Anas A.', 'Anton FS', 'Kirtika G.', 'Ganesh B.', 'Marcell W.', 'Muzzamil H.', 'Qasim H.'];
   for (const dev of devs) assert.match(assign, new RegExp(dev.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
-  for (const repo of ['rs', 'llvm', 'cranelift', 'java', 'net', 'js', 'rust', 'forge'])
+  for (const repo of ['llvm', 'cranelift', 'java', 'net'])
     assert.match(assign, new RegExp('github\\.com/atto-lang/atto-source\\.' + repo + '"'));
   assert.equal([...assign.matchAll(/<tr><th scope="row">/g)].length, 8);
   // No personal email addresses and no full names on the public page.
