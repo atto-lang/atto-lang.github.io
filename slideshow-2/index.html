@@ -155,13 +155,18 @@
 <section id="slide-13" aria-labelledby="title-13">
 <p class="eyebrow">ATTO / 13 · OPEN INFRA VISION</p>
 <h1 id="title-13" tabindex="-1">Local hosting is the first shard</h1>
-<p class="lead">One programming model, from laptop to private cluster to managed fleet.</p>
+<p class="lead">Your laptop, home server or inexpensive VPS can be a real deployment target — not a miniature imitation of a cloud platform. Start with one machine; add machines when demand or reliability requires them.</p>
 <div class="cards">
-<div class="card blue"><span class="tag">ONE MACHINE</span><h3>Run locally</h3><p>One Atto process with local durable storage.</p></div>
-<div class="card red"><span class="tag">THREE MACHINES</span><h3>Self-host</h3><p>Join nodes, shard actors and replicate across independent failure domains.</p></div>
-<div class="card blue"><span class="tag">FIFTY MACHINES</span><h3>Scale out</h3><p>Distribute application and infrastructure actors; rebalance placement and ingress.</p></div>
+<div class="card blue"><span class="tag">ONE MACHINE · START HERE</span><h3>Own the whole stack</h3><p>One long-running Atto process hosts many applications and isolated tenants, with local durable storage, supervision and deployment. No mandatory Kubernetes, external database service or paid control plane.</p></div>
+<div class="card red"><span class="tag">THREE MACHINES · RESILIENCE</span><h3>Grow into a private cluster</h3><p>Join nodes, place actors across machines and replicate durable state across independent failure domains. Keep the same application code and actor identities; change the infrastructure ontology.</p></div>
+<div class="card blue"><span class="tag">FIFTY MACHINES · CAPACITY</span><h3>Scale the same system</h3><p>Distribute application and infrastructure actors; rebalance placement and ingress. Choose owned hardware, rented servers or managed infrastructure without redesigning the application.</p></div>
 </div>
-<div class="context"><h2 class="context-title">Technical context</h2><p>Local mode cannot provide machine-loss tolerance. Multi-node operation requires explicit authority, fencing, networking and replication. No mandatory proprietary control plane.</p></div>
+<div class="table-wrap" role="region" aria-label="Why single-machine hosting matters"><table class="data-table"><thead><tr><th scope="col">Why start locally?</th><th scope="col">What it changes</th></tr></thead><tbody>
+<tr><th scope="row">Economics</th><td>Share hardware across many small stateful services and agents; avoid a minimum cloud-service bill for every application.</td></tr>
+<tr><th scope="row">Developer experience</th><td>Exercise real persistence, actor supervision and deployment locally, using the same programming model as production.</td></tr>
+<tr><th scope="row">Control and portability</th><td>Keep data on hardware you control, work without a mandatory cloud account, and move to another host or fleet when needed.</td></tr>
+</tbody></table></div>
+<div class="context"><h2 class="context-title">One machine is useful, not highly available</h2><p>Local durability survives process restarts when storage survives; machine loss requires independent backups or replication. Internet-facing hosting still needs secure ingress, networking and operations. Multi-node mode adds fencing, placement and replication. These are Atto design targets, not measured savings or qualified availability guarantees.</p></div>
 </section>
 <section id="slide-14" aria-labelledby="title-14">
 <p class="eyebrow">ATTO / 14 · PART 3 · OPEN INFRASTRUCTURE</p>
