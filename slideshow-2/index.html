@@ -38,7 +38,7 @@
 </tbody></table></div>
 <div class="context"><h2 class="context-title">The economic thesis</h2><p>Share hardware safely, reduce operational overhead and make persistent services affordable. AI traffic share and cost savings are hypotheses, not measured outcomes; isolation and density require qualification.</p></div>
 </section>
-<section id="slide-4" aria-labelledby="title-4">
+<section id="slide-4" class="dense" aria-labelledby="title-4">
 <p class="eyebrow">ATTO / 04 · OPEN INFRA VISION</p>
 <h1 id="title-4" tabindex="-1">Cloudflare showed the way</h1>
 <p class="lead">workerd, Durable Objects and celld point toward a simpler hosting model.</p>
@@ -47,6 +47,13 @@
 <div class="card red"><span class="tag">DURABLE OBJECTS</span><h3>Stateful services</h3><p>Addressable objects combine computation, coordination and durable storage.</p></div>
 <div class="card blue"><span class="tag">CELLD</span><h3>Simpler infrastructure</h3><p>Explore a simpler self-hostable distributed substrate for stateful applications.</p></div>
 </div>
+<h2>Others are moving in the same direction</h2>
+<div class="table-wrap" role="region" aria-label="Related stateful infrastructure projects"><table class="data-table"><thead><tr><th scope="col">Project</th><th scope="col">What it makes easier</th></tr></thead><tbody>
+<tr><th scope="row"><a href="https://rivet.dev/docs/">Rivet Actors</a></th><td>Self-hostable durable actors with local SQLite, idle hibernation, cluster routing and agent workflows; actors share application processes.</td></tr>
+<tr><th scope="row"><a href="https://docs.restate.dev/">Restate</a></th><td>Durable execution for services, virtual objects and workflows; journaled steps, persistent state and recovery after interruptions.</td></tr>
+<tr><th scope="row"><a href="https://learn.microsoft.com/en-us/dotnet/orleans/">Microsoft Orleans</a></th><td>Virtual actors (grains) with stable identities, on-demand activation, distributed placement and configurable persistence in .NET.</td></tr>
+</tbody></table></div>
+<p class="callout"><b>ATTO OPPORTUNITY</b>Combine these ideas in an actor-native language, full AOT execution, zero-GC-capable runtime and independently operable infrastructure. These projects overlap but are not identical platforms.</p>
 <div class="context"><h2 class="context-title">Technical context</h2><p>Cloudflare's acquisition of Deno connects these efforts. Atto takes inspiration from them rather than promising API compatibility. <a href="https://github.com/cloudflare/workerd">workerd</a> · <a href="https://developers.cloudflare.com/durable-objects/">Durable Objects</a> · <a href="https://blog.cloudflare.com/deno-joins-cloudflare/">Deno and celld</a>.</p></div>
 </section>
 <section id="slide-5" class="dense" aria-labelledby="title-5">
