@@ -199,16 +199,21 @@
 </div>
 <div class="context"><h2 class="context-title">Technical context</h2><p>Publish reproducible commands and evidence. Full AOT, zero-GC-capable execution, stable actor identity and no concurrent authoritative writers are acceptance requirements.</p></div>
 </section>
-<section id="slide-17" class="statement" aria-labelledby="title-17">
+<section id="slide-17" class="dense" aria-labelledby="title-17">
 <p class="eyebrow">ATTO / 17 · OPEN INFRA VISION</p>
-<h1 id="title-17" tabindex="-1">Atto Open Infra</h1>
-<p class="lead">Make secure, cheap stateful services as natural to deploy as stateless functions.</p>
-<div class="cards">
-<div class="card blue"><span class="tag">LANGUAGE</span><h3>Atto</h3><p>Actor-native computation and typed protocols.</p></div>
-<div class="card red"><span class="tag">RUNTIME</span><h3>OresVM</h3><p>Execution, isolation, supervision and hot deployment.</p></div>
-<div class="card blue"><span class="tag">INFRASTRUCTURE</span><h3>Atto Open Infra</h3><p>Durable actors, ontology-driven reconciliation and independent hosting.</p></div>
-</div>
-<div class="context"><h2 class="context-title">Technical context</h2><p>The process is the infrastructure. The ontology is its contract. Actors are its building blocks. Sharding is how it scales. <a href="https://github.com/atto-open-infra">Atto Open Infra repositories</a>.</p></div>
+<h1 id="title-17" tabindex="-1">Atto Open Infra — own the entire stack</h1>
+<p class="lead">An open-source runtime is not enough. Developers need an independently operable distributed platform: compute, state, networking, deployment and recovery.</p>
+<p>Ryan Dahl and Kenton Varda explained in October 2026 that self-hosting the Workers model remained difficult despite open-source workerd. Their plan is to bring celld's self-hosting architecture into workerd. Cloudflare's managed global network and its open runtime are distinct things.</p>
+<div class="table-wrap" role="region" aria-label="Why open infrastructure matters"><table class="data-table"><thead><tr><th scope="col">Why it matters</th><th scope="col">Atto Open Infra design target</th></tr></thead><tbody>
+<tr><th scope="row">Real exit option</th><td>Move code, actor identities and durable state between providers or owned hardware. Document portable formats and test export, restore and migration without vendor credentials.</td></tr>
+<tr><th scope="row">Economics and competition</th><td>Share hardware across tenants; choose fixed-cost servers or managed capacity. Compare total cost including operations, storage, networking and redundancy, not just compute prices.</td></tr>
+<tr><th scope="row">Data sovereignty and locality</th><td>Run sensitive workloads on premises, in chosen regions or offline where dependencies permit. Enforce placement, access and retention policies through the ontology.</td></tr>
+<tr><th scope="row">Auditable trust</th><td>Publish runtime and infrastructure actor source, build instructions, protocols and conformance tests. Inspect isolation, ownership, recovery and upgrade behavior; openness alone does not prove security.</td></tr>
+<tr><th scope="row">Operational independence</th><td>Run routing, queues, scheduling, replication and reconciliation as supervised infrastructure actors. No mandatory proprietary control plane; external adapters remain replaceable.</td></tr>
+<tr><th scope="row">Durable AI agents</th><td>Keep agent memory, identity and workflow state portable across hosting and model providers; hibernate idle agents and resume on another host.</td></tr>
+</tbody></table></div>
+<p class="callout"><b>THE TEST</b> Can an independent operator build from source, deploy on one machine, expand to a fleet, export state, recover elsewhere and upgrade without contacting an Atto-operated service? That is the open infrastructure acceptance target.</p>
+<div class="context"><h2 class="context-title">Evidence and scope</h2><p><a href="https://blog.cloudflare.com/deno-joins-cloudflare/">Dahl and Varda, 9 Oct 2026</a> · <a href="https://deno.com/blog/cloudflare">Deno announcement</a> · <a href="https://www.youtube.com/watch?v=1MAbxxGnsDk">Dahl: Self-hosting Durable Objects, Connect 2026</a> · <a href="https://github.com/atto-open-infra">Atto Open Infra repositories</a>. Managed hosting can still offer valuable global reach and operational support. Atto's independent deployment and portability are design targets requiring executable qualification, not established results.</p></div>
 </section>
 <section id="slide-18" aria-labelledby="title-18"><p class="eyebrow">ATTO / 18</p><h1 id="title-18" tabindex="-1">Engineering the proof</h1><div class="cards"><div class="card blue"><h3>Compiler parity</h3><p>One spec, full AOT, zero-GC-capable execution. Reject unsupported features; test ownership and typed actor messaging.</p></div><div class="card red"><h3>Evidence and CI</h3><p>Exact commit, command and result. Zero-step CI is NOT_EXECUTED. Local tests, isolated runners and authorized private test mirrors only.</p></div><div class="card blue"><h3>AI-assisted engineering</h3><p>Frontier models for difficult compiler work; economy models for tests and ports. Review every patch, record model and results, protect private source.</p></div></div><div class="context"><h2 class="context-title">Execution</h2><p>Demonstrate one live actor upgrade with state preserved; crash one tenant and verify its neighbors survive. Enforce quotas and capability boundaries. Weekly demos and agreed ownership rotation. <a href="https://github.com/atto-lang/atto-compilers-parity-testing">Compiler parity testing</a>.</p></div></section>
 <section id="slide-19" class="dense" aria-labelledby="title-19">
