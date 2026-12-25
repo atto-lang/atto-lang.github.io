@@ -19,16 +19,16 @@ test('slideshow-2 is an exact allowlisted asset set', () => {
   }
 });
 
-test('nineteen uniquely numbered, labelled slides with matching footer', () => {
+test('twenty-three uniquely numbered, labelled slides with matching footer', () => {
   const ids = [...html.matchAll(/<section id="slide-([0-9]+)"/g)].map(m => Number(m[1]));
-  assert.deepEqual(ids, Array.from({ length: 19 }, (_, i) => i + 1));
+  assert.deepEqual(ids, Array.from({ length: 23 }, (_, i) => i + 1));
   for (const i of ids) {
     assert.match(html, new RegExp('aria-labelledby="title-' + i + '"'));
     assert.match(html, new RegExp('<h1 id="title-' + i + '" tabindex="-1">'));
     assert.match(html, new RegExp('ATTO / ' + String(i).padStart(2, '0')));
   }
-  assert.match(html, /<output id="count" aria-live="polite">1 \/ 19<\/output>/);
-  assert.match(html, /max="19"/);
+  assert.match(html, /<output id="count" aria-live="polite">1 \/ 23<\/output>/);
+  assert.match(html, /max="23"/);
 });
 
 test('slide 5 explains why Deno Deploy could not succeed, honestly', () => {
@@ -42,7 +42,7 @@ test('slide 5 explains why Deno Deploy could not succeed, honestly', () => {
 });
 
 test('final slide assigns every developer to two compilers, first names only', () => {
-  const assign = html.slice(html.indexOf('id="slide-19"'), html.indexOf('</main>'));
+  const assign = html.slice(html.indexOf('id="slide-23"'), html.indexOf('</main>'));
   const devs = ['Abishek', 'Anas A.', 'Anton FS', 'Kirtika G.', 'Ganesh B.', 'Marcell W.', 'Muzzamil H.', 'Qasim H.'];
   for (const dev of devs) assert.match(assign, new RegExp(dev.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   for (const repo of ['rs', 'llvm', 'cranelift', 'java', 'net', 'js', 'rust', 'forge'])
@@ -86,7 +86,7 @@ test('arrow navigation works even when a footer button or link has focus', () =>
   class Element { constructor(kind) { this.kind = kind; } closest(selector) { return selector.split(',').includes(this.kind) ? this : null; } }
   let listener;
   const document = { addEventListener(type, fn) { assert.equal(type, 'keydown'); listener = fn; } };
-  const current = 4, slides = Array(19), show = (i, focus) => moves.push([i, focus]);
+  const current = 4, slides = Array(23), show = (i, focus) => moves.push([i, focus]);
   // Execute the actual registered handler in an isolated VM.
   new Script(handler).runInNewContext({ document, Element, current, slides, show });
   const send = (key, kind, extra = {}) => { let prevented = false; listener({ key, target: new Element(kind), preventDefault() { prevented = true; }, ...extra }); return prevented; };
@@ -97,3 +97,7 @@ test('arrow navigation works even when a footer button or link has focus', () =>
   assert.equal(send(' ', 'button'), false);
   assert.deepEqual(moves, [[5, true], [3, true]]);
 });
+
+ test('operational lifecycle slides remain present', () => {
+ for (const phrase of ['Make deployment boring','Upgrade actors without fear','Debug distributed systems like local applications','Build on the infrastructure that came before','AcmeTls','Wake-time migration','atto sim --seed 42','SpacetimeDB']) assert.ok(html.includes(phrase), phrase);
+ });
