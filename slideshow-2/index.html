@@ -171,9 +171,15 @@
 <section id="slide-14" aria-labelledby="title-14">
 <p class="eyebrow">ATTO / 14 · PART 3 · OPEN INFRASTRUCTURE</p>
 <h1 id="title-14" tabindex="-1">SQLite and buckets are complementary</h1>
-<p class="lead">Local SQL is the active database; remote object storage preserves recoverable history.</p>
-<div class="cards"><div class="card blue"><h3>Local SQLite</h3><p>Transactional state for an individual object.</p></div><div class="card red"><h3>Incremental log</h3><p>LTX captures committed changes; peers can persist copies.</p></div><div class="card blue"><h3>Bucket</h3><p>Long-term history and conditional ownership records.</p></div></div>
-<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>celld documents bucket acknowledgement for a single node and peer-disk acknowledgement in multi-node configurations before later upload. Failure tolerance depends on the selected replication policy. <a href="https://github.com/denoland/celld">Source</a>.</p></div>
+<p class="lead">Local SQLite serves transactions at local speed. Buckets preserve recoverable history; a background sync actor connects local state to remote databases.</p>
+<div class="cards"><div class="card blue"><h3>Local SQLite</h3><p>Actor-owned transactional state. Commit application changes and an outbox record atomically.</p></div><div class="card red"><h3>Incremental log + bucket</h3><p>Capture committed changes for replication, checkpoints and recovery. Buckets are not a live SQL query engine.</p></div><div class="card blue"><h3>Remote SQL databases</h3><p>A supervised sync actor streams logical changes to PostgreSQL or other supported databases for shared queries, reporting and integration.</p></div></div>
+<div class="table-wrap" role="region" aria-label="Remote database synchronization policies"><table class="data-table"><thead><tr><th scope="col">Sync mode</th><th scope="col">Semantics</th></tr></thead><tbody>
+<tr><th scope="row">Local → remote</th><td>Asynchronous ordered batches, durable cursors, idempotent apply, retries and bounded backpressure. Local commits need not wait for the remote database.</td></tr>
+<tr><th scope="row">Remote → local</th><td>Optional change-data capture or versioned pull for explicitly remote-owned data; resume from a durable cursor.</td></tr>
+<tr><th scope="row">Bidirectional</th><td>Explicit per-record ownership or declared conflict resolution, version tracking, tombstones and loop prevention. No implicit global ACID transaction.</td></tr>
+</tbody></table></div>
+<p class="callout"><b>ATTO DESIGN</b>Run synchronization as a supervised infrastructure actor inside the same long-running Atto process, not a mandatory external daemon. Keep local applications working during remote outages within configured storage limits.</p>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>celld documents bucket acknowledgement for a single node and peer-disk acknowledgement in multi-node configurations before later upload. <a href="https://github.com/denoland/celld">Source</a>. Remote SQL synchronization is a separate Atto design target: logical row changes, not raw SQLite pages, cross database engines. Asynchronous sync is eventually consistent; backup, replication and database integration have different guarantees.</p></div>
 </section>
 <section id="slide-15" aria-labelledby="title-15">
 <p class="eyebrow">ATTO / 15 · PART 3 · OPEN INFRASTRUCTURE</p>
