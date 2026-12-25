@@ -581,6 +581,18 @@ h1, .dense h1 { margin: .45em 0 .5em; }
 .assign-table td:last-child { color: #c9d6ec; }
 .assign-table code { overflow-wrap: anywhere; }
 
-/* Fit the chart title to the actual slide width, not the viewport. */
+/* Reveal milestones only for the hovered trend or focused milestone. */
+#slide-2 .milestone-dot { opacity: 0; pointer-events: none; }
+#slide-2 .trend-milestone:hover .milestone-dot,
+#slide-2 .trend-milestone:focus .milestone-dot { opacity: 1; }
+#slide-2 svg:has(.trend-line.trend-2563eb:hover, .trend-milestone.trend-2563eb:hover, .trend-milestone.trend-2563eb:focus) .trend-milestone.trend-2563eb .milestone-dot { opacity: 1; }
+#slide-2 svg:has(.trend-line.trend-ea580c:hover, .trend-milestone.trend-ea580c:hover, .trend-milestone.trend-ea580c:focus) .trend-milestone.trend-ea580c .milestone-dot { opacity: 1; }
+#slide-2 svg:has(.trend-line.trend-9333ea:hover, .trend-milestone.trend-9333ea:hover, .trend-milestone.trend-9333ea:focus) .trend-milestone.trend-9333ea .milestone-dot { opacity: 1; }
+#slide-2 svg:has(.trend-line.trend-db2777:hover, .trend-milestone.trend-db2777:hover, .trend-milestone.trend-db2777:focus) .trend-milestone.trend-db2777 .milestone-dot { opacity: 1; }
+#slide-2 svg:has(.trend-line.trend-0d9488:hover, .trend-milestone.trend-0d9488:hover, .trend-milestone.trend-0d9488:focus) .trend-milestone.trend-0d9488 .milestone-dot { opacity: 1; }
+#slide-2 svg:has(.trend-line.trend-dc2626:hover, .trend-milestone.trend-dc2626:hover, .trend-milestone.trend-dc2626:focus) .trend-milestone.trend-dc2626 .milestone-dot { opacity: 1; }
+#slide-2 svg:has(.trend-line.trend-475569:hover, .trend-milestone.trend-475569:hover, .trend-milestone.trend-475569:focus) .trend-milestone.trend-475569 .milestone-dot { opacity: 1; }
+#slide-2 svg:has(.trend-line.trend-a16207:hover, .trend-milestone.trend-a16207:hover, .trend-milestone.trend-a16207:focus) .trend-milestone.trend-a16207 .milestone-dot { opacity: 1; }
+
 #slide-2 { container-type: inline-size; min-width: 0; }
 #slide-2 h1 { max-width: none; white-space: nowrap; font-size: min(4.4rem, 4.05cqi); }
