@@ -6,7 +6,13 @@ export const MANIFEST_PATH = '.atto.pkg.toml';
 const FORMAT = 'atto.project.v1';
 const encoder = new TextEncoder();
 
-export function checkNewPath(path, existingPaths) {
+// A rename must not collide with any other file (case-insensitively) or with
+// a file/folder prefix; the file's own current path does not count.
+export function checkRenamePath(path, existingPaths, currentPath) {
+  checkNewPath(path, existingPaths.filter(existing => existing !== currentPath), false);
+}
+
+export function checkNewPath(path, existingPaths, adding = true) {
   if (!isProjectSourcePath(path)) {
     throw new Error('Use a project-relative .atto path such as src/helpers.atto.');
   }
@@ -17,7 +23,7 @@ export function checkNewPath(path, existingPaths) {
       throw new Error('That file path conflicts with an existing file.');
     }
   }
-  if (existingPaths.length >= MAX_PROJECT_FILES) {
+  if (adding && existingPaths.length >= MAX_PROJECT_FILES) {
     throw new Error(`This project can contain up to ${MAX_PROJECT_FILES} source files.`);
   }
 }
@@ -33,13 +39,16 @@ export function serializeProject(files, manifest) {
   return json;
 }
 
-export function readProject(raw, starterPaths) {
+// Files may have been renamed, moved, added or deleted since the starter
+// project. The entry is the first source record and must match `entry`.
+// `_starterPaths` is accepted for older callers and no longer constrains layout.
+export function readProject(raw, _starterPaths) {
   if (raw.length > MAX_BACKUP_BYTES || encoder.encode(raw).length > MAX_BACKUP_BYTES) {
     throw new Error('Saved project exceeds 512 KiB.');
   }
   const project = JSON.parse(raw);
-  if (project?.format !== FORMAT || project.entry !== starterPaths[0] ||
-      !Array.isArray(project.files) || project.files.length < starterPaths.length + 1 ||
+  if (project?.format !== FORMAT || typeof project.entry !== 'string' ||
+      !Array.isArray(project.files) || project.files.length < 2 ||
       project.files.length > MAX_PROJECT_FILES + 1) {
     throw new Error('Saved project format is invalid.');
   }
@@ -57,8 +66,8 @@ export function readProject(raw, starterPaths) {
       files.push([file.path, file.source]);
     }
   }
-  if (manifest === undefined || !starterPaths.every((path, index) => paths[index] === path)) {
-    throw new Error('Saved project is missing its manifest or starter files.');
+  if (manifest === undefined || paths[0] !== project.entry) {
+    throw new Error('Saved project is missing its manifest or entry file.');
   }
   return {files, manifest};
 }
