@@ -144,16 +144,27 @@ $ atto deploy --target local
 # Verify compatible state, quiesce actors, switch dispatch
 # Roll back on failed activation</code></pre><div class="context"><h2 class="context-title">Technical context</h2><p>The runtime supplies execution and lifecycle primitives; infrastructure actors implement placement, rollout policy and reconciliation. Hot deployment is a target, not a blanket zero-downtime guarantee.</p></div>
 </section>
-<section id="slide-11" aria-labelledby="title-11">
+<section id="slide-11" class="dense" aria-labelledby="title-11">
 <p class="eyebrow">ATTO / 11 · OPEN INFRA VISION</p>
-<h1 id="title-11" tabindex="-1">Secure density makes stateful hosting affordable</h1>
+<h1 id="title-11" tabindex="-1">Actor-local heaps make secure density possible</h1>
 <p class="lead">Many isolated services should share a process and machine without requiring a VM or container per service.</p>
 <div class="cards">
 <div class="card blue"><span class="tag">TRUSTED</span><h3>Native actor heaps</h3><p>Explicit ownership and deterministic reclamation for trusted code.</p></div>
 <div class="card red"><span class="tag">UNTRUSTED</span><h3>WASM TenantVMs</h3><p>Multiple actors per isolated tenant, with capability and resource limits.</p></div>
 <div class="card blue"><span class="tag">ECONOMICS</span><h3>Pay for active work</h3><p>Hibernate idle actors, share scheduling and reduce per-service overhead.</p></div>
 </div>
-<div class="context"><h2 class="context-title">Technical context</h2><p>Native heaps alone are not a security sandbox. Validate tenant boundaries, CPU and memory quotas, storage costs, recovery and workload density. Cost advantages require benchmarks.</p></div>
+<h2>Why give each actor its own heap?</h2>
+<div class="table-wrap" role="region" aria-label="Actor-local heap benefits"><table class="data-table"><thead><tr><th scope="col">Benefit</th><th scope="col">What actor-local ownership enables</th></tr></thead><tbody>
+<tr><th scope="row">Fault tolerance</th><td>Restart failed actors and reclaim their owned allocations without restarting unrelated actors.</td></tr>
+<tr><th scope="row">Security isolation</th><td>Build enforceable memory boundaries: trusted native heaps; multiple untrusted actors inside a WASM TenantVM.</td></tr>
+<tr><th scope="row">Hot upgrades</th><td>Quiesce one actor, migrate its state schema and switch compiled dispatch without replacing the entire process.</td></tr>
+<tr><th scope="row">Deterministic reclamation</th><td>Bound actor lifetimes and release owned memory without a global tracing GC.</td></tr>
+<tr><th scope="row">Hibernation and migration</th><td>Checkpoint logical state, release the heap, restore on demand or on another machine with fenced ownership.</td></tr>
+<tr><th scope="row">Resource accounting</th><td>Meter and limit actor and tenant memory; reduce idle hosting costs.</td></tr>
+<tr><th scope="row">Less synchronization</th><td>Exclusive mutable ownership reduces shared-memory locks; checked transfers avoid unnecessary copying.</td></tr>
+<tr><th scope="row">Memory locality</th><td>Actor-local allocation may improve cache locality and allocator contention; measure under realistic workloads.</td></tr>
+</tbody></table></div>
+<div class="context"><h2 class="context-title">Technical context</h2><p>Native heaps alone are not a security sandbox or a guarantee of fault containment. Unsafe native faults can still crash a process; hot upgrades require safe points, schema migration and compatible references. Validate tenant boundaries, CPU and memory quotas, storage costs, recovery and workload density. Cost advantages require benchmarks.</p></div>
 </section>
 <section id="slide-12" class="dense" aria-labelledby="title-12">
 <p class="eyebrow">ATTO / 12 · OPEN INFRA VISION</p>
