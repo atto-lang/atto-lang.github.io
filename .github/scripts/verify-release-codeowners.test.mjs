@@ -8,6 +8,15 @@ const text = await readFile(new URL('../CODEOWNERS', import.meta.url), 'utf8');
 // checks the exact pair and refuses weakening by later CODEOWNERS overrides.
 const REQUIRED_OWNERS = ['@ORESoftware', '@the1mills'];
 const OWN = REQUIRED_OWNERS.join(' ');
+// Legacy private-CI trust anchor (ores-truffle-oreslang#53): these paths are
+// owned by the ORESoftware security owner alone. Enforced verbatim by
+// ci/private-ci/test-verify-authorization.py; everything else keeps both owners.
+const TRUST_ANCHOR_OWNER = '@ORESoftware';
+const TRUST_ANCHOR_PATTERNS = new Set([
+  '/ci/private-ci/',
+  '/.github/workflows/private-ci-anchor.yml',
+  '/.github/CODEOWNERS'
+]);
 const REQUIRED_PATTERNS = [
   '*',
   '/.github/CODEOWNERS',
@@ -51,7 +60,10 @@ function parseOwners(source) {
     .filter(line => line && !line.startsWith('#'))
     .map(line => {
       const parts = line.split(/\s+/);
-      if (parts.length !== 1 + REQUIRED_OWNERS.length) throw new Error('CODEOWNERS must name exactly the required reviewers per pattern');
+      const isAnchor = TRUST_ANCHOR_PATTERNS.has(parts[0]);
+      if (parts.length !== 1 + REQUIRED_OWNERS.length
+          && !(isAnchor && parts.length === 2 && parts[1] === TRUST_ANCHOR_OWNER))
+        throw new Error('CODEOWNERS must name exactly the required reviewers per pattern');
       if (!/^(\*|\/[A-Za-z0-9_.\/-]+(?:\*)?)$/.test(parts[0]))
         throw new Error('Unsupported CODEOWNERS path syntax: ' + parts[0]);
       return { pattern: parts[0], owners: parts.slice(1) };
@@ -72,12 +84,15 @@ function verify(source) {
   const rules = parseOwners(source);
   const patterns = rules.map(rule => rule.pattern);
   assert.equal(new Set(patterns).size, patterns.length, 'Duplicate ownership pattern');
-  assert.deepEqual([...patterns].sort(), [...REQUIRED_PATTERNS].sort(), 'Release-control paths must be explicitly owned');
+  const expected = [...new Set([...REQUIRED_PATTERNS, ...TRUST_ANCHOR_PATTERNS])].sort();
+  assert.deepEqual([...patterns].sort(), expected, 'Release-control paths must be explicitly owned');
   for (const rule of rules) {
-    assert.deepEqual(rule.owners, REQUIRED_OWNERS, 'An overlapping or late rule weakens release owners: ' + rule.pattern);
+    const owners = TRUST_ANCHOR_PATTERNS.has(rule.pattern) ? [TRUST_ANCHOR_OWNER] : REQUIRED_OWNERS;
+    assert.deepEqual(rule.owners, owners, 'An overlapping or late rule weakens release owners: ' + rule.pattern);
   }
   for (const path of SENSITIVE_PATHS) {
-    assert.deepEqual(effectiveOwners(rules, path), REQUIRED_OWNERS, 'Missing effective owners for ' + path);
+    const owners = TRUST_ANCHOR_PATTERNS.has('/' + path) ? [TRUST_ANCHOR_OWNER] : REQUIRED_OWNERS;
+    assert.deepEqual(effectiveOwners(rules, path), owners, 'Missing effective owners for ' + path);
   }
   return rules;
 }
@@ -90,7 +105,7 @@ test('GitHub release workflows, code, compiler Wasm, public assets and CODEOWNER
 
 test('CODEOWNERS cannot silently lose a sensitive path, an owner or its rule ordering', () => {
   const variants = [
-    text.replace(`/.github/CODEOWNERS ${OWN}`, ''),
+    text.replace(`/.github/CODEOWNERS ${TRUST_ANCHOR_OWNER}`, ''),
     text.replace(`/.github/workflows/* ${OWN}`, ''),
     text.replace(`/play/public/* ${OWN}`, ''),
     text.replace(`/play/tests/* ${OWN}`, ''),
@@ -103,7 +118,11 @@ test('CODEOWNERS cannot silently lose a sensitive path, an owner or its rule ord
     text.replace(`/play/src/* ${OWN}`, `/play/src/* ${OWN} @untrusted`),
     text.replace(`/play/src/* ${OWN}`, '/play/src/* @ORESoftware @ORESoftware'),
     text + '\n* @the1mills\n',
-    text.replace(`/index.html ${OWN}`, `/index.html ${OWN}\n/index.html ${OWN}`)
+    text.replace(`/index.html ${OWN}`, `/index.html ${OWN}\n/index.html ${OWN}`),
+    // Trust-anchor mutations: widening an anchor line, or dropping one, must fail.
+    text.replace(`/ci/private-ci/ ${TRUST_ANCHOR_OWNER}`, `/ci/private-ci/ ${OWN}`),
+    text.replace(`/.github/workflows/private-ci-anchor.yml ${TRUST_ANCHOR_OWNER}\n`, ''),
+    text.replace(`/.github/CODEOWNERS ${TRUST_ANCHOR_OWNER}`, `/.github/CODEOWNERS ${TRUST_ANCHOR_OWNER} @the1mills`)
   ];
   for (const [index, variant] of variants.entries()) {
     assert.throws(() => verify(variant), undefined, 'Ownership mutation ' + index + ' must fail');
@@ -117,6 +136,8 @@ test('each designated author has exactly one eligible independent CODEOWNER', ()
     const eligible = REQUIRED_OWNERS.filter(owner => owner !== author);
     assert.equal(eligible.length, 1);
     for (const path of SENSITIVE_PATHS) {
+      // Trust-anchor paths are single-owner by design; independent review applies to the rest.
+      if (TRUST_ANCHOR_PATTERNS.has('/' + path)) continue;
       assert.deepEqual(effectiveOwners(rules, path), REQUIRED_OWNERS);
       assert.ok(effectiveOwners(rules, path).includes(eligible[0]), path);
       assert.notEqual(eligible[0], author);

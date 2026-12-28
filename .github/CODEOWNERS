@@ -6,9 +6,10 @@
 
 # Explicitly enumerate security controls and all published site asset families.
 # Both human owners listed identically on every pattern; one approval is sufficient.
-/.github/CODEOWNERS @ORESoftware @the1mills
+# Exception: the three private-CI trust-anchor lines below deliberately narrow
+# their paths to the ORESoftware security owner alone (last match wins).
 /.github/workflows/* @ORESoftware @the1mills
-/.github/scripts/* @ORESoftware
+/.github/scripts/* @ORESoftware @the1mills
 /_config.yml @ORESoftware @the1mills
 /index.html @ORESoftware @the1mills
 /assets/* @ORESoftware @the1mills

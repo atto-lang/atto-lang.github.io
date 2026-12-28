@@ -8,6 +8,7 @@ const workflowFolder = new URL('../workflows/', import.meta.url);
 const TRUSTED_ACTIONS = new Set([
   'actions/checkout',
   'actions/setup-node',
+  'actions/setup-python',
   'actions/jekyll-build-pages',
   'actions/upload-pages-artifact',
   'actions/deploy-pages',
