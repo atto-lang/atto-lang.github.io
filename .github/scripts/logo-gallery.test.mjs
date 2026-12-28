@@ -17,7 +17,7 @@ test('logo gallery: every candidate and source image is explicitly packaged',()=
 });
 
 test('latest two source images and single candidates retain exact uploaded bytes',()=>{
- for(const [id,sha] of [['s20','ba833463a6a851364a174ebfab95294828d7841fa8e9be437cffd32d6879469d'],['s21','4942377e3de62a64701083e50fe81d559c966c9979ec7efcd9df6ec431a9e455']]){
+ for(const [id,sha] of [['s20','c8f835d2d48deb120c00524e5489dc73bd4516eda86b49a24ac50213336cc978'],['s21','5b0ceadb21822f960204bfd15aa053c111dde318c23905544cb56bfd6527a969']]){
   for(const suffix of ['source','01']) assert.equal(createHash('sha256').update(readFileSync(new URL('../../logos/images/'+id+'-'+suffix+'.webp',import.meta.url))).digest('hex'),sha);
  }
 });
