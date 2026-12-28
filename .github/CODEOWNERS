@@ -1,4 +1,25 @@
-# Security ownership for the source-free private-CI trust anchor.
+# One independent review by either designated owner; PR authors cannot self-approve.
+# CODEOWNERS alone does not enforce it:
+# enforcement requires repository branch rules with active main CODEOWNER reviews.
+# CODEOWNERS cannot configure Pages, protections or public disclosure.
+* @ORESoftware @the1mills
+
+# Explicitly enumerate security controls and all published site asset families.
+# Both human owners listed identically on every pattern; one approval is sufficient.
+/.github/CODEOWNERS @ORESoftware @the1mills
+/.github/workflows/* @ORESoftware @the1mills
+/.github/scripts/* @ORESoftware
+/_config.yml @ORESoftware @the1mills
+/index.html @ORESoftware @the1mills
+/assets/* @ORESoftware @the1mills
+/play/* @ORESoftware @the1mills
+/play/public/* @ORESoftware @the1mills
+/play/src/* @ORESoftware @the1mills
+/play/tests/* @ORESoftware @the1mills
+
+# Private-CI trust anchor control plane (legacy import, ores-truffle-oreslang#53):
+# the source-free anchor is owned by the ORESoftware security owner alone.
+# Last match wins, so these three paths keep single-owner review.
 /ci/private-ci/ @ORESoftware
 /.github/workflows/private-ci-anchor.yml @ORESoftware
 /.github/CODEOWNERS @ORESoftware
