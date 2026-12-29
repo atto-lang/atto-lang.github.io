@@ -33,8 +33,8 @@ try {
    const others=questions.filter(q=>!chosen.includes(q)).sort((a,b)=>Number(explanationDiagrams[a[0]]?.startsWith("| ")??false)-Number(explanationDiagrams[b[0]]?.startsWith("| ")??false));
    questions.splice(0,questions.length,chosen[0],others.shift(),chosen[1],...others);
   });
-  assert.equal(await page.evaluate(()=>questions.length),178);
-  assert.match(await page.innerText('#welcome'),/178 questions/);
+  assert.equal(await page.evaluate(()=>questions.length),180);
+  assert.match(await page.innerText('#welcome'),/180 questions/);
   await page.click('#start');
   for(const prefix of ['How do shard!', 'Two tenants run']){
    assert.ok((await page.textContent('#question')).startsWith(prefix));
@@ -157,6 +157,27 @@ try {
     await page.evaluate(()=>{i++;show()});
     assert.ok(await diagram.isVisible());
    }
+  }
+  for(const [prefix,level,count] of [
+   ['One server hosts',null,1],['You change how',null,4],['An Atto library exports','Advanced',1],
+   ['Suppose OresVM workers',null,4],['In Cart::new','Intermediate',1],['A function finishes using','Easy',1]
+  ]){
+   await page.evaluate(prefix=>{
+    i=questions.findIndex(q=>q[0].startsWith(prefix));
+    if(i<0)throw Error(prefix);
+    history.delete(i);
+    show();
+   },prefix);
+   if(level)assert.ok((await page.innerText('#difficulty')).includes(level));
+   await page.click('#hint-box summary');
+   assert.ok(await page.isVisible('#clue'));
+   if(prefix==='In Cart::new')assert.match(await page.innerText('#hint-code'),/Point::make/);
+   for(let n=0;n<count;n++)await page.check('#options input[value="'+n+'"]');
+   await page.click('#check');
+   assert.equal(await page.textContent('#feedback'),'Correct!');
+   await page.click('#explanation-box summary');
+   assert.ok(await page.isVisible('#placement-tables'));
+   assert.ok(await page.locator('#placement-tables').evaluate(el=>el.scrollWidth<=el.clientWidth));
   }
   assert.deepEqual(errors,[]);
   await page.close();

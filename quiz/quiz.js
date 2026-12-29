@@ -39,17 +39,19 @@ const questions = [
     "Think beyond symbol names to ABI, ownership and effect contracts."
   ],
   [
-    "How should a compiler generate native headers for an Atto library under the proposed contract?",
-    [
-      "Derive them from validated exported declarations and ABI contracts (target, layout, calling convention, ownership, effects), not from arbitrary source scans or runtime logs",
-      "Copy the provider's relocatable machine code into the header so clients can extract symbols without metadata",
-      "Infer declarations from documentation comments and optimistically assume unsupported types have default layouts",
-      "Emit only symbol names; calling convention, ownership and effects are always implicit"
-    ],
-    [0],
-    "The proposal says a client compiles against a generated or validated textual interface without provider source. Interfaces are deterministic, length-delimited, sorted by qualified symbol identity, reject duplicates and unknown schema, and record the ABI/ownership/effect contract. Headers describe an interface, not machine code. Importing declarations executes no guest code; provider and header are validated separately. The proposal is not an implementation claim.",
-    "Which declarations are visible outside the compiled library, and what contract must accompany them?"
+  "An Atto library exports a function that returns a borrowed buffer. How should the compiler generate its proposed .atto.h native header for clients without the library source?",
+  [
+    "Use validated exports and the target ABI. Record how the call works, how the buffer is represented and how long the caller may use it.",
+    "Emit the symbol and pointer width. The client can infer the borrow lifetime from the address.",
+    "Derive the header from the build machine’s layout, even when cross-compiling for a different target.",
+    "Run the library with sample inputs and infer ownership from which buffers survive each call."
   ],
+  [
+    0
+  ],
+  "A pointer can have the right size and still be unsafe to use. If a view expires when its owner closes, the client must know that before it stores or returns the view.\n\nThe proposed compiler emits a deterministic, versioned interface from checked declarations. It records target layout, calling convention, parameter and result representations, ownership, effects and error handling. Reject unsupported representations and duplicate exports. A client checks compatibility with the provider separately. Reading the header executes no library code.",
+  "What must the caller know to avoid both a binary mismatch and a use after the buffer’s owner closes?"
+],
   [
     "Which file suffixes and roles does the current Atto proposal assign?",
     [
@@ -349,20 +351,24 @@ const questions = [
     "Which tool do you ask to manage the build? Which tool turns source into compiled code?"
   ],
   [
-    "How is incremental compilation intended to work in Atto? (Pick true statements.)",
-    [
-      "Reuse cached parsing, checking or code generation when inputs and dependency contracts remain valid",
-      "Treat package and namespace scopes as explicit invalidation boundaries, with implementation-only edits avoiding rechecks when public interface digests are unchanged",
-      "Use generated semantic interfaces to separate API, ABI, implementation, embedding, effects, ownership and proof dependencies",
-      "Allow actor interfaces and heaps to define additional analysis and invalidation boundaries once message and ownership contracts are validated",
-      "Invalidate affected dependents when ABI, ownership, effect or other relevant contracts change",
-      "Recompile every source file regardless of change or cache validity",
-      "Ignore ownership and effect changes because actor heaps isolate state"
-    ],
-    [0, 1, 2, 3, 4],
-    "Package manifests v3 defines concrete file/namespace/package invalidation behavior, including implementation-only edits and early cutoff for portable public surfaces; Java reports implementation while other backends are NOT_EXECUTED. Generated semantic interfaces v1 proposes resolving declarations and separating API, ABI, implementation, embedding, effects, ownership and proof dependencies, with source authoritative and no .attoh text accepted as a cache key. Actor-level boundaries are a design target requiring validated message/effect/ownership contracts, not automatic from heap isolation. ABI, ownership, effect or dependency changes must still invalidate affected artifacts.",
-    "Reuse what is unchanged, invalidate what depends on changed contracts."
+  "You change how an Atto pricing actor calculates a discount. How should incremental compilation decide what to rebuild? (Pick true statements.)",
+  [
+    "Recheck the changed code and reuse cached work whose inputs and dependencies still match.",
+    "A caller that only uses the unchanged public interface may keep its compiled code.",
+    "If a caller inlined the old formula, rebuild that caller even if the function signature stayed the same.",
+    "Changing a message type, borrow rule or suspension effect can require rechecking callers in other packages.",
+    "A separate actor heap proves callers never need rechecking when the message protocol changes.",
+    "Changing one file always forces every namespace in the package to rebuild."
   ],
+  [
+    0,
+    1,
+    2,
+    3
+  ],
+  "Suppose the discount changes from 5% to 10%. A caller that invokes the pricing code can often reuse its own compiled instructions, although the final app may need relinking. A caller that embedded 5% must replace it.\n\nAtto’s design tracks dependencies across files, namespaces and packages. A validated actor message boundary can narrow the work further. The compiler compares the facts each dependent used, including public types, binary layout, effects, ownership and proof assumptions. Reuse stops wherever a relevant fact changed.",
+  "If the old 5% discount was copied into a caller’s machine code, would rebuilding only the pricing actor fix it?"
+],
   [
     "How does Atto's ownership model address shallow-copy aliasing problems familiar from Go? (Pick true statements.)",
     [
@@ -762,21 +768,24 @@ const questions = [
     "Distinguish manifest kind, importability and entry point instead of assuming one universal manifest."
   ],
   [
-    "How do Left-Right data structures compare with mutexes and reader-writer locks? (Pick true statements.)",
-    [
-      "A mutex normally permits one holder at a time",
-      "A reader-writer lock permits concurrent readers or an exclusive writer",
-      "Left-Right maintains two representations so readers can access a published side while a writer updates the other",
-      "Before modifying the formerly published side, a writer must ensure its previous readers have departed",
-      "Left-Right can suit read-heavy workloads but adds memory and update or drain costs",
-      "Left-Right automatically makes all writes wait-free",
-      "Left-Right guarantees readers see the newest uncommitted write",
-      "Actor-local state and message passing may avoid some shared-memory synchronization, but concurrent actors and host resources still need appropriate synchronization"
-    ],
-    [0, 1, 2, 3, 4, 7],
-    "A mutex serializes access; a reader-writer lock allows multiple readers or one exclusive writer. A typical Left-Right design serializes writers, updates an inactive replica, publishes it, waits for readers of the former active replica to depart, then brings that replica up to date. Readers observe a consistent published representation, not uncommitted changes. Reader progress guarantees depend on implementation, writers may wait for readers, and replication/update/drain work adds memory and cost. Actor isolation may avoid some shared-memory synchronization, but shared host resources and concurrent actors still need appropriate synchronization. This is a general data-structure comparison, not a claim that Atto currently ships a qualified Left-Right primitive.",
-    "Consider whether readers and writers access the same representation at the same time."
+  "Suppose OresVM workers frequently read a shared routing table and updates are rare. How would Left-Right compare with a mutex or a reader-writer lock here? (Pick true statements.)",
+  [
+    "A single mutex around each lookup lets only one worker use the table at a time.",
+    "A reader-writer lock allows parallel lookups, but an update needs exclusive access.",
+    "With Left-Right, workers read the published table while one writer updates the other copy.",
+    "After switching readers to the new copy, the writer must let earlier readers finish before modifying the old copy.",
+    "Left-Right lets a worker bypass actor state checks and read another actor’s private heap.",
+    "The writer can update both copies immediately because lookups are read-only."
   ],
+  [
+    0,
+    1,
+    2,
+    3
+  ],
+  "Imagine a route moves from host A to host B. With Left-Right, a writer edits the inactive table and publishes it. New lookups see B. A worker already reading the old table can finish seeing A. The writer waits for those readers to leave before bringing the old table up to date.\n\nThat can keep lookups moving during updates, at the cost of two copies and extra writer work. This is an illustrative use for a shared host snapshot. Atto’s actor state and delivery permissions still need their own checks.",
+  "A worker is still looking up a route when the writer publishes a replacement. Which table is safe to change?"
+],
   [
     "What does the proposed grouped actor spawn surface require for schedule, resources and init options? (Pick true statements.)",
     [
@@ -1319,7 +1328,20 @@ const questions = [
   "OresVM creates and owns the root supervisor. In this example, a platform supervisor manages a storage service and an application supervisor. The application supervisor manages the cart and checkout actors.\n\nFollow the branches. Cart and checkout are siblings because they have the same immediate supervisor. They are children of the application supervisor, grandchildren of the platform supervisor and nieces or nephews of the storage actor.\n\nAn infrastructure supervisor can also supervise an application actor directly. Application actors and infrastructure services rarely sit side by side as siblings in the intended layout. Calling storage sends a request. It changes nothing about who supervises the caller.",
   "If the cart actor fails after calling storage, who handles its failure? Trace its parent in the supervision tree."
 ],
-["Why might 1000 TenantVMs use less RAM than 1000 OS processes?",["They may share runtime structures and code while isolating mutable state","They have no state","OS processes cannot share any pages","They never need security checks"],[0],"Savings are workload-dependent; OS processes also share some executable pages.",null],
+[
+  "One server hosts 1,000 tenants running the same Atto app. Why might 1,000 TenantVMs in one OresVM process use less RAM than 1,000 separate processes?",
+  [
+    "Compatible tenants can reuse compiled code and some host services while keeping their writable state separate.",
+    "The operating system always stores a separate physical copy of every instruction for each process.",
+    "All tenants can use the same writable actor heap because the app is identical.",
+    "Only the first TenantVM needs mailboxes, execution stacks and permission checks."
+  ],
+  [
+    0
+  ],
+  "Think of a scheduler, a worker pool and a loaded application. Separate processes can duplicate runtime bookkeeping and worker resources. OresVM can share eligible services and protected code pages where policy permits. Each tenant still needs its own data and permissions, and some profiles require separate pools.\n\nOS processes can also share file-backed code pages. Savings depend on the workload. If private data dominates, the difference may be small.",
+  "Which costs repeat for every tenant, and which could a host pay once?"
+],
 ["Can conventional OS processes share executable memory?",["Yes; operating systems can share eligible file-backed code pages","No, never","Only if they share writable heaps","Only if they are threads"],[0],"Do not attribute all executable bytes to each process; measure private and proportional memory.",null],
 ["Why might Atto still deploy multiple OS processes?",["Stronger isolation, fault containment or scaling","AOT requires one process per actor","Shared code is impossible","Supervisors cannot run in one process"],[0],"In-process hosting is not a universal substitute for stronger boundaries.",null],
 ["What does local hosting is the first shard mean?",["Start with local ownership and extend placement across hosts","Every app must start distributed","Local actors cannot persist","A shard is a CPU instruction"],[0],"The design aims for a progression from local to distributed placement.",null],
@@ -1495,6 +1517,34 @@ const questions = [
   ],
   "Look at what sits on either side of ::. After a type name, ::new and ::make select special construction operations supplied by the compiler. Cart::new() constructs a class instance. Point::make(2, 3) constructs a struct value. Here “virtual” describes a compiler-provided operation. An ordinary static factory like Point.diagonal(2) uses a dot.\n\nAfter the return type in the square example, :: ends the header. The body returns x * x and ends at end. A brace-style function can omit ::.\n\nCompare Rust’s shop::pricing::total(cart) with Atto’s shop.pricing.total(cart). Follow the dots to find the module and then its function. These examples illustrate the intended syntax. Support varies by compiler.",
   "Look at the token after each ::. Is it a construction operation, or are you about to read the body of a function?"
+],
+[
+  "In Cart::new() and Point::make(2, 3), what does Atto mean by a virtual construction method?",
+  [
+    "The compiler recognizes the operation on the type and applies its construction rules. It can use the same code as ordinary construction.",
+    "The compiler must generate a separately callable fnc or mtd for every virtual call.",
+    "The runtime picks an override from an existing object’s virtual method table.",
+    "The programmer must declare a static method named new or make before using this syntax."
+  ],
+  [
+    0
+  ],
+  "For these calls, think of syntactic sugar. Cart::new() means new Cart(). Point::make(2, 3) means make Point(2, 3). The compiler checks the chosen constructor and its arguments. Your constructor still supplies the initialization logic.\n\nThere is no instance yet to dispatch on. The compiler may emit a helper or inline the work. The syntax alone promises no extra function, method or virtual table entry.",
+  "Which object could receive an ordinary instance call before the constructor creates it?"
+],
+[
+  "A function finishes using a temporary list. How does Atto’s memory-management goal differ from tracing garbage collection in Java or .NET?",
+  [
+    "A tracing collector follows references at runtime. Atto aims to use ownership and checked borrows to plan when storage can be reclaimed.",
+    "A tracing collector frees every list as soon as the function that created it returns.",
+    "Borrow checking periodically scans the heap for objects that no code can reach.",
+    "Atto requires the programmer to free every borrowed list by hand."
+  ],
+  [
+    0
+  ],
+  "A tracing collector starts from live references, such as local variables, and follows them to find reachable objects. Unreachable storage can be reclaimed during collection.\n\nIn Atto’s design, the compiler checks who owns the list and whether anyone still borrows it. If the function owns it and no borrow survives, generated cleanup can release it at the end of its lifetime. If the function returns ownership, the caller keeps it alive. The borrow checker verifies safety. Generated code and the runtime reclaim memory.",
+  "What changes if the function returns the list to its caller?"
 ]
 ];
 // Expand repeated fallback hints once, before grading or shuffling.
@@ -1502,6 +1552,8 @@ for(const q of questions){
  if(q[4]===null)q[4]="Consider the distinction shown by the question: "+q[0].replace(/\?$/,".");
 }
 const explanationDiagrams = {
+"A function finishes using a temporary list. How does Atto’s memory-management goal differ from tracing garbage collection in Java or .NET?": "| Approach | Key question | When? |\n| --- | --- | --- |\n| Tracing GC | Reachable? | Collection |\n| Borrow check | Safe to release? | Compilation |\n| Cleanup | Lifetime over? | Execution |",
+"In Cart::new() and Point::make(2, 3), what does Atto mean by a virtual construction method?": "| Type | Virtual call | Equivalent |\n| --- | --- | --- |\n| Class | C::new() | new C() |\n| Struct | S::make(x) | make S(x) |",
   "What does :: mean in Atto, and when do you use a single dot instead? (Pick true statements.)": "| Context | Atto | Meaning |\n| --- | --- | --- |\n| Class | ::new | Construct |\n| Struct | ::make | Construct |\n| After result type | :: | Body starts |\n| Static member | . | Select |\n| Nested name | . | Select |",
 "You build the same Atto program for the JVM, .NET and WebAssembly. What can differ across compiler backends? (Pick true statements.)": "| Compiler | Target example | Check separately |\n| --- | --- | --- |\n| atto-source.java | JVM | Java library |\n| atto-source.net | .NET | CIL or Native AOT |\n| atto-source.rs | Wasm | Host imports |",
 "A server runs Atto guest code on one worker instead of several. While an actor awaits a network reply, what can the NIO reactor, Mailmen and scheduler do? (Pick true statements.)": "| Work | One guest worker | Multiple guest workers |\n| --- | --- | --- |\n| NIO reactor | Socket I/O | Socket I/O |\n| Mailmen | Mailbox I/O | Mailbox I/O |\n| Guest code | A pauses, B runs | A and B can run together |",
@@ -1509,7 +1561,7 @@ const explanationDiagrams = {
   "You’re contributing to AttoLang and find ores and oreslang in older files. Where did those names come from?": "| Found in | Example | Contributor action |\n| --- | --- | --- |\n| Current guide | Oreslang | Use AttoLang |\n| Legacy test | demo.ores | Keep filename |\n| Runtime docs | OresVM | Keep name |",
   "Under the branding contract, which command and project names correspond to the Atto driver, compiler and formatter?": "CLI ROLES (naming contract)\n\n atto        developer / driver CLI\n attoc       compiler CLI where implemented\n atto-format formatter project\n\nNaming contract does not certify that every\nbackend exposes every command.",
   "What does the draft native-header separate-compilation proposal require for consuming a .atto.h interface?": "CLIENT --(generated or validated .atto.h)--> PROVIDER ABI\n\nInterface must include:\n target triple, data layout, calling convention,\n runtime ABI version, qualified symbols,\n parameter/result representations, ownership and borrow\n lifetimes, effects, error convention, actor protocols.\n\nUnknown schema or unsupported types -> fail closed.\nDigest = integrity identifier, not publisher authentication.\nAll tests/proofs NOT_EXECUTED until recorded.",
-  "How should a compiler generate native headers for an Atto library under the proposed contract?": "VALIDATED DECLARATIONS + ABI CONTRACT\n                |\n                v\n         native header (.atto.h)\n\nNot copied machine code.\nNot documentation guesses.\nNot symbol names without layouts/ownership/effects.",
+"An Atto library exports a function that returns a borrowed buffer. How should the compiler generate its proposed .atto.h native header for clients without the library source?": "| Contract | Client needs | Prevents |\n| --- | --- | --- |\n| ABI | Layout | Wrong offsets |\n| Borrow | Lifetime | Stale access |\n| Effects | May suspend | Invalid call |",
   "Which file suffixes and roles does the current Atto proposal assign?": "FILE ROLES (proposal)\n\n .atto    canonical source (authoritative)\n .atto.h  proposed native header (ABI-level separate compilation)\n .attoh   generated human-readable semantic report\n .attoi   canonical generated semantic metadata\n .ores    legacy compatibility-preserved suffix\n\n.attoh is not editable source,\ntrusted metadata or a cache key.",
   "Which statements about actor heaps are correct under the target contract?": "OS PROCESS\n OresVM runtime root\n   Actor A incarnation -> [ one actor heap, <= 4 GiB ]\n   Actor B incarnation -> [ one actor heap, <= 4 GiB ]\n   Non-actor supervisor -> runtime CONTROL state (no actor heap)\n\nHeap references: unsigned 32-bit actor-relative offsets\nOnly owning incarnation's turns touch its heap\nRetirement: physical quiescence + payload scrub",
   "Which statements about supervision structure are correct under the proposed contract?": "Runtime / tenant\n  Runtime-minted root supervisor\n    +-- Supervisor A\n    |     +-- Actor A1\n    |     +-- Actor A2\n    +-- Actor B\n\nExactly one parent per non-root supervisor.\nExactly one owning supervisor per actor incarnation.\nSpawning actor is not automatically supervising parent.\nFailure notices: reserved CONTROL lane, never DATA.",
@@ -1532,7 +1584,7 @@ const explanationDiagrams = {
   "Which are plausible incremental compilation boundaries in Atto?": "Package\n  +-- Namespace scope\n        +-- Actor interface / unit [proposed boundary]\n        +-- Actor interface / unit\n\nPackages and namespaces have explicit invalidation;\nactor boundaries are proposed additional units.\nChanged contracts invalidate dependents.",
   "What does the deep-learning computation proposal say about actors, tensors, graphs and kernels?": "Actors coordinate coarse-grained work\n  e.g. expert workers, routing, batching, supervision\n\nTensors hold numerical data (shape, dtype, placement)\nGraphs represent mathematical dependencies\nKernels execute numerical operations\n\nNo actor per neuron/tensor element/kernel launch.\nDesign proposal; backends NOT_VERIFIED.",
   "When you run atto build, what does the driver do, and where does attoc fit in?": "| Step | Tool | Job |\n| --- | --- | --- |\n| 1 | atto build | Coordinate build |\n| 2 | attoc where supported | Compile source |\n| 3 | Output | Artifact ready to run |",
-  "How is incremental compilation intended to work in Atto? (Pick true statements.)": "Edit implementation --> parse/check changed unit\n                       |\n          public interface unchanged? --- no --> invalidate importers\n                       | yes\n                 reuse dependents\n\nContracts: API/ABI/effects/ownership/proofs.\nActor-level boundaries remain proposal-level.",
+"You change how an Atto pricing actor calculates a discount. How should incremental compilation decide what to rebuild? (Pick true statements.)": "| Edit | Dependent | Action |\n| --- | --- | --- |\n| Formula | Calls only | May reuse |\n| Formula | Inlined it | Rebuild |\n| Message type | Sender | Recheck |",
   "How does Atto's ownership model address shallow-copy aliasing problems familiar from Go? (Pick true statements.)": "GO: shallow slice descriptor copy shares backing array\n\n  a ----+\n        +----> [ 10 | 20 | 30 ]\n  b ----+             ^\n                 b[1] = 99 also visible via a\n\nATTO candidate:\n  copy!  fresh root + verified read-only sharing;\n         unproved mutable sharing -> E_COPY_SHALLOW_ALIAS\n  copy!! explicit fresh mutable graph (DeepCopyable)\n\nTracing GC alone does not enforce access rules.",
   "What does the atto run entry point do, and what is its implementation status?": "Developer\n    │ atto run\n    ▼\n┌─────────────────────────┐\n│ atto — CLI driver       │\n│ coordinate build + run  │\n└───────────┬─────────────┘\n            ▼\n attoc / selected compiler\n            │ AOT compilation\n            ▼\n     [target artifact]\n            │ launch\n            ▼\n      Running program\n\nReported: launcher + compiler-arg passthrough\nProposed: scheduler policy consumption, debugger\nExact mechanics vary by target.",
   "Which compiler is described as lightweight Cranelift AOT, actor-free, and intended for serverless lambdas and CLI tools?": "atto-source.mini\n  Cranelift AOT, actor-free (just tasks)\n  intended for serverless lambdas and CLI tools\n  actors rejected pre-IR\n  restricted Linux x86_64 scalar bootstrap\n  no full-language AOT certified",
@@ -1559,7 +1611,7 @@ const explanationDiagrams = {
   "How is Atto application code organized at the manifest and namespace level? (Pick true statements.)": "Package (folder with exactly one manifest)\n  +-- Namespace (scope inside one package)\n        +-- Module (declarations: actors/functions/types)\n\nKinds: app .atto.toml | library .atto.pkg.toml | CLI .atto.cli.toml\nOnly libraries importable; all own namespaces/cache domains.\nFile-local namespace default; bare use default namespace;\nnow joins package root in v3 (target).\nActor isolation is a separate runtime boundary.",
   "How do Atto modules and packages compare with Rust modules and packages? (Pick true statements.)": "RUST                           ATTO (intended / v3)\nCargo package                  Package (app/library/CLI)\n  +-- library/binary crates      +-- Namespace scope\n      +-- crate-rooted modules        +-- Module\n          +-- submodules                  +-- declarations\n\nBoth organize code into modules and support\nincremental/parallel compilation.\nAtto actor boundary is an additional proposed boundary.",
   "How do Atto's v3 package manifests compare with manifests in other languages? (Pick true statements.)": "ATTO v3 MANIFESTS (one per package folder)\n .atto.toml      app/project; [entrypoints].main; not importable\n .atto.pkg.toml  library/SDK; importable; no runnable entry\n .atto.cli.toml  CLI; [cli].name; not importable\n\nNested manifest starts a new package.\nAll kinds own namespaces and cache domains.\nJava reports implementation (app/CLI import rejection not yet enforced);\nother backends NOT_EXECUTED.\n\nOTHER ECOSYSTEMS: package.json / Cargo.toml / go.mod\nhave their own semantics.",
-  "How do Left-Right data structures compare with mutexes and reader-writer locks? (Pick true statements.)": "MUTEX\n  Reader OR Writer --> [ lock ] --> [ data ]\n\nREADER-WRITER LOCK\n  Readers --> [ read lock ] --> [ data ]\n  Writer waits for exclusive access.\n\nLEFT-RIGHT\n  Readers --> [ published replica ]\n  Writer  --> [ inactive replica ]\n                 |\n              publish + wait for old readers to drain\n                 v\n  Former active replica updated and becomes inactive.\n\nTwo replicas; serialized writers; memory/update/drain costs.",
+"Suppose OresVM workers frequently read a shared routing table and updates are rare. How would Left-Right compare with a mutex or a reader-writer lock here? (Pick true statements.)": "| Stage | Left | Right |\n| --- | --- | --- |\n| Prepare | Readers see A | Write B |\n| Publish | Old readers | New readers |\n| Catch up | Update to B | Readers see B |",
   "What does the proposed grouped actor spawn surface require for schedule, resources and init options? (Pick true statements.)": "spawn Actor() with {\n  schedule { max_parallelism = ...; affinity = ...; }\n  resources { heap_size = ...; stack_size = ...; mailbox_capacity = ...; }\n  init { required_nominal_fields = ...; }\n}\n\nEvaluate once in lexical order; closed schemas; fail closed.\nResource limits authoritative; no capability escalation.\nStartup transactional: reserve -> build -> init(take_init one-shot)\n-> publish readiness; failure cleans exactly once.\nNo DATA before ready. PROPOSED semantics, not verified.",
   "Which statements about Atto's proposed actor execution classes and trust domains are correct? (Pick true statements.)": "Actor execution domains (proposed)\n\n  shared     default; VM-wide trusted pool; own mutable arena;\n             NOT hostile-code sandbox\n  isolated   private actor pool under quota; scheduling separation,\n             not by itself hostile memory confinement\n  untrusted  requires validated sandbox; fail closed if unavailable;\n             scoped tenant pool/process, no ambient OS I/O/FFI\n\nDeclared domain is a request; host principal floor is authoritative.\nserial is concurrency policy, not confinement.",
   "During a proposed actor hot upgrade from generation N to N+1, what happens to stacks, heaps and queued mail? (Pick true statements.)": "Generation N + N+1 actor upgrade\n\n  freeze new admissions\n  drain generation-N stacks (never rewrite/migrate frames)\n  schemas same -> keep heap\n  schemas differ -> total bounded migrate CONTROL turn (no I/O/await)\n  copy-then-switch publish code + heap + epoch\n  queued mail: keep/migrate or typed reject\n  failure -> rollback to N and retire new heap\n\nOnly actor implementations / actor-supervisors; no silent restart.",
@@ -1628,7 +1680,7 @@ const explanationDiagrams = {
 "Does durability automatically guarantee exactly-once external effects?": "Actor ── request ──► External service\n                       │ effect succeeds\nActor crashes ◄────────┘ before recording result\n       │ recovery\n       ▼\nRetry ─────────────► duplicate risk\nUse idempotency keys or a settlement protocol.",
 "How does Atto's durable actor target compare with Cloudflare Durable Objects?": "Atto actor contract | Cloudflare platform object",
 "In a typical Atto supervision tree, where do application actors sit relative to infrastructure services in the same process?": "- Root supervisor · owned by OresVM\n  - Platform supervisor\n    - Storage service actor\n    - Application supervisor\n      - Cart actor\n      - Checkout actor",
-"Why might 1000 TenantVMs use less RAM than 1000 OS processes?": "One runtime -> many tenants | many process runtimes",
+"One server hosts 1,000 tenants running the same Atto app. Why might 1,000 TenantVMs in one OresVM process use less RAM than 1,000 separate processes?": "| Resource | Can share? | Example |\n| --- | --- | --- |\n| Code | If approved | App image |\n| Host service | If permitted | Scheduler |\n| Private state | No | Cart contents |",
 "Can conventional OS processes share executable memory?": "Process A/B -> shared file-backed RX pages",
 "Why might Atto still deploy multiple OS processes?": "Host A | Host B -> separate failure domains",
 "What does local hosting is the first shard mean?": "Local shard -> additional host shards",
@@ -1681,16 +1733,17 @@ function saveView(){const s=current();s.selected=[...$('options').querySelectorA
 function shuffle(a){for(let j=a.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[a[j],a[k]]=[a[k],a[j]];}return a;}
 const difficultyLabels={Easy:"Easy / Fundamentals",Intermediate:"Medium / Intermediate",Advanced:"Hard / Advanced / Difficult"};
 const difficultyOrder=['Easy','Intermediate','Advanced'];
-const difficultyByQuestion=new Map(questions.map((q,n)=>[q[0],({E:'Easy',I:'Intermediate',A:'Advanced'})["EEIIIEIEIEEEEEEEEEEEIEEIIEIIEIEIIIAAAEIAAIIIIIEAAAIIIIIAAAAIIIIAAAAAAAAIAAAAAAAIAAEEIIEIAAAIAEIIAAAIIEEAIEIEIAAEIIIIAAAAIEIEIIAIIIIEIEAIAAIIEIIEAIEAAAAEEIIAIIAEEEEIIAEEIIIAAAIIII"[n]]]));
+const difficultyByQuestion=new Map(questions.map((q,n)=>[q[0],({E:'Easy',I:'Intermediate',A:'Advanced'})["EEIIIEIEIEEEEEEEEEEEIEEIIEIIEIEIIIAAAEIAAIIIIIEAAAIIIIIAAAAIIIIAAAAAAAAIAAAAAAAIAAEEIIEIAAAIAEIIAAAIIEEAIEIEIAAEIIIIAAAAIEIEIIAIIIIEIEAIAAIIEIIEAIEAAAAEEIIAIIAEEEEIIAEEIIIAAAIIIIIE"[n]]]));
 difficultyByQuestion.set("What does define mesh represent in the ML proposal?",'Intermediate');
 difficultyByQuestion.set("What is the difference between serial actor execution and single-thread affinity? (Pick true statements.)",'Advanced');
 difficultyByQuestion.set("Why is tensor ownership important on GPUs?",'Advanced');
+difficultyByQuestion.set("An Atto library exports a function that returns a borrowed buffer. How should the compiler generate its proposed .atto.h native header for clients without the library source?",'Advanced');
 function shuffleQuestions(){const tiers=new Map(difficultyOrder.map(level=>[level,[]]));for(const q of questions)tiers.get(difficultyByQuestion.get(q[0])).push(q);questions.splice(0,questions.length,...difficultyOrder.flatMap(level=>shuffle(tiers.get(level))));}
 shuffleQuestions();
 
 // Render known language constructs as inline code, without parsing HTML.
 function formatCode(node,text){
- const pattern=/(?:\.atto\.pkg\.toml|\.atto\.toml|\.atto\.cli\.toml\b|\.oreslangc\.cfg\.toml\b|\b(?:ores-lang|oreslang|ores)\b|&(?:mut )?T\b|\binout\b|choose\(alice, bob\)|p\.value\b|&x\b|\*p\b|\b(?:std::thread::sleep|tokio::time::sleep|async fn)\b|\b(?:Cart::new\(\)|Point(?:::make\(2, 3\)|(?:::|\.)diagonal\(2\))|shop(?:::pricing::|\.pricing\.)total\(cart\)|fnc square\(int x\) -> int ::|x \* x)|::(?:new|make)?|--compiler\b|\bpackage\.json\b|\bCargo\.toml\b|\bgo\.mod\b|\b(?:checkpoint|fork|migrate|copy|shard|replicate)!!?|\bdefine (?:serial actor|mesh)\b|\bsuspends fnc\b|\b(?:atto build(?: --aot)?|atto run|attoc|atto-format|rebind|atto-source\.mini|actor-supervisor)\b|(?<![\w.])\.(?:attoi|attoh|atto\.h|atto|ores)\b|\b(?:set\s+[A-Za-z_]\w*\s*(?:<-|=)\s*[A-Za-z_]\w*;|rebind\s+[A-Za-z_]\w*\s*=\s*[A-Za-z_]\w*;)|\b(?:take_init|actor_id|failure_epoch|DeepCopyable|Copyable|Sendable|Serializable|TenantWire|E_COPY_SHALLOW_ALIAS|PoolSize|TenantVM|TenantAdmission|ActorRef|Channel|Mailman|ActorGroup|Topic|Subscription|CONTROL|SocketBroker)\b)/g;
+ const pattern=/(?:\.atto\.pkg\.toml|\.atto\.toml|\.atto\.cli\.toml\b|\.oreslangc\.cfg\.toml\b|\b(?:ores-lang|oreslang|ores)\b|&(?:mut )?T\b|\binout\b|choose\(alice, bob\)|p\.value\b|&x\b|\*p\b|\b(?:std::thread::sleep|tokio::time::sleep|async fn)\b|\b(?:Cart::new\(\)|Point(?:::make\(2, 3\)|(?:::|\.)diagonal\(2\))|shop(?:::pricing::|\.pricing\.)total\(cart\)|fnc square\(int x\) -> int ::|x \* x)|::(?:new|make)?|\b(?:new Cart\(\)|make Point\(2, 3\)|fnc|mtd)\b|--compiler\b|\bpackage\.json\b|\bCargo\.toml\b|\bgo\.mod\b|\b(?:checkpoint|fork|migrate|copy|shard|replicate)!!?|\bdefine (?:serial actor|mesh)\b|\bsuspends fnc\b|\b(?:atto build(?: --aot)?|atto run|attoc|atto-format|rebind|atto-source\.mini|actor-supervisor)\b|(?<![\w.])\.(?:attoi|attoh|atto\.h|atto|ores)\b|\b(?:set\s+[A-Za-z_]\w*\s*(?:<-|=)\s*[A-Za-z_]\w*;|rebind\s+[A-Za-z_]\w*\s*=\s*[A-Za-z_]\w*;)|\b(?:take_init|actor_id|failure_epoch|DeepCopyable|Copyable|Sendable|Serializable|TenantWire|E_COPY_SHALLOW_ALIAS|PoolSize|TenantVM|TenantAdmission|ActorRef|Channel|Mailman|ActorGroup|Topic|Subscription|CONTROL|SocketBroker)\b)/g;
  node.replaceChildren();let offset=0;
  for(const match of text.matchAll(pattern)){
   node.append(document.createTextNode(text.slice(offset,match.index)));
@@ -1701,6 +1754,7 @@ function formatCode(node,text){
 
 
 const hintSamples=[
+ [/^In Cart::new/, "val cart = Cart::new();\nval p = Point::make(2, 3);"],
  [/^What does ::/, "// Atto examples\nval cart = Cart::new();\nval p = Point::make(2, 3);\nval d = Point.diagonal(2);\n\nfnc square(int x) -> int ::\n  return x * x\nend\n\n// Atto\nshop.pricing.total(cart);\n\n// Rust\nshop::pricing::total(cart);"],
  [/What does copy!!/, "let original = new Parcel();\nlet detached = copy!! original;\n// How are the two values related?"],
  [/What does copy!(?!\!)/, "val source = new Point();\nval copied = copy! source;\n// How are the two values related?"],
@@ -1785,8 +1839,8 @@ function renderMarkdownDiagram(markdown){
     if(cell.tagName==="TD"){
      const label=cell.textContent;
      if(label==="Must wait"||label==="Conflict")cell.className="conflict";
-     else if(label==="Mailbox I/O"||label==="Bob"||label==="Construct"||label==="Can run"||label==="Allowed"||label==="Primary"||label==="Rows 1–8"||label==="7 → 8"||label==="Receives 3"||label==="Sends 3"||label==="Can start"||label==="Private"||label==="Use reply"||label==="Apples")cell.className="green";
-     else if(label==="Body starts"||label==="Alice"||label==="Socket I/O"||label==="Counts 3 items"||label==="Queued"||label==="Tenant pool"||label==="Bread"||label==="Save order ID and next step"||label==="Backup"||label==="Rows 5–8"||head.includes("Bob")&&index===2)cell.className="purple";
+     else if(label==="Mailbox I/O"||label==="Bob"||label==="Construct"||label==="Can run"||label==="May reuse"||label==="New readers"||label==="Allowed"||label==="Primary"||label==="Rows 1–8"||label==="7 → 8"||label==="Receives 3"||label==="Sends 3"||label==="Can start"||label==="Private"||label==="Use reply"||label==="Apples")cell.className="green";
+     else if(label==="Recheck"||label==="Old readers"||label==="Body starts"||label==="Alice"||label==="Socket I/O"||label==="Counts 3 items"||label==="Queued"||label==="Tenant pool"||label==="Bread"||label==="Save order ID and next step"||label==="Backup"||label==="Rows 5–8"||head.includes("Bob")&&index===2)cell.className="purple";
     }
     row.append(cell);
    });
