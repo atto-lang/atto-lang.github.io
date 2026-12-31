@@ -13,7 +13,7 @@ const compiler = await createCompiler(await readFile(new URL('public/atto_compil
 test('program picker, deployment and expected results agree', async () => {
   const app = await read('src/app.js');
   const html = await read('index.html');
-  assert.ok(Object.keys(cases).length >= 44, 'programs must not disappear silently');
+  assert.ok(Object.keys(cases).length >= 43, 'programs must not disappear silently');
   assert.deepEqual((await readdir(new URL('examples/programs/', root))).sort(),
     Object.keys(cases).map(key => key.slice('programs/'.length) + '.atto').sort());
   assert.deepEqual(JSON.parse(app.match(/const PROGRAMS = new Set\((.*)\);/)[1]), Object.keys(cases));

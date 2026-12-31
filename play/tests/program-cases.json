@@ -143,14 +143,6 @@
       "stdout": "1\n2\nFizz\n4\nBuzz\n"
     }
   },
-  "programs/fold-with-recur": {
-    "return": "500000500000",
-    "stdout": "",
-    "edited": {
-      "return": "5050",
-      "stdout": ""
-    }
-  },
   "programs/collatz": {
     "return": "111",
     "stdout": "peak 9232\n",

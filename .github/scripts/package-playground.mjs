@@ -128,7 +128,6 @@ export const ASSETS = Object.freeze([
   'examples/programs/stack-machine.atto',
   'examples/programs/matrix-fibonacci.atto',
   'examples/programs/fizzbuzz.atto',
-  'examples/programs/fold-with-recur.atto',
   'examples/programs/collatz.atto',
   'examples/programs/gcd-lcm.atto',
   'examples/programs/perfect-numbers.atto',
