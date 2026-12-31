@@ -308,13 +308,14 @@
         {
           "id": "command-interface",
           "title": "Command — concrete receiver",
-          "description": "Post a deposit through a command and verify that reversing it restores the opening balance.",
+          "description": "Post deposits as objects that can run and undo themselves, then take the last one back.",
           "expected": 54,
-          "stdout": "",
+          "stdout": "open: 42\npost: 54\npost: 554\nundo: 54\n",
           "exercise": {
-            "from": "Deposit(12)",
-            "to": "Deposit(8)",
-            "expected": 50
+            "from": "new Deposit(12)",
+            "to": "new Deposit(8)",
+            "expected": 50,
+            "stdout": "open: 42\npost: 50\npost: 550\nundo: 50\n"
           }
         },
         {
@@ -401,25 +402,27 @@
         {
           "id": "functor",
           "title": "Functor (Option map)",
-          "description": "Convert an optional number of minutes to seconds while preserving a missing measurement.",
-          "expected": 180,
-          "stdout": "",
+          "description": "Convert sensor readings from minutes to seconds. A sensor that sent nothing stays missing.",
+          "expected": 480,
+          "stdout": "door: 300 s\nwindow: no reading\nhall: 180 s\n",
           "exercise": {
-            "from": "Some(3)",
-            "to": "None",
-            "expected": -1
+            "from": "reading(3)",
+            "to": "reading(2)",
+            "expected": 300,
+            "stdout": "door: 300 s\nwindow: no reading\nhall: no reading\n"
           }
         },
         {
           "id": "applicative",
           "title": "Applicative (Option lift2)",
-          "description": "Compute an area only when both independent side measurements are available.",
-          "expected": 63,
-          "stdout": "",
+          "description": "Work out floor areas from two measurements. One missing side means there is no area.",
+          "expected": 83,
+          "stdout": "kitchen: 63\nbedroom: measure again\nstudy: 20\n",
           "exercise": {
-            "from": "Some(9)",
-            "to": "None",
-            "expected": -1
+            "from": "Some(5), Some(4)",
+            "to": "Some(5), None",
+            "expected": 63,
+            "stdout": "kitchen: 63\nbedroom: measure again\nstudy: measure again\n"
           }
         },
         {
@@ -438,25 +441,27 @@
         {
           "id": "lens",
           "title": "Lens",
-          "description": "Replace one coordinate and verify the untouched coordinate and original point.",
-          "expected": 6,
-          "stdout": "",
+          "description": "Move a window by reading and replacing one field while the rest of the window stays as it was.",
+          "expected": 45,
+          "stdout": "before: x 20, size 640 by 480\nafter: x 45, size 640 by 480\n",
           "exercise": {
-            "from": "set_x(p, 6)",
-            "to": "set_x(p, 12)",
-            "expected": 12
+            "from": "moved(copy!! window, 25)",
+            "to": "moved(copy!! window, 60)",
+            "expected": 80,
+            "stdout": "before: x 20, size 640 by 480\nafter: x 80, size 640 by 480\n"
           }
         },
         {
           "id": "continuation",
           "title": "Continuation / CPS",
-          "description": "Price two tickets, then pass the subtotal to a completion object that adds a booking fee.",
+          "description": "Check a ticket order step by step. Each step is told what to do next instead of returning.",
           "expected": 37,
-          "stdout": "",
+          "stdout": "1. check the order: ok\n2. price the tickets: 34\n3. add the booking fee: 37\n1. check the order: nothing to buy\n",
           "exercise": {
-            "from": "Finish(3)",
-            "to": "Finish(5)",
-            "expected": 39
+            "from": "new Receipt(3)",
+            "to": "new Receipt(5)",
+            "expected": 39,
+            "stdout": "1. check the order: ok\n2. price the tickets: 34\n3. add the booking fee: 39\n1. check the order: nothing to buy\n"
           }
         },
         {
@@ -506,13 +511,14 @@
         {
           "id": "separate-code-data",
           "title": "Separate code from data",
-          "description": "Price a shipment by passing a line item to a separate calculation.",
-          "expected": 48,
-          "stdout": "",
+          "description": "Keep order lines as plain records and put pricing and packing in separate functions.",
+          "expected": 78,
+          "stdout": "mugs boxes 2\nbowls boxes 1\nmugs cost 48\nbowls cost 30\n",
           "exercise": {
             "from": "quantity: 6",
             "to": "quantity: 2",
-            "expected": 16
+            "expected": 46,
+            "stdout": "mugs boxes 1\nbowls boxes 1\nmugs cost 16\nbowls cost 30\n"
           }
         },
         {
@@ -611,73 +617,79 @@
         {
           "id": "spectator",
           "title": "Spectator",
-          "description": "Observe a withdrawal without modifying its result. The trace reports a low balance.",
-          "expected": 65,
-          "stdout": "low balance\n",
+          "description": "Watch withdrawals from an account and warn about low balances without changing any result.",
+          "expected": 15,
+          "stdout": "balance 100 -> 65\nbalance 65 -> 15\n  warning: low balance\n",
           "exercise": {
-            "from": "withdraw(100, 35)",
-            "to": "withdraw(100, 10)",
-            "expected": 90
+            "from": "withdraw(first, 50)",
+            "to": "withdraw(first, 20)",
+            "expected": 45,
+            "stdout": "balance 100 -> 65\nbalance 65 -> 45\n  warning: low balance\n"
           }
         },
         {
           "id": "regulator",
           "title": "Regulator",
-          "description": "Limit the number of seats that can be booked before calculating a fare.",
-          "expected": 75,
-          "stdout": "",
+          "description": "Limit how many seats one booking may take before the fare is worked out.",
+          "expected": 175,
+          "stdout": "Ada asks for 3: fare 75\nKim asks for 4: fare 100\nLee asks for 9: refused, 1 to 4 seats only\nSam asks for 0: refused, 1 to 4 seats only\n",
           "exercise": {
-            "from": "book(3)",
-            "to": "book(5)",
-            "expected": -1
+            "from": "book(\"Kim\", 4)",
+            "to": "book(\"Kim\", 5)",
+            "expected": 75,
+            "stdout": "Ada asks for 3: fare 75\nKim asks for 5: refused, 1 to 4 seats only\nLee asks for 9: refused, 1 to 4 seats only\nSam asks for 0: refused, 1 to 4 seats only\n"
           }
         },
         {
           "id": "patch",
           "title": "Patch",
-          "description": "Correct a legacy billing function that rounds partial hours down.",
-          "expected": 3,
-          "stdout": "",
+          "description": "Fix a shipping rule that charges for orders of exactly 50 without touching the old function.",
+          "expected": 12,
+          "stdout": "order 49: was 6, now 6\norder 50: was 6, now 0\norder 51: was 0, now 0\n",
           "exercise": {
-            "from": "bill(121)",
-            "to": "bill(120)",
-            "expected": 2
+            "from": "patched(20)",
+            "to": "patched(80)",
+            "expected": 6,
+            "stdout": "order 49: was 6, now 6\norder 50: was 6, now 0\norder 51: was 0, now 0\n"
           }
         },
         {
           "id": "extension",
           "title": "Extension",
-          "description": "Add a weekend premium to a base hourly wage without changing payroll calculation.",
-          "expected": 120,
-          "stdout": "",
+          "description": "Add weekend and night premiums to a payroll rule without editing the rule itself.",
+          "expected": 330,
+          "stdout": "weekday: 160\nweekend night: 280\nshort night: 50\n",
           "exercise": {
-            "from": "pay(4, true)",
-            "to": "pay(4, false)",
-            "expected": 80
+            "from": "with_night(8, true, true)",
+            "to": "with_night(8, true, false)",
+            "expected": 290,
+            "stdout": "weekday: 160\nweekend night: 240\nshort night: 50\n"
           }
         },
         {
           "id": "heterarchical-design",
           "title": "Heterarchical design",
-          "description": "Compare the same two pricing rules in opposite orders. Each rule is independent of the other.",
-          "expected": 88,
-          "stdout": "",
+          "description": "Let two rules lead in turn. Safety leads when a road is icy, and speed leads when it is dry.",
+          "expected": 150,
+          "stdout": "highway, dry: 90\nbridge, icy: 60\n",
           "exercise": {
-            "from": "quote(100, true)",
-            "to": "quote(100, false)",
-            "expected": 90
+            "from": "plan(\"bridge\", 90, true)",
+            "to": "plan(\"bridge\", 90, false)",
+            "expected": 180,
+            "stdout": "highway, dry: 90\nbridge, dry: 90\n"
           }
         },
         {
           "id": "logging-aspect",
           "title": "Logging aspect",
-          "description": "Log the start and end of a parcel weighing operation while preserving its result.",
-          "expected": 3000,
-          "stdout": "begin\nend\n",
+          "description": "Record the start, end and result of parcel operations without adding log lines to them.",
+          "expected": 3012,
+          "stdout": "begin weigh 3\nend weigh 3000\nbegin stack 3\nend stack 12\n",
           "exercise": {
-            "from": "logged(3)",
-            "to": "logged(2)",
-            "expected": 2000
+            "from": "run(Task.Weigh, 3)",
+            "to": "run(Task.Weigh, 2)",
+            "expected": 2012,
+            "stdout": "begin weigh 2\nend weigh 2000\nbegin stack 3\nend stack 12\n"
           }
         },
         {
@@ -1153,7 +1165,7 @@
       {
         "id": "command-interface",
         "path": "play/examples/patterns/command-interface.atto",
-        "blob": "17e3fffeff565a847ddebb098eee739b24bf44b9"
+        "blob": "2461fd3a79e40986f12ed29da809cfaa60b9a442"
       },
       {
         "id": "observer-subject",
@@ -1188,12 +1200,12 @@
       {
         "id": "functor",
         "path": "play/examples/patterns/functor.atto",
-        "blob": "2eb14a1ae4d9a058e1bc61442008c7cb5d2bb95b"
+        "blob": "4b124c030448cbab44c95e9219084b1153d1a520"
       },
       {
         "id": "applicative",
         "path": "play/examples/patterns/applicative.atto",
-        "blob": "9e5f02d74dc696d3927e4476a9dc1f3270ecf1be"
+        "blob": "908290d9ad98dcaac9240db94ad9a7c7eb7c6edc"
       },
       {
         "id": "monad",
@@ -1203,12 +1215,12 @@
       {
         "id": "lens",
         "path": "play/examples/patterns/lens.atto",
-        "blob": "0675b0829e404c0dcc5f017f981060e3da7fa756"
+        "blob": "3bad6d665b37e995467429a340cc00415d780df0"
       },
       {
         "id": "continuation",
         "path": "play/examples/patterns/continuation.atto",
-        "blob": "111ae09f8a2a7bcb4033a47bac3551684fb7ce88"
+        "blob": "aa897a6a416f80273bd9d7239f981e630f8a238f"
       },
       {
         "id": "fold",
@@ -1228,7 +1240,7 @@
       {
         "id": "separate-code-data",
         "path": "play/examples/patterns/separate-code-data.atto",
-        "blob": "eb48582a3aac3547b2ef5922158467115843503a"
+        "blob": "2a84589e57d515a03c3fa897cd81e00bd2718748"
       },
       {
         "id": "immutable-transform",
@@ -1268,32 +1280,32 @@
       {
         "id": "spectator",
         "path": "play/examples/patterns/spectator.atto",
-        "blob": "835b82ea23542ac0c31dace5af5dff94774908b9"
+        "blob": "195f8d88f670651c8d8e4632fc8f50c86b9d7503"
       },
       {
         "id": "regulator",
         "path": "play/examples/patterns/regulator.atto",
-        "blob": "f553829239d672dc58cbc3c44fae47bca3d46b0e"
+        "blob": "95453a67f095b0ab2c23b23c28f5486427cd31ad"
       },
       {
         "id": "patch",
         "path": "play/examples/patterns/patch.atto",
-        "blob": "272056c24adddd7757a5af7b68d89a1755e62185"
+        "blob": "9655dd026b2990e291ed62eee7130bf0943b9d21"
       },
       {
         "id": "extension",
         "path": "play/examples/patterns/extension.atto",
-        "blob": "fd5a702c456bb46d1b3921d94610f15208343db5"
+        "blob": "f34549d59d66963fce0f80cbe7a3cc6ab4cd1b5f"
       },
       {
         "id": "heterarchical-design",
         "path": "play/examples/patterns/heterarchical-design.atto",
-        "blob": "2ce2359253780beb63fd6e1556b8f5e2cc330a4d"
+        "blob": "c57b8d98dc935adad68339e1c7ce0498b206ef63"
       },
       {
         "id": "logging-aspect",
         "path": "play/examples/patterns/logging-aspect.atto",
-        "blob": "2e9fd2f53487ba669a39e261aae797abdf96bb52"
+        "blob": "87837a8c67719a08f1c1bf8d17ec3ce213895a6c"
       },
       {
         "id": "transaction-aspect",

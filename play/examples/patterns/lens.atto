@@ -1,20 +1,45 @@
 // DESIGN PATTERN — pinned browser guest
-// Lens — Replace one coordinate and verify the untouched coordinate and original point.
-// A getter reads the focus. The setter constructs a new point with a preserved y coordinate.
-// Expect 6. Try replacing `set_x(p, 6)` with `set_x(p, 12)` to get 12.
+// Lens — Move a window by reading and replacing one field while the rest of the window stays as it was.
+// A getter and a setter for the same field make a pair. Code that uses them needs no other field.
+// Expect 45. Try replacing `moved(copy!! window, 25)` with `moved(copy!! window, 60)` to get 80.
 
-define class Point as
+define class Window as
   pub final int x;
-  pub final int y;
-  constructor(int x, int y) { self.x = x; self.y = y; }
+  pub final int width;
+  pub final int height;
+  constructor(int x, int width, int height) {
+    self.x = x;
+    self.width = width;
+    self.height = height;
+  }
 end
-fnc get_x(Point point): int { return point.x; }
-fnc set_x(Point point, int x): Point { return new Point(x, point.y); }
+
+// The lens on x.
+fnc get_x(Window window): int { return window.x; }
+fnc set_x(Window window, int x): Window {
+  return new Window(x, window.width, window.height);
+}
+// Built from the lens alone.
+fnc moved(Window window, int by): Window {
+  val x = get_x(copy!! window);
+  return set_x(window, x + by);
+}
+
+fnc show(string label, Window window): void {
+  stdio.print(label + ": x ");
+  stdio.print(window.x);
+  stdio.print(", size ");
+  stdio.print(window.width);
+  stdio.print(" by ");
+  stdio.println(window.height);
+  return;
+}
+
 pub fnc main(): int {
-  val p = new Point(1, 7);
-  val saved = copy!! p;
-  val q = set_x(p, 6);
-  guard saved.x eq 1 { return -2; }
-  guard q.y eq 7 { return -1; }
-  return get_x(q);
+  val window = new Window(20, 640, 480);
+  val after = moved(copy!! window, 25);
+  show("before", copy!! window);
+  show("after", copy!! after);
+  guard after.width eq window.width { return -1; }
+  return get_x(after);
 }

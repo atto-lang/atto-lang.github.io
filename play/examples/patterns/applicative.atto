@@ -1,20 +1,30 @@
 // DESIGN PATTERN — pinned browser guest
-// Applicative (Option lift2) — Compute an area only when both independent side measurements are available.
-// Two Option inputs use ? to propagate absence. A match handles the combined result.
-// Expect 63. Try replacing `Some(9)` with `None` to get -1.
+// Applicative (Option lift2) — Work out floor areas from two measurements. One missing side means there is no area.
+// The two sides do not depend on each other. The formula runs only when both are present.
+// Expect 83. Try replacing `Some(5), Some(4)` with `Some(5), None` to get 63.
 
-fnc area(Option<int> left, Option<int> right): Option<int> {
-  val a: int = left?;
-  val b: int = right?;
-  return Some(a * b);
+fnc area(Option<int> width, Option<int> length): Option<int> {
+  val w: int = width?;
+  val l: int = length?;
+  return Some(w * l);
 }
+
+fnc show(string room, Option<int> result): int {
+  match result over
+    on Some(value) -> {
+      stdio.print(room + ": ");
+      stdio.println(value);
+      return value;
+    }
+    on None -> {
+      stdio.println(room + ": measure again");
+      return 0;
+    }
+  end
+}
+
 pub fnc main(): int {
-  match area(Some(7), None) over
-    on Some(value) -> { return -2; }
-    on None -> { }
-  end
-  match area(Some(7), Some(9)) over
-    on Some(value) -> { return value; }
-    on None -> { return -1; }
-  end
+  return show("kitchen", area(Some(7), Some(9)))
+    + show("bedroom", area(Some(6), None))
+    + show("study", area(Some(5), Some(4)));
 }
