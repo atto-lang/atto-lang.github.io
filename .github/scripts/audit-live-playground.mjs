@@ -61,6 +61,7 @@ export const FORBIDDEN = Object.freeze([
   '/play/tests/design-pattern-catalog.test.mjs',
   '/play/pattern-catalog.json',
   '/play/tests/example-catalog.test.mjs',
+  '/play/tests/example-search.test.mjs',
   '/play/tests/homepage-example-links.test.mjs',
   '/play/tests/ifnot-unless-guard-preview.test.mjs',
   '/play/tests/collection-literal-gallery.test.mjs',
