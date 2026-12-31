@@ -63,7 +63,7 @@ test('every internal link points at a published file and an existing section', a
     if (fragment && /^[\w-]+$/.test(fragment) && ids.has(file) && !ids.get(file).has(fragment))
       dead.add(from + ' -> ' + url.pathname + url.hash);
   }
-  assert.ok(checked > 200, 'the crawl found the site navigation, saw ' + checked);
+  assert.ok(checked >= PAGES.length, 'the crawl found the site navigation, saw ' + checked);
   assert.deepEqual([...dead], []);
 });
 
