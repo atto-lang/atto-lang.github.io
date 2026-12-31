@@ -7,8 +7,8 @@ description: "How atto deploy ships one actor into running processes: what Erlan
 
 # Rapid Deployment Through Hot-Swappable Actors
 
-**Technical Papers · Paper 69 · Version 0.6 · 31 December 2026**  
-**Status:** Partly implemented. `atto deploy` can load, ramp, promote and roll back an actor version in one running LLVM process. The runtime underneath it (versioned code routes, canary cohorts, state migration, automatic canary control and operation receipts) is tested in one process on the LLVM, Java and .NET backends. Building and signing artifacts, rollout across processes and durable receipts are not implemented yet. See [Implementation status](#implementation-status-december-2026). The prior-art sections describe other systems as documented by their maintainers.
+**Technical Papers · Paper 69 · Version 0.9 · 31 December 2026**  
+**Status:** Partly implemented. `atto deploy` can load, ramp, promote and roll back an actor version in running LLVM processes on one machine, by hand or as an automatic canary. The runtime underneath it (versioned code routes, canary cohorts, state migration, automatic canary control and operation receipts) is tested in one process on the LLVM, Java and .NET backends. A promoted version can survive a restart. Signed artifacts, rollout across machines and durable receipts are not implemented yet. See [Implementation status](#implementation-status-december-2026). The prior-art sections describe other systems as documented by their maintainers.
 
 ## Summary
 
@@ -55,12 +55,26 @@ Every change carries an operation ID and the routing epoch it was based on. If a
 
 The test for this runs 48 actors in one process that keeps its PID throughout. It deploys a good version and promotes it, refuses a partial rollout of a layout change, and rolls back a version that gives wrong answers after it reaches 10% of the actors. It also drops replies on purpose. It checks function only, not speed or load.
 
+The version can also come straight from source (atto-deploy.rs, `--source pricing.atto`). The command compiles the actor, hashes the image it just linked and stages it. The same source and tools give the same digest. Given the manifest of the version in use, the compiler refuses a new version whose state layout cannot take over from it, before anything reaches a process.
+
+The process can also run the rollout itself. `atto deploy canary --steps 1,10,50,100 --samples 500 --step-timeout 120` raises the share step by step. Each step needs 500 good messages in time. A failed message, an actor that the host's health check rejects, or a step that runs out of time rolls the version back. The canary continues if the operator's command stops, and it covers one process.
+
+One command can change several processes on a machine (atto-deploy.rs #12). It first checks that all of them answer and run the same versions, then changes them one at a time and stops at the first failure. Running it again finishes the rest. A rollback goes to all of them at once and does not wait for one that hangs.
+
+A promoted version survives a restart if the host gives the endpoint a private directory (llvm #2693). Staging copies the image there, and promoting records it by SHA-256. The next process starts its actors from that image if the bytes still match. Three rules keep this safe:
+
+- **Crash on start.** Each start is counted before any code of the image runs. After three starts that the host never reports as healthy, the built-in version runs instead.
+- **Ordinary releases win.** A record made on another base build is deleted, so a normal release replaces earlier deploys.
+- **No silent loss.** If the record cannot be written, the promote still happens, but its reply shows that a restart would run something else.
+
+The test kills real processes with `SIGKILL` and restarts them. It does not cover power loss.
+
 Not implemented yet:
 
-- The command form in Section 1, which builds, checks, signs and pushes from a service name. Today the operator supplies a compiled image and its digest.
-- Rollout across more than one process.
-- A promoted version that survives a restart. A restarted process runs its base build again, and its receipts are gone.
-- The control socket on Java and .NET, and the automatic canary controller through the socket.
+- The command form in Section 1, which finds the processes from a service name, works out which actors a change affects, and signs the result. Today the operator names the source file and the sockets.
+- Rollout across machines, and one canary decision for several processes.
+- Receipts and actor state that survive a restart. Only the promoted code does.
+- The control socket on Java and .NET.
 - Java Native Image.
 - Compiled .NET actors that crash or restart mid-rollout.
 - Certification of any backend against the UPGRADE-01..06 conformance cases.
