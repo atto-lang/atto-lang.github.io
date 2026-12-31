@@ -49,26 +49,26 @@ All 68 patterns run with the pinned browser compiler. Select one manually and ch
 
 - [Function composition](../examples/patterns/function-composition.atto) — Convert a temperature to Fahrenheit before subtracting the freezing point. Intended return: `45`; stdout: `""`.
 - [Higher-order function](../examples/patterns/higher-order-function.atto) — Pass a configured time adjustment to a scheduler that applies it twice. This models a callback with a concrete object. Intended return: `50`; stdout: `""`.
-- [Closure](../examples/patterns/closure.atto) — Charge the original postage rate even after entering a scope with a different local rate. Intended return: `24`; stdout: `""`.
+- [Closure](../examples/patterns/closure.atto) — Build a shipping price from a rate per kilogram and a fee, then price three parcels. A later rate change does not affect it. Intended return: `210`; stdout: `"rate inside the block 50\n34\n70\n106\n"`.
 - [Currying / partial application](../examples/patterns/currying.atto) — Partially apply an hourly rate to price two shifts. The closure remains local. Intended return: `144`; stdout: `""`.
 - [Functor (Option map)](../examples/patterns/functor.atto) — Convert an optional number of minutes to seconds while preserving a missing measurement. Intended return: `180`; stdout: `""`.
 - [Applicative (Option lift2)](../examples/patterns/applicative.atto) — Compute an area only when both independent side measurements are available. Intended return: `63`; stdout: `""`.
-- [Monad (Option bind)](../examples/patterns/monad.atto) — Check a positive balance and then check that it stays positive after a withdrawal. Intended return: `15`; stdout: `""`.
+- [Monad (Option bind)](../examples/patterns/monad.atto) — Look up a customer, their account and its credit limit. The first missing link ends the chain. Intended return: `500`; stdout: `"no credit\naccount 71\ncredit approved\n"`.
 - [Lens](../examples/patterns/lens.atto) — Replace one coordinate and verify the untouched coordinate and original point. Intended return: `6`; stdout: `""`.
 - [Continuation / CPS](../examples/patterns/continuation.atto) — Price two tickets, then pass the subtotal to a completion object that adds a booking fee. Intended return: `37`; stdout: `""`.
-- [Fold](../examples/patterns/fold.atto) — Count seats in a triangular theater with one more seat per successive row. Intended return: `21`; stdout: `""`.
-- [Unfold](../examples/patterns/unfold.atto) — Find the first departure after minute 30 from a schedule seeded with a start time. Intended return: `40`; stdout: `""`.
-- [Memoization](../examples/patterns/memoization.atto) — Reuse a saved triangular number and compute a second key on a miss. Intended return: `31`; stdout: `""`.
+- [Fold](../examples/patterns/fold.atto) — Reduce one list of expenses in two ways. One fold finds the total and the other finds the largest item. Intended return: `101`; stdout: `"largest 45\ntotal 101\n"`.
+- [Unfold](../examples/patterns/unfold.atto) — Grow a loan repayment plan from a starting balance. Each step prints a payment and produces the next balance. Intended return: `5`; stdout: `"refused: the debt would never shrink\npay 300, left 800\npay 300, left 580\npay 300, left 338\npay 300, left 71\npay 78, left 0\n"`.
+- [Memoization](../examples/patterns/memoization.atto) — Count the routes through a street grid. Remembering the previous row replaces thousands of repeated calls with a few additions. Intended return: `126`; stdout: `"calls without memory 251\nadditions with memory 20\n"`.
 
 ## Data-oriented programming
 
 - [Separate code from data](../examples/patterns/separate-code-data.atto) — Price a shipment by passing a line item to a separate calculation. Intended return: `48`; stdout: `""`.
 - [Immutable data + pure transformations](../examples/patterns/immutable-transform.atto) — Build a new counter after adding a pair of tickets and verify the old count. Intended return: `14`; stdout: `""`.
-- [Schema as data / data contracts](../examples/patterns/schema-as-data.atto) — Validate a brightness setting against a range passed as data. Zero signals rejection. Intended return: `75`; stdout: `""`.
+- [Schema as data / data contracts](../examples/patterns/schema-as-data.atto) — Check form fields against rules stored as records. One validator handles every field and names the broken rule. Intended return: `2`; stdout: `"age: too large\nage: ok\nseats: too small\nseats: ok\n"`.
 - [Array of structs (AoS)](../examples/patterns/array-of-structs.atto) — Move the first particle along x and read its updated coordinate through a column view. Intended return: `15`; stdout: `""`.
 - [Struct of arrays (SoA)](../examples/patterns/struct-of-arrays.atto) — Apply a velocity correction to the second particle and inspect the velocity column. Intended return: `7`; stdout: `""`.
 - [Array of structures of arrays (AoSoA)](../examples/patterns/array-of-struct-of-arrays.atto) — Read the first particle in the partially filled second block. Intended return: `28`; stdout: `""`.
-- [Entity component system (ECS)](../examples/patterns/entity-component-system.atto) — Advance two positions with matching velocity components and sum the new positions. Intended return: `54`; stdout: `""`.
+- [Entity component system (ECS)](../examples/patterns/entity-component-system.atto) — Move three game entities and remove the one that leaves the field. A wall has a position but no speed. Intended return: `2`; stdout: `"0 at 11\n1 at 24 removed\n2 at 9\n"`.
 - [Data transformation pipeline](../examples/patterns/data-pipeline.atto) — Clean raw sensor readings, convert them to Celsius and average them. Faulty readings are dropped and counted. Intended return: `20`; stdout: `"15\n20\ndropped\n25\ndropped\n"`.
 
 ## Aspect-oriented programming
@@ -85,9 +85,9 @@ All 68 patterns run with the pinned browser compiler. Select one manually and ch
 
 ## Architecture and domain patterns
 
-- [Repository](../examples/patterns/repository.atto) — Look up inventory by product ID and distinguish an empty bin from a missing product. Intended return: `17`; stdout: `""`.
+- [Repository](../examples/patterns/repository.atto) — Look up products by number and count the ones that need restocking. An empty shelf and an unknown product are different answers. Intended return: `2`; stdout: `"101: enough\n102: restock\n103: restock\n104: unknown product\n"`.
 - [Unit of Work](../examples/patterns/unit-of-work.atto) — Reserve every line of an order or none of them. One line without enough stock rolls back the whole order. Intended return: `12`; stdout: `"order from stock 20\n  committed\norder from stock 12\n  line 2 fails: rolled back\n"`.
-- [CQRS](../examples/patterns/cqrs.atto) — Reserve seats through a command and query the updated occupancy percentage. Intended return: `65`; stdout: `""`.
+- [CQRS](../examples/patterns/cqrs.atto) — Book seats through commands that can be refused, and read occupancy through queries that change nothing. Intended return: `90`; stdout: `"booking accepted\nseats available\nbooking refused\nbooking accepted\nalmost full\n"`.
 - [Event Sourcing](../examples/patterns/event-sourcing.atto) — Rebuild an account balance from its event log. Resuming from a snapshot must give the same answer as a full replay. Intended return: `85`; stdout: `"after two events 70\nresumed 85\nfull replay 85\n"`.
 - [Saga / Process Manager](../examples/patterns/saga.atto) — Book a flight, a hotel and a car as one trip. When a step fails, cancel the finished steps in reverse order. Intended return: `3`; stdout: `"flight: booked\nhotel: booked\ncar: sold out\nhotel: cancelled\nflight: cancelled\nflight: booked\nhotel: booked\ncar: booked\ntrip confirmed\n"`.
 - [Dependency injection](../examples/patterns/dependency-injection.atto) — Calculate time left before a deadline using a clock supplied by the caller. Intended return: `15`; stdout: `""`.
@@ -96,7 +96,7 @@ All 68 patterns run with the pinned browser compiler. Select one manually and ch
 ## Concurrency and messaging models
 
 - [Publish / subscribe](../examples/patterns/publish-subscribe.atto) — Route shop messages by topic to billing, a warehouse and an audit log. A message without a subscriber is reported. Intended return: `5`; stdout: `"ordered\n  to billing\n  to warehouse\n  to audit\nviewed\n  no subscriber\nrefunded\n  to billing\n  to audit\n"`.
-- [Producer / consumer](../examples/patterns/producer-consumer.atto) — Model a one-slot queue that rejects a second offer before the consumer processes the first item. Intended return: `14`; stdout: `""`.
+- [Producer / consumer](../examples/patterns/producer-consumer.atto) — Run a producer and a slower consumer over a queue with room for three items. The producer waits whenever the queue is full. Intended return: `3`; stdout: `"tick 6: producer waits\ntick 8: producer waits\ntick 10: producer waits\n"`.
 - [Supervision / restart policy](../examples/patterns/supervision.atto) — Restart a crashed worker, but give up when it crashes three times within ten seconds. Isolated crashes are tolerated. Intended return: `31`; stdout: `"crash at 5: restarted\ncrash at 14: restarted\ncrash at 25: restarted\ncrash at 28: restarted\ncrash at 31: giving up\n"`.
 - [Backpressure](../examples/patterns/backpressure.atto) — Pause a fast producer when its queue fills and resume it once the consumer has caught up. Without the pause the queue would keep growing. Intended return: `8`; stdout: `"pause at tick 6\nresume at tick 8\npause at tick 12\n"`.
 - [Bounded retry](../examples/patterns/retry.atto) — Retry a busy server with doubling delays up to a limit. An invalid request fails at once because waiting cannot fix it. Intended return: `70`; stdout: `"invalid request, no retry\nbusy, wait 10\nbusy, wait 20\nbusy, wait 40\naccepted\n"`.

@@ -1,26 +1,44 @@
 // DESIGN PATTERN — pinned browser guest
-// Entity component system (ECS) — Advance two positions with matching velocity components and sum the new positions.
-// Constructors build two columns. A movement function joins them by slot and scales by elapsed ticks.
-// Expect 54. Try replacing `velocities, 2` with `velocities, 0` to get 30.
+// Entity component system (ECS) — Move three game entities and remove the one that leaves the field. A wall has a position but no speed.
+// Systems work on components and never ask what kind of entity they belong to.
+// Expect 2. Try replacing `val field = 20;` with `val field = 50;` to get 3.
 
-// Two fixed entity slots keep this example independent of array indexing.
-define class Column as
-  pub final int first;
-  pub final int second;
-  constructor(int first, int second) {
-    self.first = first;
-    self.second = second;
-  }
-end
-
-fnc movement(Column position, Column velocity, int ticks): int {
-  val first = position.first + velocity.first * ticks;
-  val second = position.second + velocity.second * ticks;
-  return first + second;
+// Components are looked up by entity number.
+fnc start(int entity): int {
+  return match entity over
+    on 0 -> 5,
+    on 1 -> 12,
+    on _ -> 9,
+  end;
+}
+fnc has_speed(int entity): bool { return entity neq 2; }
+fnc speed(int entity): int {
+  if entity eq 0 do return 3; fi
+  return 6;
 }
 
+// The movement system skips entities without a speed.
+fnc position(int entity, int tick): int {
+  if !has_speed(entity) do return start(entity); fi
+  return start(entity) + speed(entity) * tick;
+}
+// The bounds system needs only a position.
+fnc inside(int place, int field): bool { return place <= field; }
+
 pub fnc main(): int {
-  val positions = new Column(10, 20);
-  val velocities = new Column(5, 7);
-  return movement(positions, velocities, 2);
+  val field = 20;
+  let int alive = 0;
+  for (let entity = 0; entity < 3; entity++) do
+    val place = position(entity, 2);
+    stdio.print(entity);
+    stdio.print(" at ");
+    stdio.print(place);
+    if inside(place, field) do
+      stdio.println("");
+      set alive <- alive + 1;
+    else
+      stdio.println(" removed");
+    fi
+  done
+  return alive;
 }
