@@ -3,6 +3,7 @@ import { carrierSupported, createCarrierChannel } from './ores-carrier-channel.j
 import { installEditor } from './editor.js';
 import { formatDiagnostic, formatWasm, compilerDiagnosticGuidance } from './ui.js';
 import { installProgramPicker, deferredEditorLibrarySession } from './program-picker.js';
+import { installExampleSearch } from './example-search.js';
 import { STORAGE_AUTHORITY_KEY, STORAGE_KEY, MAX_STORAGE_CODE_UNITS } from './saved-programs.js';
 import { mapFormatCaret } from './formatter-runtime.js';
 // Verified language examples appear in the regular Examples picker group.
@@ -299,6 +300,12 @@ const picker = installProgramPicker({
   onLoadingChange: loading => { sampleLoading = loading; updateExampleSupport(); },
   exportButton: document.querySelector('#export-custom'), importButton: document.querySelector('#import-custom'),
   importFile: document.querySelector('#import-file'), librarySession
+});
+// A search result goes through the picker's own change handler, so unsaved work is still protected.
+installExampleSearch({
+  input: document.querySelector('#example-search'), list: document.querySelector('#example-results'),
+  status: document.querySelector('#example-search-status'),
+  onPick: id => { selector.value = id; selector.dispatchEvent(new Event('change')); }
 });
 // Source-only lab uses the same picker; attaching does not itself authorize writes.
 export function attachDraftRecovery(options) { return picker.attachDraftRecovery(options); }
