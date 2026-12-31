@@ -8,8 +8,8 @@ suspends fnc square(int n, int milliseconds): int {
 }
 
 pub suspends fnc main(): int {
-  val slow = task { return await square(1, 30); };
-  val medium = task { return await square(2, 20); };
+  val slow = task { return await square(1, 410); };
+  val medium = task { return await square(2, 210); };
   val fast = task { return await square(3, 10); };
   val a = await slow;
   val b = await medium;
