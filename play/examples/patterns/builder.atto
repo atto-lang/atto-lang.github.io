@@ -1,28 +1,41 @@
 // DESIGN PATTERN — pinned browser guest
-// Builder — Configure a panel in stages and validate its dimensions before calculating area.
-// A scoped borrow! mut ends before build snapshots the dimensions into final fields.
-// Expect 56. Try replacing `setup.width = 8` with `setup.width = 0` to get -1.
+// Builder — Assemble an HTTP request in readable steps. Sending rejects a request with no path or a GET with a body.
+// Every step returns a new builder, so a shared starting point can be reused safely.
+// Expect 2. Try replacing `.body("tea")` with `.body("")` to get 3.
 
-define class Panel as
-  final int width;
-  final int height;
-  constructor(int w, int h) { self.width = w; self.height = h; }
-  pub area(): int { return self.width * self.height; }
-end
-define class Builder as
-  pub let int width = 0;
-  pub let int height = 0;
-  pub build(): Panel { return new Panel(self.width, self.height); }
-end
-pub fnc main(): int {
-  let mut builder = new Builder();
-  block {
-    val setup = borrow! mut builder;
-    setup.width = 8;
-    setup.height = 7;
+define class Request as
+  final string verb;
+  final string path;
+  final string content;
+  constructor(string verb, string path, string content) {
+    self.verb = verb;
+    self.path = path;
+    self.content = content;
   }
-  guard builder.width > 0 { return -1; }
-  guard builder.height > 0 { return -1; }
-  val panel = builder.build();
-  return panel.area();
+  pub post(): Request { return new Request("POST", self.path, self.content); }
+  pub to(string path): Request { return new Request(self.verb, path, self.content); }
+  pub body(string content): Request { return new Request(self.verb, self.path, content); }
+  pub send(): int {
+    if self.path eq "" do
+      stdio.println("error: no path");
+      return 0;
+    fi
+    if self.verb eq "GET" && self.content neq "" do
+      stdio.println("error: GET cannot carry a body");
+      return 0;
+    fi
+    stdio.println(self.verb + " " + self.path + " [" + self.content + "]");
+    return 1;
+  }
+end
+
+pub fnc main(): int {
+  val blank = new Request("GET", "", "");
+  val orders = blank.to("/orders");
+  val filled = orders.body("tea");
+  // The three requests share orders, and none of them changes it.
+  val listed = orders.send();
+  val rejected = filled.send();
+  val created = filled.post().send();
+  return listed + rejected + created + blank.send();
 }

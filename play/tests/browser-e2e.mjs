@@ -1096,20 +1096,23 @@ try {
   await navigate(base+'?example=patterns%2Fobserver&run=1');
   assert.equal(await js("document.querySelector('#example').value"), 'hello');
   assert.ok(!(await view()).output.includes('main() →'));
-  for (const [id,marker] of [['observer','define interface Observer'],['command','define class AddCommand'],['visitor','define interface Visitor']]) {
+  for (const [id,marker] of [['observer','define interface Observer'],['command','define class Transfer'],['visitor','define interface Visitor']]) {
     await example('patterns/'+id);
     assert.equal(await js("document.querySelector('#example-support').dataset.support"), 'runnable');
     assert.ok((await view()).source.includes(marker), id);
   }
   const cases = JSON.parse(await readFile(new URL('./lab-cases.json', import.meta.url)));
   const patterns = JSON.parse(await readFile(new URL('../pattern-catalog.json', import.meta.url)));
-  for (const entry of patterns.groups.flatMap(group => group.patterns)) {
-    cases['patterns/' + entry.id] = entry.expected;
-  }
+  const patternEntries = patterns.groups.flatMap(group => group.patterns);
   for (const [name, expected] of Object.entries(cases)) {
     await example(name);
     assert.equal(await js("document.querySelector('#example-support').dataset.support"), 'runnable');
     await run('success', 'main() → ' + expected);
+  }
+  for (const entry of patternEntries) {
+    await example('patterns/' + entry.id);
+    assert.equal(await js("document.querySelector('#example-support').dataset.support"), 'runnable');
+    await run('success', entry.stdout + 'main() → ' + entry.expected);
   }
   const programs = JSON.parse(await readFile(new URL('./program-cases.json', import.meta.url)));
   for (const [name, expected] of Object.entries(programs)) {
@@ -1119,11 +1122,12 @@ try {
   }
   ok(Object.keys(programs).length + ' algorithm programs print and return their exact results');
   await example('patterns/command');
-  await run('success','main() → 42');
+  const command = patternEntries.find(entry => entry.id === 'command');
+  await run('success', command.stdout + 'main() → ' + command.expected);
   assert.match(await js("document.querySelector('#example-support').textContent"), /try the edit/);
-  const adjustment = (await view()).source.replace('amount: 2\n', 'amount: 5\n');
-  await source(adjustment);
-  await run('success','main() → 45');
+  const { from, to, expected: edited, stdout: editedOutput } = command.exercise;
+  await source((await view()).source.split('\n').map(line => line.startsWith('//') ? line : line.replace(from, () => to)).join('\n'));
+  await run('success', editedOutput + 'main() → ' + edited);
   ok('manual design-pattern selection executes real Wasm and deep links cannot autorun');
 
   // Exercise every dropdown preview, including caller-side trap and Result/Option.
