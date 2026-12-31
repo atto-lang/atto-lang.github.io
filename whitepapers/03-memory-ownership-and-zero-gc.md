@@ -78,7 +78,7 @@ A complete design needs a reclamation rule for every allocation class. Potential
 
 The mechanisms have different trade-offs. Reference counting can reclaim cycles only with additional rules. Region reclamation is efficient but requires strict escape controls. Explicit close operations can be reliable only if failure and cancellation paths cannot skip them.
 
-The compiler and runtime must account for all exits: normal return, early return, panic, exception, cancellation, task abandonment, actor termination, supervisor restart, and process shutdown. Cleanup ordering must be defined, including which cleanup actions are allowed to suspend (if any).
+The compiler and runtime must account for all exits: normal return, early return, panic, exception, cancellation, task abandonment, actor termination, supervisor restart, and process shutdown. Cleanup ordering must be defined, including which cleanup actions are allowed to suspend (if any). One exit is handled differently by rule: a panic inside an actor runs no `defer` or `finally` blocks. The actor is discarded, its private heap is released as a whole, and its supervisor is notified. Outside an actor, a panic runs them (atto-spec #1205).
 
 ## 6. Allocation layout and locality
 

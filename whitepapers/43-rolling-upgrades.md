@@ -8,7 +8,7 @@ description: "A rolling upgrade should preserve acknowledged work and prevent ol
 # Zero-Downtime Deployments and Rolling Actor Upgrades
 
 **Technical Papers · Paper 43 · Version 0.4 · 11 December 2026**  
-**Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
+**Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim). Upgrades inside one process are implemented on LLVM, Java and .NET, but rollout across processes is not ([Paper 69](69-rapid-actor-deployment.html#implementation-status-december-2026)).
 
 ## The thesis
 

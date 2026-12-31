@@ -7,8 +7,8 @@ description: "How atto deploy ships one actor into running processes: what Erlan
 
 # Rapid Deployment Through Hot-Swappable Actors
 
-**Technical Papers · Paper 69 · Version 0.5 · 31 December 2026**  
-**Status:** Design for the `atto deploy` command. The in-process runtime underneath it (versioned code routes, canary cohorts, state migration, automatic canary control and operation receipts) is implemented and tested in one process on the LLVM, Java and .NET backends. The command itself, rollout across processes and durable receipts are not implemented yet. See [Implementation status](#implementation-status-december-2026). The prior-art sections describe other systems as documented by their maintainers.
+**Technical Papers · Paper 69 · Version 0.6 · 31 December 2026**  
+**Status:** Partly implemented. `atto deploy` can load, ramp, promote and roll back an actor version in one running LLVM process. The runtime underneath it (versioned code routes, canary cohorts, state migration, automatic canary control and operation receipts) is tested in one process on the LLVM, Java and .NET backends. Building and signing artifacts, rollout across processes and durable receipts are not implemented yet. See [Implementation status](#implementation-status-december-2026). The prior-art sections describe other systems as documented by their maintainers.
 
 ## Summary
 
@@ -39,20 +39,35 @@ What runs today, in a single process:
 | .NET | Code route over adopt/migrate; canary cohorts; hot upgrade between `.atto` actor versions linked ahead of time; automatic canary controller; operation receipts | net #1263, #1265, #1273, #1276, #1350, #1351 |
 | Rust, Cranelift | Compile-time upgrade check only (rs #2453; Cranelift #1204, library only). No live upgrade. General actor lowering is in draft (cranelift #1205, llvm #2665) | — |
 
-The compiler-side check (CBC21, atto-spec #680) compares the old and new state manifests before anything is staged. It is merged on LLVM (#2508), Java (#3953), .NET (#1349), Rust and Cranelift, and the five give the same verdicts on shared fixtures. Some changes are refused at staging: a new field that only the candidate's `on_start` would assign is one. Upgrades that change the state layout are promote-all or abort-before-routing (status 9, `ROLLBACK_UNAVAILABLE`), with no partial canary, because rolling back would need a reverse migrator.
+The compiler-side check (CBC21, atto-spec #680) compares the old and new state manifests before anything is staged. It is merged on LLVM (#2508), Java (#3953), .NET (#1349), Rust (#2453) and Cranelift (#1204, library only). LLVM, Java and Rust give the same verdicts on a shared set of test changes. .NET and Cranelift have each been checked against their own runtime. Some changes are refused at staging: a new field that only the candidate's `on_start` would assign is one (LLVM #2671, Java #4097). Upgrades that change the state layout are promote-all or abort-before-routing (status 9, `ROLLBACK_UNAVAILABLE`), with no partial canary, because rolling back would need a reverse migrator.
+
+On LLVM, an operator can drive this from another process (llvm #2687, atto-deploy.rs #9, atto-cli #93). The host program opens a Unix socket that only its own user can reach, and the commands go through it:
+
+```text
+$ export ATTO_DEPLOY_SOCKET=/run/user/1000/quotes/deploy.sock
+$ atto deploy stage   --cohort quotes --image quotes-v2.so --sha256 7be1…   # loaded, no traffic
+$ atto deploy traffic --cohort quotes --percent 10                          # 10% of the actors
+$ atto deploy traffic --cohort quotes --percent 100
+$ atto deploy promote --cohort quotes                                       # or: rollback, then abort
+```
+
+Every change carries an operation ID and the routing epoch it was based on. If a reply is lost, the command sends the same request again under the same ID, and the process does not run it twice. If no reply ever arrives, the command exits with status 3 and prints the ID, and `atto deploy receipt` then shows what happened.
+
+The test for this runs 48 actors in one process that keeps its PID throughout. It deploys a good version and promotes it, refuses a partial rollout of a layout change, and rolls back a version that gives wrong answers after it reaches 10% of the actors. It also drops replies on purpose. It checks function only, not speed or load.
 
 Not implemented yet:
 
-- The `atto deploy` command. The launcher has only `atto deploy plan INPUT.json`, which delegates to the topology planner in `atto-deploy-stack.rs`.
+- The command form in Section 1, which builds, checks, signs and pushes from a service name. Today the operator supplies a compiled image and its digest.
 - Rollout across more than one process.
-- Receipts that survive a process restart.
+- A promoted version that survives a restart. A restarted process runs its base build again, and its receipts are gone.
+- The control socket on Java and .NET, and the automatic canary controller through the socket.
 - Java Native Image.
 - Compiled .NET actors that crash or restart mid-rollout.
 - Certification of any backend against the UPGRADE-01..06 conformance cases.
 
 ## 1. What `atto deploy` does
 
-Suppose a pull request changes only the `Pricing` actor in a checkout service. Production runs 12 processes of that service, all built from commit `a91c0e2`. (All hashes and output below are illustrative.)
+Suppose a pull request changes only the `Pricing` actor in a checkout service. Production runs 12 processes of that service, all built from commit `a91c0e2`. (This is the target design. The hashes and output are illustrative, and [Implementation status](#implementation-status-december-2026) shows the commands that exist today.)
 
 ```text
 $ atto deploy pricing --service checkout --env prod --ramp 1%
@@ -209,7 +224,7 @@ Each Atto backend uses a different loading mechanism, and not all of them can su
 |---|---|---|
 | Java (JVM) | One class loader per artifact | Unloading depends on the loader becoming unreachable |
 | .NET (JIT) | One collectible `AssemblyLoadContext` per artifact | Unloading is cooperative and easily blocked |
-| .NET NativeAOT | Not supported | Cannot load new code; use an ordinary release |
+| .NET NativeAOT | Switch between actor versions linked into the binary ahead of time (net #1276, tested in #1354) | Cannot load new code, so a version not in the binary needs an ordinary release |
 | LLVM (native) | `dlopen` of a position-independent artifact with private symbols, only after its SHA-256 matches the expected digest (llvm #2664) | Unsafe to `dlclose` while a lease or frame references its code; retained by default |
 | Wasm | New module instance with explicit imports | Easiest isolation; memory is per instance, so state crossing instances is copied |
 | Static embedded / hard real-time | Not supported | No dynamic code loading; ship prelinked alternatives or reflash |

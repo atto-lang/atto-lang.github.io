@@ -35,7 +35,7 @@ A portable application parses a configuration value, transforms a collection and
 - **Swift** treats `String` as a sequence of extended grapheme clusters, so `"é".count` is 1 whether it is stored precomposed (U+00E9) or decomposed (`e` + U+0301). Rust and Go index strings by byte. The choice changes observable results, which is why Atto must specify it per API.
 - **Java** collections throw on misuse at runtime (`ConcurrentModificationException`, or `UnsupportedOperationException` for immutable views). Atto aims to reject the equivalent cases at compile time where the type system allows.
 
-Atto's plan is a shared standard library, written in Atto itself in atto-common-source and organised as `core`, `alloc` and `std`. Every backend compiles it, and host adapters are kept separate. The deployment modules are an early example: `stdlib/core/deploy_route.atto`, `canary_control.atto` and `deploy_receipt.atto` run as compiled guest code and are checked against the same test vectors on several backends ([Paper 69](69-rapid-actor-deployment.html)).
+Atto's plan is a shared standard library, written in Atto itself in atto-common-source and organised as `core`, `alloc` and `std`. Every backend compiles it, and host adapters are kept separate. The deployment modules are an early example: `stdlib/core/deploy_route.atto`, `canary_control.atto` and `deploy_receipt.atto` run as compiled guest code and are checked against the same test vectors on several backends ([Paper 69](69-rapid-actor-deployment.html)). Each shared unit is meant to have a guest program that real compilers build and run (atto-common-source #582); many units have one so far, but not all.
 
 ## Design requirements
 

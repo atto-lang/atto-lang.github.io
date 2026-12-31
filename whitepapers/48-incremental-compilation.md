@@ -34,7 +34,7 @@ A module changes the default type argument of a public generic declaration. Its 
 - **Compiler caches.** ccache and sccache wrap a compiler and reuse object files when the preprocessed input and flags are unchanged. sccache can share a cache across machines.
 - **The limit is the unit of compilation.** A change to a widely imported definition still invalidates everything that depends on it. Languages with stable interfaces per module, where dependents see only the interface and not the body, recompile less.
 
-Atto's goal is incremental compilation by namespace and package, with interfaces that let a body change avoid recompiling dependents.
+Atto's goal is incremental compilation by namespace and package, with interfaces that let a body change avoid recompiling dependents. The Rust compiler already reuses the front-end work of unchanged units when linking (rs #2326).
 
 ## Design requirements
 
