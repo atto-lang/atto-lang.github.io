@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 
 const cases = [
   // Prompt prefix, tier, correct choices, explanation selector, expected content, optional hint.
+  ['What are the basic differences between an Atto actor', 'Easy', 2, '#placement-tables', 'Price lookup'],
   ['A client imports a proposed', 'Advanced', 3, '#text-diagram', 'ownership contract'],
   ['An Atto library exports', 'Advanced', 1, '#placement-tables', 'Stale access'],
   ['In the ML proposal, which roles', 'Advanced', 2, '#text-diagram', 'kernel inputs'],
@@ -32,7 +33,7 @@ try {
     page.on('pageerror', err=>errors.push(err.message));
     await page.goto(new URL('/quiz/',process.env.QUIZ_ORIGIN || 'http://127.0.0.1:8173').href);
     const count = await page.evaluate(()=>questions.length);
-    assert.ok(count>=197);
+    assert.ok(count>=237);
     assert.ok((await page.innerText('#welcome > p:not(.eyebrow)')).startsWith(count+' questions'));
     await page.click('#start');
     for (const [prefix,level,total,selector,expected,hint] of cases) {
