@@ -12,18 +12,18 @@ All 68 patterns run with the pinned browser compiler. Select one manually and ch
 
 ## OOP — creational
 
-- [Singleton](../examples/patterns/singleton.atto) — Share one configuration across two clients in main. The scope controls the lifetime, with no global uniqueness guarantee. Intended return: `12`; stdout: `""`.
-- [Factory Method](../examples/patterns/factory-method.atto) — Create a shipping label with a service-specific transit time. Intended return: `9`; stdout: `""`.
-- [Abstract Factory](../examples/patterns/abstract-factory.atto) — Compare compact and touch layouts built from matched toolbar and row heights. Intended return: `112`; stdout: `""`.
+- [Singleton](../examples/patterns/singleton.atto) — Read the settings once and let every part of the program share them. The file is opened a single time. Intended return: `14`; stdout: `"reading the settings file\nsearch may try 3 times\ncheckout may try 3 times\nimage upload may try 3 times\nnightly backup may try 5 times\n"`.
+- [Factory Method](../examples/patterns/factory-method.atto) — Ship parcels through depots that each make their own kind of label. The shipping steps stay the same. Intended return: `21`; stdout: `"passport by air, arrives on day 3\nmedicine by air, arrives on day 5\npiano by sea, arrives on day 13\n"`.
+- [Abstract Factory](../examples/patterns/abstract-factory.atto) — Build a list screen from a matched family of parts. A touch toolbar never ends up above compact rows. Intended return: `9`; stdout: `"compact rows: 6, unused pixels: 16\ntouch rows: 3, unused pixels: 12\n"`.
 - [Builder](../examples/patterns/builder.atto) — Assemble an HTTP request in readable steps. Sending rejects a request with no path or a GET with a body. Intended return: `2`; stdout: `"GET /orders []\nerror: GET cannot carry a body\nPOST /orders [tea]\nerror: no path\n"`.
 - [Prototype](../examples/patterns/prototype.atto) — Prepare two print jobs by copying a configured template instead of filling in every setting again. Intended return: `62`; stdout: `"handout: copies 10, margin 15, grey\nflyer: copies 50, margin 15, colour\ntemplate: copies 2, margin 15, grey\n"`.
 
 ## OOP — structural
 
-- [Adapter](../examples/patterns/adapter.atto) — Convert a legacy meter reading in tenths of a degree into whole degrees, rounding positive values. Intended return: `24`; stdout: `""`.
-- [Bridge](../examples/patterns/bridge.atto) — Separate a framed line of text from the device that measures it. Intended return: `36`; stdout: `""`.
-- [Composite](../examples/patterns/composite.atto) — Count the pages in a folder by summing two documents. Intended return: `17`; stdout: `""`.
-- [Decorator](../examples/patterns/decorator.atto) — Add a gift wrap fee while preserving the price contract of a book. Intended return: `1550`; stdout: `""`.
+- [Adapter](../examples/patterns/adapter.atto) — Let a checkout that counts in cents use an old card terminal that wants dollars and cents and answers in codes. Intended return: `4599`; stdout: `"  terminal got 45 dollars, cents 99\npaid\n  terminal got 250 dollars, cents 0\nover the limit\n  terminal got 0 dollars, cents 0\nnothing to pay\n"`.
+- [Bridge](../examples/patterns/bridge.atto) — Combine two kinds of message with two ways to send them. Four combinations need no extra classes. Intended return: `7`; stdout: `"email: remember to water the plants\nsms: ALARM water on the floor\n"`.
+- [Composite](../examples/patterns/composite.atto) — Print a folder tree with sizes. A folder answers the same question as a file by asking everything inside it. Intended return: `49`; stdout: `"home/\n  letter.txt\n  photos/\n    beach.png\n    garden.png\n    total 45\n  total 49\n"`.
+- [Decorator](../examples/patterns/decorator.atto) — Stack price rules around an order. Each layer returns another order, so the next layer cannot tell the difference. Intended return: `3050`; stdout: `"capped(wrapped(book)) costs 1500\nwrapped(capped(book)) costs 1550\n"`.
 - [Facade](../examples/patterns/facade.atto) — Place an order through one method that checks stock, prices the goods and picks a shipping rate. Intended return: `6300`; stdout: `"lamp: goods 4800, shipping 0\ncable: goods 1200, shipping 300\nsofa: not enough stock\n"`.
 - [Flyweight](../examples/patterns/flyweight.atto) — Lay out a word from shared glyphs. Repeated letters reuse one glyph and only their position changes. Intended return: `35`; stdout: `"B at 0\nA at 9\nN at 17\nA at 27\nnext letter at 35\n"`.
 - [Proxy](../examples/patterns/proxy.atto) — Put access checks in front of a document store. Denied requests are logged and never reach the store. Intended return: `2`; stdout: `"granted: handbook\n  store reads handbook\ndenied: roadmap\ngranted: roadmap\n  store reads roadmap\ndenied: salaries\n"`.
@@ -34,16 +34,16 @@ All 68 patterns run with the pinned browser compiler. Select one manually and ch
 - [Command](../examples/patterns/command.atto) — Run three account commands and undo them in reverse order. A refused withdrawal is never undone. Intended return: `100`; stdout: `"balance 150\nrefused, still 150\nbalance 120\nundo to 150\nundo to 100\n"`.
 - [Interpreter](../examples/patterns/interpreter.atto) — Walk the syntax tree of a pricing formula. One pass prints it and another evaluates it. Intended return: `25`; stdout: `"(((price * quantity) + shipping) / people)\n25\nerror: nobody to split the bill\n"`.
 - [Iterator](../examples/patterns/iterator.atto) — Read orders from a paged source as one sequence. A total reads every page, and a search stops at the first match. Intended return: `120`; stdout: `"total\nfetch page 1\nfetch page 2\nfetch page 3\nsearch\nfetch page 1\nfetch page 2\n"`.
-- [Mediator](../examples/patterns/mediator.atto) — Route a doorbell to the lobby during the day and to security at night. Intended return: `307`; stdout: `""`.
+- [Mediator](../examples/patterns/mediator.atto) — Let a control tower decide which plane lands next. Planes talk to the tower and never to each other. Intended return: `7`; stdout: `"shuttle 4 lands at minute 10 after waiting 0\ncargo 9 lands at minute 15 after waiting 3\nmail 2 lands at minute 20 after waiting 4\nshuttle 7 lands at minute 40 after waiting 0\nminutes spent waiting: 7\n"`.
 - [Memento](../examples/patterns/memento.atto) — Save a drawing before a risky edit and restore it when the result is invalid. A valid edit is kept. Intended return: `60`; stdout: `"widen: kept\nflip: invalid, restored\n60\n"`.
 - [Observer](../examples/patterns/observer.atto) — Publish cold-room temperatures to a display and an alarm. The alarm reacts only when a reading crosses its limit. Intended return: `2`; stdout: `"display 9\nalarm: too warm\ndisplay 11\ndisplay 6\nalarm: recovered\ndisplay 10\nalarm: too warm\n"`.
 - [State](../examples/patterns/state.atto) — Run an order through payment, shipping and cancellation. Illegal moves are refused and leave it unchanged. Intended return: `3`; stdout: `"pending + ship: refused\npending + pay -> paid\npaid + ship -> shipped\nshipped + cancel: refused\n"`.
 - [Strategy](../examples/patterns/strategy.atto) — Price each basket with two discount rules and charge the cheaper one. A voucher below its minimum spend changes nothing. Intended return: `3400`; stdout: `"percentage wins\n900\nvoucher wins\n2500\n"`.
 - [Template Method](../examples/patterns/template-method.atto) — Print one stock report as plain text and as a Markdown table. The base class owns the order of the steps. Intended return: `2`; stdout: `"STOCK REPORT\ntea: sold out\ncoffee: in stock\nsugar: sold out\n| Item | Status |\n| tea | sold out |\n| coffee | in stock |\n| sugar | sold out |\n"`.
-- [Visitor](../examples/patterns/visitor.atto) — Calculate the area of a square by sending its side length to an external operation. Intended return: `81`; stdout: `""`.
+- [Visitor](../examples/patterns/visitor.atto) — Run two separate reports over the same basket. The basket items know nothing about prices or parcels. Intended return: `1790`; stdout: `"price in cents: 1790\nweight in grams: 2510\n"`.
 - [Command — concrete receiver](../examples/patterns/command-interface.atto) — Post deposits as objects that can run and undo themselves, then take the last one back. Intended return: `54`; stdout: `"open: 42\npost: 54\npost: 554\nundo: 54\n"`.
-- [Observer — per-call subscribers](../examples/patterns/observer-subject.atto) — Notify two donation funds and total their matching contributions. One fund matches twice the gift. Intended return: `45`; stdout: `""`.
-- [Visitor — multiple element types](../examples/patterns/visitor-multi-element.atto) — Score a numeric response and a completion flag with separate visitor methods. Intended return: `32`; stdout: `""`.
+- [Observer — per-call subscribers](../examples/patterns/observer-subject.atto) — Tell price watchers about each new price. Every watcher decides alone whether to buy. Intended return: `3`; stdout: `"price is now 52\nprice is now 38\n  Ana buys\nprice is now 24\n  Ana buys\n  Ben buys\n"`.
+- [Visitor — multiple element types](../examples/patterns/visitor-multi-element.atto) — Mark a quiz with three kinds of question. Each question sends itself to the method that can mark it. Intended return: `6`; stdout: `"choice: right\nestimate: close enough\nessay: long enough\nchoice: wrong\n"`.
 
 ## Functional programming
 
@@ -90,8 +90,8 @@ All 68 patterns run with the pinned browser compiler. Select one manually and ch
 - [CQRS](../examples/patterns/cqrs.atto) — Book seats through commands that can be refused, and read occupancy through queries that change nothing. Intended return: `90`; stdout: `"booking accepted\nseats available\nbooking refused\nbooking accepted\nalmost full\n"`.
 - [Event Sourcing](../examples/patterns/event-sourcing.atto) — Rebuild an account balance from its event log. Resuming from a snapshot must give the same answer as a full replay. Intended return: `85`; stdout: `"after two events 70\nresumed 85\nfull replay 85\n"`.
 - [Saga / Process Manager](../examples/patterns/saga.atto) — Book a flight, a hotel and a car as one trip. When a step fails, cancel the finished steps in reverse order. Intended return: `3`; stdout: `"flight: booked\nhotel: booked\ncar: sold out\nhotel: cancelled\nflight: cancelled\nflight: booked\nhotel: booked\ncar: booked\ntrip confirmed\n"`.
-- [Dependency injection](../examples/patterns/dependency-injection.atto) — Calculate time left before a deadline using a clock supplied by the caller. Intended return: `15`; stdout: `""`.
-- [Ports and adapters](../examples/patterns/ports-adapters.atto) — Convert a stored case count into units, then apply the domain reorder rule. Intended return: `12`; stdout: `""`.
+- [Dependency injection](../examples/patterns/dependency-injection.atto) — Hand a shop its clock, so opening hours can be checked at any time of day without waiting. Intended return: `2`; stdout: `"hour 8: opens later\nhour 9: open\nhour 12: open\nhour 18: closed for today\n"`.
+- [Ports and adapters](../examples/patterns/ports-adapters.atto) — Apply one reorder rule to stock from two systems. One counts full crates, the other counts broken items too. Intended return: `13`; stdout: `"tea: 24 in stock, order 6\nmugs: 23 in stock, order 7\n"`.
 
 ## Concurrency and messaging models
 

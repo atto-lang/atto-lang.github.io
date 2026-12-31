@@ -1,20 +1,32 @@
 // DESIGN PATTERN — pinned browser guest
-// Dependency injection — Calculate time left before a deadline using a clock supplied by the caller.
-// A class implements Clock. Constructor injection of the time makes the deadline check reproducible.
-// Expect 15. Try replacing `FixedClock(45)` with `FixedClock(61)` to get 0.
+// Dependency injection — Hand a shop its clock, so opening hours can be checked at any time of day without waiting.
+// The caller chooses the clock. The rule under test never asks the system for the time.
+// Expect 2. Try replacing `new FixedClock(18)` with `new FixedClock(17)` to get 3.
 
 define interface Clock as
-  mtd now(): int;
+  mtd hour(): int;
 end
 define class FixedClock implements Clock as
-  final int minute;
-  constructor(int minute) { self.minute = minute; }
-  pub now(): int { return self.minute; }
+  final int now;
+  constructor(int now) { self.now = now; }
+  pub hour(): int { return self.now; }
 end
-// Use a concrete parameter here. The pinned compiler rejects interface-typed parameters.
-fnc report(FixedClock clock): int {
-  val now = clock.now();
-  if now >= 60 do return 0; fi
-  return 60 - now;
+
+// The live compiler has no interface parameters yet, so this names the class.
+fnc is_open(FixedClock clock): int {
+  val hour = clock.hour();
+  stdio.print("hour ");
+  stdio.print(hour);
+  if hour < 9 do stdio.println(": opens later"); return 0; fi
+  if hour >= 18 do stdio.println(": closed for today"); return 0; fi
+  stdio.println(": open");
+  return 1;
 }
-pub fnc main(): int { return report(new FixedClock(45)); }
+
+pub fnc main(): int {
+  // Both edges matter: the shop opens at 9 and is already closed at 18.
+  return is_open(new FixedClock(8))
+    + is_open(new FixedClock(9))
+    + is_open(new FixedClock(12))
+    + is_open(new FixedClock(18));
+}

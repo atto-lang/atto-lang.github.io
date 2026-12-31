@@ -1,24 +1,45 @@
 // DESIGN PATTERN — pinned browser guest
-// Bridge — Separate a framed line of text from the device that measures it.
-// The frame computes logical width. Two implementations convert that width into device pixels.
-// Expect 36. Try replacing `framed(7, true)` with `framed(7, false)` to get 18.
+// Bridge — Combine two kinds of message with two ways to send them. Four combinations need no extra classes.
+// Messages decide what to say and channels decide how it travels. Either side can grow alone.
+// Expect 7. Try replacing `new Alarm(Channel.Sms)` with `new Alarm(Channel.Email)` to get 4.
 
-define interface Device as
-  mtd pixels(int cells): int;
+define enum Channel as
+  Sms
+  Email
 end
-define class Screen implements Device as
-  pub pixels(int cells): int { return cells * 2; }
-end
-define class Printer implements Device as
-  pub pixels(int cells): int { return cells * 4; }
-end
-fnc framed(int letters, bool printMode): int {
-  val cells = letters + 2;
-  if printMode do
-    val paper = new Printer();
-    return paper.pixels(cells);
-  fi
-  val screen = new Screen();
-  return screen.pixels(cells);
+// The sending side knows names and costs, whatever the message says.
+fnc deliver(Channel channel, string text, int copies): int {
+  val name = channel_name(channel);
+  stdio.println(name + ": " + text);
+  return copies * cost(channel);
 }
-pub fnc main(): int { return framed(7, true); }
+fnc channel_name(Channel channel): string {
+  return match channel over
+    on Channel.Sms -> "sms",
+    on Channel.Email -> "email",
+  end;
+}
+fnc cost(Channel channel): int {
+  return match channel over
+    on Channel.Sms -> 2,
+    on Channel.Email -> 1,
+  end;
+}
+
+define class Reminder as
+  final Channel channel;
+  constructor(Channel channel) { self.channel = channel; }
+  pub send(string chore): int { return deliver(self.channel, "remember to " + chore, 1); }
+end
+// An alarm is always sent three times.
+define class Alarm as
+  final Channel channel;
+  constructor(Channel channel) { self.channel = channel; }
+  pub send(string problem): int { return deliver(self.channel, "ALARM " + problem, 3); }
+end
+
+pub fnc main(): int {
+  val reminder = new Reminder(Channel.Email);
+  val alarm = new Alarm(Channel.Sms);
+  return reminder.send("water the plants") + alarm.send("water on the floor");
+}
