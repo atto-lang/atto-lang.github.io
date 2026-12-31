@@ -1,14 +1,24 @@
 // DESIGN PATTERN — pinned browser guest
-// Spectator — Observe a withdrawal without modifying its result. The trace reports a low balance.
-// A wrapper forwards the returned value. stdio prints a separate audit event.
-// Expect 65. Try replacing `withdraw(100, 35)` with `withdraw(100, 10)` to get 90.
+// Spectator — Watch withdrawals from an account and warn about low balances without changing any result.
+// The watcher sees every new balance but returns nothing, so it cannot affect the account.
+// Expect 15. Try replacing `withdraw(first, 50)` with `withdraw(first, 20)` to get 45.
 
-fnc audit(int remaining): void {
-  if remaining < 100 do stdio.println("low balance"); fi
+fnc watch(int before, int after): void {
+  stdio.print("balance ");
+  stdio.print(before);
+  stdio.print(" -> ");
+  stdio.println(after);
+  if after < 50 do stdio.println("  warning: low balance"); fi
+  return;
 }
+
 fnc withdraw(int balance, int amount): int {
   val remaining = balance - amount;
-  audit(remaining);
+  watch(balance, remaining);
   return remaining;
 }
-pub fnc main(): int { return withdraw(100, 35); }
+
+pub fnc main(): int {
+  val first = withdraw(100, 35);
+  return withdraw(first, 50);
+}

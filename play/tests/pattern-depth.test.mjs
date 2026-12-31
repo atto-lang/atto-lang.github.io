@@ -10,10 +10,8 @@ const entries = JSON.parse(await read('pattern-catalog.json')).groups.flatMap(gr
 // when you rewrite its example. Never add one.
 const TO_REWRITE = new Set([
   'singleton', 'factory-method', 'abstract-factory', 'adapter', 'bridge', 'composite', 'decorator',
-  'mediator', 'visitor', 'command-interface', 'observer-subject', 'visitor-multi-element',
-  'functor', 'applicative', 'lens', 'continuation', 'separate-code-data', 'array-of-structs',
-  'struct-of-arrays', 'array-of-struct-of-arrays', 'spectator', 'regulator', 'patch', 'extension',
-  'heterarchical-design', 'logging-aspect', 'dependency-injection', 'ports-adapters',
+  'mediator', 'visitor', 'observer-subject', 'visitor-multi-element', 'array-of-structs',
+  'struct-of-arrays', 'array-of-struct-of-arrays', 'dependency-injection', 'ports-adapters',
 ]);
 
 test('every rewritten pattern shows its work', () => {
