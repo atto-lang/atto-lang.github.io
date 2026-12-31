@@ -8,7 +8,7 @@ description: "How atto deploy ships one actor into running processes: what Erlan
 # Rapid Deployment Through Hot-Swappable Actors
 
 **Technical Papers · Paper 69 · Version 0.9 · 31 December 2026**  
-**Status:** Partly implemented. `atto deploy` can load, ramp, promote and roll back an actor version in running LLVM processes on one machine, by hand or as an automatic canary. The runtime underneath it (versioned code routes, canary cohorts, state migration, automatic canary control and operation receipts) is tested in one process on the LLVM, Java and .NET backends. A promoted version can survive a restart. Signed artifacts, rollout across machines and durable receipts are not implemented yet. See [Implementation status](#implementation-status-december-2026). The prior-art sections describe other systems as documented by their maintainers.
+**Status:** Partly implemented. `atto deploy` can load, ramp, promote and roll back an actor version in running LLVM processes, on one machine or several, by hand or as an automatic canary. The runtime underneath it (versioned code routes, canary cohorts, state migration, automatic canary control and operation receipts) is tested in one process on the LLVM, Java and .NET backends. A promoted version can survive a restart. Signed artifacts, rollout across machines and durable receipts are not implemented yet. See [Implementation status](#implementation-status-december-2026). The prior-art sections describe other systems as documented by their maintainers.
 
 ## Summary
 
@@ -59,7 +59,9 @@ The version can also come straight from source (atto-deploy.rs, `--source pricin
 
 The process can also run the rollout itself. `atto deploy canary --steps 1,10,50,100 --samples 500 --step-timeout 120` raises the share step by step. Each step needs 500 good messages in time. A failed message, an actor that the host's health check rejects, or a step that runs out of time rolls the version back. The canary continues if the operator's command stops, and it covers one process.
 
-One command can change several processes on a machine (atto-deploy.rs #12). It first checks that all of them answer and run the same versions, then changes them one at a time and stops at the first failure. Running it again finishes the rest. A rollback goes to all of them at once and does not wait for one that hangs.
+One command can change several processes (atto-deploy.rs #12). It first checks that all of them answer and run the same versions, then changes them one at a time and stops at the first failure. Running it again finishes the rest. A rollback goes to all of them at once and does not wait for one that hangs.
+
+The processes can be on other machines: `--socket web1:/run/quotes/deploy.sock` reaches them through SSH. The operator logs in as the user that runs the process, and the control socket itself never listens on a network. If the connection breaks, the command logs in again and repeats the same operation ID, so the change still runs at most once. The test uses a real SSH server, but on one computer; it does not cover a slow or lossy network.
 
 A promoted version survives a restart if the host gives the endpoint a private directory (llvm #2693). Staging copies the image there, and promoting records it by SHA-256. The next process starts its actors from that image if the bytes still match. Three rules keep this safe:
 
@@ -72,7 +74,7 @@ The test kills real processes with `SIGKILL` and restarts them. It does not cove
 Not implemented yet:
 
 - The command form in Section 1, which finds the processes from a service name, works out which actors a change affects, and signs the result. Today the operator names the source file and the sockets.
-- Rollout across machines, and one canary decision for several processes.
+- One canary decision for several processes.
 - Receipts and actor state that survive a restart. Only the promoted code does.
 - The control socket on Java and .NET.
 - Java Native Image.
