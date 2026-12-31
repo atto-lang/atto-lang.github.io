@@ -719,6 +719,7 @@ export const PUBLICATION_ASSETS = Object.freeze([
   'whitepapers/assets/70-par-progress-boundary.svg',
   'whitepapers/assets/71-actor-boundary-law.svg',
   'whitepapers/assets/71-invalidation-boundaries.svg',
+  'whitepapers/assets/71-verification-boundary.svg',
   // Owner-supplied wordmark gallery: one reviewed index, one stylesheet and the
   // 16 square + 16 landscape PNGs, each pinned by validateLogoPng.
   'logos/index.html',

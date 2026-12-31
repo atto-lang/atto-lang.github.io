@@ -75,7 +75,8 @@ const figures = [
   "70-par-inspired-actor-protocols.svg",
   "70-par-progress-boundary.svg",
   "71-actor-boundary-law.svg",
-  "71-invalidation-boundaries.svg"
+  "71-invalidation-boundaries.svg",
+  "71-verification-boundary.svg"
 ];
 const slugs = [
   "01-language-design", "02-compiler-architecture",

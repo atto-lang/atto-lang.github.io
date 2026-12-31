@@ -97,3 +97,5 @@ Paper 70 proposes protocol-typed actors inspired by Par, with two accessible SVG
 ## Series 0.7 candidate addendum (28 December 2026)
 
 Paper 71 (v0.1) states the actor boundary law: actor isolation as the unit of ownership, compilation, compositional verification and live upgrade. It distinguishes interface, ABI, implementation and proof identities, describes protocol-SCC invalidation, separates properties that compose from those that do not, and proposes a falsifiable evaluation plan. It adds two accessible SVG diagrams and is included in source and rendered validation inventories and the explicit packaging allowlist. No compiler, proof-cache, benchmark, deployment, security or backend-qualification receipt is claimed.
+
+Paper 71 (v0.2) is a shorter rewrite. It explains how the actor boundary bears on incremental compilation and on formal verification, and adds the difference between serial and concurrent actors, what local proofs do not establish, the Rebeca and Timed Rebeca results checked against their papers, a dated status table, the early Lean proofs in atto-spec and one accessible SVG diagram. No compile-time, proof or deployment result is claimed.
