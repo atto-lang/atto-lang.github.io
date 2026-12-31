@@ -14,7 +14,7 @@ try {
  const $=id=>document.getElementById(id);
  const check=(v,m)=>{if(!v)throw Error(m)};
  const count=Number($('bar').max);
- check(count>=197&&count===questions.length,'question count');
+ check(count>=237&&count===questions.length,'question count');
  check(document.querySelector('#welcome > p:not(.eyebrow)').textContent.startsWith(count+' questions'),'advertised question count');
  check(new Set(questions.map(q=>q.prompt)).size===count,'unique questions');
  check(!$('welcome').hidden && $('game').hidden,'welcome before play');
@@ -31,7 +31,10 @@ try {
  for(const [prefix,total] of [['How does an Atto actor differ',4],['Go advises',3],
   ['A server checks 100 delivery prices',2],['Checkout starts a task to save a receipt',2],
   ['Checkout needs the current cart total',3],['A payment request arrives',3],
-  ['An ordinary (non-serial) Atto actor',3]]){
+  ['An ordinary (non-serial) Atto actor',3],
+  ['What are the basic differences between an Atto actor and an Atto task',2],
+  ['An app must resize 50 photos',2],['Swift and Atto both have actors',3],
+  ['A Java team uses Akka',2],['A customer lookup might find nobody',2]]){
   const q=questions.find(q=>q.prompt.startsWith(prefix));
   check(q?.level==='Easy' && q.correct.length===total,'easy multi-answer question: '+prefix);
  }
