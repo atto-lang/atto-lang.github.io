@@ -370,13 +370,14 @@
         {
           "id": "closure",
           "title": "Closure",
-          "description": "Charge the original postage rate even after entering a scope with a different local rate.",
-          "expected": 24,
-          "stdout": "",
+          "description": "Build a shipping price from a rate per kilogram and a fee, then price three parcels. A later rate change does not affect it.",
+          "expected": 210,
+          "stdout": "rate inside the block 50\n34\n70\n106\n",
           "exercise": {
-            "from": "rate = 4",
-            "to": "rate = 5",
-            "expected": 30
+            "from": "val fee = 10;",
+            "to": "val fee = 20;",
+            "expected": 240,
+            "stdout": "rate inside the block 50\n44\n80\n116\n"
           }
         },
         {
@@ -418,13 +419,14 @@
         {
           "id": "monad",
           "title": "Monad (Option bind)",
-          "description": "Check a positive balance and then check that it stays positive after a withdrawal.",
-          "expected": 15,
-          "stdout": "",
+          "description": "Look up a customer, their account and its credit limit. The first missing link ends the chain.",
+          "expected": 500,
+          "stdout": "no credit\naccount 71\ncredit approved\n",
           "exercise": {
-            "from": "compute(35)",
-            "to": "compute(20)",
-            "expected": -1
+            "from": "credit(1)",
+            "to": "credit(2)",
+            "expected": 0,
+            "stdout": "no credit\naccount 72\nno credit\n"
           }
         },
         {
@@ -454,37 +456,40 @@
         {
           "id": "fold",
           "title": "Fold",
-          "description": "Count seats in a triangular theater with one more seat per successive row.",
-          "expected": 21,
-          "stdout": "",
+          "description": "Reduce one list of expenses in two ways. One fold finds the total and the other finds the largest item.",
+          "expected": 101,
+          "stdout": "largest 45\ntotal 101\n",
           "exercise": {
-            "from": "fold_down(6, 0)",
-            "to": "fold_down(0, 0)",
-            "expected": 0
+            "from": "on 2 -> 45,",
+            "to": "on 2 -> 5,",
+            "expected": 61,
+            "stdout": "largest 30\ntotal 61\n"
           }
         },
         {
           "id": "unfold",
           "title": "Unfold",
-          "description": "Find the first departure after minute 30 from a schedule seeded with a start time.",
-          "expected": 40,
-          "stdout": "",
+          "description": "Grow a loan repayment plan from a starting balance. Each step prints a payment and produces the next balance.",
+          "expected": 5,
+          "stdout": "refused: the debt would never shrink\npay 300, left 800\npay 300, left 580\npay 300, left 338\npay 300, left 71\npay 78, left 0\n",
           "exercise": {
-            "from": "nextTrain(10, 3)",
-            "to": "nextTrain(15, 3)",
-            "expected": 45
+            "from": "plan(1000, 300)",
+            "to": "plan(1000, 500)",
+            "expected": 3,
+            "stdout": "refused: the debt would never shrink\npay 500, left 600\npay 500, left 160\npay 176, left 0\n"
           }
         },
         {
           "id": "memoization",
           "title": "Memoization",
-          "description": "Reuse a saved triangular number and compute a second key on a miss.",
-          "expected": 31,
-          "stdout": "",
+          "description": "Count the routes through a street grid. Remembering the previous row replaces thousands of repeated calls with a few additions.",
+          "expected": 126,
+          "stdout": "calls without memory 251\nadditions with memory 20\n",
           "exercise": {
-            "from": "lookup(4,",
-            "to": "lookup(6,",
-            "expected": 42
+            "from": "val east = 4;",
+            "to": "val east = 3;",
+            "expected": 56,
+            "stdout": "calls without memory 111\nadditions with memory 20\n"
           }
         }
       ]
@@ -519,13 +524,14 @@
         {
           "id": "schema-as-data",
           "title": "Schema as data / data contracts",
-          "description": "Validate a brightness setting against a range passed as data. Zero signals rejection.",
-          "expected": 75,
-          "stdout": "",
+          "description": "Check form fields against rules stored as records. One validator handles every field and names the broken rule.",
+          "expected": 2,
+          "stdout": "age: too large\nage: ok\nseats: too small\nseats: ok\n",
           "exercise": {
-            "from": "validate(schema, 75)",
-            "to": "validate(schema, 101)",
-            "expected": 0
+            "from": "check(\"age\", age, 130, 35)",
+            "to": "check(\"age\", age, 40, 35)",
+            "expected": 3,
+            "stdout": "age: ok\nage: ok\nseats: too small\nseats: ok\n"
           }
         },
         {
@@ -567,13 +573,14 @@
         {
           "id": "entity-component-system",
           "title": "Entity component system (ECS)",
-          "description": "Advance two positions with matching velocity components and sum the new positions.",
-          "expected": 54,
-          "stdout": "",
+          "description": "Move three game entities and remove the one that leaves the field. A wall has a position but no speed.",
+          "expected": 2,
+          "stdout": "0 at 11\n1 at 24 removed\n2 at 9\n",
           "exercise": {
-            "from": "velocities, 2",
-            "to": "velocities, 0",
-            "expected": 30
+            "from": "val field = 20;",
+            "to": "val field = 50;",
+            "expected": 3,
+            "stdout": "0 at 11\n1 at 24\n2 at 9\n"
           }
         },
         {
@@ -710,13 +717,14 @@
         {
           "id": "repository",
           "title": "Repository",
-          "description": "Look up inventory by product ID and distinguish an empty bin from a missing product.",
-          "expected": 17,
-          "stdout": "",
+          "description": "Look up products by number and count the ones that need restocking. An empty shelf and an unknown product are different answers.",
+          "expected": 2,
+          "stdout": "101: enough\n102: restock\n103: restock\n104: unknown product\n",
           "exercise": {
-            "from": "repo.find(101)",
-            "to": "repo.find(999)",
-            "expected": -1
+            "from": "if id eq 103 do return Some(4); fi",
+            "to": "if id eq 103 do return Some(40); fi",
+            "expected": 1,
+            "stdout": "101: enough\n102: restock\n103: enough\n104: unknown product\n"
           }
         },
         {
@@ -735,13 +743,14 @@
         {
           "id": "cqrs",
           "title": "CQRS",
-          "description": "Reserve seats through a command and query the updated occupancy percentage.",
-          "expected": 65,
-          "stdout": "",
+          "description": "Book seats through commands that can be refused, and read occupancy through queries that change nothing.",
+          "expected": 90,
+          "stdout": "booking accepted\nseats available\nbooking refused\nbooking accepted\nalmost full\n",
           "exercise": {
-            "from": "reserve(8, 5)",
-            "to": "reserve(8, 14)",
-            "expected": 40
+            "from": "book(second, 4)",
+            "to": "book(second, 1)",
+            "expected": 75,
+            "stdout": "booking accepted\nseats available\nbooking refused\nbooking accepted\nseats available\n"
           }
         },
         {
@@ -815,13 +824,14 @@
         {
           "id": "producer-consumer",
           "title": "Producer / consumer",
-          "description": "Model a one-slot queue that rejects a second offer before the consumer processes the first item.",
-          "expected": 14,
-          "stdout": "",
+          "description": "Run a producer and a slower consumer over a queue with room for three items. The producer waits whenever the queue is full.",
+          "expected": 3,
+          "stdout": "tick 6: producer waits\ntick 8: producer waits\ntick 10: producer waits\n",
           "exercise": {
-            "from": "offer(-1, 7)",
-            "to": "offer(-1, 9)",
-            "expected": 18
+            "from": "val room = 3;",
+            "to": "val room = 9;",
+            "expected": 0,
+            "stdout": ""
           }
         },
         {
@@ -1158,7 +1168,7 @@
       {
         "id": "closure",
         "path": "play/examples/patterns/closure.atto",
-        "blob": "41e5fa6482f166ea455c5306d120bb8b93af25a4"
+        "blob": "9428662c14b767ca13269c0c8d135a6d0c26015c"
       },
       {
         "id": "currying",
@@ -1178,7 +1188,7 @@
       {
         "id": "monad",
         "path": "play/examples/patterns/monad.atto",
-        "blob": "be27b03a521870b1196537449fb5aa1f389414fc"
+        "blob": "819100caf109da7be6d3432ea24448a6f6864629"
       },
       {
         "id": "lens",
@@ -1193,17 +1203,17 @@
       {
         "id": "fold",
         "path": "play/examples/patterns/fold.atto",
-        "blob": "981856a49073e69c7dd4f11ab0649419889a68bd"
+        "blob": "89016f703c01809009818dac8e0a94ea02efbf08"
       },
       {
         "id": "unfold",
         "path": "play/examples/patterns/unfold.atto",
-        "blob": "dc46ef93364e838a8fa52eff17ed9d3dae6dc899"
+        "blob": "d5a9f96c67728a91049a26b3dcaf33d663790248"
       },
       {
         "id": "memoization",
         "path": "play/examples/patterns/memoization.atto",
-        "blob": "05343cdda53e103cb2884dbb60c429408cf34c67"
+        "blob": "9886cc0b00c3b836b8e0e21a27d8ae97f20d2ef4"
       },
       {
         "id": "separate-code-data",
@@ -1218,7 +1228,7 @@
       {
         "id": "schema-as-data",
         "path": "play/examples/patterns/schema-as-data.atto",
-        "blob": "f16303fddcadc4f0e01e77ed302268a583c02e30"
+        "blob": "d1f6978925720cf94d38120ba3fa3e9a804e361a"
       },
       {
         "id": "array-of-structs",
@@ -1238,7 +1248,7 @@
       {
         "id": "entity-component-system",
         "path": "play/examples/patterns/entity-component-system.atto",
-        "blob": "54069c520230c6843e4966fc08c1d2797631ca32"
+        "blob": "2809ed2ca03127c725dae4bc738bf9a771e6ed15"
       },
       {
         "id": "data-pipeline",
@@ -1293,7 +1303,7 @@
       {
         "id": "repository",
         "path": "play/examples/patterns/repository.atto",
-        "blob": "e7c3c80fcddd908fcff7a6de9a6678fe2b80e00d"
+        "blob": "a0d4c74504003f5b2bac1b2f4b180cb483368b34"
       },
       {
         "id": "unit-of-work",
@@ -1303,7 +1313,7 @@
       {
         "id": "cqrs",
         "path": "play/examples/patterns/cqrs.atto",
-        "blob": "cc1431106a6d2f30fe964ea1420004d3b79898a1"
+        "blob": "00fba0129486d89a79a3e8351603c9276cc13636"
       },
       {
         "id": "event-sourcing",
@@ -1333,7 +1343,7 @@
       {
         "id": "producer-consumer",
         "path": "play/examples/patterns/producer-consumer.atto",
-        "blob": "cedb173aaae4f7cf0dc2b4c83dc4f56e32668a26"
+        "blob": "ff7e58761541ff1a4531858dd913ce9e67004d34"
       },
       {
         "id": "supervision",

@@ -12,13 +12,11 @@ const TO_REWRITE = new Set([
   'singleton', 'factory-method', 'abstract-factory', 'prototype', 'adapter', 'bridge',
   'composite', 'decorator', 'facade', 'flyweight', 'mediator', 'visitor', 'command-interface',
   'observer-subject', 'visitor-multi-element', 'function-composition', 'higher-order-function',
-  'closure', 'currying', 'functor', 'applicative', 'monad', 'lens', 'continuation', 'fold',
-  'unfold', 'memoization', 'separate-code-data', 'immutable-transform', 'schema-as-data',
-  'array-of-structs', 'struct-of-arrays', 'array-of-struct-of-arrays',
-  'entity-component-system', 'spectator', 'regulator', 'patch', 'extension',
-  'heterarchical-design', 'logging-aspect', 'transaction-aspect', 'authorization-aspect',
-  'caching-aspect', 'repository', 'cqrs', 'dependency-injection', 'ports-adapters',
-  'producer-consumer',
+  'currying', 'functor', 'applicative', 'lens', 'continuation', 'separate-code-data',
+  'immutable-transform', 'array-of-structs', 'struct-of-arrays', 'array-of-struct-of-arrays',
+  'spectator', 'regulator', 'patch', 'extension', 'heterarchical-design', 'logging-aspect',
+  'transaction-aspect', 'authorization-aspect', 'caching-aspect', 'dependency-injection',
+  'ports-adapters',
 ]);
 
 test('every rewritten pattern shows its work', () => {
