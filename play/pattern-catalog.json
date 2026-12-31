@@ -8,37 +8,40 @@
         {
           "id": "singleton",
           "title": "Singleton",
-          "description": "Share one configuration across two clients in main. The scope controls the lifetime, with no global uniqueness guarantee.",
-          "expected": 12,
-          "stdout": "",
+          "description": "Read the settings once and let every part of the program share them. The file is opened a single time.",
+          "expected": 14,
+          "stdout": "reading the settings file\nsearch may try 3 times\ncheckout may try 3 times\nimage upload may try 3 times\nnightly backup may try 5 times\n",
           "exercise": {
-            "from": "Config(3)",
-            "to": "Config(5)",
-            "expected": 20
+            "from": "new Settings(3, 2)",
+            "to": "new Settings(5, 2)",
+            "expected": 22,
+            "stdout": "reading the settings file\nsearch may try 5 times\ncheckout may try 5 times\nimage upload may try 5 times\nnightly backup may try 7 times\n"
           }
         },
         {
           "id": "factory-method",
           "title": "Factory Method",
-          "description": "Create a shipping label with a service-specific transit time.",
-          "expected": 9,
-          "stdout": "",
+          "description": "Ship parcels through depots that each make their own kind of label. The shipping steps stay the same.",
+          "expected": 21,
+          "stdout": "passport by air, arrives on day 3\nmedicine by air, arrives on day 5\npiano by sea, arrives on day 13\n",
           "exercise": {
-            "from": "dispatch(7)",
-            "to": "dispatch(10)",
-            "expected": 12
+            "from": "Depot(Service.Sea)",
+            "to": "Depot(Service.Road)",
+            "expected": 14,
+            "stdout": "passport by air, arrives on day 3\nmedicine by air, arrives on day 5\npiano by road, arrives on day 6\n"
           }
         },
         {
           "id": "abstract-factory",
           "title": "Abstract Factory",
-          "description": "Compare compact and touch layouts built from matched toolbar and row heights.",
-          "expected": 112,
-          "stdout": "",
+          "description": "Build a list screen from a matched family of parts. A touch toolbar never ends up above compact rows.",
+          "expected": 9,
+          "stdout": "compact rows: 6, unused pixels: 16\ntouch rows: 3, unused pixels: 12\n",
           "exercise": {
-            "from": "height(true, 2)",
-            "to": "height(false, 2)",
-            "expected": 64
+            "from": "Kit.Touch, 160",
+            "to": "Kit.Touch, 400",
+            "expected": 16,
+            "stdout": "compact rows: 6, unused pixels: 16\ntouch rows: 10, unused pixels: 0\n"
           }
         },
         {
@@ -75,49 +78,53 @@
         {
           "id": "adapter",
           "title": "Adapter",
-          "description": "Convert a legacy meter reading in tenths of a degree into whole degrees, rounding positive values.",
-          "expected": 24,
-          "stdout": "",
+          "description": "Let a checkout that counts in cents use an old card terminal that wants dollars and cents and answers in codes.",
+          "expected": 4599,
+          "stdout": "  terminal got 45 dollars, cents 99\npaid\n  terminal got 250 dollars, cents 0\nover the limit\n  terminal got 0 dollars, cents 0\nnothing to pay\n",
           "exercise": {
-            "from": "Meter(236)",
-            "to": "Meter(234)",
-            "expected": 23
+            "from": "25000",
+            "to": "15050",
+            "expected": 19649,
+            "stdout": "  terminal got 45 dollars, cents 99\npaid\n  terminal got 150 dollars, cents 50\npaid\n  terminal got 0 dollars, cents 0\nnothing to pay\n"
           }
         },
         {
           "id": "bridge",
           "title": "Bridge",
-          "description": "Separate a framed line of text from the device that measures it.",
-          "expected": 36,
-          "stdout": "",
+          "description": "Combine two kinds of message with two ways to send them. Four combinations need no extra classes.",
+          "expected": 7,
+          "stdout": "email: remember to water the plants\nsms: ALARM water on the floor\n",
           "exercise": {
-            "from": "framed(7, true)",
-            "to": "framed(7, false)",
-            "expected": 18
+            "from": "new Alarm(Channel.Sms)",
+            "to": "new Alarm(Channel.Email)",
+            "expected": 4,
+            "stdout": "email: remember to water the plants\nemail: ALARM water on the floor\n"
           }
         },
         {
           "id": "composite",
           "title": "Composite",
-          "description": "Count the pages in a folder by summing two documents.",
-          "expected": 17,
-          "stdout": "",
+          "description": "Print a folder tree with sizes. A folder answers the same question as a file by asking everything inside it.",
+          "expected": 49,
+          "stdout": "home/\n  letter.txt\n  photos/\n    beach.png\n    garden.png\n    total 45\n  total 49\n",
           "exercise": {
-            "from": "Document(12)",
-            "to": "Document(18)",
-            "expected": 23
+            "from": "on Node.Beach -> 30",
+            "to": "on Node.Beach -> 5",
+            "expected": 24,
+            "stdout": "home/\n  letter.txt\n  photos/\n    beach.png\n    garden.png\n    total 20\n  total 24\n"
           }
         },
         {
           "id": "decorator",
           "title": "Decorator",
-          "description": "Add a gift wrap fee while preserving the price contract of a book.",
-          "expected": 1550,
-          "stdout": "",
+          "description": "Stack price rules around an order. Each layer returns another order, so the next layer cannot tell the difference.",
+          "expected": 3050,
+          "stdout": "capped(wrapped(book)) costs 1500\nwrapped(capped(book)) costs 1550\n",
           "exercise": {
-            "from": "return 1250",
-            "to": "return 1800",
-            "expected": 2100
+            "from": "PriceCap(1500)",
+            "to": "PriceCap(1000)",
+            "expected": 2300,
+            "stdout": "capped(wrapped(book)) costs 1000\nwrapped(capped(book)) costs 1300\n"
           }
         },
         {
@@ -219,13 +226,14 @@
         {
           "id": "mediator",
           "title": "Mediator",
-          "description": "Route a doorbell to the lobby during the day and to security at night.",
-          "expected": 307,
-          "stdout": "",
+          "description": "Let a control tower decide which plane lands next. Planes talk to the tower and never to each other.",
+          "expected": 7,
+          "stdout": "shuttle 4 lands at minute 10 after waiting 0\ncargo 9 lands at minute 15 after waiting 3\nmail 2 lands at minute 20 after waiting 4\nshuttle 7 lands at minute 40 after waiting 0\nminutes spent waiting: 7\n",
           "exercise": {
-            "from": "route(7, true)",
-            "to": "route(7, false)",
-            "expected": 107
+            "from": "\"cargo 9\", 12",
+            "to": "\"cargo 9\", 14",
+            "expected": 5,
+            "stdout": "shuttle 4 lands at minute 10 after waiting 0\ncargo 9 lands at minute 15 after waiting 1\nmail 2 lands at minute 20 after waiting 4\nshuttle 7 lands at minute 40 after waiting 0\nminutes spent waiting: 5\n"
           }
         },
         {
@@ -296,13 +304,14 @@
         {
           "id": "visitor",
           "title": "Visitor",
-          "description": "Calculate the area of a square by sending its side length to an external operation.",
-          "expected": 81,
-          "stdout": "",
+          "description": "Run two separate reports over the same basket. The basket items know nothing about prices or parcels.",
+          "expected": 1790,
+          "stdout": "price in cents: 1790\nweight in grams: 2510\n",
           "exercise": {
-            "from": "visit_square(9)",
-            "to": "visit_square(7)",
-            "expected": 49
+            "from": "on Item.Lamp -> 900",
+            "to": "on Item.Lamp -> 700",
+            "expected": 1590,
+            "stdout": "price in cents: 1590\nweight in grams: 2510\n"
           }
         },
         {
@@ -321,25 +330,27 @@
         {
           "id": "observer-subject",
           "title": "Observer — per-call subscribers",
-          "description": "Notify two donation funds and total their matching contributions. One fund matches twice the gift.",
-          "expected": 45,
-          "stdout": "",
+          "description": "Tell price watchers about each new price. Every watcher decides alone whether to buy.",
+          "expected": 3,
+          "stdout": "price is now 52\nprice is now 38\n  Ana buys\nprice is now 24\n  Ana buys\n  Ben buys\n",
           "exercise": {
-            "from": "notify(15",
-            "to": "notify(20",
-            "expected": 60
+            "from": "new Watcher(\"Ben\", 30)",
+            "to": "new Watcher(\"Ben\", 40)",
+            "expected": 4,
+            "stdout": "price is now 52\nprice is now 38\n  Ana buys\n  Ben buys\nprice is now 24\n  Ana buys\n  Ben buys\n"
           }
         },
         {
           "id": "visitor-multi-element",
           "title": "Visitor — multiple element types",
-          "description": "Score a numeric response and a completion flag with separate visitor methods.",
-          "expected": 32,
-          "stdout": "",
+          "description": "Mark a quiz with three kinds of question. Each question sends itself to the method that can mark it.",
+          "expected": 6,
+          "stdout": "choice: right\nestimate: close enough\nessay: long enough\nchoice: wrong\n",
           "exercise": {
-            "from": "visit_flag(true)",
-            "to": "visit_flag(false)",
-            "expected": 30
+            "from": "new Estimate(52, 50)",
+            "to": "new Estimate(58, 50)",
+            "expected": 4,
+            "stdout": "choice: right\nestimate: too far off\nessay: long enough\nchoice: wrong\n"
           }
         }
       ]
@@ -804,25 +815,27 @@
         {
           "id": "dependency-injection",
           "title": "Dependency injection",
-          "description": "Calculate time left before a deadline using a clock supplied by the caller.",
-          "expected": 15,
-          "stdout": "",
+          "description": "Hand a shop its clock, so opening hours can be checked at any time of day without waiting.",
+          "expected": 2,
+          "stdout": "hour 8: opens later\nhour 9: open\nhour 12: open\nhour 18: closed for today\n",
           "exercise": {
-            "from": "FixedClock(45)",
-            "to": "FixedClock(61)",
-            "expected": 0
+            "from": "new FixedClock(18)",
+            "to": "new FixedClock(17)",
+            "expected": 3,
+            "stdout": "hour 8: opens later\nhour 9: open\nhour 12: open\nhour 17: open\n"
           }
         },
         {
           "id": "ports-adapters",
           "title": "Ports and adapters",
-          "description": "Convert a stored case count into units, then apply the domain reorder rule.",
-          "expected": 12,
-          "stdout": "",
+          "description": "Apply one reorder rule to stock from two systems. One counts full crates, the other counts broken items too.",
+          "expected": 13,
+          "stdout": "tea: 24 in stock, order 6\nmugs: 23 in stock, order 7\n",
           "exercise": {
-            "from": "MemoryStore(3)",
-            "to": "MemoryStore(6)",
-            "expected": 0
+            "from": "CrateStore(2, 12)",
+            "to": "CrateStore(3, 12)",
+            "expected": 7,
+            "stdout": "tea: 36 in stock, enough\nmugs: 23 in stock, order 7\n"
           }
         }
       ]
@@ -1050,17 +1063,17 @@
       {
         "id": "singleton",
         "path": "play/examples/patterns/singleton.atto",
-        "blob": "07d6c1cabce97700c6dd9df461cc42e6b56bd614"
+        "blob": "a48221a074b77e923666ab38d0afbf5280e7ee9e"
       },
       {
         "id": "factory-method",
         "path": "play/examples/patterns/factory-method.atto",
-        "blob": "4301a48d8fa0256b35536e745e020c6cfb2347f1"
+        "blob": "9cee298f4e912e07d8c2a932bdc790401a212fcf"
       },
       {
         "id": "abstract-factory",
         "path": "play/examples/patterns/abstract-factory.atto",
-        "blob": "18d4cd3152f68c51171811d3221e74e331c69ac8"
+        "blob": "2bcb966f7df13320d01faa0ab1fa2416d7fd654a"
       },
       {
         "id": "builder",
@@ -1075,22 +1088,22 @@
       {
         "id": "adapter",
         "path": "play/examples/patterns/adapter.atto",
-        "blob": "7f205a2c28636fc8f9e9ee36b2bd56762ad797b4"
+        "blob": "5cb7a069107356a936f00d39588df7e21e303d67"
       },
       {
         "id": "bridge",
         "path": "play/examples/patterns/bridge.atto",
-        "blob": "335f19a497db88ddda9613877c2a454cede3fb6f"
+        "blob": "bb82849c5fa0a56c117555c46061c68c303e6571"
       },
       {
         "id": "composite",
         "path": "play/examples/patterns/composite.atto",
-        "blob": "91170d31deaa634108c4cc69d6f749299cb92ee2"
+        "blob": "56a25a71b696e04d92b1c8cd37ea67377e95de6b"
       },
       {
         "id": "decorator",
         "path": "play/examples/patterns/decorator.atto",
-        "blob": "90c2d286ca1981d69fda68426cf7374edf056c16"
+        "blob": "259b8b69365a2d4bf5e8591d4ed611c337062ed9"
       },
       {
         "id": "facade",
@@ -1130,7 +1143,7 @@
       {
         "id": "mediator",
         "path": "play/examples/patterns/mediator.atto",
-        "blob": "b7c9fe8629a7d12cb9665aebe8c4fb6faf705026"
+        "blob": "911c0fa6481cfea69979c6f37eb5440e2d75af98"
       },
       {
         "id": "memento",
@@ -1160,7 +1173,7 @@
       {
         "id": "visitor",
         "path": "play/examples/patterns/visitor.atto",
-        "blob": "e14a772f0fc234a4d922cbfd8bc96539db001f46"
+        "blob": "17817eee0eb9e2d1019a44b03e9e1dbc358f9e4f"
       },
       {
         "id": "command-interface",
@@ -1170,12 +1183,12 @@
       {
         "id": "observer-subject",
         "path": "play/examples/patterns/observer-subject.atto",
-        "blob": "1fe33f640c68cfde77c3cbff44979677bb5f759e"
+        "blob": "d499eab9b95d6f4506d9c989faf7c95265859738"
       },
       {
         "id": "visitor-multi-element",
         "path": "play/examples/patterns/visitor-multi-element.atto",
-        "blob": "d66b202cd586aba2a17750fd41051f41ab1d8287"
+        "blob": "3f55f1a7e327693a43b606df06f0ea3d3b36f1c7"
       },
       {
         "id": "function-composition",
@@ -1350,12 +1363,12 @@
       {
         "id": "dependency-injection",
         "path": "play/examples/patterns/dependency-injection.atto",
-        "blob": "67e43d77d31adff4841eab90647fd243715ed11a"
+        "blob": "c64c227413d1d6881d078af70e499fcf3f0ace04"
       },
       {
         "id": "ports-adapters",
         "path": "play/examples/patterns/ports-adapters.atto",
-        "blob": "f1b0022092cc9b4e722e5d08fda2b63918732278"
+        "blob": "cc574766a46aee6d46de8c7c838d3a0b2739d967"
       },
       {
         "id": "publish-subscribe",

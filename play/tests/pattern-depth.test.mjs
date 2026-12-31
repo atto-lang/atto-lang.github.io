@@ -8,11 +8,7 @@ const entries = JSON.parse(await read('pattern-catalog.json')).groups.flatMap(gr
 
 // Patterns that still need a realistic problem and visible output. Remove an id
 // when you rewrite its example. Never add one.
-const TO_REWRITE = new Set([
-  'singleton', 'factory-method', 'abstract-factory', 'adapter', 'bridge', 'composite', 'decorator',
-  'mediator', 'visitor', 'observer-subject', 'visitor-multi-element', 'array-of-structs',
-  'struct-of-arrays', 'array-of-struct-of-arrays', 'dependency-injection', 'ports-adapters',
-]);
+const TO_REWRITE = new Set(['array-of-structs', 'struct-of-arrays', 'array-of-struct-of-arrays']);
 
 test('every rewritten pattern shows its work', () => {
   for (const id of TO_REWRITE) assert.ok(entries.some(entry => entry.id === id), id + ' is not a pattern');
