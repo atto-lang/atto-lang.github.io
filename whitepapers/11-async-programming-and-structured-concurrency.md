@@ -87,7 +87,7 @@ Cancellation races with normal completion, timeout, I/O readiness, and task fail
 
 ## 6. Cleanup must survive every exit path
 
-Resource acquisition should be paired with cleanup that runs on normal return, error, panic, cancellation, and early exit. Cleanup order should follow ownership nesting: resources acquired later are generally released before resources acquired earlier, unless a type-specific contract defines a different dependency order.
+Resource acquisition should be paired with cleanup that runs on normal return, error, panic, cancellation, and early exit. The exception is a panic inside an actor: it runs no `defer` or `finally` blocks, because the whole actor and its heap are discarded and its supervisor decides what happens next (atto-spec #1205). Cleanup order should follow ownership nesting: resources acquired later are generally released before resources acquired earlier, unless a type-specific contract defines a different dependency order.
 
 Cleanup itself should be bounded and should not unexpectedly suspend while holding a critical section. Where asynchronous close is required, it should be represented as an explicit suspending cleanup phase with a deadline and a defined failure policy.
 

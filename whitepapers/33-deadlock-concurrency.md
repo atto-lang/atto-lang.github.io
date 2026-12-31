@@ -7,7 +7,7 @@ description: "An actor model removes some shared-memory hazards but does not eli
 
 # Deadlock Freedom and Concurrency Safety
 
-**Technical Papers · Paper 33 · Version 0.4 · 11 December 2026**  
+**Technical Papers · Paper 33 · Version 0.5 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -27,112 +27,32 @@ Track lock order, wait dependencies and suspension effects; specify timeouts and
 
 An order actor waits for an inventory actor to confirm a reservation. The inventory actor in turn waits for a response from the order actor. Even if both are type-safe and use isolated state, this dependency cycle can prevent progress. The design needs protocols that avoid or resolve such cycles without treating timeout as proof that no effect occurred.
 
-## Deadlock definition
+## How other systems detect or prevent deadlock
 
-Deadlock occurs when a set of activities cannot progress because required dependencies remain blocked.
+- **Go** reports `fatal error: all goroutines are asleep - deadlock!` only when *every* goroutine is blocked. A partial deadlock, where some goroutines are still running, is not detected.
+- **Erlang** has no deadlock detector. A `gen_server:call` to itself fails immediately with `calling_self`, and every call has a timeout (5 s by default), so a cycle of calls turns into timeouts and crashes, not a hang.
+- **Orleans** grains are non-reentrant by default. A call cycle between grains waits until the call times out (30 s by default) unless the grain is marked reentrant.
+- **Lock-order checking.** Linux's lockdep records the order in which lock classes are taken and reports a possible deadlock the first time an inverted order is seen, without needing the deadlock to happen. Java exposes `ThreadMXBean.findDeadlockedThreads()` for monitors and `java.util.concurrent` locks.
+- **Prevention by design.** Pony has no blocking operations, so actors cannot deadlock by waiting. Session types, as in Par, can guarantee deadlock freedom for protocols whose communication topology is a tree.
 
-- **Design obligation:** Specify resources, wait conditions and progress assumptions.
-- **Failure mode:** A slow dependency may be misclassified as deadlock.
-- **Proposed evaluation:** Model a known cyclic wait and a slow acyclic wait.
+Atto does not claim global deadlock freedom. Its design makes call cycles detectable (bounded waits, typed request/reply) and makes deadlock freedom a property of specific protocols that meet the topology conditions.
 
+## Design requirements
 
-## Wait-for graph
-
-Nodes represent tasks or actors and edges represent blocking dependencies.
-
-- **Design obligation:** Identify graph scope and whether edges can disappear through cancellation or external events.
-- **Failure mode:** A missing dependency edge can hide a cycle.
-- **Proposed evaluation:** Construct traces with known cycles and compare detected graph.
-
-
-## Actor isolation
-
-Ownership isolation reduces some shared-memory conflicts but not protocol deadlocks.
-
-- **Design obligation:** Analyze message dependencies and synchronous waits separately from data races.
-- **Failure mode:** Two isolated actors can wait for each other's reply.
-- **Proposed evaluation:** Run mutual-request and self-request examples.
-
-
-## Lock ordering
-
-Where locks are used, a consistent order can avoid certain acquisition cycles.
-
-- **Design obligation:** Define permitted order or use another sound resource discipline.
-- **Failure mode:** An untracked foreign lock can violate the order.
-- **Proposed evaluation:** Test opposite acquisition orders and allowed sequences.
-
-
-## Bounded mailboxes
-
-A full queue can block or reject producers depending on policy.
-
-- **Design obligation:** Avoid waiting while holding resources required to drain the queue.
-- **Failure mode:** Two actors with full queues can block each other.
-- **Proposed evaluation:** Saturate both directions and inspect terminal outcomes.
-
-
-## Structured tasks
-
-Parent-child relationships constrain task lifetime and cancellation.
-
-- **Design obligation:** Avoid joining a child that waits on resources held by its parent.
-- **Failure mode:** Cancellation may not unblock a task awaiting an unmanaged dependency.
-- **Proposed evaluation:** Test parent exit while children are waiting.
-
-
-## Timeouts
-
-A deadline can bound a caller's waiting time without proving the operation failed.
-
-- **Design obligation:** Define cancellation and reconcile ambiguous effects.
-- **Failure mode:** Retrying after timeout may repeat a committed action.
-- **Proposed evaluation:** Delay a reply after commit and exercise reconciliation.
-
-
-## Starvation
-
-A runnable activity may repeatedly lose scheduling opportunities.
-
-- **Design obligation:** Specify fairness or quotas and distinguish it from a circular wait.
-- **Failure mode:** High-priority load can prevent progress without a lock cycle.
-- **Proposed evaluation:** Measure per-class progress under sustained load.
-
-
-## Livelock
-
-Activities may continue executing without completing useful work.
-
-- **Design obligation:** Bound retries and use state changes or backoff to make progress.
-- **Failure mode:** Two peers can repeatedly reject and retry in synchrony.
-- **Proposed evaluation:** Construct retry contention and inspect completion.
-
-
-## Static analysis
-
-Some dependency cycles can be found through type or effect information.
-
-- **Design obligation:** State the subset of waits and resources the analysis can see.
-- **Failure mode:** Dynamic calls and foreign resources can escape a static graph.
-- **Proposed evaluation:** Use known analyzable cycles and documented unsupported cases.
-
-
-## Runtime detection
-
-A runtime may observe long waits or dependency cycles within its visibility.
-
-- **Design obligation:** Report diagnostics and apply explicit safe recovery policy.
-- **Failure mode:** Forcing a task to terminate may lose a partially committed effect.
-- **Proposed evaluation:** Inject cycles with recoverable and unrecoverable operations.
-
-
-## Evidence
-
-Deadlock freedom is a scoped property under stated assumptions.
-
-- **Design obligation:** Combine formal checks, negative fixtures, concurrency stress and target receipts.
-- **Failure mode:** A bounded test without a deadlock cannot prove global deadlock freedom.
-- **Proposed evaluation:** Publish graph model, assumptions and counterexample coverage.
+| Area | Requirement | Failure it prevents | How to test |
+|---|---|---|---|
+| Deadlock definition | Specify resources, wait conditions and progress assumptions. | A slow dependency may be misclassified as deadlock. | Model a known cyclic wait and a slow acyclic wait. |
+| Wait-for graph | Identify graph scope and whether edges can disappear through cancellation or external events. | A missing dependency edge can hide a cycle. | Construct traces with known cycles and compare detected graph. |
+| Actor isolation | Analyze message dependencies and synchronous waits separately from data races. | Two isolated actors can wait for each other's reply. | Run mutual-request and self-request examples. |
+| Lock ordering | Define permitted order or use another sound resource discipline. | An untracked foreign lock can violate the order. | Test opposite acquisition orders and allowed sequences. |
+| Bounded mailboxes | Avoid waiting while holding resources required to drain the queue. | Two actors with full queues can block each other. | Saturate both directions and inspect terminal outcomes. |
+| Structured tasks | Avoid joining a child that waits on resources held by its parent. | Cancellation may not unblock a task awaiting an unmanaged dependency. | Test parent exit while children are waiting. |
+| Timeouts | Define cancellation and reconcile ambiguous effects. | Retrying after timeout may repeat a committed action. | Delay a reply after commit and exercise reconciliation. |
+| Starvation | Specify fairness or quotas and distinguish it from a circular wait. | High-priority load can prevent progress without a lock cycle. | Measure per-class progress under sustained load. |
+| Livelock | Bound retries and use state changes or backoff to make progress. | Two peers can repeatedly reject and retry in synchrony. | Construct retry contention and inspect completion. |
+| Static analysis | State the subset of waits and resources the analysis can see. | Dynamic calls and foreign resources can escape a static graph. | Use known analyzable cycles and documented unsupported cases. |
+| Runtime detection | Report diagnostics and apply explicit safe recovery policy. | Forcing a task to terminate may lose a partially committed effect. | Inject cycles with recoverable and unrecoverable operations. |
+| Evidence | Combine formal checks, negative fixtures, concurrency stress and target receipts. | A bounded test without a deadlock cannot prove global deadlock freedom. | Publish graph model, assumptions and counterexample coverage. |
 
 ## Which graph is being checked?
 
@@ -166,14 +86,9 @@ Construct finite state machines for two actors, a bounded mailbox in each direct
 
 The [language editor's draft](https://github.com/atto-lang/atto-language-specs.md/blob/17056c6719e852f1cf3be8b868bf536915c7af14/spec/language.md) explicitly leaves parts of scheduling fairness and mailbox behavior open. This paper therefore proposes a restricted dependency analysis and evidence plan without claiming a global deadlock-free guarantee or a new language rule.
 
-## Research acceptance boundary
+## Evidence status
 
-These are proposed design and evaluation requirements, not executed results. A report must identify workload, target, toolchain, source revision, expected outcomes and actual execution receipts. A result on one backend does not establish parity.
+Model cycles and lock cancellation; distinguish absence of modeled cycles from system-wide liveness. No tests, benchmarks or proofs are reported in this paper. A result counts only with the exact source revision, target, toolchain and execution record, and a result on one backend does not establish another.
 
-## What would establish the claim?
+Related: [Paper 11](11-async-programming-and-structured-concurrency.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
 
-Model cycles and lock cancellation; distinguish absence of modeled cycles from system-wide liveness.
-
-**Evidence boundary:** No new tests, benchmarks or formal proofs are reported here. Backend support and production readiness require separate exact-revision receipts.
-
-Related foundation: [Paper 11](11-async-programming-and-structured-concurrency.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).

@@ -8,7 +8,7 @@ description: "A rolling upgrade should preserve acknowledged work and prevent ol
 # Zero-Downtime Deployments and Rolling Actor Upgrades
 
 **Technical Papers · Paper 43 · Version 0.4 · 11 December 2026**  
-**Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
+**Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim). Upgrades inside one process are implemented on LLVM, Java and .NET, but rollout across processes is not ([Paper 69](69-rapid-actor-deployment.html#implementation-status-december-2026)).
 
 ## The thesis
 
@@ -186,6 +186,16 @@ Suppose a hypothetical rollout stages 20 actors at once, each with 16 MiB of old
 Propose a bounded model of two code generations, two visitors, one callback and a publication registry, alongside a separate state-activation model. Assert no execution after release, at most one disposal per generation, no new old-generation lease after retirement, and no stale authoritative commit. Remove lease acquisition, reclaim on cancellation, or permit a retired generation to become authoritative without a new epoch as negative controls. Run actual loaded-code execution with overlapping publication, failure and reclamation on each qualified target; retain toolchain, sanitizer/race-tool coverage and observed invocation and disposal counts. See [Paper 25](25-deterministic-reclamation.html) and [Paper 35](35-translation-validation.html).
 
 The model and proposed experiments do not establish that any existing compiler or runtime implements these APIs. Fully AOT environments may require explicitly supported replacement boundaries or process-level rollout instead of dynamic code loading.
+
+## How rolling upgrades are done in practice
+
+- **Kubernetes Deployments** replace pods gradually. `maxSurge` and `maxUnavailable` default to 25%, and readiness probes gate each step. Old and new versions serve traffic at the same time throughout.
+- **Progressive delivery.** Argo Rollouts and Flagger shift traffic in steps and run automated analysis (error rate, latency) between steps, rolling back when a metric fails.
+- **Expand and contract.** Database schema changes are split into steps that each work with both versions: add the new column, write both, backfill, switch reads, then drop the old column. This is also called a parallel change.
+- **Message compatibility.** Protocol Buffers allow adding fields and forbid reusing field numbers. Avro and the Confluent Schema Registry check backward, forward or full compatibility before a schema is registered.
+- **Erlang relups** upgrade a running node in place ([Paper 69](69-rapid-actor-deployment.html)), but most BEAM teams use rolling restarts.
+
+A rolling actor upgrade in Atto combines these: both versions must be compatible on the wire and in storage while both run, and each step needs an automated gate.
 
 ## What would establish the claim?
 

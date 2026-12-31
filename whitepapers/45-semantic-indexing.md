@@ -7,7 +7,7 @@ description: "Text search finds spellings; a semantic index can track resolved s
 
 # Semantic Code Indexing and AI-Native Compiler Infrastructure
 
-**Technical Papers · Paper 45 · Version 0.4 · 11 December 2026**  
+**Technical Papers · Paper 45 · Version 0.5 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -27,112 +27,31 @@ Emit versioned facts from the compiler, retain certainty and coverage metadata, 
 
 A developer renames a function used by several modules. A text search finds spelling matches, but a semantic index distinguishes references bound to that function from unrelated symbols with the same spelling. The index must identify its source revision and resolution completeness. If a dependency changes, affected entries must be invalidated or marked stale before a refactoring tool relies on them.
 
-## Lexical versus semantic
+## How existing code-intelligence systems work
 
-Text matches and resolved symbol references answer different questions.
+- **LSIF and SCIP.** Microsoft's LSIF (2019) dumps language-server answers (definitions, references, hovers) into a graph file. Sourcegraph's SCIP (2022) replaced it with a Protocol Buffers format built around human-readable symbol strings, which makes indexes easier to merge across repositories.
+- **Kythe** (Google) and **Glean** (Meta) store facts produced by compiler-based indexers in a central store. Glean is queried with its own language, Angle, and serves code navigation for Meta's monorepo.
+- **Stack graphs** (GitHub) resolve names from source text with per-language rules and no build, trading precision for coverage.
+- **Incremental, query-based compilers.** rust-analyzer is built on Salsa, a framework of memoised queries that recomputes only what an edit invalidates. Roslyn exposes the C# compiler's own syntax trees and semantic model as an API.
 
-- **Design obligation:** Index declaration identity, scope, reference kind and source range where resolution succeeds.
-- **Failure mode:** Identical names in distinct scopes may be conflated.
-- **Proposed evaluation:** Use shadowed and overloaded names in fixtures.
+These systems differ in where the facts come from. Text-based indexers are fast but approximate. Compiler-based ones are precise but need a working build. Atto's index is produced by the compiler itself, and every fact records whether it is EXACT, MAY or UNKNOWN ([Paper 53](53-atto-index-rs.html)).
 
+## Design requirements
 
-## Symbol identity
-
-Stable identity must survive unrelated edits without conflating distinct definitions.
-
-- **Design obligation:** Specify the identity scheme and its limits across renames and revisions.
-- **Failure mode:** Line-number-only identities can change on harmless edits.
-- **Proposed evaluation:** Insert lines and compare identities and references.
-
-
-## Types
-
-Resolved types add context to definitions, calls and expressions.
-
-- **Design obligation:** Represent type parameters and unresolved or erroneous expressions explicitly.
-- **Failure mode:** A guessed type may be presented as compiler fact.
-- **Proposed evaluation:** Index both valid and invalid generic examples.
-
-
-## Ownership facts
-
-An index may expose compiler-derived move or borrow information where available.
-
-- **Design obligation:** Separate verified semantic facts from heuristic annotations.
-- **Failure mode:** A stale ownership result may misguide a refactoring.
-- **Proposed evaluation:** Change a move path and compare updated facts.
-
-
-## Dependency graph
-
-Modules and packages have semantic dependencies beyond file names.
-
-- **Design obligation:** Record resolved imports and relevant compiler configuration.
-- **Failure mode:** A transitive dependency change may leave cached facts stale.
-- **Proposed evaluation:** Modify an imported declaration and inspect invalidation.
-
-
-## Incremental updates
-
-An index should update affected regions while preserving unaffected information.
-
-- **Design obligation:** Use revisioned snapshots and dependency-aware invalidation.
-- **Failure mode:** Partial updates may combine facts from incompatible revisions.
-- **Proposed evaluation:** Compare incremental and clean index results.
-
-
-## Error recovery
-
-Editors often contain incomplete or invalid source.
-
-- **Design obligation:** Represent parse and resolution uncertainty instead of inventing missing definitions.
-- **Failure mode:** A tool may rename an unresolved token as if it were bound.
-- **Proposed evaluation:** Index incomplete expressions and inspect uncertainty.
-
-
-## Queries
-
-Tools need definitions, references, call relationships and possibly type or effect facts.
-
-- **Design obligation:** Specify query result shape, ordering and completeness status.
-- **Failure mode:** A partial result may be mistaken for all usages.
-- **Proposed evaluation:** Check query results against independently enumerated fixtures.
-
-
-## Refactoring
-
-Safe refactoring needs semantic identity and collision checks.
-
-- **Design obligation:** Validate candidate edits against the current source and compiler.
-- **Failure mode:** A rename can capture a name in another scope.
-- **Proposed evaluation:** Run rename collision and shadowing cases.
-
-
-## Privacy
-
-Source indexes may contain private code and paths.
-
-- **Design obligation:** Scope storage, export and access to authorized repositories.
-- **Failure mode:** A shared index may disclose symbols from a private dependency.
-- **Proposed evaluation:** Test access isolation and approved export behavior.
-
-
-## Performance
-
-Indexing trades latency, memory and completeness.
-
-- **Design obligation:** Measure cold indexing, incremental update and query latency separately.
-- **Failure mode:** A fast query may hide expensive full rebuilds.
-- **Proposed evaluation:** Benchmark small edits, broad changes and large dependency graphs.
-
-
-## Evidence
-
-An index is useful only within its resolved and tested scope.
-
-- **Design obligation:** Record producer version, schema, input revision and query conformance.
-- **Failure mode:** A source-level implementation does not prove released tooling works.
-- **Proposed evaluation:** Run end-to-end query and refactoring tests with exact receipts.
+| Area | Requirement | Failure it prevents | How to test |
+|---|---|---|---|
+| Lexical versus semantic | Index declaration identity, scope, reference kind and source range where resolution succeeds. | Identical names in distinct scopes may be conflated. | Use shadowed and overloaded names in fixtures. |
+| Symbol identity | Specify the identity scheme and its limits across renames and revisions. | Line-number-only identities can change on harmless edits. | Insert lines and compare identities and references. |
+| Types | Represent type parameters and unresolved or erroneous expressions explicitly. | A guessed type may be presented as compiler fact. | Index both valid and invalid generic examples. |
+| Ownership facts | Separate verified semantic facts from heuristic annotations. | A stale ownership result may misguide a refactoring. | Change a move path and compare updated facts. |
+| Dependency graph | Record resolved imports and relevant compiler configuration. | A transitive dependency change may leave cached facts stale. | Modify an imported declaration and inspect invalidation. |
+| Incremental updates | Use revisioned snapshots and dependency-aware invalidation. | Partial updates may combine facts from incompatible revisions. | Compare incremental and clean index results. |
+| Error recovery | Represent parse and resolution uncertainty instead of inventing missing definitions. | A tool may rename an unresolved token as if it were bound. | Index incomplete expressions and inspect uncertainty. |
+| Queries | Specify query result shape, ordering and completeness status. | A partial result may be mistaken for all usages. | Check query results against independently enumerated fixtures. |
+| Refactoring | Validate candidate edits against the current source and compiler. | A rename can capture a name in another scope. | Run rename collision and shadowing cases. |
+| Privacy | Scope storage, export and access to authorized repositories. | A shared index may disclose symbols from a private dependency. | Test access isolation and approved export behavior. |
+| Performance | Measure cold indexing, incremental update and query latency separately. | A fast query may hide expensive full rebuilds. | Benchmark small edits, broad changes and large dependency graphs. |
+| Evidence | Record producer version, schema, input revision and query conformance. | A source-level implementation does not prove released tooling works. | Run end-to-end query and refactoring tests with exact receipts. |
 
 ## Semantic graphs are revision-scoped evidence
 
@@ -166,14 +85,9 @@ Propose a test corpus with duplicate names, shadowing, overloads, missing import
 
 Measure initial indexing, edit latency, snapshot size, query time and context precision separately. A token-budgeted result must preserve essential provenance and truncation information. A useful benchmark measures accepted semantic edits and regressions, not merely fewer tokens sent to an agent. See [Paper 48](48-incremental-compilation.html), [Paper 53](53-atto-index-rs.html) and [Paper 44](44-ai-assisted-engineering.html).
 
-## Research acceptance boundary
+## Evidence status
 
-These are proposed design and evaluation requirements, not executed results. A report must identify workload, target, toolchain, source revision, expected outcomes and actual execution receipts. A result on one backend does not establish parity.
+Compare incremental and clean builds, source-bound fact parity and context precision; incomplete producers must expose gaps. No tests, benchmarks or proofs are reported in this paper. A result counts only with the exact source revision, target, toolchain and execution record, and a result on one backend does not establish another.
 
-## What would establish the claim?
+Related: [Paper 02](02-compiler-architecture.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
 
-Compare incremental and clean builds, source-bound fact parity and context precision; incomplete producers must expose gaps.
-
-**Evidence boundary:** No new tests, benchmarks or formal proofs are reported here. Backend support and production readiness require separate exact-revision receipts.
-
-Related foundation: [Paper 02](02-compiler-architecture.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).

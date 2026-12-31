@@ -36,7 +36,7 @@ Zig and Atto both reject hidden behaviour. In Zig every allocation goes through 
 | Use-after-free / double-free | Programmer's responsibility; debug checks | Rejected by ownership rules |
 | Who frees | Whoever holds the allocator | The owner; actor heaps reclaimed per actor |
 | Data races | Possible with threads | Actor isolation; transfer or immutable sharing only |
-| Errors | Error unions without payload | `Option`/`Result` values, `raise` and `panic`; `defer` runs on both |
+| Errors | Error unions without payload | `Option`/`Result` values, `raise` and `panic`; `defer` runs on `raise`, and on `panic` only outside an actor (a panicking actor is discarded whole) |
 | Compile-time code | `comptime` (same language) | Compile-time evaluation ([Paper 13](13-compile-time-programming.html)) |
 | Async | `std.Io` futures, I/O passed explicitly | `suspends` effect and structured tasks |
 | Overflow in release builds | Undefined in ReleaseFast | Defined by the operation (checked, wrapping or saturating) in every build ([Paper 34](34-safe-arithmetic.html)) |

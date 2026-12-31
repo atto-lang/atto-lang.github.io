@@ -7,7 +7,7 @@ description: "Recompiling everything wastes work; reusing stale semantic state i
 
 # Incremental Compilation and Intelligent Build Systems
 
-**Technical Papers · Paper 48 · Version 0.4 · 11 December 2026**  
+**Technical Papers · Paper 48 · Version 0.5 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -27,112 +27,31 @@ Fingerprint source, configuration, interfaces and analysis dependencies; invalid
 
 A module changes the default type argument of a public generic declaration. Its callers may require recompilation even though their source files are unchanged. An incremental compiler must detect semantic dependencies rather than relying only on timestamps. The resulting artifacts and diagnostics should match a clean build under the same documented inputs.
 
-## Build graph
+## How incremental builds work in practice
 
-Compilation consists of stages and dependencies with different invalidation scopes.
+- **Content-addressed build systems.** Bazel and Buck2 key every action by the hashes of its inputs and command line, so a result can be reused from a local or remote cache and shared between developers and CI. Buck2 (Meta, open-sourced in 2023, written in Rust) keeps a single incremental dependency graph in memory between builds.
+- **Incremental compilers.** rustc's incremental mode records a dependency graph of compiler queries and, after an edit, re-checks only the queries whose inputs changed (the "red-green" algorithm). rust-analyzer uses the Salsa framework for the same purpose. The Go toolchain caches compiled packages by content hash, so an unchanged package is never recompiled.
+- **Compiler caches.** ccache and sccache wrap a compiler and reuse object files when the preprocessed input and flags are unchanged. sccache can share a cache across machines.
+- **The limit is the unit of compilation.** A change to a widely imported definition still invalidates everything that depends on it. Languages with stable interfaces per module, where dependents see only the interface and not the body, recompile less.
 
-- **Design obligation:** Represent source, imports, compiler configuration and relevant generated artifacts.
-- **Failure mode:** A missing edge may reuse a stale result.
-- **Proposed evaluation:** Modify each input category and inspect affected stages.
+Atto's goal is incremental compilation by namespace and package, with interfaces that let a body change avoid recompiling dependents. The Rust compiler already reuses the front-end work of unchanged units when linking (rs #2326).
 
+## Design requirements
 
-## Content identity
-
-Timestamps alone do not uniquely identify inputs.
-
-- **Design obligation:** Use content identity and relevant semantic configuration in cache keys.
-- **Failure mode:** A changed file with preserved timestamp may evade invalidation.
-- **Proposed evaluation:** Change bytes while retaining timestamps in a fixture.
-
-
-## Module interfaces
-
-Public semantic changes can affect downstream modules without textual changes there.
-
-- **Design obligation:** Track exported interface and dependency identity separately from implementation details.
-- **Failure mode:** Changing a generic default may leave downstream specialization stale.
-- **Proposed evaluation:** Change a public default and compare clean builds.
-
-
-## Type checking
-
-Semantic facts depend on declarations and resolved imports.
-
-- **Design obligation:** Invalidate dependent queries when their inputs change.
-- **Failure mode:** A cached type may survive a changed declaration.
-- **Proposed evaluation:** Change type constraints and verify refreshed diagnostics.
-
-
-## Code generation
-
-Backend artifacts depend on target, optimization and toolchain settings.
-
-- **Design obligation:** Include target features and compiler identity in cache keys.
-- **Failure mode:** A binary built for one target may be reused incorrectly on another.
-- **Proposed evaluation:** Vary target flags and inspect artifact selection.
-
-
-## Compile-time evaluation
-
-Generated outputs can depend on approved compile-time inputs.
-
-- **Design obligation:** Track those dependencies and enforce deterministic input policy.
-- **Failure mode:** An ambient environment change can produce inconsistent cached results.
-- **Proposed evaluation:** Repeat builds with controlled environment differences.
-
-
-## Parallelism
-
-Independent build tasks may run concurrently.
-
-- **Design obligation:** Publish results atomically and use dependency-aware scheduling.
-- **Failure mode:** A reader may consume partially written cache data.
-- **Proposed evaluation:** Interrupt writers and test concurrent cache reads.
-
-
-## Remote caching
-
-Shared cache artifacts cross trust and machine boundaries.
-
-- **Design obligation:** Validate artifact identity, configuration and authorization before use.
-- **Failure mode:** A stale or incompatible cache entry can contaminate a build.
-- **Proposed evaluation:** Attempt to load incorrect target and digest entries in tests.
-
-
-## Diagnostics
-
-Incremental builds must preserve useful and correct diagnostics.
-
-- **Design obligation:** Invalidate stale errors and retain source mapping.
-- **Failure mode:** A fixed error may remain displayed or a new error may be hidden.
-- **Proposed evaluation:** Edit invalid code into valid code and reverse the change.
-
-
-## Reproducibility
-
-Determinism depends on declared inputs and build contract.
-
-- **Design obligation:** Compare semantic outputs and reproducible bytes where required.
-- **Failure mode:** An undocumented timestamp may defeat byte reproducibility.
-- **Proposed evaluation:** Run independent clean builds and explain permitted differences.
-
-
-## Performance
-
-Incremental compilation trades cache size and invalidation precision against latency.
-
-- **Design obligation:** Measure clean build, no-change build, local edit and interface change separately.
-- **Failure mode:** A fast no-change build says little about realistic edits.
-- **Proposed evaluation:** Use a representative edit distribution and record memory and cache size.
-
-
-## Evidence
-
-A build cache needs correctness tests as well as timing results.
-
-- **Design obligation:** Compare clean and incremental diagnostics, artifacts and executed guest behavior.
-- **Failure mode:** A cache hit rate does not demonstrate correctness.
-- **Proposed evaluation:** Publish input revisions, toolchains and independent result comparisons.
+| Area | Requirement | Failure it prevents | How to test |
+|---|---|---|---|
+| Build graph | Represent source, imports, compiler configuration and relevant generated artifacts. | A missing edge may reuse a stale result. | Modify each input category and inspect affected stages. |
+| Content identity | Use content identity and relevant semantic configuration in cache keys. | A changed file with preserved timestamp may evade invalidation. | Change bytes while retaining timestamps in a fixture. |
+| Module interfaces | Track exported interface and dependency identity separately from implementation details. | Changing a generic default may leave downstream specialization stale. | Change a public default and compare clean builds. |
+| Type checking | Invalidate dependent queries when their inputs change. | A cached type may survive a changed declaration. | Change type constraints and verify refreshed diagnostics. |
+| Code generation | Include target features and compiler identity in cache keys. | A binary built for one target may be reused incorrectly on another. | Vary target flags and inspect artifact selection. |
+| Compile-time evaluation | Track those dependencies and enforce deterministic input policy. | An ambient environment change can produce inconsistent cached results. | Repeat builds with controlled environment differences. |
+| Parallelism | Publish results atomically and use dependency-aware scheduling. | A reader may consume partially written cache data. | Interrupt writers and test concurrent cache reads. |
+| Remote caching | Validate artifact identity, configuration and authorization before use. | A stale or incompatible cache entry can contaminate a build. | Attempt to load incorrect target and digest entries in tests. |
+| Diagnostics | Invalidate stale errors and retain source mapping. | A fixed error may remain displayed or a new error may be hidden. | Edit invalid code into valid code and reverse the change. |
+| Reproducibility | Compare semantic outputs and reproducible bytes where required. | An undocumented timestamp may defeat byte reproducibility. | Run independent clean builds and explain permitted differences. |
+| Performance | Measure clean build, no-change build, local edit and interface change separately. | A fast no-change build says little about realistic edits. | Use a representative edit distribution and record memory and cache size. |
+| Evidence | Compare clean and incremental diagnostics, artifacts and executed guest behavior. | A cache hit rate does not demonstrate correctness. | Publish input revisions, toolchains and independent result comparisons. |
 
 ## A dependency graph of semantic queries
 
@@ -173,14 +92,9 @@ Proposed tests include renamed and removed declarations, generic defaults, negat
 
 Measure clean builds, no-change builds, leaf edits, interface edits and broad toolchain changes with the same workload. Report invalidated query count, latency distributions, peak memory, cache size, remote transfer and verification overhead. The [pinned compiler/runtime draft](https://github.com/atto-lang/atto-language-specs.md/blob/17056c6719e852f1cf3be8b868bf536915c7af14/spec/compiler-runtime-contract.md) provides a portable design baseline, not a completed incremental compiler. Each actual backend requires its own exact-revision evidence.
 
-## Research acceptance boundary
+## Evidence status
 
-These are proposed design and evaluation requirements, not executed results. A report must identify workload, target, toolchain, source revision, expected outcomes and actual execution receipts. A result on one backend does not establish parity.
+Compare incremental results with clean builds after edits, deletions, cycles and configuration changes. No tests, benchmarks or proofs are reported in this paper. A result counts only with the exact source revision, target, toolchain and execution record, and a result on one backend does not establish another.
 
-## What would establish the claim?
+Related: [Paper 02](02-compiler-architecture.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
 
-Compare incremental results with clean builds after edits, deletions, cycles and configuration changes.
-
-**Evidence boundary:** No new tests, benchmarks or formal proofs are reported here. Backend support and production readiness require separate exact-revision receipts.
-
-Related foundation: [Paper 02](02-compiler-architecture.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).

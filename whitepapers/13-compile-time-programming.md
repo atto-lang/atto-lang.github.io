@@ -7,7 +7,7 @@ description: "AOT does not mean giving up abstraction. Specialization and explic
 
 # Generics, Macros and Compile-Time Programming
 
-**Technical Papers · Paper 13 · Version 0.4 · 11 December 2026**  
+**Technical Papers · Paper 13 · Version 0.5 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -27,112 +27,32 @@ Specify hygiene, expansion limits, stable diagnostics and deterministic speciali
 
 Consider a generic fixed-size buffer whose element type and capacity are compile-time arguments. The compiler validates both before specializing a representation. A generated expression must still pass the ordinary type and ownership checker. A compile-time program that attempts unbounded recursion or unavailable I/O should fail with a diagnostic rather than silently extending compiler authority.
 
-## Generic parameters
+## How other languages do compile-time programming
 
-Generics abstract over types or other explicitly supported parameters.
+- **C++ templates** are instantiated per type argument (monomorphisation). `constexpr`/`consteval` functions run at compile time under the language's constant-evaluation rules, and C++26 adds static reflection (P2996) for generating code from types. Template errors are reported after substitution, which is why concepts (C++20) were added to check constraints up front.
+- **Rust** monomorphises generics and checks trait bounds before instantiation. `macro_rules!` macros are partially hygienic. Procedural macros are ordinary compiled Rust code with no sandbox: they can read files or call the network during a build, which is a known supply-chain risk.
+- **Zig** runs ordinary Zig code at compile time (`comptime`). It stops runaway evaluation with a branch quota: 1,000 backward branches by default, raised with `@setEvalBranchQuota`. That is an explicit compile-time budget of the kind this paper proposes.
+- **Go** (since 1.18) does not fully monomorphise. It generates one copy of generic code per *GC shape* (types with the same memory layout class) and passes a dictionary for the rest. This trades some speed for smaller binaries and faster builds.
+- **Swift** compiles generics once, passing *witness tables* (dictionaries of type operations), and specialises as an optimisation when the types are known. This is how Swift keeps generic code ABI-stable across library versions.
 
-- **Design obligation:** Validate kinds, constraints and argument arity before specialization.
-- **Failure mode:** An invalid substitution can defer an error until backend lowering.
-- **Proposed evaluation:** Test valid and invalid instantiations with source diagnostics.
+These designs differ on three choices: when constraints are checked, how instances are shared, and whether compile-time code may touch the outside world. Atto's direction is checked constraints, deterministic specialisation keyed by resolved identity, and compile-time code without ambient I/O.
 
+## Design requirements
 
-## Defaults
-
-Default generic arguments can depend on preceding arguments if specified.
-
-- **Design obligation:** Resolve dependencies in a deterministic order and reject cycles.
-- **Failure mode:** A default may refer to an unavailable or recursively defined parameter.
-- **Proposed evaluation:** Test explicit overrides, dependencies and cyclic defaults.
-
-
-## Monomorphization
-
-Specializing generics may produce distinct machine-level instances.
-
-- **Design obligation:** Define instance identity and cache keys from semantic arguments.
-- **Failure mode:** Duplicate specialization may inflate code or produce inconsistent symbols.
-- **Proposed evaluation:** Measure code size and verify equivalent instantiations are reused where legal.
-
-
-## Compile-time evaluation
-
-Some expressions may be evaluated before guest execution.
-
-- **Design obligation:** Restrict inputs and effects according to a documented compile-time contract.
-- **Failure mode:** Using host time or ambient environment can make builds non-reproducible.
-- **Proposed evaluation:** Repeat builds with varied unrelated host state.
-
-
-## Resource budgets
-
-Compile-time computation consumes compiler time and memory.
-
-- **Design obligation:** Bound recursion, steps, allocations and generated output with diagnostics.
-- **Failure mode:** A small source can otherwise trigger excessive expansion.
-- **Proposed evaluation:** Test limits and deterministic failure behavior.
-
-
-## Macros
-
-Syntactic generation is distinct from typed compile-time computation.
-
-- **Design obligation:** Specify expansion order, accepted inputs and generated source mapping before claiming support.
-- **Failure mode:** Unrestricted textual substitution may capture unintended names.
-- **Proposed evaluation:** Use nested scopes and deliberate name collisions in tests.
-
-
-## Hygiene
-
-Generated bindings should have well-defined name-resolution behavior.
-
-- **Design obligation:** Track generated identities or explicit capture where the macro contract allows it.
-- **Failure mode:** An expansion may accidentally change the meaning of a user variable.
-- **Proposed evaluation:** Check equivalent programs with renamed local identifiers.
-
-
-## Diagnostics
-
-Errors in generated code need useful source provenance.
-
-- **Design obligation:** Maintain expansion traces and distinguish original and generated locations.
-- **Failure mode:** A diagnostic can point only to inaccessible generated text.
-- **Proposed evaluation:** Trigger type and ownership errors inside expansions.
-
-
-## Ownership
-
-Generated code must obey the same ownership rules as handwritten code.
-
-- **Design obligation:** Run semantic checks after substitution and expansion.
-- **Failure mode:** Compile-time generation must not bypass move or borrow restrictions.
-- **Proposed evaluation:** Generate both valid transfers and invalid alias cases.
-
-
-## Arithmetic
-
-Constant folding must match the specified target-independent numeric contract.
-
-- **Design obligation:** Use checked evaluation and defined conversions where required.
-- **Failure mode:** Host integer overflow may disagree with guest behavior.
-- **Proposed evaluation:** Compare compile-time and runtime boundary results.
-
-
-## Caching
-
-A reusable compile-time result depends on source, arguments and approved inputs.
-
-- **Design obligation:** Include semantic dependency identity in cache keys and invalidate on changes.
-- **Failure mode:** Stale cached expansion can conceal changed constraints.
-- **Proposed evaluation:** Modify a transitive dependency and compare clean and incremental builds.
-
-
-## Evidence
-
-Generic, macro and evaluator support can differ by backend.
-
-- **Design obligation:** Require source diagnostics and executed specialization fixtures separately.
-- **Failure mode:** Parsing an expansion does not prove correct generated guest behavior.
-- **Proposed evaluation:** Publish exact compiler receipts and unsupported cases.
+| Area | Requirement | Failure it prevents | How to test |
+|---|---|---|---|
+| Generic parameters | Validate kinds, constraints and argument arity before specialization. | An invalid substitution can defer an error until backend lowering. | Test valid and invalid instantiations with source diagnostics. |
+| Defaults | Resolve dependencies in a deterministic order and reject cycles. | A default may refer to an unavailable or recursively defined parameter. | Test explicit overrides, dependencies and cyclic defaults. |
+| Monomorphization | Define instance identity and cache keys from semantic arguments. | Duplicate specialization may inflate code or produce inconsistent symbols. | Measure code size and verify equivalent instantiations are reused where legal. |
+| Compile-time evaluation | Restrict inputs and effects according to a documented compile-time contract. | Using host time or ambient environment can make builds non-reproducible. | Repeat builds with varied unrelated host state. |
+| Resource budgets | Bound recursion, steps, allocations and generated output with diagnostics. | A small source can otherwise trigger excessive expansion. | Test limits and deterministic failure behavior. |
+| Macros | Specify expansion order, accepted inputs and generated source mapping before claiming support. | Unrestricted textual substitution may capture unintended names. | Use nested scopes and deliberate name collisions in tests. |
+| Hygiene | Track generated identities or explicit capture where the macro contract allows it. | An expansion may accidentally change the meaning of a user variable. | Check equivalent programs with renamed local identifiers. |
+| Diagnostics | Maintain expansion traces and distinguish original and generated locations. | A diagnostic can point only to inaccessible generated text. | Trigger type and ownership errors inside expansions. |
+| Ownership | Run semantic checks after substitution and expansion. | Compile-time generation must not bypass move or borrow restrictions. | Generate both valid transfers and invalid alias cases. |
+| Arithmetic | Use checked evaluation and defined conversions where required. | Host integer overflow may disagree with guest behavior. | Compare compile-time and runtime boundary results. |
+| Caching | Include semantic dependency identity in cache keys and invalidate on changes. | Stale cached expansion can conceal changed constraints. | Modify a transitive dependency and compare clean and incremental builds. |
+| Evidence | Require source diagnostics and executed specialization fixtures separately. | Parsing an expansion does not prove correct generated guest behavior. | Publish exact compiler receipts and unsupported cases. |
 
 ## Specialization as a semantic transformation
 
@@ -170,14 +90,9 @@ Exercise equivalent explicit and defaulted instantiations, named-argument reorde
 
 Measure compile latency, number of distinct instances, artifact size, peak compiler memory and actual guest behavior across declared targets. Distinguish unsupported macros or dynamic features from supported generic abstraction. A target does not acquire a runtime JIT merely because its compiler evaluates a restricted expression at build time. See [Paper 29](29-escape-analysis.html) and [Paper 34](34-safe-arithmetic.html). No new macro system, syntax or backend support is asserted here.
 
-## Research acceptance boundary
+## Evidence status
 
-These are proposed design and evaluation requirements, not executed results. A report must identify workload, target, toolchain, source revision, expected outcomes and actual execution receipts. A result on one backend does not establish parity.
+Test expansion reproducibility, type soundness, code size and compile-time budgets. No tests, benchmarks or proofs are reported in this paper. A result counts only with the exact source revision, target, toolchain and execution record, and a result on one backend does not establish another.
 
-## What would establish the claim?
+Related: [Paper 05](05-portable-aot-and-backends.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
 
-Test expansion reproducibility, type soundness, code size and compile-time budgets.
-
-**Evidence boundary:** No new tests, benchmarks or formal proofs are reported here. Backend support and production readiness require separate exact-revision receipts.
-
-Related foundation: [Paper 05](05-portable-aot-and-backends.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).

@@ -7,7 +7,7 @@ description: "Local databases can avoid a remote round trip for state that belon
 
 # Embedded Databases and Actor-Owned Persistent State
 
-**Technical Papers · Paper 50 · Version 0.4 · 11 December 2026**  
+**Technical Papers · Paper 50 · Version 0.5 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -27,112 +27,31 @@ A SQLite-backed actor can use transactions and snapshots; in-memory state is not
 
 An embedded database stores the state of a durable inventory actor and an operation ledger. The actor serializes conflicting commands, but storage can still fail between writes. If the actor acknowledges a reservation as durable, its state and deduplication outcome must survive the specified failure model. An embedded database is an integration choice, not proof of actor-level transaction semantics.
 
-## Storage ownership
+## How embedded storage engines behave
 
-An actor can own a logical state partition while a database manages physical pages.
+- **SQLite WAL mode** allows readers to run concurrently with one writer and appends changes to a write-ahead log that is checkpointed into the database. With `synchronous=FULL` a committed transaction survives power loss. With `synchronous=NORMAL` in WAL mode the database stays consistent, but the last transactions before a power loss may be rolled back.
+- **LMDB** is a copy-on-write B+ tree in a memory-mapped file. It has one writer at a time, and readers never block. Long-lived read transactions keep old pages from being reused, so the file grows.
+- **RocksDB** is a log-structured merge tree. It writes to a WAL and an in-memory table, then flushes and compacts sorted files in the background. When compaction falls behind it slows or stops writes (write stalls), which applications see as latency spikes.
+- **Crash consistency is easy to get wrong.** Pillai et al. (*All File Systems Are Not Created Equal*, OSDI 2014) found 60 crash-consistency bugs in 11 widely used applications and libraries, including databases and version-control systems. In 2018 PostgreSQL found that a failed `fsync` on Linux can clear the error, so a retry falsely appears to succeed ("fsyncgate"). PostgreSQL now stops with an error (PANIC) instead of retrying.
 
-- **Design obligation:** Define permitted access and transaction boundaries explicitly.
-- **Failure mode:** Multiple actors may bypass ownership by writing the same table directly.
-- **Proposed evaluation:** Test conflicting access through approved interfaces.
+Actor-owned state on an embedded store therefore needs an explicit durability level per write and a power-loss test, not just a successful commit call.
 
+## Design requirements
 
-## Transactions
-
-An atomic transaction groups specified state changes.
-
-- **Design obligation:** Commit state and operation ledger together when durability requires it.
-- **Failure mode:** Separate commits can leave a result without corresponding state.
-- **Proposed evaluation:** Inject failure between intended updates.
-
-
-## Durability
-
-Storage acknowledgement depends on journal and synchronization configuration.
-
-- **Design obligation:** Define the failure classes a durable acknowledgement covers.
-- **Failure mode:** A successful API return may not survive power loss under weaker settings.
-- **Proposed evaluation:** Run supported crash and recovery tests with documented configuration.
-
-
-## Concurrency
-
-Embedded engines may support different reader and writer concurrency patterns.
-
-- **Design obligation:** Choose actor placement and connection policy consistent with the engine.
-- **Failure mode:** A blocking writer can stall unrelated actors.
-- **Proposed evaluation:** Measure concurrent read/write workload and queue delay.
-
-
-## Schema evolution
-
-Persistent state can outlive the version of code that wrote it.
-
-- **Design obligation:** Version schemas and validate migrations before authority activation.
-- **Failure mode:** A new actor may fail to interpret existing state.
-- **Proposed evaluation:** Restore historical fixtures and test failed migrations.
-
-
-## Snapshots
-
-Snapshots can reduce recovery or support consistent reads.
-
-- **Design obligation:** Record snapshot identity, transaction position and retention requirements.
-- **Failure mode:** A snapshot taken during a partial update may be inconsistent.
-- **Proposed evaluation:** Compare restored snapshot plus replay with committed history.
-
-
-## Deduplication
-
-Retries may occur after process restart or lost response.
-
-- **Design obligation:** Persist operation IDs and prior outcomes with required effects.
-- **Failure mode:** Volatile deduplication can permit duplicate reservations.
-- **Proposed evaluation:** Crash after commit and replay original operation identity.
-
-
-## I/O scheduling
-
-Storage calls may block or complete asynchronously depending on adapter.
-
-- **Design obligation:** Keep blocking work within an appropriate execution context and resource budget.
-- **Failure mode:** A long database operation may monopolize a worker.
-- **Proposed evaluation:** Inject slow storage and observe unrelated actor latency.
-
-
-## Resource limits
-
-Storage size, write amplification and cache memory require budgets.
-
-- **Design obligation:** Bound pending writes and define behavior on disk or memory exhaustion.
-- **Failure mode:** An unbounded queue can grow while the device is full.
-- **Proposed evaluation:** Exhaust storage in a controlled fixture and inspect rejection.
-
-
-## Recovery
-
-Crash recovery may require journal replay and reconciliation of pending effects.
-
-- **Design obligation:** Verify database state before reopening actor admission.
-- **Failure mode:** A partially restored actor may accept conflicting commands.
-- **Proposed evaluation:** Interrupt restore and verify no premature readiness.
-
-
-## Operational portability
-
-Database engines and filesystems differ in capabilities and failure behavior.
-
-- **Design obligation:** Separate portable state contracts from target adapter guarantees.
-- **Failure mode:** An in-memory test may conceal filesystem durability gaps.
-- **Proposed evaluation:** Run actual storage integration on supported targets.
-
-
-## Evidence
-
-Actor state persistence needs guest, storage and fault-model receipts.
-
-- **Design obligation:** Record engine version, configuration, exact revisions and observed histories.
-- **Failure mode:** A successful host database unit test does not prove durable AttoLang behavior.
-- **Proposed evaluation:** Test commit, crash, restart, replay and invalid state on each claimed target.
+| Area | Requirement | Failure it prevents | How to test |
+|---|---|---|---|
+| Storage ownership | Define permitted access and transaction boundaries explicitly. | Multiple actors may bypass ownership by writing the same table directly. | Test conflicting access through approved interfaces. |
+| Transactions | Commit state and operation ledger together when durability requires it. | Separate commits can leave a result without corresponding state. | Inject failure between intended updates. |
+| Durability | Define the failure classes a durable acknowledgement covers. | A successful API return may not survive power loss under weaker settings. | Run supported crash and recovery tests with documented configuration. |
+| Concurrency | Choose actor placement and connection policy consistent with the engine. | A blocking writer can stall unrelated actors. | Measure concurrent read/write workload and queue delay. |
+| Schema evolution | Version schemas and validate migrations before authority activation. | A new actor may fail to interpret existing state. | Restore historical fixtures and test failed migrations. |
+| Snapshots | Record snapshot identity, transaction position and retention requirements. | A snapshot taken during a partial update may be inconsistent. | Compare restored snapshot plus replay with committed history. |
+| Deduplication | Persist operation IDs and prior outcomes with required effects. | Volatile deduplication can permit duplicate reservations. | Crash after commit and replay original operation identity. |
+| I/O scheduling | Keep blocking work within an appropriate execution context and resource budget. | A long database operation may monopolize a worker. | Inject slow storage and observe unrelated actor latency. |
+| Resource limits | Bound pending writes and define behavior on disk or memory exhaustion. | An unbounded queue can grow while the device is full. | Exhaust storage in a controlled fixture and inspect rejection. |
+| Recovery | Verify database state before reopening actor admission. | A partially restored actor may accept conflicting commands. | Interrupt restore and verify no premature readiness. |
+| Operational portability | Separate portable state contracts from target adapter guarantees. | An in-memory test may conceal filesystem durability gaps. | Run actual storage integration on supported targets. |
+| Evidence | Record engine version, configuration, exact revisions and observed histories. | A successful host database unit test does not prove durable AttoLang behavior. | Test commit, crash, restart, replay and invalid state on each claimed target. |
 
 ## Transaction boundaries and persistent ownership
 
@@ -170,14 +89,9 @@ Model two operations, a state row, a deduplication ledger, two activation epochs
 
 Execute the actual storage-backed guest with exact engine, adapter and platform revisions. Test process termination at controlled persistence boundaries, busy/lock handling, full disk in an isolated fixture, schema rollback where supported, snapshot restoration and delayed old writes. Record transaction latency, checkpoint and journal growth, recovery time, acknowledged-data loss, queue pressure and the storage configuration. A host SQLite unit test may validate a reference algorithm but cannot establish a compiled guest's persistence behavior or power-loss durability. The [virtual actor candidate contract](https://github.com/atto-lang/atto-language-specs.md/blob/17056c6719e852f1cf3be8b868bf536915c7af14/spec/state-containers-and-virtual-actors.md) is a design reference. See [Paper 18](18-distributed-state.html) and [Paper 19](19-event-sourcing-cqrs.html).
 
-## Research acceptance boundary
+## Evidence status
 
-These are proposed design and evaluation requirements, not executed results. A report must identify workload, target, toolchain, source revision, expected outcomes and actual execution receipts. A result on one backend does not establish parity.
+Test crashes, busy handling, replay, schema migration and conflicting replicas; do not claim automatic sync already exists. No tests, benchmarks or proofs are reported in this paper. A result counts only with the exact source revision, target, toolchain and execution record, and a result on one backend does not establish another.
 
-## What would establish the claim?
+Related: [Paper 08](08-durable-actors-and-hot-upgrades.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
 
-Test crashes, busy handling, replay, schema migration and conflicting replicas; do not claim automatic sync already exists.
-
-**Evidence boundary:** No new tests, benchmarks or formal proofs are reported here. Backend support and production readiness require separate exact-revision receipts.
-
-Related foundation: [Paper 08](08-durable-actors-and-hot-upgrades.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).

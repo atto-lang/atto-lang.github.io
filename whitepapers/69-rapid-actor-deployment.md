@@ -7,8 +7,8 @@ description: "How atto deploy ships one actor into running processes: what Erlan
 
 # Rapid Deployment Through Hot-Swappable Actors
 
-**Technical Papers · Paper 69 · Version 0.4 · 12 December 2026**  
-**Status:** Design proposal for the `atto deploy` command. Nothing described here is implemented on any backend yet; the prior-art sections describe other systems as documented by their maintainers.
+**Technical Papers · Paper 69 · Version 0.6 · 31 December 2026**  
+**Status:** Partly implemented. `atto deploy` can load, ramp, promote and roll back an actor version in one running LLVM process. The runtime underneath it (versioned code routes, canary cohorts, state migration, automatic canary control and operation receipts) is tested in one process on the LLVM, Java and .NET backends. Building and signing artifacts, rollout across processes and durable receipts are not implemented yet. See [Implementation status](#implementation-status-december-2026). The prior-art sections describe other systems as documented by their maintainers.
 
 ## Summary
 
@@ -21,9 +21,53 @@ Erlang/OTP has offered in-process code replacement for decades, and Facebook ran
   <figcaption>A process is a base build plus an ordered manifest of actor overlays. The canary runs inside the existing process. <a href="/whitepapers/assets/69-rapid-actor-deployment.svg" aria-label="Open full-size diagram for paper 69">Open full-size diagram (SVG)</a></figcaption>
 </figure>
 
+## Implementation status (December 2026)
+
+The portable rules are written once in Atto, in the shared standard library (`atto-common-source`), and every backend checks itself against the same test vectors:
+
+- `stdlib/core/deploy_route.atto` assigns keys to versions with `splitmix64(key ^ salt) mod 10000`, in basis points, and uses a routing epoch for compare-and-swap (#318, vectors in `contracts/v1/hot-deploy/`).
+- `stdlib/core/canary_control.atto` holds the automatic promote and roll-back rules (#515, 4,608 vectors).
+- `stdlib/core/deploy_receipt.atto` handles operation IDs and receipts, so a controller that lost a reply can find out what happened (#579, 610 vectors).
+- The supervisor/child boundary is an explicit state machine (#517).
+
+What runs today, in a single process:
+
+| Backend | Implemented | Main PRs |
+|---|---|---|
+| LLVM (native) | Per-type ABI descriptor; code route switched at the next turn; leases on old code; canary cohorts; supervisor restart onto the routed version; derived state migration with a byte budget; automatic canary controller; operation receipts; image loading only when its SHA-256 matches the expected digest; `on_start` once per incarnation (restart runs it again, upgrade and rollback do not) | llvm #2145, #2146, #2254, #2492, #2514, #2660, #2664, #2671 |
+| Java | Code route for compiled source actors with derived migration; canary cohorts over real `.atto` guests; automatic canary controller; operation receipts | java #3934, #3947, #4078, #4083 |
+| .NET | Code route over adopt/migrate; canary cohorts; hot upgrade between `.atto` actor versions linked ahead of time; automatic canary controller; operation receipts | net #1263, #1265, #1273, #1276, #1350, #1351 |
+| Rust, Cranelift | Compile-time upgrade check only (rs #2453; Cranelift #1204, library only). No live upgrade. General actor lowering is in draft (cranelift #1205, llvm #2665) | — |
+
+The compiler-side check (CBC21, atto-spec #680) compares the old and new state manifests before anything is staged. It is merged on LLVM (#2508), Java (#3953), .NET (#1349), Rust (#2453) and Cranelift (#1204, library only). LLVM, Java and Rust give the same verdicts on a shared set of test changes. .NET and Cranelift have each been checked against their own runtime. Some changes are refused at staging: a new field that only the candidate's `on_start` would assign is one (LLVM #2671, Java #4097). Upgrades that change the state layout are promote-all or abort-before-routing (status 9, `ROLLBACK_UNAVAILABLE`), with no partial canary, because rolling back would need a reverse migrator.
+
+On LLVM, an operator can drive this from another process (llvm #2687, atto-deploy.rs #9, atto-cli #93). The host program opens a Unix socket that only its own user can reach, and the commands go through it:
+
+```text
+$ export ATTO_DEPLOY_SOCKET=/run/user/1000/quotes/deploy.sock
+$ atto deploy stage   --cohort quotes --image quotes-v2.so --sha256 7be1…   # loaded, no traffic
+$ atto deploy traffic --cohort quotes --percent 10                          # 10% of the actors
+$ atto deploy traffic --cohort quotes --percent 100
+$ atto deploy promote --cohort quotes                                       # or: rollback, then abort
+```
+
+Every change carries an operation ID and the routing epoch it was based on. If a reply is lost, the command sends the same request again under the same ID, and the process does not run it twice. If no reply ever arrives, the command exits with status 3 and prints the ID, and `atto deploy receipt` then shows what happened.
+
+The test for this runs 48 actors in one process that keeps its PID throughout. It deploys a good version and promotes it, refuses a partial rollout of a layout change, and rolls back a version that gives wrong answers after it reaches 10% of the actors. It also drops replies on purpose. It checks function only, not speed or load.
+
+Not implemented yet:
+
+- The command form in Section 1, which builds, checks, signs and pushes from a service name. Today the operator supplies a compiled image and its digest.
+- Rollout across more than one process.
+- A promoted version that survives a restart. A restarted process runs its base build again, and its receipts are gone.
+- The control socket on Java and .NET, and the automatic canary controller through the socket.
+- Java Native Image.
+- Compiled .NET actors that crash or restart mid-rollout.
+- Certification of any backend against the UPGRADE-01..06 conformance cases.
+
 ## 1. What `atto deploy` does
 
-Suppose a pull request changes only the `Pricing` actor in a checkout service. Production runs 12 processes of that service, all built from commit `a91c0e2`. (All hashes and output below are illustrative.)
+Suppose a pull request changes only the `Pricing` actor in a checkout service. Production runs 12 processes of that service, all built from commit `a91c0e2`. (This is the target design. The hashes and output are illustrative, and [Implementation status](#implementation-status-december-2026) shows the commands that exist today.)
 
 ```text
 $ atto deploy pricing --service checkout --env prod --ramp 1%
@@ -88,7 +132,7 @@ No process restarts. Connections, caches and the other actors keep running.
 ## 3. Rules `atto deploy` takes from this
 
 1. **Switch only at message boundaries.** Erlang and livepatch never rewrite a running frame. An actor between turns has no frames of its own code on any stack, which makes the turn boundary a natural safe point. Turns that are suspended in `await` either finish on the old version or are drained before the switch.
-2. **At most two versions of an actor type per process.** Erlang and Cloudflare both cap it. A third deploy of the same actor waits until one of the two existing versions has been retired.
+2. **At most two versions per deployment cohort.** Erlang and Cloudflare both cap it. A third deploy of the same cohort waits until one of the two existing versions has been retired (atto-spec #662).
 3. **One version per stateful identity.** As with Durable Objects and Orleans, a given actor identity runs exactly one version at a time. Moving it to another version is a fenced handover (Section 6). It is never a per-message coin toss.
 4. **Long-running work is pinned.** As with Temporal, durable workflows and long sagas stay on the version they started with unless their type is declared upgradeable at a defined checkpoint.
 5. **The manifest is cumulative.** As with livepatch atomic replace and Erlang releases, every deploy writes a complete manifest of the process, not a delta (Section 4).
@@ -130,7 +174,7 @@ The artifact contains its own interface description: message protocols provided 
 | Runtime ABI | Artifact ABI equals the base runtime ABI | Ordinary release (new process) |
 | Messages it receives | Every message an existing caller can send is still accepted with the same meaning; new fields are optional with defaults | Refused, or deploy the callers first |
 | Messages it sends | Every message the new version sends is accepted by the version of the receiver in the manifest | Refused, or deploy the receiver first |
-| State schema | Unchanged, or a typed `migrate(old) -> new` function is present, and the old version can still read what the new one writes during the rollback window | Refused |
+| State schema | Unchanged, or the compiler can derive the migration: fields kept with the same name and type, new fields with declared initializers. Renamed, retyped or removed fields need an explicit handler | Refused. A layout change with no reverse migrator is promote-all or abort-before-routing (`ROLLBACK_UNAVAILABLE`) |
 | Shared types | Any type that crosses the actor boundary has the same layout digest on both sides; otherwise it is copied through the message codec | Refused |
 | Supervisor control protocol | Child and supervisor share a control protocol version | Refused, or deploy the supervisor first |
 | Capabilities and FFI | No new capability or native library beyond the policy; no FFI library change | Refused, or ordinary release |
@@ -141,7 +185,7 @@ These checks are structural. They cannot see a change from cents to dollars, dif
 
 ## 6. Routing, handover and rollback
 
-**Stateless actors.** The router hashes a stable key (tenant, session or request key) together with the rollout ID into 10,000 buckets and sends buckets below the threshold to the candidate. A 1% ramp is 1% of keys. Traffic volume per key varies, so the router reports the request share it actually measured, per version. Changing the threshold publishes a new routing epoch, and rollback is the same operation with the threshold at 0.
+**Stateless actors.** The router hashes a stable key (tenant, session or request key) with a per-rollout salt into 10,000 buckets (`splitmix64(key ^ salt) mod 10000`, in the shared vectors) and sends buckets below the threshold to the candidate. A 1% ramp is 1% of keys. Traffic volume per key varies, so the router reports the request share it actually measured, per version. Changing the threshold publishes a new routing epoch, and rollback is the same operation with the threshold at 0.
 
 **Stateful actors.** A ramp assigns actor *identities* to the candidate, and an identity stays assigned while the ramp only increases (the Durable Objects rule). Moving one identity from version A to version B is a handover:
 
@@ -174,14 +218,14 @@ Every trace span and log record includes the artifact digest and activation gene
 
 ## 9. Backend support
 
-Each Atto backend uses a different loading mechanism, and not all of them can support `atto deploy`. The table shows the expected mechanism, not current support.
+Each Atto backend uses a different loading mechanism, and not all of them can support `atto deploy`. The table shows the mechanism; [Implementation status](#implementation-status-december-2026) shows what works today. Loading at runtime is limited to trusted actor images compiled ahead of time (spec chapter 27). There is no JIT or interpreter fallback, and tenant code is never loaded into the host process.
 
 | Backend | Expected mechanism | Main constraint |
 |---|---|---|
 | Java (JVM) | One class loader per artifact | Unloading depends on the loader becoming unreachable |
 | .NET (JIT) | One collectible `AssemblyLoadContext` per artifact | Unloading is cooperative and easily blocked |
-| .NET NativeAOT | Not supported | Cannot load new code; use an ordinary release |
-| LLVM (native) | `dlopen` of a position-independent artifact with private symbols | Unsafe to `dlclose` while anything references its code; retained by default |
+| .NET NativeAOT | Switch between actor versions linked into the binary ahead of time (net #1276, tested in #1354) | Cannot load new code, so a version not in the binary needs an ordinary release |
+| LLVM (native) | `dlopen` of a position-independent artifact with private symbols, only after its SHA-256 matches the expected digest (llvm #2664) | Unsafe to `dlclose` while a lease or frame references its code; retained by default |
 | Wasm | New module instance with explicit imports | Easiest isolation; memory is per instance, so state crossing instances is copied |
 | Static embedded / hard real-time | Not supported | No dynamic code loading; ship prelinked alternatives or reflash |
 
@@ -196,7 +240,7 @@ Each backend that claims `atto deploy` support should provide recorded evidence 
 - **Correctness under failure.** Crashes injected at each handover step, a controller lost mid-deploy, concurrent deploys, stale-generation writes, incompatible schema changes, irreversible effects, and a process restarted from base plus manifest.
 - **Memory.** Code and heap growth across repeated deploys, and confirmation that retired artifacts are actually unloaded or reported as retained.
 
-Each result should record the exact source commit, artifact digests, manifest composition ID, toolchain and target. None of these measurements exist yet.
+Each result should record the exact source commit, artifact digests, manifest composition ID, toolchain and target. The single-process gates for LLVM, Java and .NET are functional tests: they check correctness under injected failures, not speed or memory. None of the measurements above exist yet.
 
 ## Candidate deployment receipt and promotion invariants
 
@@ -206,7 +250,7 @@ Consider a rollout of an actor artifact from generation 12 to 13. A host acknowl
 
 A candidate receipt should distinguish verified artifact, staged, ready, activated, retired and physically reclaimed. The latter requires proof of no remaining executable leases, frames, foreign callbacks or other dependent resources. A completed routing cutover is not a safe-unload witness.
 
-Propose a model with two hosts, two deployment intents, two code generations and delayed observations. Assert exact artifact identity, monotonic authority, no stale promotion and no access to reclaimed code. Mutations should replace a digest after approval, treat an absent observation as success, or unload on route removal. Validate actual concurrent guest execution and platform-specific retirement separately, including a profile that cannot dynamically load code. This is an extension of the proposal, not a report that the deployment command has been implemented.
+Propose a model with two hosts, two deployment intents, two code generations and delayed observations. Assert exact artifact identity, monotonic authority, no stale promotion and no access to reclaimed code. Mutations should replace a digest after approval, treat an absent observation as success, or unload on route removal. Validate actual concurrent guest execution and platform-specific retirement separately, including a profile that cannot dynamically load code. The operation receipts on LLVM, Java and .NET (status codes 11 `OPERATION_CONFLICT`, 12 `RECEIPT_EXPIRED` and 13 `OUTCOME_UNKNOWN`) cover the lost-reply case inside one process. They are held in memory, so a model that includes host restarts is still needed.
 
 See [Paper 43](43-rolling-upgrades.html), [Paper 35](35-translation-validation.html) and [Paper 37](37-platform-engineering.html).
 

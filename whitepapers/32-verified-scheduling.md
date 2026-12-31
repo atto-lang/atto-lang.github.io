@@ -7,7 +7,7 @@ description: "A scheduler must preserve actor turn semantics even when wakeups, 
 
 # Formally Verified Actor Scheduling
 
-**Technical Papers · Paper 32 · Version 0.4 · 11 December 2026**  
+**Technical Papers · Paper 32 · Version 0.5 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -27,112 +27,31 @@ Model task states, queue reservations and generations. Prove single activation a
 
 Two workers observe a ready actor while another producer sends a message. The scheduler must select an execution owner without allowing two incompatible turns at once. If the actor becomes idle, a concurrent enqueue must not lose the wakeup. These are safety obligations; fairness and eventual service additionally depend on scheduler and workload assumptions.
 
-## State model
+## How schedulers have been verified or systematically tested
 
-An actor may be idle, ready, running, suspended or closing under a defined runtime contract.
+- **seL4** has a machine-checked proof (Isabelle/HOL) that its C implementation, including the scheduler, refines its abstract specification. Its proofs include worst-case execution time analysis for some configurations.
+- **Systematic concurrency testing.** Microsoft's CHESS explored thread interleavings by controlling the scheduler, and showed that bounding the number of preemptions finds most bugs. AWS's Shuttle and the Rust crate `loom` apply the same idea to Rust code: loom explores interleavings exhaustively under the C11 memory model, and Shuttle samples them randomly.
+- **jcstress** (OpenJDK) runs small concurrent tests many times on real hardware and reports which outcomes the Java memory model allows, forbids or finds surprising.
+- **TLA+** models of schedulers and work-stealing queues are common in industry and research. They check properties such as "no task is lost" and, with fairness assumptions, "every task eventually runs".
 
-- **Design obligation:** Specify permitted state changes and who performs them.
-- **Failure mode:** An invalid state transition can make an actor unreachable or run twice.
-- **Proposed evaluation:** Enumerate transitions and reject forbidden edges.
+Fairness is the property most often stated loosely. A scheduler can be safe and still starve an actor forever. Atto's scheduler claims need both a safety property (no lost or duplicated turn) and an explicit fairness assumption.
 
+## Design requirements
 
-## Ready-queue membership
-
-A scheduling token may represent eligibility to execute an actor.
-
-- **Design obligation:** Define when tokens are created, consumed and invalidated.
-- **Failure mode:** Duplicate tokens can cause concurrent execution if not checked.
-- **Proposed evaluation:** Enqueue repeated wakeups and assert execution ownership.
-
-
-## Exclusive execution
-
-Some actor contracts require at most one active state-mutating turn.
-
-- **Design obligation:** Acquire and release scheduling authority at a precise boundary.
-- **Failure mode:** Two workers can both observe ready before either marks running.
-- **Proposed evaluation:** Explore competing worker interleavings.
-
-
-## Lost wakeups
-
-Enqueue can race with a worker deciding that the mailbox is empty.
-
-- **Design obligation:** Coordinate idle transition and notification so pending work remains discoverable.
-- **Failure mode:** A message can remain queued indefinitely after a missed wakeup.
-- **Proposed evaluation:** Model enqueue during the idle transition.
-
-
-## Cooperative budgets
-
-Bounded turns can provide scheduling opportunities to other actors.
-
-- **Design obligation:** Define budget accounting and yield or suspension behavior.
-- **Failure mode:** A long non-cooperative loop may monopolize a worker.
-- **Proposed evaluation:** Run a long computation alongside short requests.
-
-
-## Fairness
-
-Progress properties depend on assumptions about enabled work and scheduling.
-
-- **Design obligation:** State fairness class, resource constraints and workload conditions.
-- **Failure mode:** Strict priority can starve a continually ready low-priority actor.
-- **Proposed evaluation:** Generate sustained mixed-priority load.
-
-
-## Work stealing
-
-Moving ready work can improve utilization while changing ownership.
-
-- **Design obligation:** Preserve token uniqueness and valid execution context.
-- **Failure mode:** A stolen task can remain runnable in both queues.
-- **Proposed evaluation:** Stress local and remote steal races.
-
-
-## Cancellation
-
-An actor or task may terminate while scheduled or suspended.
-
-- **Design obligation:** Define terminal transitions and cleanup ownership.
-- **Failure mode:** A stale ready token can revive a cancelled task.
-- **Proposed evaluation:** Cancel before dispatch, during execution and while suspended.
-
-
-## Mailbox closure
-
-Closing admission and draining accepted work are separate transitions.
-
-- **Design obligation:** Preserve accepted-work accounting and prevent invalid post-close acceptance.
-- **Failure mode:** A close race may lose a wakeup needed for cleanup.
-- **Proposed evaluation:** Explore send, close, dispatch and disposal interleavings.
-
-
-## Model scope
-
-A scheduler model abstracts memory ordering, queues and environmental events.
-
-- **Design obligation:** Document bounds and fairness assumptions; include relevant concurrent transitions.
-- **Failure mode:** A sequentially consistent abstraction may miss weak-memory behavior.
-- **Proposed evaluation:** Review memory-order assumptions and run target stress tests.
-
-
-## Performance
-
-A safe scheduler may still perform poorly under contention or skew.
-
-- **Design obligation:** Measure wait time, throughput, migrations, starvation and resource use.
-- **Failure mode:** A safety-only model cannot establish latency bounds.
-- **Proposed evaluation:** Run representative load and worst-observed delay experiments.
-
-
-## Evidence
-
-Verification requires a mapping from formal state to implementation and real tests.
-
-- **Design obligation:** Publish model versions, property results and exact runtime guest receipts.
-- **Failure mode:** Passing a bounded model does not prove the entire scheduler.
-- **Proposed evaluation:** Use counterexample regression fixtures and disclose unverified cases.
+| Area | Requirement | Failure it prevents | How to test |
+|---|---|---|---|
+| State model | Specify permitted state changes and who performs them. | An invalid state transition can make an actor unreachable or run twice. | Enumerate transitions and reject forbidden edges. |
+| Ready-queue membership | Define when tokens are created, consumed and invalidated. | Duplicate tokens can cause concurrent execution if not checked. | Enqueue repeated wakeups and assert execution ownership. |
+| Exclusive execution | Acquire and release scheduling authority at a precise boundary. | Two workers can both observe ready before either marks running. | Explore competing worker interleavings. |
+| Lost wakeups | Coordinate idle transition and notification so pending work remains discoverable. | A message can remain queued indefinitely after a missed wakeup. | Model enqueue during the idle transition. |
+| Cooperative budgets | Define budget accounting and yield or suspension behavior. | A long non-cooperative loop may monopolize a worker. | Run a long computation alongside short requests. |
+| Fairness | State fairness class, resource constraints and workload conditions. | Strict priority can starve a continually ready low-priority actor. | Generate sustained mixed-priority load. |
+| Work stealing | Preserve token uniqueness and valid execution context. | A stolen task can remain runnable in both queues. | Stress local and remote steal races. |
+| Cancellation | Define terminal transitions and cleanup ownership. | A stale ready token can revive a cancelled task. | Cancel before dispatch, during execution and while suspended. |
+| Mailbox closure | Preserve accepted-work accounting and prevent invalid post-close acceptance. | A close race may lose a wakeup needed for cleanup. | Explore send, close, dispatch and disposal interleavings. |
+| Model scope | Document bounds and fairness assumptions; include relevant concurrent transitions. | A sequentially consistent abstraction may miss weak-memory behavior. | Review memory-order assumptions and run target stress tests. |
+| Performance | Measure wait time, throughput, migrations, starvation and resource use. | A safety-only model cannot establish latency bounds. | Run representative load and worst-observed delay experiments. |
+| Evidence | Publish model versions, property results and exact runtime guest receipts. | Passing a bounded model does not prove the entire scheduler. | Use counterexample regression fixtures and disclose unverified cases. |
 
 ## A transition system for dispatch ownership
 
@@ -167,14 +86,9 @@ Proposed experiments separate no-double-dispatch and no-lost-wakeup safety from 
 
 Start with exhaustive finite interleavings (two producers, two workers, capacity two, a close race and a stale token); then use inductive invariants where the state space can be generalized. An implementation mapping must name the actual atomic linearization events, lock ownership, queue publication and memory-order requirements on each target. Sequentially consistent model checking alone cannot validate a relaxed atomic implementation. Extend the model with a selected memory model or use target-specific litmus tests, stress and instrumentation. The [compiler/runtime editor's draft](https://github.com/atto-lang/atto-language-specs.md/blob/17056c6719e852f1cf3be8b868bf536915c7af14/spec/compiler-runtime-contract.md) is the design baseline, while the proposed model is deliberately narrower. No solver or runtime execution is asserted by this paper.
 
-## Research acceptance boundary
+## Evidence status
 
-These are proposed design and evaluation requirements, not executed results. A report must identify workload, target, toolchain, source revision, expected outcomes and actual execution receipts. A result on one backend does not establish parity.
+Use exhaustive bounded interleavings plus real concurrency stress and separate fairness tests. No tests, benchmarks or proofs are reported in this paper. A result counts only with the exact source revision, target, toolchain and execution record, and a result on one backend does not establish another.
 
-## What would establish the claim?
+Related: [Paper 07](07-execution-context-and-scheduling.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
 
-Use exhaustive bounded interleavings plus real concurrency stress and separate fairness tests.
-
-**Evidence boundary:** No new tests, benchmarks or formal proofs are reported here. Backend support and production readiness require separate exact-revision receipts.
-
-Related foundation: [Paper 07](07-execution-context-and-scheduling.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).

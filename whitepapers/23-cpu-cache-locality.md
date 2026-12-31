@@ -173,6 +173,13 @@ A local pool can reduce allocation lock traffic while increasing resident memory
 
 Propose a bounded model with two workers, one pool generation and two owned allocations. Explore transfer, remote return, worker retirement and outstanding callback settlement. Assert unique disposal, no reuse before settlement, no dangling pool authority and conservation of charged storage. Mutate the model to return an allocation twice or destroy the originating pool while a transferred allocation is live. Independently test actual guest execution under memory and concurrency tooling where supported. See [Paper 25](25-deterministic-reclamation.html), [Paper 26](26-numa-affinity.html), [Paper 51](51-avoid-cpu-cache-thrashing.html) and [Paper 52](52-custom-heap-allocations.html). No cache performance or allocator implementation claim follows from this proposal.
 
+## Hardware facts this design depends on
+
+- **Line size.** x86-64 and most Arm server cores use 64-byte cache lines. Apple's M-series cores use 128-byte lines. On Intel, the adjacent-line prefetcher fetches lines in pairs, so false sharing can appear between objects 128 bytes apart. Java's `@Contended` pads to 128 bytes by default for this reason.
+- **Sizes.** Current server cores have 32–64 KiB of L1 data cache and 1–2 MiB of private L2, and share a last-level cache of tens to hundreds of megabytes per socket. An actor whose hot state fits in L1/L2 stays fast only while its thread stays on that core.
+- **Remote frees.** mimalloc gives each page its own free list and a separate list for frees from other threads, so freeing a block allocated by another thread does not take a lock or touch the owner's hot list. Snmalloc sends remote frees back to the owner in batches. Both are precedents for returning memory to an actor's heap through its owner.
+- **Scheduler locality.** Tokio's scheduler keeps a LIFO slot: a task woken by the running task runs next on the same worker, while its data is still in cache. Message-passing systems benefit in the same way when the receiver runs right after the sender.
+
 ## What would establish the claim?
 
 Measure L1/LLC misses, cycles per message, migrations, throughput and tail latency against a work-stealing baseline.

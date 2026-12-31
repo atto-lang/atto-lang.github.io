@@ -7,7 +7,7 @@ description: "An actor can own the decision logic while an append-only event str
 
 # Event Sourcing and CQRS with Durable Actors
 
-**Technical Papers · Paper 19 · Version 0.4 · 11 December 2026**  
+**Technical Papers · Paper 19 · Version 0.5 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -27,112 +27,30 @@ Use versioned events, expected sequence numbers, idempotency keys and a transact
 
 An order actor accepts a placement command, records OrderPlaced, then publishes an event to a read projection. The command may complete before the projection has caught up. If a projection crashes halfway through processing, it resumes at a durable position and applies events idempotently. The read API must not promise freshness it cannot deliver.
 
-## Command contract
+## How event-sourcing systems work in practice
 
-A command describes an intended transition and can be rejected by domain rules.
+- **Optimistic concurrency on the stream.** KurrentDB (formerly EventStoreDB), Marten on PostgreSQL and Akka Persistence all append with an *expected version*. A conflicting writer gets a version error, so its events are never silently interleaved. This is the same check as the paper's expected-sequence rule.
+- **Kafka is not an event store per aggregate.** Kafka offers idempotent producers, on by default since Kafka 3.0, and transactions that are exactly-once *within Kafka*. It does not offer a per-key expected-version append, so two writers for the same aggregate need external coordination.
+- **The transactional outbox** is usually implemented by writing outbox rows in the same database transaction as the state change. Change-data capture then publishes them, for example with Debezium's outbox event router. Delivery to consumers is at least once, so consumers deduplicate by event ID.
+- **Snapshots** are an optimisation in all of these systems. Akka Persistence, for example, restores the latest snapshot and replays the events after it.
+- **Schema evolution.** Upcasting, which converts old events when they are read, is the standard technique in Axon and KurrentDB clients. Greg Young's *Versioning in an Event Sourced System* documents the trade-offs between upcasting, weak schemas and copy-transform migrations.
 
-- **Design obligation:** Assign stable operation identity and validate against current authoritative state.
-- **Failure mode:** A duplicate request can append a second business event.
-- **Proposed evaluation:** Replay command IDs before and after actor restart.
+## Design requirements
 
-
-## Event semantics
-
-An event records a fact that has already occurred rather than an instruction to occur.
-
-- **Design obligation:** Version immutable event types and retain historical meaning.
-- **Failure mode:** Changing the meaning of an existing event can corrupt replay.
-- **Proposed evaluation:** Rebuild from old and mixed-version event histories.
-
-
-## Commit point
-
-Event sourcing depends on an authoritative durable append boundary.
-
-- **Design obligation:** Specify expected stream version, append atomicity and acknowledgement durability.
-- **Failure mode:** A reply may be sent before the event becomes durable.
-- **Proposed evaluation:** Crash before and after append and acknowledgement.
-
-
-## Ordering
-
-An event stream can define order within an aggregate without imposing global order.
-
-- **Design obligation:** Use sequence positions and document ordering scope.
-- **Failure mode:** Cross-stream consumers may infer causal order that is not guaranteed.
-- **Proposed evaluation:** Deliver events with cross-stream reordering and verify projections.
-
-
-## CQRS separation
-
-Command models enforce invariants; query models may optimize reads independently.
-
-- **Design obligation:** Document projection freshness and support a read-your-write mechanism when required.
-- **Failure mode:** A stale view may be presented as authoritative command state.
-- **Proposed evaluation:** Delay the projector and check the query contract.
-
-
-## Outbox
-
-Publishing a committed event is a separate effect unless coupled transactionally.
-
-- **Design obligation:** Use an outbox or equivalent durable publication record with retries.
-- **Failure mode:** An event can commit but never reach subscribers after a crash.
-- **Proposed evaluation:** Inject crashes around commit and publish.
-
-
-## Deduplication
-
-A subscriber may observe duplicate events after retry or checkpoint recovery.
-
-- **Design obligation:** Persist the processed identity or design an idempotent update.
-- **Failure mode:** Incrementing a projection twice changes its result.
-- **Proposed evaluation:** Redeliver each event and compare with a clean replay.
-
-
-## Snapshots
-
-A snapshot reduces replay work without replacing the authoritative history contract.
-
-- **Design obligation:** Record stream version, schema and relevant deduplication metadata.
-- **Failure mode:** Restoring an incompatible snapshot may skip required events.
-- **Proposed evaluation:** Restore then replay suffixes and compare with full replay.
-
-
-## Schema evolution
-
-Old event types may persist longer than application binaries.
-
-- **Design obligation:** Use compatible readers, explicit upcasting or preserved versioned decoders.
-- **Failure mode:** Removing a legacy decoder can make recovery impossible.
-- **Proposed evaluation:** Rebuild with historical fixture streams after each schema change.
-
-
-## Side effects
-
-Replaying business history must not repeat external actions automatically.
-
-- **Design obligation:** Separate deterministic state reconstruction from effect execution and reconciliation.
-- **Failure mode:** Replaying an event could resend a notification or duplicate payment.
-- **Proposed evaluation:** Verify replay emits no unintended external effects.
-
-
-## Operational limits
-
-Unbounded streams, large projections and slow consumers create resource pressure.
-
-- **Design obligation:** Bound subscription buffers and define compaction, retention and recovery policies.
-- **Failure mode:** A lagging subscriber can exhaust host memory.
-- **Proposed evaluation:** Measure lag, rebuild duration and storage growth under load.
-
-
-## Evidence
-
-A deterministic replay test is necessary but insufficient for durable execution.
-
-- **Design obligation:** Run storage crash tests, projection retries and guest behavior on each target.
-- **Failure mode:** An in-memory event log does not establish durable acknowledgement.
-- **Proposed evaluation:** Retain event histories, checkpoints, operation IDs and exact receipts.
+| Area | Requirement | Failure it prevents | How to test |
+|---|---|---|---|
+| Command contract | Assign stable operation identity and validate against current authoritative state. | A duplicate request can append a second business event. | Replay command IDs before and after actor restart. |
+| Event semantics | Version immutable event types and retain historical meaning. | Changing the meaning of an existing event can corrupt replay. | Rebuild from old and mixed-version event histories. |
+| Commit point | Specify expected stream version, append atomicity and acknowledgement durability. | A reply may be sent before the event becomes durable. | Crash before and after append and acknowledgement. |
+| Ordering | Use sequence positions and document ordering scope. | Cross-stream consumers may infer causal order that is not guaranteed. | Deliver events with cross-stream reordering and verify projections. |
+| CQRS separation | Document projection freshness and support a read-your-write mechanism when required. | A stale view may be presented as authoritative command state. | Delay the projector and check the query contract. |
+| Outbox | Use an outbox or equivalent durable publication record with retries. | An event can commit but never reach subscribers after a crash. | Inject crashes around commit and publish. |
+| Deduplication | Persist the processed identity or design an idempotent update. | Incrementing a projection twice changes its result. | Redeliver each event and compare with a clean replay. |
+| Snapshots | Record stream version, schema and relevant deduplication metadata. | Restoring an incompatible snapshot may skip required events. | Restore then replay suffixes and compare with full replay. |
+| Schema evolution | Use compatible readers, explicit upcasting or preserved versioned decoders. | Removing a legacy decoder can make recovery impossible. | Rebuild with historical fixture streams after each schema change. |
+| Side effects | Separate deterministic state reconstruction from effect execution and reconciliation. | Replaying an event could resend a notification or duplicate payment. | Verify replay emits no unintended external effects. |
+| Operational limits | Bound subscription buffers and define compaction, retention and recovery policies. | A lagging subscriber can exhaust host memory. | Measure lag, rebuild duration and storage growth under load. |
+| Evidence | Run storage crash tests, projection retries and guest behavior on each target. | An in-memory event log does not establish durable acknowledgement. | Retain event histories, checkpoints, operation IDs and exact receipts. |
 
 ## Separate decision, commit and reconstruction
 
@@ -176,14 +94,9 @@ Model two commands, two events, one outbox publisher and one projector with boun
 
 Then run storage-backed guest tests with actual persistence settings and process crashes around transaction, publication and checkpoint boundaries. Compare full replay, snapshot-plus-suffix and incremental projection for mixed-version histories. Inject duplicate and out-of-order delivery and test bounded buffers. Record write commit latency, projection lag, rebuild time, log growth, snapshot overhead, duplicate count and reconciliation results, with exact source and target receipts. A fast in-memory log and a successful fold test are not durable-storage qualification. The [virtual actor candidate contract](https://github.com/atto-lang/atto-language-specs.md/blob/17056c6719e852f1cf3be8b868bf536915c7af14/spec/state-containers-and-virtual-actors.md) is a design reference only; this paper does not assert that these protocols are implemented on any backend.
 
-## Research acceptance boundary
+## Evidence status
 
-These are proposed design and evaluation requirements, not executed results. A report must identify workload, target, toolchain, source revision, expected outcomes and actual execution receipts. A result on one backend does not establish parity.
+Test replay equivalence, duplicate delivery, schema evolution and crash boundaries. No tests, benchmarks or proofs are reported in this paper. A result counts only with the exact source revision, target, toolchain and execution record, and a result on one backend does not establish another.
 
-## What would establish the claim?
+Related: [Paper 08](08-durable-actors-and-hot-upgrades.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
 
-Test replay equivalence, duplicate delivery, schema evolution and crash boundaries.
-
-**Evidence boundary:** No new tests, benchmarks or formal proofs are reported here. Backend support and production readiness require separate exact-revision receipts.
-
-Related foundation: [Paper 08](08-durable-actors-and-hot-upgrades.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).

@@ -7,7 +7,7 @@ description: "Make invalid states unrepresentable, establish invariants before i
 
 # Correct by Construction: Engineering Methodologies for AttoLang
 
-**Technical Papers · Paper 30 · Version 0.4 · 11 December 2026**  
+**Technical Papers · Paper 30 · Version 0.5 · 12 December 2026**  
 **Status:** Research methodology and proposed engineering discipline. This is not a claim that AttoLang or its compilers are fully verified.
 
 ## Abstract
@@ -80,112 +80,39 @@ The objective is not to stop testing. It is to make incorrect behavior harder to
 
 An inventory service is designed so an accepted reservation cannot make available stock negative. A typed command, ownership boundary and checked arithmetic can restrict invalid transitions. A state-machine model explores reserve, release and retry interactions. Guest-level and persistence tests then check whether the implementation matches those assumptions; no single layer proves the complete system.
 
-## Invariants
+## How correct-by-construction methods are used in industry
 
-Correctness begins with a property stated over observable state and operations.
+- **The B method** was used to build the safety-critical software of the driverless Paris Métro Line 14 (Météor, 1998). The specification was refined into proven code, and the line is widely cited as having had no faults found in the proven code after it entered service.
+- **SPARK** (a provable subset of Ada) is used in avionics, rail and security products. Its tools prove the absence of run-time errors (overflow, out-of-bounds access, division by zero) and can prove functional properties.
+- **TLA+ at Amazon.** Newcombe et al., *How Amazon Web Services Uses Formal Methods* (CACM 2015), report that model checking found subtle design bugs in DynamoDB, S3 and other services, which testing had missed.
+- **Verified programming languages.** Dafny (used at AWS, including for the Cedar authorization language), F* (used for HACL*, the verified cryptography now in Firefox and the Linux kernel) and Verus (verified Rust) prove code against specifications as it is written.
 
-- **Design obligation:** Define initial conditions, allowed transitions and prohibited states.
-- **Failure mode:** A broad statement that code is safe may be impossible to falsify.
-- **Proposed evaluation:** Give positive and negative examples for each invariant.
+These projects share one pattern: they choose a small, critical part, write a precise specification, and keep the proof checked as the code changes.
 
+## Current Atto evidence
 
-## Types
+- CBC21 (verified hot upgrade) is specified in atto-spec #680 with an SMT model. The conformance registry HU01–HU16 is in atto-platform-conformance #1863. The compile-time state-upgrade check is merged on LLVM, Java, Rust, .NET and Cranelift. LLVM, Java and Rust give the same verdicts on a shared set of test changes (conformance #2418 and #2543; LLVM cannot express 3 of the 14 changes, so those are excluded for it). .NET and Cranelift have each been checked only against their own runtime. Cranelift's check is a library call with no CLI command yet. Equal outcomes from one pinned source on every backend (HU16) are not recorded yet.
+- The migration budget (HU14) is tested end to end at the LLVM deploy layer (llvm #2495, conformance #2366) and recorded as runtime-enforced on .NET (conformance #2411).
+- The CBC14 proof-cache controls were ported from Python to Rust (conformance #1895).
+- A syntax for explicit migrations (`upgrade from` / `downgrade to`) is merged in atto-spec #1105 as a proposal only. It has not been accepted as language syntax.
+- None of this is a proof of the whole compiler. Each item is labelled TESTED, RUNTIME_ENFORCED, UNSUPPORTED or NOT_EXECUTED in the evidence files.
 
-A type can exclude certain invalid representations or operations.
+## Design requirements
 
-- **Design obligation:** Choose types that express the domain contract without hiding runtime preconditions.
-- **Failure mode:** A valid type may still contain a business-invalid value.
-- **Proposed evaluation:** Test construction and boundary validation.
-
-
-## Ownership
-
-Ownership and borrowing restrict aliasing and lifetime misuse.
-
-- **Design obligation:** Specify transfer, borrow and destruction rules and their exceptions.
-- **Failure mode:** A source-level discipline may be weakened by an unsafe foreign boundary.
-- **Proposed evaluation:** Use compile-fail fixtures and targeted FFI tests.
-
-
-## Effects
-
-A function's state changes, failure and external actions affect reasoning.
-
-- **Design obligation:** Describe effects where the language contract permits and separate pure computation.
-- **Failure mode:** A seemingly pure transformation may perform hidden I/O.
-- **Proposed evaluation:** Compare effects and observable outputs.
-
-
-## Protocols
-
-Actor interaction has legal sequences as well as payload types.
-
-- **Design obligation:** Specify message outcomes, ordering scope, admission and terminal conditions.
-- **Failure mode:** Type-correct messages can still arrive in an invalid protocol state.
-- **Proposed evaluation:** Model accepted and rejected transitions.
-
-
-## Arithmetic
-
-Numeric operations may overflow or require defined conversion.
-
-- **Design obligation:** Choose checked operations or another explicit arithmetic contract.
-- **Failure mode:** Host-language overflow can produce backend divergence.
-- **Proposed evaluation:** Run exact boundary arithmetic fixtures.
-
-
-## Model checking
-
-Finite models can explore controlled interleavings and transitions.
-
-- **Design obligation:** State bounds, fairness assumptions and abstractions explicitly.
-- **Failure mode:** A bounded result may be mistaken for an unbounded proof.
-- **Proposed evaluation:** Publish model configuration and counterexample traces.
-
-
-## Proof obligations
-
-A proof is only as strong as its assumptions and abstraction relation.
-
-- **Design obligation:** Connect verified rules to actual implementation structures.
-- **Failure mode:** An omitted cancellation or native effect may invalidate the argument.
-- **Proposed evaluation:** Review assumptions against real execution paths.
-
-
-## Compiler validation
-
-Lowering and optimization must preserve source semantics.
-
-- **Design obligation:** Check observable outcomes or translation obligations at each selected boundary.
-- **Failure mode:** A verified source type checker does not prove optimizer correctness.
-- **Proposed evaluation:** Compare optimized and reference guest execution.
-
-
-## Testing
-
-Tests complement static reasoning by exercising real integrations and assumptions.
-
-- **Design obligation:** Include failure paths, concurrency races and resource limits.
-- **Failure mode:** A happy-path suite may never exercise the safety property.
-- **Proposed evaluation:** Use mutation tests or deliberate violations to show oracle sensitivity.
-
-
-## Operational assurance
-
-Deployment conditions can invalidate assumptions about storage or resource availability.
-
-- **Design obligation:** Record target capabilities, configuration and recovery procedures.
-- **Failure mode:** A correct model may assume durability that is disabled in deployment.
-- **Proposed evaluation:** Inject failures under representative deployed configuration.
-
-
-## Evidence governance
-
-Design, proof, host test, guest execution and production evidence are distinct.
-
-- **Design obligation:** Publish exact revisions, assumptions, coverage and unresolved limitations.
-- **Failure mode:** Combining unrelated receipts can create a false parity claim.
-- **Proposed evaluation:** Require an independently checkable evidence ledger.
+| Area | Requirement | Failure it prevents | How to test |
+|---|---|---|---|
+| Invariants | Define initial conditions, allowed transitions and prohibited states. | A broad statement that code is safe may be impossible to falsify. | Give positive and negative examples for each invariant. |
+| Types | Choose types that express the domain contract without hiding runtime preconditions. | A valid type may still contain a business-invalid value. | Test construction and boundary validation. |
+| Ownership | Specify transfer, borrow and destruction rules and their exceptions. | A source-level discipline may be weakened by an unsafe foreign boundary. | Use compile-fail fixtures and targeted FFI tests. |
+| Effects | Describe effects where the language contract permits and separate pure computation. | A seemingly pure transformation may perform hidden I/O. | Compare effects and observable outputs. |
+| Protocols | Specify message outcomes, ordering scope, admission and terminal conditions. | Type-correct messages can still arrive in an invalid protocol state. | Model accepted and rejected transitions. |
+| Arithmetic | Choose checked operations or another explicit arithmetic contract. | Host-language overflow can produce backend divergence. | Run exact boundary arithmetic fixtures. |
+| Model checking | State bounds, fairness assumptions and abstractions explicitly. | A bounded result may be mistaken for an unbounded proof. | Publish model configuration and counterexample traces. |
+| Proof obligations | Connect verified rules to actual implementation structures. | An omitted cancellation or native effect may invalidate the argument. | Review assumptions against real execution paths. |
+| Compiler validation | Check observable outcomes or translation obligations at each selected boundary. | A verified source type checker does not prove optimizer correctness. | Compare optimized and reference guest execution. |
+| Testing | Include failure paths, concurrency races and resource limits. | A happy-path suite may never exercise the safety property. | Use mutation tests or deliberate violations to show oracle sensitivity. |
+| Operational assurance | Record target capabilities, configuration and recovery procedures. | A correct model may assume durability that is disabled in deployment. | Inject failures under representative deployed configuration. |
+| Evidence governance | Publish exact revisions, assumptions, coverage and unresolved limitations. | Combining unrelated receipts can create a false parity claim. | Require an independently checkable evidence ledger. |
 
 ## An inductive argument with an explicit abstraction boundary
 
@@ -218,7 +145,9 @@ Proof obligations should bind the semantic version, canonical formula, relevant 
 
 For implementation qualification, combine abstract-model checks, independently specified negative fixtures and actual backend-specific tests. Exercise foreign callbacks, actor closure, ownership transfer, cancellation and generation reuse under concurrency. Include compiler lowering and target memory-model assumptions when required. See [Paper 31](31-ownership-verification.html), [Paper 32](32-verified-scheduling.html), [Paper 34](34-safe-arithmetic.html) and [Paper 35](35-translation-validation.html). A credible assurance argument states exactly which obligations remain open, rather than merging host tests, model results and guest receipts into one undifferentiated correctness badge.
 
-## Research acceptance boundary
+## Evidence status
 
-These are proposed design and evaluation requirements, not executed results. A report must identify workload, target, toolchain, source revision, expected outcomes and actual execution receipts. A result on one backend does not establish parity.
+No tests, benchmarks or proofs are reported in this paper. A result counts only with the exact source revision, target, toolchain and execution record, and a result on one backend does not establish another.
+
+See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
 

@@ -7,7 +7,7 @@ description: "If a value cannot outlive its scope, allocating it on the heap may
 
 # Escape Analysis, Stack Allocation and Allocation Elimination
 
-**Technical Papers · Paper 29 · Version 0.4 · 11 December 2026**  
+**Technical Papers · Paper 29 · Version 0.5 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -27,112 +27,32 @@ Track escape through returns, captures, calls, actor sends and suspension. Alloc
 
 A function constructs a pair and immediately consumes both fields. Scalar replacement may retain only the fields when identity and destruction are not observable. Returning the pair, passing it to another actor, or capturing a field in an asynchronous callback changes its lifetime requirements. Allocation elimination must preserve initialization and cleanup effects.
 
-## Escape boundaries
+## How other compilers eliminate allocations
 
-A value escapes when observable use extends beyond a selected lifetime or domain.
+- **HotSpot C2** performs escape analysis with scalar replacement (on by default since JDK 6u23). An object that never escapes a compiled method is replaced by its fields in registers. The decision depends on inlining, so it can change between runs and JVM versions.
+- **GraalVM** uses *partial* escape analysis (Stadler et al., CGO 2014). It can remove an allocation on the paths where the object does not escape and allocate it only on the path where it does.
+- **Go** decides at compile time whether each value lives on the stack or the heap. `go build -gcflags=-m` prints the decisions, which makes them reviewable, but they can change between compiler versions.
+- **.NET** began stack-allocating some objects that do not escape (notably boxed values) in .NET 9, and extended this to small arrays and delegates in .NET 10.
+- **LLVM** runs SROA (scalar replacement of aggregates) on stack slots. C++14 allows a compiler to merge or remove `new`/`delete` pairs, and Clang does so.
 
-- **Design obligation:** Distinguish lexical scope, frame, suspended continuation and actor arena.
-- **Failure mode:** A local variable can survive its apparent scope through capture.
-- **Proposed evaluation:** Check examples that cross each relevant boundary.
+All of these are optimisations. If the analysis fails, the program still runs but allocates. Atto's design makes the no-allocation property something the compiler checks and reports rather than a hidden optimisation.
 
+## Design requirements
 
-## Returns
-
-Returned values may outlive the original function frame.
-
-- **Design obligation:** Use storage or transfer representation that remains valid for the caller.
-- **Failure mode:** Returning a reference to expired stack storage is invalid.
-- **Proposed evaluation:** Test returned owners and reject invalid borrowed returns.
-
-
-## Known calls
-
-Inlining and effect summaries can make argument lifetime more precise.
-
-- **Design obligation:** Account for aliasing, callbacks, exceptional exits and retention.
-- **Failure mode:** An incomplete summary may miss an escaping argument.
-- **Proposed evaluation:** Compare calls with retaining and non-retaining implementations.
-
-
-## Unknown calls
-
-Indirect or foreign calls may retain supplied arguments.
-
-- **Design obligation:** Conservatively retain safe storage unless a sound contract proves otherwise.
-- **Failure mode:** Optimizing through an unknown callback may introduce use-after-free.
-- **Proposed evaluation:** Use a test foreign function that retains an argument.
-
-
-## Closures
-
-Captured values may outlive the enclosing call.
-
-- **Design obligation:** Track capture mode and closure lifetime; preserve ownership restrictions.
-- **Failure mode:** A closure stored in a mailbox can refer to expired locals.
-- **Proposed evaluation:** Execute escaping closures after the original frame ends.
-
-
-## Suspension
-
-A continuation may retain locals across await or task suspension.
-
-- **Design obligation:** Place retained values in valid continuation storage and respect pinning.
-- **Failure mode:** Reusing a stack slot before resume may corrupt the value.
-- **Proposed evaluation:** Test suspended frames under scheduling and cancellation.
-
-
-## Actor transfers
-
-An accepted message transfers or copies payload rights according to its contract.
-
-- **Design obligation:** Ensure representation survives until delivery or queue disposal.
-- **Failure mode:** A receiver cannot safely read a sender's expired stack.
-- **Proposed evaluation:** Test send acceptance, rejection and closure paths.
-
-
-## Effects and cleanup
-
-An allocation may be associated with observable initialization and destruction.
-
-- **Design obligation:** Preserve required ordering, exceptions and resource release.
-- **Failure mode:** Eliminating storage may incorrectly eliminate an external handle close.
-- **Proposed evaluation:** Compare effect logs with optimization enabled and disabled.
-
-
-## Scalar replacement
-
-A local product may be represented as independent field values.
-
-- **Design obligation:** Prove required field accesses, identity and alias behavior remain valid.
-- **Failure mode:** An address-taking operation can invalidate the transformation.
-- **Proposed evaluation:** Test positive products and negative identity-observing cases.
-
-
-## Stack growth
-
-Moving heap objects to a frame can increase stack use.
-
-- **Design obligation:** Consider frame size, recursion depth and target stack limits.
-- **Failure mode:** A faster non-recursive benchmark can hide stack exhaustion.
-- **Proposed evaluation:** Measure recursive and large-product workloads.
-
-
-## Intermediate representation
-
-Escape facts must survive control-flow joins and interprocedural analysis.
-
-- **Design obligation:** Represent alias and lifetime constraints explicitly; invalidate stale summaries.
-- **Failure mode:** A branch that escapes can be ignored by an unsound merge.
-- **Proposed evaluation:** Test joins, loops and changed callee summaries.
-
-
-## Translation validation
-
-Every optimization requires semantic preservation, not just lower allocation count.
-
-- **Design obligation:** Compare optimized and unoptimized guest outputs and effect traces.
-- **Failure mode:** A host compiler optimization does not establish source-language ownership validity.
-- **Proposed evaluation:** Retain exact target receipts and report rejected candidates.
+| Area | Requirement | Failure it prevents | How to test |
+|---|---|---|---|
+| Escape boundaries | Distinguish lexical scope, frame, suspended continuation and actor arena. | A local variable can survive its apparent scope through capture. | Check examples that cross each relevant boundary. |
+| Returns | Use storage or transfer representation that remains valid for the caller. | Returning a reference to expired stack storage is invalid. | Test returned owners and reject invalid borrowed returns. |
+| Known calls | Account for aliasing, callbacks, exceptional exits and retention. | An incomplete summary may miss an escaping argument. | Compare calls with retaining and non-retaining implementations. |
+| Unknown calls | Conservatively retain safe storage unless a sound contract proves otherwise. | Optimizing through an unknown callback may introduce use-after-free. | Use a test foreign function that retains an argument. |
+| Closures | Track capture mode and closure lifetime; preserve ownership restrictions. | A closure stored in a mailbox can refer to expired locals. | Execute escaping closures after the original frame ends. |
+| Suspension | Place retained values in valid continuation storage and respect pinning. | Reusing a stack slot before resume may corrupt the value. | Test suspended frames under scheduling and cancellation. |
+| Actor transfers | Ensure representation survives until delivery or queue disposal. | A receiver cannot safely read a sender's expired stack. | Test send acceptance, rejection and closure paths. |
+| Effects and cleanup | Preserve required ordering, exceptions and resource release. | Eliminating storage may incorrectly eliminate an external handle close. | Compare effect logs with optimization enabled and disabled. |
+| Scalar replacement | Prove required field accesses, identity and alias behavior remain valid. | An address-taking operation can invalidate the transformation. | Test positive products and negative identity-observing cases. |
+| Stack growth | Consider frame size, recursion depth and target stack limits. | A faster non-recursive benchmark can hide stack exhaustion. | Measure recursive and large-product workloads. |
+| Intermediate representation | Represent alias and lifetime constraints explicitly; invalidate stale summaries. | A branch that escapes can be ignored by an unsound merge. | Test joins, loops and changed callee summaries. |
+| Translation validation | Compare optimized and unoptimized guest outputs and effect traces. | A host compiler optimization does not establish source-language ownership validity. | Retain exact target receipts and report rejected candidates. |
 
 ## Escape facts are relative to a storage boundary
 
@@ -180,14 +100,9 @@ Validate candidate IR against reference semantics on a supported subset, includi
 
 Measure allocated objects, charged and physical bytes, frame size, recursion limits, register pressure, code size and end-to-end latency. A stack optimization may increase stack growth, and scalar replacement may cause register spilling. Managed execution can require deoptimization materialization; native AOT may use different representations. Compare optimized and unoptimized actual guests for each supported backend before reporting any allocation reduction. See [Paper 35](35-translation-validation.html).
 
-## Research acceptance boundary
+## Evidence status
 
-The experiments above are proposed rather than executed results. A report must identify workload, target, toolchain, source revision, expected observable outcomes and actual execution receipts. A successful experiment on one backend does not establish parity.
+Compare optimized and reference semantics, including escaping closures and cancellation; measure allocation reduction. No tests, benchmarks or proofs are reported in this paper. A result counts only with the exact source revision, target, toolchain and execution record, and a result on one backend does not establish another.
 
-## What would establish the claim?
+Related: [Paper 02](02-compiler-architecture.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
 
-Compare optimized and reference semantics, including escaping closures and cancellation; measure allocation reduction.
-
-**Evidence boundary:** No new tests, benchmarks or formal proofs are reported here. Backend support and production readiness require separate exact-revision receipts.
-
-Related foundation: [Paper 02](02-compiler-architecture.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
