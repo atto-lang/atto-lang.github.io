@@ -34,7 +34,15 @@ Suppose a local buffer is moved into an actor mailbox. The sender must not subse
 - **Polonius** is a reformulation of Rust's borrow checker as Datalog-style rules over loans and program points. It accepts some correct programs that the current checker rejects, and it is being integrated into rustc.
 - **Verifiers for Rust code** build on ownership to make proofs simpler: Prusti (Viper), Creusot (Why3), Verus (SMT) and Kani (bounded model checking with CBMC, used by AWS on Firecracker and s2n-quic).
 
-For Atto, the borrow rules are checked by a separate harness, atto-borrow-checker.rs, which runs a shared conformance corpus against each backend's checker. Its planner classifies the fields of an actor state upgrade (carry, initialise, drop, needs a handler), and the native heap migration that executes the plan is llvm #2146.
+For Atto, the borrow rules are checked by a separate master checker, atto-borrow-checker.rs, at two levels:
+
+- **Shared graph corpus (L1).** It runs against the Java, Rust and LLVM checkers.
+- **Per function on real `.atto` sources (L3).** Each compiler exports its own verdict plus a canonical MIR, and the master re-verifies it.
+  - Java has an exporter (java #3936, extended to loops, Copy assignment and `break`/`continue` in #4077 and #4090). On a 1,150-file corpus, it exports 889 functions and 888 agree, 13 of them as rejections. In the other one Java is stricter than the master. Of the 889, 770 only use scalars. The remaining 119 have at least one loan (101), class owner (58) or move (13).
+  - LLVM has one too (llvm #2674, corrected in #2686). It exports 1,419 functions from real sources and 1,416 agree, but 1,290 of them only use scalars and only 2 of the agreements are rejections. The stronger evidence is 15 programs written to test moves, loans, loops and branches: both checkers accept the same 7 and reject the same 8, with the same error families.
+  - .NET and Cranelift have no general ownership checker yet, only bounded scalar profiles.
+
+The master also plans drops: `panic_drops` lists which owners must be dropped at each panic site, in LIFO order (#144). Its planner classifies the fields of an actor state upgrade (carry, initialise, drop, needs a handler), and the native heap migration that executes the plan is llvm #2146.
 
 ## Design requirements
 

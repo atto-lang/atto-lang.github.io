@@ -91,9 +91,10 @@ These projects share one pattern: they choose a small, critical part, write a pr
 
 ## Current Atto evidence
 
-- CBC21 (verified hot upgrade) is specified in atto-spec #680 with an SMT model. The conformance registry HU01–HU16 is in atto-platform-conformance #1863. The compile-time state-upgrade check is merged on LLVM, Java, .NET, Rust and Cranelift, and the five give the same verdicts on shared fixtures.
-- The native-heap migration budget (HU14) is enforced at runtime on LLVM (llvm #2254).
-- The conformance cache tools were ported from Python to Rust (conformance #1895).
+- CBC21 (verified hot upgrade) is specified in atto-spec #680 with an SMT model. The conformance registry HU01–HU16 is in atto-platform-conformance #1863. The compile-time state-upgrade check is merged on LLVM, Java, Rust, .NET and Cranelift. LLVM, Java and Rust give the same verdicts on a shared set of test changes (conformance #2418 and #2543; LLVM cannot express 3 of the 14 changes, so those are excluded for it). .NET and Cranelift have each been checked only against their own runtime. Cranelift's check is a library call with no CLI command yet. Equal outcomes from one pinned source on every backend (HU16) are not recorded yet.
+- The migration budget (HU14) is tested end to end at the LLVM deploy layer (llvm #2495, conformance #2366) and recorded as runtime-enforced on .NET (conformance #2411).
+- The CBC14 proof-cache controls were ported from Python to Rust (conformance #1895).
+- A syntax for explicit migrations (`upgrade from` / `downgrade to`) is merged in atto-spec #1105 as a proposal only. It has not been accepted as language syntax.
 - None of this is a proof of the whole compiler. Each item is labelled TESTED, RUNTIME_ENFORCED, UNSUPPORTED or NOT_EXECUTED in the evidence files.
 
 ## Design requirements

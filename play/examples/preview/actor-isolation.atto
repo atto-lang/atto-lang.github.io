@@ -1,9 +1,10 @@
 // LANGUAGE PREVIEW — compiles and runs in this browser playground.
 // Runs on the pinned Rust/Wasm compiler; Java/LLVM parity is not claimed.
 // Each counter has private Wasm memory in the same tenant worker.
-// This guest ABI uses self.total. The target state API uses handle_state.
+// A serial actor handles one message at a time, so it may use self.total
+// directly. Any other actor uses self.handle_state.
 // See the mutable-state preview for the sealed state syntax.
-define actor Counter as
+define serial actor Counter as
   let int total = 0;
   receive(ActorMail<int> mail): void {
     self.total = self.total + mail.value;

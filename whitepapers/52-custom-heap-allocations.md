@@ -36,8 +36,12 @@ Consider an order-processing actor that parses a request into temporary arena st
 ## Current Atto implementation state
 
 - **Merged in every backend.** `ActorSlabHeap` is a per-actor slab heap with 32-bit offsets (`Offset32`), handles (`Handle32`) and size classes from 16 to 2,048 bytes. It is merged in LLVM (#816), Rust/Wasm (#487), .NET (#196) and Java (#1724). The shared goldens v1–v3 must match byte for byte in every port, including the failure paths.
-- **Real state on the heap.** .NET keeps actor `int` and `bool` state on it (#1277), which cut managed memory per actor from 7,251 to 2,054 bytes and garbage per update from 240 bytes to 0. On the other backends, real actor state and references are not on it yet.
-- **Known costs.** The heap takes one 4 KiB page per size class per actor, so very small actors use more memory than with `malloc`. The new general-actor compilers mostly bypass this heap so far.
+- **Real state in per-actor heaps.**
+  - .NET keeps actor `int` and `bool` state on the slab heap (#1277). That cut managed memory per actor from 7,251 to 2,054 bytes and garbage per update from 240 bytes to 0.
+  - Cranelift's small numeric actors keep state and mail on the slab heap (#1148).
+  - Java keeps plain `int`/`bool` fields (#3957) and `state { }` fields of type `int`, `bool` and `String` (#4096) in the actor's own native heap. That heap is `ActorNativeArena`, which also uses 32-bit offsets but is not the slab heap. Suspended receives and messages are still on the JVM heap.
+- **Known costs.** By default the heap takes one 4 KiB page per size class per actor, so very small actors can use more memory than with `malloc`. LLVM also has a 1 KiB profile for small actors (`ActorSlabHeapSmall`).
+- **Not yet merged.** The general-actor compilers for LLVM, Cranelift and .NET are still open PRs. The LLVM and Cranelift ones use the system allocator. The .NET one keeps state in `ActorArena` with 32-bit offsets, not on the slab heap.
 
 ## Design requirements
 

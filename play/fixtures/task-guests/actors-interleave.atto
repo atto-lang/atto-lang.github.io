@@ -1,4 +1,4 @@
-define actor Logger as
+define serial actor Logger as
   let int seen = 0;
   receive(ActorMail<int> mail): void {
     self.seen = self.seen + 1;
