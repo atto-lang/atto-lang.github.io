@@ -7,7 +7,7 @@ description: "A stable actor reference should not force callers to know a proces
 
 # Location-Transparent Actors and Distributed Messaging
 
-**Technical Papers · Paper 20 · Version 0.4 · 11 December 2026**  
+**Technical Papers · Paper 20 · Version 0.5 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -27,112 +27,30 @@ Route by logical identity and activation epoch. Distinguish local moves, remote 
 
 A client sends a reservation command to an actor by logical identity. It might be colocated today and moved to another host tomorrow. The client can retain the command contract, but local mailbox acceptance and remote delivery are not interchangeable promises. A delayed reply after a relocation must be associated with the original operation identity.
 
-## Identity
+## How existing systems handle location transparency
 
-A logical reference names an actor independently of its current location.
+- **Erlang** makes a remote process ID behave like a local one: `Pid ! Msg` works across nodes. Messages between two processes arrive in order, but they are lost if the connection drops. Code that works locally can fail remotely, because messages are copied and connections can partition.
+- **Akka remoting (Artery)** and **Akka Cluster** keep `ActorRef` location-transparent, with at-most-once delivery. The documentation is explicit that location transparency does not mean failure transparency.
+- **Orleans** and **Dapr** go further with virtual actors: callers never see an address at all, and the runtime routes by identity.
+- **Cap'n Proto RPC** treats remote references as object capabilities. *Promise pipelining* lets a caller send a message to the result of a call that has not returned yet, which saves round trips. This is a useful model for Atto's capability-bearing references.
+- **The classic warning.** Waldo et al., *A Note on Distributed Computing* (Sun Labs, 1994), argued that hiding the difference between local and remote calls fails. Latency, partial failure, memory access and concurrency all differ between the two. Atto's design follows that warning: references are uniform, but delivery outcomes, timeouts and serialisability stay visible in the types.
 
-- **Design obligation:** Distinguish identity, route, generation and capability.
-- **Failure mode:** Using a process-local pointer as a globally meaningful ID can misroute messages.
-- **Proposed evaluation:** Resolve the same identity before and after relocation.
+## Design requirements
 
-
-## Local delivery
-
-A local mailbox may transfer ownership of a compatible payload.
-
-- **Design obligation:** Define admission, ordering, closure and ownership on rejection.
-- **Failure mode:** A caller may assume admission means completion.
-- **Proposed evaluation:** Fill and close a local mailbox while checking payload ownership.
-
-
-## Remote delivery
-
-A remote path introduces serialization, transport buffers and network failures.
-
-- **Design obligation:** Define a portable payload and separate delivery acknowledgement from business outcome.
-- **Failure mode:** A network timeout can occur after a committed command.
-- **Proposed evaluation:** Lose replies and reconcile operation outcomes.
-
-
-## Routing cache
-
-Cached locations can reduce lookup cost but become stale.
-
-- **Design obligation:** Validate generation or return an explicit stale-route result.
-- **Failure mode:** A retired actor may accept requests after relocation if fencing is missing.
-- **Proposed evaluation:** Send to an old cached route after activation elsewhere.
-
-
-## Ordering scope
-
-Ordering may be per sender, channel, actor mailbox or durable stream.
-
-- **Design obligation:** Specify the scope; do not promise total order merely from actor identity.
-- **Failure mode:** Multiple producers or reconnects may reorder messages.
-- **Proposed evaluation:** Use controlled interleavings and reconnects to test ordering.
-
-
-## Retry
-
-A transport can retry an operation when delivery is uncertain.
-
-- **Design obligation:** Bound attempts and deadlines and use a stable idempotency identity when appropriate.
-- **Failure mode:** Retrying an effect with a fresh ID can execute it twice.
-- **Proposed evaluation:** Drop acknowledgement and repeat the original identity.
-
-
-## Serialization
-
-A remote payload must survive independent address spaces and schema versions.
-
-- **Design obligation:** Validate tags, lengths, fields and resource limits before admitting work.
-- **Failure mode:** A local object reference may have no valid remote representation.
-- **Proposed evaluation:** Reject nonserializable payloads and malformed encodings.
-
-
-## Backpressure
-
-Local and remote queues can saturate independently.
-
-- **Design obligation:** Propagate capacity signals or explicit rejection rather than unbounded buffering.
-- **Failure mode:** A transport retry queue can defeat bounded actor admission.
-- **Proposed evaluation:** Saturate receivers and inspect every intermediate queue.
-
-
-## Capabilities
-
-A route identifies a destination but should not implicitly grant permissions.
-
-- **Design obligation:** Authorize the operation and scope reference use to its trust context.
-- **Failure mode:** A leaked reference could otherwise allow unauthorized operations.
-- **Proposed evaluation:** Test denied capability and cross-tenant calls.
-
-
-## Failure domains
-
-Remote hosts can fail or partition independently; colocated actors share some crash risks.
-
-- **Design obligation:** Expose failure classes and avoid treating all errors as ordinary local exceptions.
-- **Failure mode:** Transparent retries may hide prolonged unavailability.
-- **Proposed evaluation:** Inject local crash, host crash and network partition separately.
-
-
-## Migration
-
-Relocation preserves logical identity only if authority and state handover are defined.
-
-- **Design obligation:** Fence stale writers and reconcile acknowledged in-flight work.
-- **Failure mode:** Two instances may receive traffic during route propagation.
-- **Proposed evaluation:** Test old and new generations with delayed delivery.
-
-
-## Conformance
-
-Location transparency is a contract at the domain interface, not identical performance.
-
-- **Design obligation:** Compare local and remote semantic outcomes under their stated failure models.
-- **Failure mode:** A successful local guest does not establish remote messaging.
-- **Proposed evaluation:** Record target, transport, schema and failure-history receipts.
+| Area | Requirement | Failure it prevents | How to test |
+|---|---|---|---|
+| Identity | Distinguish identity, route, generation and capability. | Using a process-local pointer as a globally meaningful ID can misroute messages. | Resolve the same identity before and after relocation. |
+| Local delivery | Define admission, ordering, closure and ownership on rejection. | A caller may assume admission means completion. | Fill and close a local mailbox while checking payload ownership. |
+| Remote delivery | Define a portable payload and separate delivery acknowledgement from business outcome. | A network timeout can occur after a committed command. | Lose replies and reconcile operation outcomes. |
+| Routing cache | Validate generation or return an explicit stale-route result. | A retired actor may accept requests after relocation if fencing is missing. | Send to an old cached route after activation elsewhere. |
+| Ordering scope | Specify the scope; do not promise total order merely from actor identity. | Multiple producers or reconnects may reorder messages. | Use controlled interleavings and reconnects to test ordering. |
+| Retry | Bound attempts and deadlines and use a stable idempotency identity when appropriate. | Retrying an effect with a fresh ID can execute it twice. | Drop acknowledgement and repeat the original identity. |
+| Serialization | Validate tags, lengths, fields and resource limits before admitting work. | A local object reference may have no valid remote representation. | Reject nonserializable payloads and malformed encodings. |
+| Backpressure | Propagate capacity signals or explicit rejection rather than unbounded buffering. | A transport retry queue can defeat bounded actor admission. | Saturate receivers and inspect every intermediate queue. |
+| Capabilities | Authorize the operation and scope reference use to its trust context. | A leaked reference could otherwise allow unauthorized operations. | Test denied capability and cross-tenant calls. |
+| Failure domains | Expose failure classes and avoid treating all errors as ordinary local exceptions. | Transparent retries may hide prolonged unavailability. | Inject local crash, host crash and network partition separately. |
+| Migration | Fence stale writers and reconcile acknowledged in-flight work. | Two instances may receive traffic during route propagation. | Test old and new generations with delayed delivery. |
+| Conformance | Compare local and remote semantic outcomes under their stated failure models. | A successful local guest does not establish remote messaging. | Record target, transport, schema and failure-history receipts. |
 
 ## Logical references and observable delivery contracts
 
@@ -170,14 +88,9 @@ Model two endpoints, two activation epochs, two operation IDs and a bounded netw
 
 Then exercise actual guest transports with mixed schemas, malformed and oversized payloads, network partitions, full queues and migration during outstanding requests. Record offered commands, admission, durable results, rejected requests, ambiguous outcomes, route changes and transport cost separately. A successful local fixture does not qualify a distributed adapter. See [Paper 18](18-distributed-state.html) for consistency and [Paper 38](38-actor-orchestration.html) for placement.
 
-## Research acceptance boundary
+## Evidence status
 
-These are proposed design and evaluation requirements, not executed results. A report must identify workload, target, toolchain, source revision, expected outcomes and actual execution receipts. A result on one backend does not establish parity.
+Test stale routes, moving actors, ordering scope and message rejection under saturation. No tests, benchmarks or proofs are reported in this paper. A result counts only with the exact source revision, target, toolchain and execution record, and a result on one backend does not establish another.
 
-## What would establish the claim?
+Related: [Paper 04](04-actor-runtime-and-concurrency.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
 
-Test stale routes, moving actors, ordering scope and message rejection under saturation.
-
-**Evidence boundary:** No new tests, benchmarks or formal proofs are reported here. Backend support and production readiness require separate exact-revision receipts.
-
-Related foundation: [Paper 04](04-actor-runtime-and-concurrency.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).

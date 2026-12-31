@@ -260,6 +260,11 @@ try {
       labs['patterns/' + entry.id] = entry.expected;
       expectedOutput['patterns/' + entry.id] = entry.stdout;
     }
+    const programs = JSON.parse(await readFile(new URL('./program-cases.json', import.meta.url), 'utf8'));
+    for (const [name, expected] of Object.entries(programs)) {
+      labs[name] = expected.return;
+      expectedOutput[name] = expected.stdout;
+    }
     const profile = JSON.parse(await readFile(new URL('../example-backend-profile.json', import.meta.url)));
     for (const entry of profile.preview.filter(e => e.expect === 'exec')) {
       labs['preview/' + entry.name] = entry.return;

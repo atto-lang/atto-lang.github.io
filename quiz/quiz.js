@@ -20,7 +20,7 @@ const questions = [
   {"level":"Easy","prompt":"What is a basic difference between Node.js and Atto's intended execution model?","correct":["Node.js typically uses a JavaScript event loop per isolate; Atto targets actor-native concurrent execution"],"alternatives":["Node.js runs every JavaScript callback on its own thread","Atto requires a single global event loop"],"hint":"Think about callback execution and actor scheduling.","explanation":"Node.js can use worker threads and native thread pools. Atto's actor model makes isolated actor execution and concurrent dispatch explicit.","diagram":"- **Node.js** → _JavaScript callbacks_ → event loop"},
   {"level":"Easy","prompt":"How does Atto's memory goal differ from typical Node.js JavaScript execution?","correct":["Atto targets compiler-managed reclamation; JavaScript uses garbage collection"],"alternatives":["Node.js requires explicit free for every object","Atto uses the V8 garbage collector for every actor"],"hint":"Think about object lifetime.","explanation":"V8 manages JavaScript objects with garbage collection. Atto's target is zero tracing guest GC, independent of host implementation.","diagram":"- **JavaScript object** → _lifetime_ → GC"},
   {"level":"Easy","prompt":"Can both Node.js and Atto handle other work while waiting for network I/O?","correct":["Yes; asynchronous I/O can allow other work to proceed"],"alternatives":["No; Node.js always blocks its event loop on network I/O","No; Atto must dedicate a blocked thread to every request"],"hint":"Think about waiting without occupying a worker.","explanation":"Both can support nonblocking I/O; Atto additionally targets explicit suspension contracts and actor-local ownership.","diagram":"- **Network request** → _suspend or callback_ → other work"},
-  {"level":"Easy","prompt":"How does an Atto actor differ from an ordinary Go goroutine?","correct":["An actor owns a private mutable heap; goroutines can share process memory"],"alternatives":["Every goroutine has a private heap","Atto actors cannot communicate by messages"],"hint":"Distinguish a stack from a heap.","explanation":"Go goroutines have their own stacks but may share heap objects. Atto adds an actor ownership boundary.","diagram":"- **Goroutine** → _references_ → shared heap"},
+  {"level":"Easy","prompt":"How does an ordinary Go goroutine differ from an Atto actor?","correct":["An actor owns a private mutable heap; goroutines can share process memory"],"alternatives":["Every goroutine has a private heap","Atto actors cannot communicate by messages"],"hint":"Distinguish a stack from a heap.","explanation":"Go goroutines have their own stacks but may share heap objects. Atto adds an actor ownership boundary.","diagram":"- **Goroutine** → _references_ → shared heap"},
   {"level":"Easy","prompt":"What compilation goal distinguishes Atto from typical CPython execution?","correct":["Atto targets ahead-of-time compilation of guest programs"],"alternatives":["Atto requires interpreting guest source at runtime","CPython normally compiles all programs directly to native machine code ahead of time"],"hint":"Think about when executable code is produced.","explanation":"CPython normally executes bytecode in a virtual machine; Atto targets AOT guest execution across supported backends.","diagram":"- **Atto source** → _AOT compiler_ → executable"},
   {
     "level": "Intermediate",
@@ -79,7 +79,7 @@ const questions = [
 - **Formatter** → _source formatting_ → atto-format`
   },
   {
-    level: "Intermediate",
+    level: "Advanced",
     prompt: "A client imports a proposed .atto.h header. What must it check before calling a native library?",
     correct: ["Target layout and calling convention", "Ownership and borrow lifetimes", "Declared effects and runtime ABI"],
     alternatives: ["The private field layout behind every opaque handle"],
@@ -89,14 +89,23 @@ const questions = [
 - **Buffer** → _who frees it?_ → ownership contract`
   },
   {
-    level: "Intermediate",
-    prompt: "Which input should determine the declarations in a generated native header?",
-    correct: ["Validated exports with their ABI contracts"],
-    alternatives: ["All names in the source tree", "Symbols observed in one execution trace"],
-    hint: "Would a test run visit every public entry point?",
-    explanation: "Resolution identifies the public surface even for paths no test exercised. A source scan also picks up private names.",
-    diagram: `- **Library** → _resolve exports_ → public declarations
-- **Declarations** → _encode ABI_ → .atto.h`
+    level: "Advanced",
+    prompt: "An Atto library exports a function that returns a borrowed buffer. How should the compiler generate its proposed .atto.h native header for clients without the library source?",
+    correct: ["Use validated exports and the target ABI. Record how the call works, how the buffer is represented and how long the caller may use it."],
+    alternatives: [
+      "Emit the symbol and pointer width. The client can infer the borrow lifetime from the address.",
+      "Derive the header from the build machine’s layout, even when cross-compiling for a different target.",
+      "Run the library with sample inputs and infer ownership from which buffers survive each call."
+    ],
+    hint: "What must the caller know to avoid both a binary mismatch and a use after the buffer’s owner closes?",
+    explanation: "A pointer can have the right size and still be unsafe to use. If a view expires when its owner closes, the client must know that before it stores or returns the view.\n\nThe proposed compiler emits a deterministic, versioned interface from checked declarations. It records target layout, calling convention, parameter and result representations, ownership, effects and error handling. Reject unsupported representations and duplicate exports. A client checks compatibility with the provider separately. Reading the header executes no library code.",
+    diagram: `- **Borrowed buffer** → _check lifetime_ → safe duration of access
+- **Native call** → _check target ABI_ → correct layout and calling convention`,
+    example: `| Contract | Client needs | Prevents |
+| --- | --- | --- |
+| ABI | Layout | Wrong offsets |
+| Borrow | Lifetime | Stale access |
+| Effects | May suspend | Invalid call |`
   },
   {
     level: "Intermediate",
@@ -562,7 +571,7 @@ const questions = [
 - **Stable interface** → _validate cache_ → reuse eligible work`
   },
   {
-    level: "Intermediate",
+    level: "Advanced",
     prompt: "In the ML proposal, which roles describe a calculation’s values and mathematical dependencies?",
     correct: ["Tensors hold the numeric values", "A graph records dependencies between operations"],
     alternatives: ["A device mesh specifies the mathematical order of operations", "An actor’s mailbox order defines tensor dependencies"],
@@ -589,13 +598,26 @@ const questions = [
   },
   {
     level: "Intermediate",
-    prompt: "A private helper changes but its public signature stays fixed. Which steps support a sound incremental rebuild?",
-    correct: ["Rebuild the changed implementation", "Check dependent fingerprints before reuse"],
-    alternatives: ["Reuse every caller based only on the name", "Discard all prior results on every edit"],
-    hint: "Could a caller have inlined the old code?",
-    explanation: "An unchanged signature permits some reuse. A caller that embedded the old body still depends on it.",
-    diagram: `- **Edited helper** → _new body_ → rebuild helper
-- **Inlined caller** → _body dependency_ → recheck caller`
+    prompt: "You change how an Atto pricing actor calculates a discount. How should incremental compilation decide what to rebuild?",
+    correct: [
+      "Recheck the changed code and reuse cached work whose inputs and dependencies still match.",
+      "A caller that only uses the unchanged public interface may keep its compiled code.",
+      "If a caller inlined the old formula, rebuild that caller even if the function signature stayed the same.",
+      "Changing a message type, borrow rule or suspension effect can require rechecking callers in other packages."
+    ],
+    alternatives: [
+      "A separate actor heap proves callers never need rechecking when the message protocol changes.",
+      "Changing one file always forces every namespace in the package to rebuild."
+    ],
+    hint: "If the old 5% discount was copied into a caller’s machine code, would rebuilding only the pricing actor fix it?",
+    explanation: "Suppose the discount changes from 5% to 10%. A caller that invokes the pricing code can often reuse its own compiled instructions, although the final app may need relinking. A caller that embedded 5% must replace it.\n\nAtto’s design tracks dependencies across files, namespaces and packages. A validated actor message boundary can narrow the work further. The compiler compares the facts each dependent used, including public types, binary layout, effects, ownership and proof assumptions. Reuse stops wherever a relevant fact changed.",
+    diagram: `- **Caller uses public interface** → _check unchanged dependencies_ → may reuse compiled code
+- **Caller inlined 5%** → _change discount to 10%_ → rebuild caller`,
+    example: `| Edit | Dependent | Action |
+| --- | --- | --- |
+| Formula | Calls only | May reuse |
+| Formula | Inlined it | Rebuild |
+| Message type | Sender | Recheck |`
   },
   {
     level: "Intermediate",
@@ -664,13 +686,31 @@ const questions = [
   },
   {
     level: "Intermediate",
-    prompt: "Which two controls can a host use to give co-hosted tenants different permissions and resource quotas?",
-    correct: ["Capability grants", "Execution budgets"],
-    alternatives: ["Separate actor names within a single shared grant set", "Different worker threads under the same unrestricted budget"],
-    hint: "What would you change to limit a single customer?",
-    explanation: "Tenant identity scopes authority and budgets. Co-hosted tenants may share a process and approved code.",
-    diagram: `- **Tenant A** → _network grant_ → allowed endpoint
-- **Tenant B** → _no grant_ → access denied`
+    prompt: "Acme and Globex run the same Atto app in one OresVM process. What does a TenantVM keep separate for each customer, and what can they share?",
+    correct: [
+      "Each TenantVM groups one customer’s actors, permissions and resource limits.",
+      "Both customers can use the same read-only program code while keeping their data private.",
+      "Restarting Acme creates a new generation. Handles from the old generation cannot control the new one.",
+      "Running untrusted code requires a validated sandbox that meets the tenant’s policy."
+    ],
+    alternatives: [
+      "Each actor needs its own TenantVM, even when several actors serve the same customer.",
+      "Because both tenants run the same code, a file grant issued to Acme also lets Globex open that file."
+    ],
+    hint: "Both customers click “Export invoices”. Which part can be identical, and which customer’s files should each export contain?",
+    explanation: "A TenantVM is the boundary OresVM manages for one tenant. It can contain many actors. Each actor has its own private heap. The tenant boundary also controls which resources those actors may use.\n\nSuppose both customers run the same report generator. They can share its compiled instructions, but Acme’s permission to read invoices stays with Acme. The host checks the tenant’s identity, current generation and host-issued authority. Knowing the name “Acme” is insufficient.\n\nA TenantVM can live inside a shared process. The isolation profile determines which safeguards the host must enforce.",
+    diagram: `- **Acme** → _request Acme invoices_ → check Acme’s grants
+- **Globex** → _run same report code_ → check Globex’s grants`,
+    example: `- One process · OresVM
+  - Shared by both tenants
+    - Read-only report code
+  - Acme TenantVM · generation 7
+    - Acme actors and private heaps
+    - Acme invoices · read access
+  - Globex TenantVM · generation 4
+    - Globex actors and private heaps
+    - Globex invoices · read access`,
+    treeLabel: "TenantVMs in one process"
   },
   {
     level: "Intermediate",
@@ -857,13 +897,30 @@ const questions = [
   },
   {
     level: "Intermediate",
-    prompt: "A subfolder adds its own v3 library manifest. What changes at that folder?",
-    correct: ["A new package starts", "It owns a separate namespace scope"],
-    alternatives: ["It inherits the parent’s package-private access", "It extends the parent namespace automatically"],
-    hint: "Which file establishes package identity?",
-    explanation: "A nested manifest cuts the outer package’s scope. Package-private visibility follows identity even when folders are nested.",
-    diagram: `- **Outer manifest** → _parent package_ → parent scope
-- **Nested manifest** → _child package_ → new scope`
+    prompt: "How do packages, namespaces, files and modules fit together in an Atto app? Use the shop example in the hint.",
+    correct: [
+      "shop/.atto.toml makes shop the root of an application package. That package can contain several namespaces.",
+      "Both invoice.atto and tax.atto join the billing namespace by declaring use namespace billing; in the same package.",
+      "The billing namespace contains the Invoices and Taxes modules declared in its files. Each module can group related functions and types.",
+      "Without a namespace header, notes.atto has its own file-local scope, even beside the billing files."
+    ],
+    alternatives: [
+      "Moving tax.atto into a subfolder automatically changes its explicit billing namespace, even if it stays in the shop package.",
+      "A library with its own manifest can join the app’s billing namespace by using the same namespace name."
+    ],
+    hint: "Compare the first line of each file. Which files explicitly choose the same namespace?",
+    explanation: "Start with the manifest. The shop package owns its namespaces. A nested manifest starts another package, so a namespace named billing in that package is separate.\n\nA namespace groups declarations from the files that join it. Here, invoice.atto contributes the Invoices module and tax.atto contributes Taxes. A file stores source code. A module is a named group of declarations inside that code. Its name need not match the filename.\n\nIn the v3 design, a file without a namespace header stays local. To join the package’s shared root namespace, write use default namespace; explicitly.",
+    diagram: `- **invoice.atto and tax.atto** → _declare billing_ → share a namespace
+- **Nested manifest** → _start another package_ → separate namespace identity`,
+    example: `- shop · application package
+  - billing · shared namespace
+    - invoice.atto
+      - Invoices module
+    - tax.atto
+      - Taxes module
+  - File-local namespace
+    - notes.atto`,
+    treeLabel: "Shop package structure"
   },
   {
     level: "Intermediate",
@@ -887,23 +944,49 @@ const questions = [
   },
   {
     level: "Intermediate",
-    prompt: "A Left-Right writer publishes an updated replica. What must happen before it modifies the old side?",
-    correct: ["Readers still using the old side must leave"],
-    alternatives: ["Wait for all readers of the newly published side to leave", "Wait only for the first reader of the old side to finish"],
-    hint: "Which readers can still see the bytes about to change?",
-    explanation: "A reader may retain the previous replica across publication. Waiting for those readers lets the writer reuse it safely.",
-    diagram: `- **New readers** → _after switch_ → new side
-- **Old readers** → _finish reads_ → old side reusable`
+    prompt: "Suppose OresVM worker threads frequently read a shared routing table and updates are rare. How would Left-Right compare with a mutex or a reader-writer lock here?",
+    correct: [
+      "A single mutex around each lookup lets only one worker thread use the table at a time.",
+      "A reader-writer lock allows parallel lookups, but an update needs exclusive access.",
+      "With Left-Right, worker threads read the published table while one writer updates the other copy.",
+      "After switching readers to the new copy, the writer must let earlier readers finish before modifying the old copy."
+    ],
+    alternatives: [
+      "Left-Right lets a worker thread bypass actor state checks and read another actor’s private heap.",
+      "The writer can update both copies immediately because lookups are read-only."
+    ],
+    hint: "A worker thread is still looking up a route when the writer publishes a replacement. Which table is safe to change?",
+    explanation: "Imagine a route moves from host A to host B. With Left-Right, a writer edits the inactive table and publishes it. New lookups see B. A worker thread already reading the old table can finish seeing A. The writer waits for those readers to leave before bringing the old table up to date.\n\nThat can keep lookups moving during updates, at the cost of two copies and extra writer work. This is an illustrative use for a shared host snapshot. Atto’s actor state and delivery permissions still need their own checks.",
+    diagram: `- **New lookup** → _read published table_ → new route
+- **Existing lookup** → _finish reading old table_ → writer can then update old copy`,
+    example: `| Stage | Left | Right |
+| --- | --- | --- |
+| Prepare | Readers see A | Write B |
+| Publish | Old readers | New readers |
+| Catch up | Update to B | Readers see B |`
   },
   {
     level: "Intermediate",
-    prompt: "Which grouped spawn requests should the proposed validator reject?",
-    correct: ["Two schedule sections", "An init block missing a required field", "A resource request above the host limit"],
-    alternatives: ["One valid schedule block alongside a valid init block"],
-    hint: "Check structure, required values and host authority separately.",
-    explanation: "Each section may appear once. Initialization must match its declared schema and resource requests stay within authorized limits.",
-    diagram: `- **Duplicate section** → _schema check_ → reject
-- **Excess budget** → _host check_ → reject`
+    prompt: "You start an Atto actor named JobRunner with three groups of spawn options. What do schedule, resources and init control, and when can the actor handle its first message?",
+    correct: [
+      "schedule requests how the actor runs. A parallelism limit of 2 allows up to two threads at once if policy permits.",
+      "resources requests capacity. A mailbox capacity of 100 means up to 100 queued messages.",
+      "init supplies startup values that must match the fields the actor declares.",
+      "The actor must finish initialization successfully before handling ordinary messages."
+    ],
+    alternatives: [
+      "If the host allows only 50 queued messages, it silently reduces the request from 100 to 50.",
+      "await spawn waits until the actor finishes its entire job and shuts down."
+    ],
+    hint: "Assume JobRunner declares a required seed. If its mailbox limit is 50, should this request succeed?",
+    explanation: "Read the hint as three requests. How much work may run at once? How much space does the actor need? What data does it need to start?\n\nIn the proposal, each group appears at most once. The caller evaluates options once in source order. Unknown keys, missing required fields and requests above policy limits fail instead of changing the request silently.\n\nDuring initialization the actor can read its typed startup data once with self.take_init(). Success makes the actor ready and lets await spawn return. If startup fails or is cancelled first, the runtime releases reservations exactly once and never publishes a half-ready actor.",
+    diagram: `- **Requested mailbox size** → _compare with host limit_ → reject if too large
+- **Startup data** → _validate and initialize_ → ready for first message`,
+    example: `| Group | Example | Meaning |
+| --- | --- | --- |
+| schedule | 2 | Thread limit |
+| resources | 100 | Queue slots |
+| init | 42 | Starting seed |`
   },
   {
     level: "Advanced",
@@ -1374,13 +1457,18 @@ const questions = [
   },
   {
     level: "Intermediate",
-    prompt: "Which checks let a host load a precompiled actor module safely under the proposed design?",
-    correct: ["Validate the artifact for the target", "Check its runtime and interface contracts"],
-    alternatives: ["Trust the filename as proof of compatibility", "Treat successful symbol lookup as complete validation"],
-    hint: "What does the loader need to know beyond where the file is?",
-    explanation: "Loading executable code requires evidence that the image and interface fit the host. An interpreter is unnecessary.",
-    diagram: `- **Module** → _validate target_ → compatible image
-- **Exports** → _check contracts_ → admit actor`
+    prompt: "Can OresVM load a new actor while the app is running without interpreting its code?",
+    correct: ["Yes. OresVM can load a validated actor compiled ahead of time and schedule its compiled handlers."],
+    alternatives: [
+      "No. Code added after startup must run through an interpreter until the app restarts.",
+      "No. The first message must trigger JIT compilation of the actor’s handler.",
+      "Yes. Loading the new code automatically replaces all running instances and their state."
+    ],
+    hint: "A server starts at noon. At 2 pm it receives an actor compiled that morning. Which step still needs to happen?",
+    explanation: "Ahead-of-time (AOT) describes when the compiler generates instructions. Dynamic loading describes when OresVM brings those instructions into a running system. A compiler can build an actor on another machine and deliver it to a server that is already running.",
+    diagram: `- **Build time** → _compile actor_ → native code
+- **Load time** → _validate and link_ → ready to dispatch`,
+    graphic: "loading-map"
   },
   {
     level: "Advanced",
@@ -1558,13 +1646,18 @@ const questions = [
   },
   {
     level: "Intermediate",
-    prompt: "A guest runs with one execution thread. Which host activities can still overlap with it?",
-    correct: ["Network polling on a host thread", "Background storage work on another host thread"],
-    alternatives: ["Two simultaneous guest instructions on different guest worker threads"],
-    hint: "Whose execution does the single-thread setting constrain?",
-    explanation: "Host services can use their own worker threads while respecting the guest’s execution limit.",
-    diagram: `- **Guest** → _one worker thread_ → serial execution
-- **Host** → _service threads_ → concurrent I/O`
+    prompt: "Your compiled Atto app is the guest. OresVM, the runtime managing it, is the host. You limit the app to one worker thread, but a profiler shows several threads in the process. How is that possible?",
+    correct: ["One worker thread runs the app’s actors and tasks. OresVM can use other threads for network I/O and message delivery."],
+    alternatives: [
+      "Each actor gets its own worker thread. The single-thread limit applies separately to every actor.",
+      "The limit applies only while the app starts. Once requests arrive, several threads can run its handlers in parallel.",
+      "The profiler proves the limit failed because every thread in the process runs application code."
+    ],
+    hint: "A socket receives a payment reply. Is detecting incoming bytes the same job as running the checkout actor’s payment logic?",
+    explanation: "A profiler counts all the threads in a process. The guest setting limits how many worker threads can execute this app’s code at once. To check the limit, look at what each thread is actually doing.",
+    diagram: `- **Guest thread** → _checkout pauses_ → inventory can run
+- **Host network thread** → _detect reply_ → signal readiness`,
+    graphic: "guest-host-map"
   },
   {
     level: "Advanced",
@@ -1727,13 +1820,22 @@ const questions = [
   },
   {
     level: "Intermediate",
-    prompt: "Why might 1,000 co-hosted TenantVMs use less memory than 1,000 processes?",
-    correct: ["They can avoid starting a separate OS process for each tenant", "They can share one copy of process-wide runtime data"],
-    alternatives: ["They must combine tenant-private heaps", "Each process necessarily stores a private copy of every instruction"],
-    hint: "Which per-process costs could be paid once?",
-    explanation: "One process can maintain common runtime data once. Each untrusted tenant still has its own thread-pool and private actor heaps. The actual savings depend on the workload.",
-    diagram: `- **Many tenants** → _common runtime_ → shared overhead
-- **Each tenant** → _private state_ → remaining cost`
+    prompt: "One server hosts 1,000 tenants running the same Atto app. Why might 1,000 TenantVMs in one OresVM process use less RAM than 1,000 separate processes?",
+    correct: ["Compatible tenants can reuse compiled code and some host services while keeping their writable state separate."],
+    alternatives: [
+      "The operating system always stores a separate physical copy of every instruction for each process.",
+      "All tenants can use the same writable actor heap because the app is identical.",
+      "Only the first TenantVM needs mailboxes, execution stacks and permission checks."
+    ],
+    hint: "Which costs repeat for every tenant, and which could a host pay once?",
+    explanation: "Think of a scheduler, a thread-pool and a loaded application. Separate processes can duplicate runtime bookkeeping and thread resources. OresVM can share eligible services and protected code pages where policy permits. Each tenant still needs its own data and permissions, and untrusted tenants require separate thread-pools.\n\nOS processes can also share file-backed code pages. Savings depend on the workload. If private data dominates, the difference may be small.",
+    diagram: `- **Shared code** → _reuse protected pages_ → potential memory savings
+- **Tenant data** → _keep private_ → per-tenant cost`,
+    example: `| Resource | Can share? | Example |
+| --- | --- | --- |
+| Code | If approved | App image |
+| Host service | If permitted | Scheduler |
+| Private state | No | Cart contents |`
   },
   {
     level: "Easy",
@@ -1817,13 +1919,18 @@ const questions = [
   },
   {
     level: "Intermediate",
-    prompt: "Which inputs let a deployment tool validate infrastructure needs before startup?",
-    correct: ["Typed resource declarations", "Configuration checked against a schema"],
-    alternatives: ["Resource names inferred solely from past logs", "An estimate based on the last observed deployment"],
-    hint: "Where can a tool check required fields and value types?",
-    explanation: "Machine-readable requirements can be checked before provisioning. Traffic history can inform sizing without defining required resources.",
-    diagram: `- **Resource request** → _schema validation_ → accepted plan
-- **Missing field** → _validation error_ → revise request`
+    prompt: "An Atto photo app needs private image storage and a queue for resize jobs. How could it declare those requirements before deployment?",
+    correct: ["Describe the bucket, queue and required permissions in typed declarations or validated configuration."],
+    alternatives: [
+      "List the storage and queue SDKs as dependencies. Their package names specify the resources and limits.",
+      "Give the app the production bucket URL. The deployment system can infer which operations it may perform.",
+      "Start the app and record the resources it touches on the first request. Use that trace as the full requirements list."
+    ],
+    hint: "Installing a storage library lets the app make requests. How would a deployer know which bucket to provide or who may write to it?",
+    explanation: "A declaration describes what the app needs. The deployment system can check whether the environment can supply it and whether policy allows the requested access.",
+    diagram: `- **Upload actor** → _declare storage_ → private image bucket
+- **Resize actor** → _declare job delivery_ → durable queue`,
+    graphic: "infra-map"
   },
   {
     level: "Intermediate",
@@ -1937,14 +2044,23 @@ const questions = [
 - **Placement rule** → _separate cores_ → less sharing`
   },
   {
-    level: "Intermediate",
-    prompt: "A host cannot enforce a required tenant isolation policy. Which responses preserve the requirement?",
-    correct: ["Refuse admission", "Route to an authorized host that meets the policy"],
-    alternatives: ["Start with weaker isolation and log a warning", "Let the guest waive the host requirement"],
-    hint: "Which choices provide the promised protection before execution?",
-    explanation: "Mandatory protection must hold wherever the code runs. A warning leaves the requirement unmet.",
-    diagram: `- **Local check** → _requirement unmet_ → deny launch
-- **Approved fallback** → _verify policy_ → admit there`
+    level: "Advanced",
+    prompt: "A host cannot enforce the sandbox required by an untrusted TenantVM. Policy allows a separate process as a fallback. What must OresVM verify before running the tenant?",
+    correct: ["The fallback must satisfy every required protection. If the host cannot verify that, it must refuse to start the tenant."],
+    alternatives: [
+      "Starting a separate process is sufficient because the policy names it as a fallback.",
+      "The host can start the tenant with fewer permissions while it checks the missing isolation guarantees.",
+      "A private thread-pool and separate actor heaps can substitute for the missing sandbox."
+    ],
+    hint: "A child process has its own address space. What could it still do through an inherited socket?",
+    explanation: "Permission to try a fallback is only the first check. Suppose the tenant’s policy also forbids native FFI and requires restricted network access. A new process may isolate memory but still inherit open network connections.\n\nBefore any guest code runs, verify that the fallback enforces the full policy, including those restrictions. If a required guarantee is missing or unknown, reject admission. This is what failing closed means.",
+    diagram: `- **Fallback process** → _check inherited access_ → reject unsafe handles
+- **Sandbox unavailable** → _fail closed_ → tenant cannot start`,
+    example: `| Fallback | Full policy | Decision |
+| --- | --- | --- |
+| Forbidden | Any | Reject |
+| Allowed | Unknown | Reject |
+| Allowed | Verified | Admit |`
   },
   {
     level: "Intermediate",
@@ -2027,13 +2143,18 @@ const questions = [
   },
   {
     level: "Intermediate",
-    prompt: "A file API uses Open and Closed states. Which choices let the type checker reject reads after close?",
-    correct: ["Require an Open handle for read", "Consume the Open handle when closing"],
-    alternatives: ["Keep an unrestricted copy of the Open handle", "Accept either state and rely only on a runtime flag"],
-    hint: "Which type is available after closing?",
-    explanation: "Closing removes the capability that read requires. The invalid call then lacks a suitable argument.",
-    diagram: `- **Open** → _read_ → allowed
-- **Open** → _close_ → Closed`
+    prompt: "How can Atto prevent invalid state transitions through correctness by construction and check the state machine with formal methods?",
+    correct: ["Require a paid order before shipping, then check whether any sequence of allowed transitions can bypass payment."],
+    alternatives: [
+      "Store the status in an enum. Listing valid states automatically rules out invalid transitions.",
+      "Test one successful payment and shipment. That proves every path through the state machine is safe.",
+      "Let any order ship and use a type check afterward to detect an unpaid shipment."
+    ],
+    hint: "An enum can name Unpaid, Paid and Shipped. What prevents a direct jump from Unpaid to Shipped?",
+    explanation: "Types can enforce a rule at the call site. Formal methods can check whether the state machine preserves that rule across every path covered by the model.",
+    diagram: `- **Unpaid order** → _confirm payment_ → paid order
+- **Paid order** → _authorize shipment_ → shipped order`,
+    graphic: "state-map"
   },
   {
     level: "Easy",
@@ -2158,13 +2279,18 @@ const questions = [
   },
   {
     level: "Intermediate",
-    prompt: "A training job uses 12 GiB of weights, a GPU with 8 GiB free, and a disk cache. Which storage limits must the planner track separately?",
-    correct: ["Device VRAM", "Host RAM", "SSD capacity for spill files"],
-    alternatives: ["One combined byte limit as the sole constraint"],
-    hint: "Can bytes on disk be used directly as resident GPU storage?",
-    explanation: "The weights exceed free GPU memory by 4 GiB before accounting for temporary buffers. The planner must stage smaller batches or change placement. A disk cache still needs its own space.",
-    diagram: `- **Weights** → _12 GiB required_ → 4 GiB short on GPU
-- **Smaller batch** → _stage before transfer_ → check host and disk limits`
+    prompt: "An Atto ML job needs 12 GiB of data on a GPU at once. The GPU has 8 GiB of free VRAM, the host has 64 GiB of free RAM and the SSD has 1 TiB free. Why might the job still fail?",
+    correct: ["The job needs more local GPU memory than is available. Free RAM and SSD space cannot guarantee that allocation."],
+    alternatives: [
+      "The job fits because the scheduler can add the free capacity of all three tiers together.",
+      "Storing the model on SSD removes the need to allocate its active data on the GPU.",
+      "Splitting the input batch always solves the problem, even if the model weights alone require 12 GiB of VRAM."
+    ],
+    hint: "Consider which bytes must be on the GPU simultaneously. Would a larger SSD change that limit?",
+    explanation: "Each budget answers a different question. Can the data be stored, can the host prepare it, and can the GPU work on it? The peak demand in each place matters.",
+    diagram: `- **Host memory** → _stage 12 GiB_ → fits in 64 GiB
+- **GPU memory** → _request 12 GiB_ → exceeds 8 GiB`,
+    graphic: "memory-map"
   },
   {
     level: "Advanced",
@@ -2400,6 +2526,222 @@ const questions = [
 | Static member | . | Select |
 | Nested name | . | Select |`
   },
+  {
+    level: "Intermediate",
+    prompt: "In Cart::new() and Point::make(2, 3), what does Atto mean by a virtual construction method?",
+    correct: ["The compiler recognizes the operation on the type and applies its construction rules. It can use the same code as ordinary construction."],
+    alternatives: [
+      "The compiler must generate a separately callable fnc or mtd for every virtual call.",
+      "The runtime picks an override from an existing object’s virtual method table.",
+      "The programmer must declare a static method named new or make before using this syntax."
+    ],
+    hint: "Which object could receive an ordinary instance call before the constructor creates it?",
+    explanation: "For these calls, think of syntactic sugar. Cart::new() means new Cart(). Point::make(2, 3) means make Point(2, 3). The compiler checks the chosen constructor and its arguments. Your constructor still supplies the initialization logic.\n\nThere is no instance yet to dispatch on. The compiler may emit a helper or inline the work. The syntax alone promises no extra function, method or virtual table entry.",
+    diagram: `- **Cart::new()** → _check class constructor_ → new Cart()
+- **Point::make(2, 3)** → _check struct construction_ → make Point(2, 3)`,
+    example: `| Type | Virtual call | Equivalent |
+| --- | --- | --- |
+| Class | C::new() | new C() |
+| Struct | S::make(x) | make S(x) |`
+  },
+  {
+    level: "Easy",
+    prompt: "A function finishes using a temporary list. How does Atto’s memory-management goal differ from tracing garbage collection in Java or .NET?",
+    correct: ["A tracing collector follows references at runtime. Atto aims to use ownership and checked borrows to plan when storage can be reclaimed."],
+    alternatives: [
+      "A tracing collector frees every list as soon as the function that created it returns.",
+      "Borrow checking periodically scans the heap for objects that no code can reach.",
+      "Atto requires the programmer to free every borrowed list by hand."
+    ],
+    hint: "What changes if the function returns the list to its caller?",
+    explanation: "A tracing collector starts from live references, such as local variables, and follows them to find reachable objects. Unreachable storage can be reclaimed during collection.\n\nIn Atto’s design, the compiler checks who owns the list and whether anyone still borrows it. If the function owns it and no borrow survives, generated cleanup can release it at the end of its lifetime. If the function returns ownership, the caller keeps it alive. The borrow checker verifies safety. Generated code and the runtime reclaim memory.",
+    diagram: `- **Tracing collector** → _follow live references_ → find unreachable objects
+- **Atto compiler** → _check lifetimes_ → plan cleanup`,
+    example: `| Approach | Key question | When? |
+| --- | --- | --- |
+| Tracing GC | Reachable? | Collection |
+| Borrow check | Safe to release? | Compilation |
+| Cleanup | Lifetime over? | Execution |`
+  },
+  {
+    level: "Intermediate",
+    prompt: "Which Atto compilers could power native Android, iOS and desktop apps?",
+    correct: [
+      "The Android and iOS plans use atto-source.llvm to compile Atto code ahead of time for each target.",
+      "The desktop design includes LLVM, .NET Native AOT and GraalVM Native Image paths.",
+      "atto-source.cranelift is a native compiler candidate. Each target still needs compatible linking, runtime integration and tests.",
+      "Forge and the native Rust backend are independent options to evaluate. Neither is a required step in the LLVM build."
+    ],
+    alternatives: [
+      "Android and iOS can use the same ARM64 binary because both phones use the same CPU architecture.",
+      "Using Kotlin or Swift for the platform UI requires translating every Atto actor into that language."
+    ],
+    hint: "Two phones both use ARM64. Do they use the same operating system libraries, binary format and packaging tools?",
+    explanation: "A compiler builds the app logic. A platform host connects it to the screen, input and app lifecycle. Like a Flutter release build, the Atto design can bundle native code with a platform-specific app.",
+    diagram: `- **Atto compiler** → _target a platform_ → native app logic
+- **Platform host** → _connect system APIs_ → user interface and lifecycle`,
+    graphic: "native-app-map"
+  },
+  {
+    level: "Easy",
+    prompt: "You edit an Atto source file and want its type and borrow checks before building or launching. Which command should you run?",
+    correct: ["atto check program.atto"],
+    alternatives: ["atto run program.atto", "atto format program.atto", "atto test program.atto"],
+    hint: "Which command name means verify the source rather than run, rewrite or execute tests for it?",
+    explanation: "atto check program.atto runs the compiler’s own fast type and borrow checks on the normal compilation path. It does not launch the program. atto run executes the app, atto format rewrites source, and atto test runs a test harness.",
+    diagram: `- **Edited source** → _run compiler checks_ → atto check
+- **Run or rewrite** → _separate command_ → launch or format`,
+    example: `| Goal | Command |
+| --- | --- |
+| Check source | atto check |
+| Build artifact | atto build |
+| Run app | atto run |
+| Format source | atto format |`
+  },
+  {
+    level: "Easy",
+    prompt: "In the Atto Play browser playground, what happens when you compile and execute a supported program?",
+    correct: ["A browser-hosted Rust compiler built for WebAssembly emits a separate guest Wasm module.", "The emitted guest module runs in a disposable browser worker thread, not on the page’s main thread.", "Network and storage access still require explicitly mediated browser capabilities."],
+    alternatives: ["A server machine compiles the source with LLVM before sending the result to the browser."],
+    hint: "Separate the compiler worker thread, the emitted guest module and the browser APIs the guest may request.",
+    explanation: "Atto Play ships a Rust compiler compiled to WebAssembly. It runs inside a browser worker thread and emits a separate guest Wasm module that runs in another disposable worker thread. No server compiles the source, and browser services remain mediated capabilities. A successful compile alone does not prove guest behavior.",
+    diagram: `- **Source text** → _compiler worker thread_ → guest Wasm module
+- **Guest Wasm module** → _runner worker thread_ → observed result
+- **Browser API** → _capability check_ → allowed or denied`,
+    example: `| Layer | Role |
+| --- | --- |
+| Compiler worker thread | Runs Rust compiler as Wasm |
+| Runner worker thread | Executes emitted guest module |
+| Browser capability | Mediates fetch or storage |`
+  },
+  {
+    level: "Easy",
+    prompt: "An API returns Option<int> for a missing optional limit and Result<Config, Error> for malformed configuration. Which descriptions fit Atto’s proposed standard library?",
+    correct: ["Option represents absence where absence is allowed.", "Result carries a recoverable failure and its error value.", "Portable library contracts define behavior while target adapters supply platform services."],
+    alternatives: ["Malformed configuration should become an absent value so callers cannot distinguish it from a missing key."],
+    hint: "Separate absence from recoverable failure, and portable contracts from platform adapters.",
+    explanation: "The standard-library proposal distinguishes Option-style absence from Result-style recoverable failure. A missing optional limit can be absent, while malformed configuration is an error with a cause. Portable core contracts define values and algorithms; target adapters supply platform-dependent I/O and capabilities.",
+    diagram: `- **Optional key** → _not present_ → Option absence
+- **Malformed config** → _cannot decode_ → Result error
+- **Host file or socket** → _target adapter_ → capability required`,
+    example: `| Situation | Intended result |
+| --- | --- |
+| Optional limit missing | Absence |
+| Configuration invalid | Recoverable error |
+| Browser storage needed | Explicit capability |`
+  },
+  {
+    level: "Easy",
+    prompt: "A team considers targeting the proposed AttoAssembly project. Which statements describe that project?",
+    correct: ["It is a portable, versioned low-level binary instruction format with explicit ownership and capability contracts.", "It requires ahead-of-time compiled execution and keeps standard WebAssembly as an independent target.", "It is an optional, experimental target rather than a mandatory shared IR or a production guarantee."],
+    alternatives: ["It runs modules in an interpreter with tracing garbage collection for actor heaps."],
+    hint: "Is AttoAssembly mandatory, interpreted, or optional and ahead of time?",
+    explanation: "AttoAssembly is a proposed portable low-level format for the Atto and OresVM ecosystem. Its objectives require AOT execution, prohibit interpreters, disallow tracing GC, and keep standard WebAssembly independently supported. It is an optional target, not a mandatory shared IR, and the project claims no production readiness or security guarantee.",
+    diagram: `- **Atto source** → _optional target_ → AttoAssembly module
+- **AttoAssembly module** → _AOT compiler_ → native binary
+- **Standard Wasm** → _separate target_ → independent support`,
+    example: `| Property | AttoAssembly proposal |
+| --- | --- |
+| Execution | Ahead-of-time compiled |
+| GC | No tracing GC |
+| Role | Optional target |`
+  },
+  {
+    level: "Intermediate",
+    prompt: "A pull request reports green CI for an Atto backend, but the jobs only ran host unit tests and the guest runs report no executed steps. What can you conclude?",
+    correct: ["The host tests ran, but compiled guest behavior on that backend is not verified.", "A zero-step job is not executed, not a test pass.", "Backend claims need exact-head compiled guest runs with positive and negative cases."],
+    alternatives: ["Passing host unit tests proves compiled guest programs work on every supported target."],
+    hint: "Distinguish host tests, compiler acceptance and executed guest runs.",
+    explanation: "The organization’s evidence policy separates host tests from compiled guest execution. A job with an empty step list is not executed, so it cannot support a backend claim. Claims need an exact source head, target, toolchain and executed positive and negative guest fixtures.",
+    diagram: `- **Host unit test** → _host binary only_ → host evidence
+- **Zero-step CI job** → _no steps executed_ → not executed
+- **Backend claim** → _compiled guest fixtures_ → exact-head evidence`,
+    example: `| Evidence | What it can establish |
+| --- | --- |
+| Host unit test | Host code behavior |
+| Empty CI step list | Not executed |
+| Compiled guest test | Scoped backend behavior |`
+  },
+  {
+    level: "Intermediate",
+    prompt: "A request scope is configured to cancel siblings on first failure. It starts two child tasks; one child fails while its sibling is still waiting for a network reply. What must happen before the scope reports completion?",
+    correct: ["Stop admitting new child work and propagate cancellation to the sibling.", "Wait for owned children and required cleanup to reach a defined terminal state.", "Preserve the original failure while recording the sibling’s cancellation outcome."],
+    alternatives: ["Return the first failure immediately and let the sibling continue in the background."],
+    hint: "What does the scope own while one child fails and the other is still waiting?",
+    explanation: "The structured-concurrency proposal lets a scope define an explicit failure aggregation policy. With cancel-siblings selected, cancellation propagates to the sibling, and scope exit waits for owned children and required cleanup to settle. Report the original failure alongside the sibling’s terminal outcome.",
+    diagram: `- **Scope failure** → _stop admitting work_ → cancel children
+- **Owned children** → _join and clean up_ → terminal state
+- **Scope exit** → _after settlement_ → report outcomes`,
+    example: `| Stage | Required outcome |
+| --- | --- |
+| Failure | Original error preserved |
+| Cancellation | Propagated to children |
+| Scope exit | Cleanup settled |`
+  },
+  {
+    level: "Intermediate",
+    prompt: "An order pipeline uses three bounded mailboxes, each holding at most 100 messages. Which conditions are still needed to bound total in-flight work and handle overload?",
+    correct: ["Charge both message count and payload bytes.", "Account for reservations, in-service work, waiters and retries.", "Return explicit outcomes and ownership rules for rejected sends."],
+    alternatives: ["The per-mailbox count limits alone guarantee bounded total memory across the pipeline."],
+    hint: "What consumes memory or keeps work alive besides the messages currently queued?",
+    explanation: "A message-count limit does not bound payload bytes, work accepted elsewhere in the pipeline, waiters or retries. The backpressure proposal uses count and byte ledgers, accounts for reservations and in-service work, propagates capacity, and defines explicit rejection outcomes and payload ownership.",
+    diagram: `- **Producer** → _reserve count and bytes_ → admission decision
+- **Accepted message** → _charge until settlement_ → bounded in-flight work
+- **Rejected send** → _return outcome_ → define payload owner`,
+    example: `| Pressure point | Must be bounded or explicit |
+| --- | --- |
+| Queue | Message count and bytes |
+| In-flight work | Reservations and service |
+| Rejection | Outcome and ownership |`
+  },
+  {
+    level: "Intermediate",
+    prompt: "An order request slows down after crossing three actors. Each handler’s execution time looks short, but the end-to-end trace is still slow. What should actor telemetry distinguish?",
+    correct: ["Queue residence in mailboxes from handler execution and dependency waits.", "Correlation and causation across the operation’s messages and tasks.", "A logical actor identity and activation generation when restarts may reuse an instance ID."],
+    alternatives: ["Only process-wide CPU usage, since per-actor detail cannot explain queue wait."],
+    hint: "What happens between handlers, and which identity survives reuse of an instance ID?",
+    explanation: "An operation can spend most of its time waiting in queues or on dependencies while each handler runs briefly. The observability proposal traces admission, dispatch, suspension and completion; propagates correlation and causation IDs; and distinguishes logical actor identity from activation generation. Metrics need bounded cardinality and should not log payloads by default.",
+    diagram: `- **Message offered** → _mailbox wait_ → queue residence
+- **Handler dispatched** → _execution measured_ → service time
+- **Restart** → _new generation_ → distinct trace identity`,
+    example: `| Observation | Distinguishes |
+| --- | --- |
+| Admission and dispatch | Queue wait from execution |
+| Correlation and causation | One operation across actors |
+| Generation | A replacement actor |`
+  },
+  {
+    level: "Intermediate",
+    prompt: "An order actor commits OrderPlaced to its event log. The read-model projector has not processed it yet when a query arrives. What should the service do under Atto’s proposed durable event design?",
+    correct: ["Treat the projection as possibly stale and expose its applied stream position.", "Return a defined stale or not-ready result, or use an authorized current-state path when fresh reads are required.", "Keep the committed event as the authority and make projection replay idempotent."],
+    alternatives: ["Report the read model as current because the write already committed successfully."],
+    hint: "Can a committed event be ahead of a read projection, and how can a query know?",
+    explanation: "Command commit and projection freshness are separate concerns. An event can be committed while a read model still lags. Expose the projection’s applied position, return a defined stale or not-ready outcome or use an authorized current-state path when freshness is required, and keep replay idempotent from the committed event history.",
+    diagram: `- **Command** → _commit event_ → durable history
+- **Projector** → _apply event_ → read model
+- **Query** → _check position_ → fresh or stale outcome`,
+    example: `| Object | Authoritative for |
+| --- | --- |
+| Event stream | Committed state changes |
+| Read projection | Query view, possibly stale |
+| Query contract | Freshness or stale result |`
+  },
+  {
+    level: "Intermediate",
+    prompt: "A generic macro expands a small source file into millions of nodes and tries to read the current system clock. What should Atto’s compile-time proposal require?",
+    correct: ["Bound expansion steps, recursion, allocation and generated output.", "Reject undeclared ambient inputs such as the system clock so builds remain reproducible.", "Type- and ownership-check generated code through the normal compiler checks."],
+    alternatives: ["Allow the expansion because AOT compilation has no runtime cost."],
+    hint: "What limits compiler work, what makes builds reproducible, and who checks generated code?",
+    explanation: "Compile-time evaluation and macro expansion are bounded compiler work. The proposal requires budgets for depth, steps, allocation and output; deterministic declared inputs instead of ambient time or randomness; and ordinary type, ownership and effect checks on generated code.",
+    diagram: `- **Generic or macro** → _bounded expansion_ → generated code
+- **Compile-time input** → _declared only_ → reproducible build
+- **Generated code** → _normal type checks_ → accepted or diagnostic`,
+    example: `| Boundary | Required rule |
+| --- | --- |
+| Expansion | Steps, depth and output budget |
+| Inputs | Declared and reproducible |
+| Generated code | Normal semantic checks |`
+  },
 ];
 
 const $ = id => document.getElementById(id);
@@ -2433,7 +2775,7 @@ shuffleQuestions();
 
 // Render known language constructs as inline code, without parsing HTML.
 function formatCode(node,text){
- const pattern=/(?:\.atto\.pkg\.toml|\.atto\.toml|\.atto\.cli\.toml\b|\.oreslangc\.cfg\.toml\b|\bpackage\.json\b|\bCargo\.toml\b|\bgo\.mod\b|\b(?:checkpoint|fork|migrate|copy|shard|replicate)!!?|\bdefine serial actor\b|\bsuspends fnc\b|\b(?:atto build|atto run|atto format|attoc|atto-format|rebind|atto-source\.mini|actor-supervisor)\b|(?<![\w.])\.(?:attoi|attoh|atto\.h|atto|ores)\b|\b(?:set\s+[A-Za-z_]\w*\s*(?:<-|=)\s*[A-Za-z_]\w*;|rebind\s+[A-Za-z_]\w*\s*=\s*[A-Za-z_]\w*;)|\borders\.(?:send_async|try_send)\(order\)|\b(?:requestReceipt|saveOrder|requires n >= 2|ensures result > 0|halve\([12]\)|do nb|JoinHandle|tokio::spawn|send_async|try_send|take_init|actor_id|failure_epoch|DeepCopyable|Copyable|Sendable|Serializable|TenantWire|E_COPY_SHALLOW_ALIAS|PoolSize|TenantVM|TenantAdmission|ActorRef|Channel|Mailman|ActorGroup|Topic|Subscription|CONTROL|SocketBroker)\b)/g;
+ const pattern=/(?:\.atto\.pkg\.toml|\.atto\.toml|\.atto\.cli\.toml\b|\.oreslangc\.cfg\.toml\b|\b(?:Cart::new\(\)|Point::make\(2, 3\)|new Cart\(\)|make Point\(2, 3\)|self\.take_init\(\)|await spawn)|\b(?:fnc|mtd|schedule|resources|init)\b|use (?:namespace billing|default namespace);|(?:invoice|tax|notes)\.atto\b|\bpackage\.json\b|\bCargo\.toml\b|\bgo\.mod\b|\b(?:checkpoint|fork|migrate|copy|shard|replicate)!!?|\bdefine serial actor\b|\bsuspends fnc\b|\b(?:atto build|atto run|atto format|atto check|atto test|atto doctor|atto toolchain|attoc|atto-format|rebind|atto-source\.mini|actor-supervisor)\b|(?<![\w.])\.(?:attoi|attoh|atto\.h|atto|ores)\b|\b(?:set\s+[A-Za-z_]\w*\s*(?:<-|=)\s*[A-Za-z_]\w*;|rebind\s+[A-Za-z_]\w*\s*=\s*[A-Za-z_]\w*;)|\borders\.(?:send_async|try_send)\(order\)|\b(?:requestReceipt|saveOrder|requires n >= 2|ensures result > 0|halve\([12]\)|do nb|JoinHandle|tokio::spawn|send_async|try_send|take_init|actor_id|failure_epoch|DeepCopyable|Copyable|Sendable|Serializable|TenantWire|E_COPY_SHALLOW_ALIAS|PoolSize|TenantVM|TenantAdmission|ActorRef|Channel|Mailman|ActorGroup|Topic|Subscription|CONTROL|SocketBroker)\b)/g;
  node.replaceChildren();let offset=0;
  for(const match of text.matchAll(pattern)){
   node.append(document.createTextNode(text.slice(offset,match.index)));
@@ -2444,6 +2786,9 @@ function formatCode(node,text){
 
 
 const hintSamples=[
+ [/^How do packages, namespaces/, "// shop/.atto.toml is the app manifest\n\n// shop/invoice.atto\nuse namespace billing;\ndefine module Invoices as\n  // Invoice declarations\nend\n\n// shop/tax.atto\nuse namespace billing;\ndefine module Taxes as\n  // Tax declarations\nend\n\n// shop/notes.atto\n// No namespace header"],
+ [/^You start an Atto actor named JobRunner/, "// Proposed options on a spawn request\nawait spawn JobRunner() with {\n  schedule {\n    max_parallelism = 2;\n  }\n  resources {\n    mailbox_capacity = 100;\n  }\n  init {\n    seed = 42;\n  }\n};"],
+ [/^In Cart::new/, "val cart = Cart::new();\nval p = Point::make(2, 3);"],
  [/^In Atto’s proposed Verified Core, a function called halve/, "fnc halve(int n) -> int\n    requires n >= 2\n    ensures result > 0\n{\n    return n / 2;\n}"],
  [/^What does ::/, "// Atto examples\nval cart = Cart::new();\nval p = Point::make(2, 3);\nval d = Point.diagonal(2);\n\nfnc square(int x) -> int ::\n  return x * x\nend\n\n// Atto\nshop.pricing.total(cart);\n\n// Rust\nshop::pricing::total(cart);"],
  [/^You call choose/, "fnc choose(rebind Person p, Person bob): int {\n    set p <- bob;\n    return p.value;\n}\n// choose(alice, bob)"],
@@ -2455,7 +2800,7 @@ const hintSamples=[
 function renderHintSample(question){
  const pre=$("hint-code"),code=pre.querySelector("code"),sample=hintSamples.find(([pattern])=>pattern.test(question))?.[1];
  pre.hidden=!sample;code.replaceChildren();if(!sample)return;
- const tokens=/(\/\/[^\n]*|\b(?:let|val|new|fnc|requires|ensures|if|do|fi|return|set|rebind|define|serial|actor|end)\b|\bcopy!!?|\b\d+\b|\b(?:Person|Counter|Parcel|Point|int|bool)\b)/g;
+ const tokens=/(\/\/[^\n]*|\b(?:let|val|new|use|namespace|module|as|with|await|spawn|schedule|resources|init|fnc|requires|ensures|if|do|fi|return|set|rebind|define|serial|actor|end)\b|\bcopy!!?|\b\d+\b|\b(?:JobRunner|Invoices|Taxes|Cart|Person|Counter|Parcel|Point|int|bool)\b)/g;
  let offset=0;for(const m of sample.matchAll(tokens)){
  code.append(document.createTextNode(sample.slice(offset,m.index)));
  const span=document.createElement("span");span.className=m[0].startsWith("//")?"syntax-comment":/^\d/.test(m[0])?"syntax-number":/^[A-Z]/.test(m[0])?"syntax-type":"syntax-keyword";span.textContent=m[0];code.append(span);offset=m.index+m[0].length;
@@ -2522,7 +2867,7 @@ function renderMarkdownDiagram(markdown){
 
   const root=document.createElement("ul");
   root.id="supervision-tree";
-  root.setAttribute("aria-label","Example supervision tree");
+  root.setAttribute("aria-label", questions[i].treeLabel || "Example supervision tree");
   const levels=[root];
   for(const line of markdown.split("\n")){
    const depth=line.indexOf("- ")/2;
@@ -2556,7 +2901,7 @@ function renderMarkdownDiagram(markdown){
     cell.textContent=value.trim();
     if (cell.tagName === "TD") {
       cell.className = index === 1 ? "purple" : "green";
-      if (["Must wait", "Conflict", "No"].includes(cell.textContent)) cell.className = "conflict";
+      if (["Must wait", "Conflict", "No", "Reject"].includes(cell.textContent)) cell.className = "conflict";
     }
     row.append(cell);
    });
@@ -2577,14 +2922,15 @@ function show() {
   label.className = "level-" + level.toLowerCase();
   label.textContent = difficultyLabels[level];
   $("difficulty").replaceChildren("Level: ", label);
-  $("hint").textContent = correct.length > 1 ? "Select all that apply." : "Select one answer.";
+  $("hint").hidden = correct.length > 1;
+  $("hint").textContent = correct.length > 1 ? "" : "Select one answer.";
   formatCode($("clue"), hint);
   renderHintSample(prompt);
   renderDiagram("hint-diagram", questions[i].diagram, false);
   $("hint-box").open = state.hint;
   $("actor-diagram").hidden = figure !== "actor";
   $("rebind-diagram").hidden = figure !== "rebind";
-  for (const id of ["tenant-security-diagram", "pillar-map", "spawn-map", "tenant-process"]) {
+  for (const id of ["tenant-security-diagram", "pillar-map", "spawn-map", "tenant-process", "loading-map", "guest-host-map", "infra-map", "state-map", "memory-map", "native-app-map"]) {
     $(id).hidden = questions[i].graphic !== id;
   }
   renderMarbles(null);
@@ -2595,7 +2941,12 @@ function show() {
   const field = $("options");
   field.replaceChildren();
   const legend = document.createElement("legend");
-  legend.textContent = correct.length > 1 ? "Choose all correct answers" : "Choose your answer";
+  legend.textContent = "Choose your answer";
+  if (correct.length > 1) {
+    const note = document.createElement("span");
+    note.textContent = "Select all that apply.";
+    legend.append(" ", note);
+  }
   field.append(legend);
   for (const [n, option] of state.choices.entries()) {
     const label = document.createElement("label"), input = document.createElement("input");

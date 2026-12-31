@@ -7,7 +7,7 @@ description: "Financial correctness requires explicit arithmetic, ordering and a
 
 # AttoLang for High-Performance Financial Systems
 
-**Technical Papers · Paper 49 · Version 0.4 · 11 December 2026**  
+**Technical Papers · Paper 49 · Version 0.5 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -27,112 +27,30 @@ Model currency and rounding, checked arithmetic, idempotency and transactional l
 
 A transfer request debits one account and credits another under a unique operation identity. Independent actor ownership does not make the two updates atomic. The design must use a suitable transaction or explicitly modeled compensation and reconciliation protocol. Monetary arithmetic needs specified precision, rounding and overflow behavior; low latency cannot replace correctness.
 
-## Monetary representation
+## How financial systems are built in practice
 
-Financial amounts require precise unit and rounding semantics.
+- **Single-threaded business logic.** The LMAX exchange processed about 6 million orders per second on one thread per business-logic processor, with input journalled and replicated before processing (Martin Fowler, *The LMAX Architecture*, 2011). The Disruptor ring buffer it uses avoids locks between stages. This is the same one-writer-per-state model as an actor.
+- **Ordered, recoverable messaging.** The FIX protocol numbers every message in a session. A gap triggers a resend request, and sessions are reset only by agreement. Exchanges and brokers keep sequence numbers durable across restarts.
+- **Decimal money.** Binary floating point cannot represent 0.10 exactly. Ledgers use integer minor units or decimal types (Java `BigDecimal`, .NET `decimal`, IEEE 754-2008 decimal formats) with a stated rounding rule, often round-half-even (banker's rounding).
+- **Double-entry ledgers.** Every transfer debits one account and credits another by the same amount, so the total is always zero. TigerBeetle builds this invariant into the database, with two-phase (pending and posted) transfers and fixed-size records.
+- **Clock rules.** MiFID II (RTS 25) requires high-frequency trading venues and firms to keep clocks within 100 µs of UTC, with timestamps at 1 µs granularity.
 
-- **Design obligation:** Choose fixed-point or other explicitly specified exact representation where appropriate.
-- **Failure mode:** Binary floating-point assumptions can create unexpected rounding differences.
-- **Proposed evaluation:** Test smallest units, currency precision and rounding boundaries.
+## Design requirements
 
-
-## Checked arithmetic
-
-Balances, prices and quantities may overflow their representation.
-
-- **Design obligation:** Apply explicit arithmetic and conversion contracts.
-- **Failure mode:** A wraparound could transform a large positive balance into an invalid value.
-- **Proposed evaluation:** Compare boundary cases with an independent exact oracle.
-
-
-## Ledger invariants
-
-Accounting entries may need conservation and audit constraints.
-
-- **Design obligation:** State the domain invariant and transaction boundary for each operation.
-- **Failure mode:** Two individually valid updates can violate a cross-account invariant.
-- **Proposed evaluation:** Check balanced and intentionally unbalanced entry sequences.
-
-
-## Operation identity
-
-Clients may retry after ambiguous completion.
-
-- **Design obligation:** Persist deduplication with committed financial effects.
-- **Failure mode:** A retry with a new identity can duplicate a debit.
-- **Proposed evaluation:** Lose a reply and retry the same operation across restart.
-
-
-## Concurrency
-
-Independent account owners can process unrelated work concurrently.
-
-- **Design obligation:** Serialize conflicting operations or use a specified transaction mechanism.
-- **Failure mode:** Concurrent withdrawals may both observe the same available balance.
-- **Proposed evaluation:** Exercise simultaneous conflicting commands.
-
-
-## Persistence
-
-Acknowledgement durability must be explicit for financially consequential operations.
-
-- **Design obligation:** Commit required ledger state before promising durable success.
-- **Failure mode:** A process crash may otherwise lose acknowledged entries.
-- **Proposed evaluation:** Crash around commit and recovery.
-
-
-## Ordering
-
-Financial event order may depend on account, instrument or exchange rules.
-
-- **Design obligation:** Define the ordering scope and tie-breaking policy.
-- **Failure mode:** Arrival order at one worker may differ from authoritative order.
-- **Proposed evaluation:** Replay reordered inputs under the stated contract.
-
-
-## External effects
-
-Payment and market interfaces have independent delivery and failure semantics.
-
-- **Design obligation:** Reconcile ambiguous external outcomes rather than blindly retrying.
-- **Failure mode:** A network error may follow a successful external transaction.
-- **Proposed evaluation:** Simulate delayed and lost confirmations.
-
-
-## Latency
-
-Tail latency matters but must be measured under equivalent correctness and durability.
-
-- **Design obligation:** Include queueing, persistence and rejected or late operations in metrics.
-- **Failure mode:** A benchmark that disables durable commit is not an equivalent comparison.
-- **Proposed evaluation:** Compare configurations with identical outcome guarantees.
-
-
-## Security and audit
-
-Financial systems require authorized operations and reliable audit evidence.
-
-- **Design obligation:** Restrict capabilities, protect sensitive data and retain appropriate event provenance.
-- **Failure mode:** A debug log may expose confidential account information.
-- **Proposed evaluation:** Test denied operations and redacted telemetry.
-
-
-## Operational risk
-
-Dependencies, clock behavior and configuration can affect outcomes.
-
-- **Design obligation:** Define safe degradation, reconciliation and manual escalation policies.
-- **Failure mode:** Automated restart may repeat an unresolved financial effect.
-- **Proposed evaluation:** Run failure and recovery exercises on representative state.
-
-
-## Evidence
-
-A language design cannot establish financial-system compliance or production readiness.
-
-- **Design obligation:** Record domain rules, target configuration, executed invariants and independent review.
-- **Failure mode:** A favorable throughput result does not certify financial correctness.
-- **Proposed evaluation:** Publish scoped evidence and obtain applicable professional assurance.
+| Area | Requirement | Failure it prevents | How to test |
+|---|---|---|---|
+| Monetary representation | Choose fixed-point or other explicitly specified exact representation where appropriate. | Binary floating-point assumptions can create unexpected rounding differences. | Test smallest units, currency precision and rounding boundaries. |
+| Checked arithmetic | Apply explicit arithmetic and conversion contracts. | A wraparound could transform a large positive balance into an invalid value. | Compare boundary cases with an independent exact oracle. |
+| Ledger invariants | State the domain invariant and transaction boundary for each operation. | Two individually valid updates can violate a cross-account invariant. | Check balanced and intentionally unbalanced entry sequences. |
+| Operation identity | Persist deduplication with committed financial effects. | A retry with a new identity can duplicate a debit. | Lose a reply and retry the same operation across restart. |
+| Concurrency | Serialize conflicting operations or use a specified transaction mechanism. | Concurrent withdrawals may both observe the same available balance. | Exercise simultaneous conflicting commands. |
+| Persistence | Commit required ledger state before promising durable success. | A process crash may otherwise lose acknowledged entries. | Crash around commit and recovery. |
+| Ordering | Define the ordering scope and tie-breaking policy. | Arrival order at one worker may differ from authoritative order. | Replay reordered inputs under the stated contract. |
+| External effects | Reconcile ambiguous external outcomes rather than blindly retrying. | A network error may follow a successful external transaction. | Simulate delayed and lost confirmations. |
+| Latency | Include queueing, persistence and rejected or late operations in metrics. | A benchmark that disables durable commit is not an equivalent comparison. | Compare configurations with identical outcome guarantees. |
+| Security and audit | Restrict capabilities, protect sensitive data and retain appropriate event provenance. | A debug log may expose confidential account information. | Test denied operations and redacted telemetry. |
+| Operational risk | Define safe degradation, reconciliation and manual escalation policies. | Automated restart may repeat an unresolved financial effect. | Run failure and recovery exercises on representative state. |
+| Evidence | Record domain rules, target configuration, executed invariants and independent review. | A favorable throughput result does not certify financial correctness. | Publish scoped evidence and obtain applicable professional assurance. |
 
 ## Monetary units and ledger invariants
 
@@ -169,14 +87,9 @@ Model two accounts, bounded amounts, operation identities, authorization and ato
 
 Run guest-level tests with a real qualified storage adapter, failure injection around commit and reply, duplicate delivery, delayed external confirmation and exact rounding fixtures across backends. Record numeric profile, persistence configuration, fault assumptions, audit access policy and source revisions. A balanced model does not establish regulatory compliance, market performance or production suitability. See [Paper 18](18-distributed-state.html), [Paper 34](34-safe-arithmetic.html) and [Paper 50](50-embedded-state.html).
 
-## Research acceptance boundary
+## Evidence status
 
-These are proposed design and evaluation requirements, not executed results. A report must identify workload, target, toolchain, source revision, expected outcomes and actual execution receipts. A result on one backend does not establish parity.
+Verify conservation, double-entry invariants, overflow, duplicate events and crash recovery; measure latency separately. No tests, benchmarks or proofs are reported in this paper. A result counts only with the exact source revision, target, toolchain and execution record, and a result on one backend does not establish another.
 
-## What would establish the claim?
+Related: [Paper 06](06-type-system-and-static-guarantees.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
 
-Verify conservation, double-entry invariants, overflow, duplicate events and crash recovery; measure latency separately.
-
-**Evidence boundary:** No new tests, benchmarks or formal proofs are reported here. Backend support and production readiness require separate exact-revision receipts.
-
-Related foundation: [Paper 06](06-type-system-and-static-guarantees.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).

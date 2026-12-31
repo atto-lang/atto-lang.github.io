@@ -7,7 +7,7 @@ description: "Distributed applications need supervised lifecycles, not just remo
 
 # Atto Theatre: A Distributed Application Platform
 
-**Technical Papers · Paper 17 · Version 0.4 · 11 December 2026**  
+**Technical Papers · Paper 17 · Version 0.5 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -61,112 +61,32 @@ For formal methods, express mailbox bounds and epoch fencing as inductive invari
 
 A theatre hosts logical actor identities on multiple workers and machines. A placement controller receives desired deployment records, reconciles live capacity, and asks hosts to activate eligible actors. The actor runtime remains responsible for local admission, ownership and execution. A controller restart must not silently create a second writer for an existing logical actor.
 
-## Architecture
+## How existing actor platforms structure distributed applications
 
-A cluster platform separates deployment coordination from request execution.
+- **Erlang/OTP** packages code as *applications*, each with its own supervision tree, and combines them into a *release*. *Distributed applications* can fail over to another node and later *take over* back. Node membership has no built-in partition handling, which is left to the operator or to libraries.
+- **Akka Cluster** provides gossip membership and a Split Brain Resolver that chooses which side of a partition survives. Cluster Sharding places entities by ID, and Cluster Singleton runs one actor per cluster ([Paper 62](62-vs-akka.html)).
+- **Orleans** hides placement entirely behind virtual actors: grains activate on demand wherever placement puts them ([Paper 64](64-vs-orleans.html)).
+- **Dapr actors** bring virtual actors to any language through a sidecar. A placement service maps actor IDs to hosts, and calls are turn-based. Idle actors are deactivated, after 60 minutes by default. Timers and durable *reminders* are separate features.
+- **Service Fabric Reliable Actors** (Azure) combine virtual actors with replicated, partitioned state stored next to the actor.
 
-- **Design obligation:** Maintain explicit control-plane and actor-host interfaces; allow local execution when safe during controller interruptions.
-- **Failure mode:** Routing every application message through the controller creates a bottleneck and shared failure domain.
-- **Proposed evaluation:** Measure control-plane recovery and data-plane completion separately.
+All of these separate *who an actor is* from *where it runs*. They differ in where authority lives during a partition. Akka resolves it by downing nodes, Orleans with storage-level optimistic concurrency, and Service Fabric with replica quorums. Theatre makes that choice explicit through generation fencing at the committing resource.
 
+## Design requirements
 
-## Identity
-
-A logical actor identity may outlive a host process.
-
-- **Design obligation:** Store identity, generation, placement and authority as versioned records.
-- **Failure mode:** A duplicated identity can create conflicting writers after failover.
-- **Proposed evaluation:** Exercise concurrent activation and reject a second authoritative generation.
-
-
-## Placement
-
-Placement involves resource eligibility, topology and workload demand.
-
-- **Design obligation:** Filter by capability and trust policy before optimizing capacity or locality.
-- **Failure mode:** A scheduler that considers CPU only may place an actor on an incompatible or untrusted host.
-- **Proposed evaluation:** Test forbidden placements, resource saturation and fallback.
-
-
-## Reconciliation
-
-A controller repeatedly compares desired and observed state.
-
-- **Design obligation:** Use idempotent operations and versioned preconditions; tolerate stale reports.
-- **Failure mode:** A retry can create duplicate instances if activation is not idempotent.
-- **Proposed evaluation:** Replay the same desired record and inspect live ownership.
-
-
-## Membership
-
-A heartbeat is evidence of recent contact, not proof of continued availability or exclusive authority.
-
-- **Design obligation:** Define failure-detection timeouts and separate durable fencing from liveness.
-- **Failure mode:** A partition can make an old owner appear dead while it continues processing.
-- **Proposed evaluation:** Partition hosts and verify stale writes cannot commit.
-
-
-## Routing
-
-Clients locate actors through a registry or cached route.
-
-- **Design obligation:** Attach generation or equivalent fencing context and expose stale-route outcomes.
-- **Failure mode:** Cached routes can direct requests to retired instances.
-- **Proposed evaluation:** Delay route updates during migration and check safe retry behavior.
-
-
-## Resource envelopes
-
-Actor limits include mailbox bytes, memory, CPU and external I/O.
-
-- **Design obligation:** Reserve host capacity and account per actor or tenant.
-- **Failure mode:** An uncontrolled actor can exhaust shared resources despite logical isolation.
-- **Proposed evaluation:** Run adversarial high-load tenants and inspect admission.
-
-
-## Deployment
-
-A rollout changes the desired artifact or configuration for a cohort.
-
-- **Design obligation:** Pin artifact digests, compatibility policy and rollout stop conditions.
-- **Failure mode:** A mutable artifact tag may produce different code on different hosts.
-- **Proposed evaluation:** Attempt inconsistent artifact admission and reject it.
-
-
-## State migration
-
-Moving an actor may require checkpoint, transfer and restoration.
-
-- **Design obligation:** Fence writes at the authority boundary and reconcile acknowledged work.
-- **Failure mode:** Copying state without an atomic ownership decision can cause divergent histories.
-- **Proposed evaluation:** Inject crashes around checkpoint and activation.
-
-
-## Observability
-
-Control and execution events need a shared identity vocabulary.
-
-- **Design obligation:** Expose actor, tenant, host, generation, queue and deployment status with redaction.
-- **Failure mode:** Host averages can hide a failed or saturated actor cohort.
-- **Proposed evaluation:** Correlate a failed rollout with actor-level request outcomes.
-
-
-## Security boundary
-
-Logical actor isolation does not automatically imply OS-grade tenant isolation.
-
-- **Design obligation:** Use an explicit trust matrix and process isolation for untrusted code as required.
-- **Failure mode:** A native extension may compromise every actor in its process.
-- **Proposed evaluation:** Test capability denial and separate trust-domain placement.
-
-
-## Conformance
-
-A placement design needs distributed fault tests beyond local actor execution.
-
-- **Design obligation:** Record exact controller, runtime, store and transport versions and each invariant checked.
-- **Failure mode:** A demonstration with one healthy node cannot establish failover behavior.
-- **Proposed evaluation:** Run crash, partition, replay, resource exhaustion and recovery scenarios.
+| Area | Requirement | Failure it prevents | How to test |
+|---|---|---|---|
+| Architecture | Maintain explicit control-plane and actor-host interfaces; allow local execution when safe during controller interruptions. | Routing every application message through the controller creates a bottleneck and shared failure domain. | Measure control-plane recovery and data-plane completion separately. |
+| Identity | Store identity, generation, placement and authority as versioned records. | A duplicated identity can create conflicting writers after failover. | Exercise concurrent activation and reject a second authoritative generation. |
+| Placement | Filter by capability and trust policy before optimizing capacity or locality. | A scheduler that considers CPU only may place an actor on an incompatible or untrusted host. | Test forbidden placements, resource saturation and fallback. |
+| Reconciliation | Use idempotent operations and versioned preconditions; tolerate stale reports. | A retry can create duplicate instances if activation is not idempotent. | Replay the same desired record and inspect live ownership. |
+| Membership | Define failure-detection timeouts and separate durable fencing from liveness. | A partition can make an old owner appear dead while it continues processing. | Partition hosts and verify stale writes cannot commit. |
+| Routing | Attach generation or equivalent fencing context and expose stale-route outcomes. | Cached routes can direct requests to retired instances. | Delay route updates during migration and check safe retry behavior. |
+| Resource envelopes | Reserve host capacity and account per actor or tenant. | An uncontrolled actor can exhaust shared resources despite logical isolation. | Run adversarial high-load tenants and inspect admission. |
+| Deployment | Pin artifact digests, compatibility policy and rollout stop conditions. | A mutable artifact tag may produce different code on different hosts. | Attempt inconsistent artifact admission and reject it. |
+| State migration | Fence writes at the authority boundary and reconcile acknowledged work. | Copying state without an atomic ownership decision can cause divergent histories. | Inject crashes around checkpoint and activation. |
+| Observability | Expose actor, tenant, host, generation, queue and deployment status with redaction. | Host averages can hide a failed or saturated actor cohort. | Correlate a failed rollout with actor-level request outcomes. |
+| Security boundary | Use an explicit trust matrix and process isolation for untrusted code as required. | A native extension may compromise every actor in its process. | Test capability denial and separate trust-domain placement. |
+| Conformance | Record exact controller, runtime, store and transport versions and each invariant checked. | A demonstration with one healthy node cannot establish failover behavior. | Run crash, partition, replay, resource exhaustion and recovery scenarios. |
 
 ## A deployment vocabulary with explicit authority
 
@@ -202,14 +122,9 @@ Propose separate finite models for membership/subscription, supervisor restart b
 
 Then qualify actual multi-host execution with partitioned networking, bounded admission, mixed artifact versions, lost acknowledgements and recovery. Record both valid offered-work outcomes and control-plane convergence, plus resource charges, stale-write rejection, recovery duration and exact target identity. OTP and other established actor systems are useful architecture references, but comparisons must align failure, delivery, persistence and isolation semantics. A local host prototype, model or compiled fixture cannot certify a distributed platform. See [Paper 18](18-distributed-state.html), [Paper 21](21-fault-tolerance.html) and [Paper 70](70-par-inspired-actor-protocols.html).
 
-## Research acceptance boundary
+## Evidence status
 
-These are proposed design and evaluation requirements, not executed results. A report must identify workload, target, toolchain, source revision, expected outcomes and actual execution receipts. A result on one backend does not establish parity.
+Test partition recovery, duplicate activation fencing and rolling replacement; do not claim distributed availability from local actor tests. No tests, benchmarks or proofs are reported in this paper. A result counts only with the exact source revision, target, toolchain and execution record, and a result on one backend does not establish another.
 
-## What would establish the claim?
+Related: [Paper 08](08-durable-actors-and-hot-upgrades.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
 
-Test partition recovery, duplicate activation fencing and rolling replacement; do not claim distributed availability from local actor tests.
-
-**Evidence boundary:** No new tests, benchmarks or formal proofs are reported here. Backend support and production readiness require separate exact-revision receipts.
-
-Related foundation: [Paper 08](08-durable-actors-and-hot-upgrades.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).

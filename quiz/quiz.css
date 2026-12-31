@@ -129,3 +129,7 @@
   content:""; display:block; margin:0 auto .38rem; width:1rem; height:1rem;
   background:currentColor; border-radius:50%; box-shadow:0 0 0 3px #17212d;
 }
+
+.quiz #options legend{padding:0;font-weight:650}
+.quiz #options legend:has(span){font-size:clamp(.84375rem,4vw,1.125rem)}
+.quiz #options legend span{font-weight:400;color:#b8d8ff}

@@ -7,7 +7,7 @@ description: "Instead of reconstructing semantics with grep, AttoIndex consumes 
 
 # AttoIndex: Compiler-Native Intelligence for Humans and AI
 
-**Technical Papers · Paper 53 · Version 0.4 · 11 December 2026**  
+**Technical Papers · Paper 53 · Version 0.5 · 12 December 2026**  
 **Status:** Development tooling overview; source-reported historical evidence, not release qualification.
 
 ## The thesis
@@ -27,112 +27,30 @@ Facts carry explicit coverage gaps and EXACT/MAY/UNKNOWN edge certainty. Structu
 
 Imagine a developer investigating whether an actor handler can reach a blocking I/O operation. A query should return the relevant call edges, their certainty, the revision and any known coverage gaps. It should not claim a runtime path was executed simply because a static structural path exists.
 
-## Producer contract
+## How AttoIndex compares with existing indexers
 
-Compiler-emitted facts are more useful when their schema is versioned.
+- **Facts come from the compiler.** SCIP and Kythe indexes are produced by a separate indexer for each language, and Glean stores facts produced by such indexers. AttoIndex reads facts emitted by Atto's own compilers in one versioned format (facts v1, JSON Lines), so every backend reports the same keys.
+- **Precision is explicit.** Every fact is tagged EXACT, MAY or UNKNOWN, where SCIP and LSIF record only what was resolved. A query result says which of its facts are approximate.
+- **Local and inspectable.** The index is a set of SQLite files under `.atto/index/` (static, runtime and proofs). It can be queried from the command line or over MCP by coding agents, in the same way as Sourcegraph's and Glean's servers but without a central service.
 
-- **Design or comparison obligation:** Record producer identity, schema version, target and source revision for each ingest.
-- **Failure mode:** Facts from incompatible schema versions are silently combined.
-- **Proposed evaluation:** Use fixtures that exercise compatible and incompatible producers.
+Current state: all four main compilers declare tool hooks (java #3937, llvm #2507, net #1272; Rust at index level L2). The Rust and Cranelift compilers also emit coverage counters with matching keys (rs #897, cranelift #1206). Statement-level facts for LLVM, .NET and Java, and profiler, debugger and tracer hooks, are not implemented yet.
 
+## Design requirements
 
-## Symbol identity
-
-A display name is insufficient to distinguish overloads, packages and lexical scopes.
-
-- **Design or comparison obligation:** Use stable symbol identities scoped to the documented source snapshot.
-- **Failure mode:** Two unrelated symbols collapse into one graph vertex.
-- **Proposed evaluation:** Index repeated names in distinct scopes and compare identities.
-
-
-## Edge certainty
-
-The described index distinguishes EXACT, MAY and UNKNOWN relationships.
-
-- **Design or comparison obligation:** Expose the certainty and coverage gap in query output rather than converting every edge to a fact of execution.
-- **Failure mode:** A MAY edge is presented as a guaranteed call.
-- **Proposed evaluation:** Verify typed results retain uncertainty across graph traversals.
-
-
-## Snapshot consistency
-
-A query spanning several files should observe one coherent index revision.
-
-- **Design or comparison obligation:** Use a transaction or equivalent snapshot boundary for an ingest and its readers.
-- **Failure mode:** A query joins partially updated facts from different revisions.
-- **Proposed evaluation:** Interleave a reader and an update and check snapshot identity.
-
-
-## Incremental invalidation
-
-Changing a declaration can affect consumers outside the changed file.
-
-- **Design or comparison obligation:** Invalidate dependent facts using declared dependency information.
-- **Failure mode:** An unchanged caller retains obsolete target information.
-- **Proposed evaluation:** Edit an exported signature and compare incremental and clean results.
-
-
-## Linked packages
-
-Workspace packages can have dependencies outside an individual source directory.
-
-- **Design or comparison obligation:** Track the resolved package identity and relevant dependency revisions.
-- **Failure mode:** An index appears fresh although a linked package changed.
-- **Proposed evaluation:** Exercise dependency-only edits and verify coverage reporting.
-
-
-## Effects queries
-
-A graph of potential effects is useful for code review but is not a proof of all execution paths.
-
-- **Design or comparison obligation:** Represent direct and transitive effect evidence together with unknown edges.
-- **Failure mode:** An absent edge is misread as proof of purity.
-- **Proposed evaluation:** Test an opaque external call and an explicitly pure fixture.
-
-
-## Actor queries
-
-An actor graph may include message producers, handlers and protocol relationships.
-
-- **Design or comparison obligation:** Distinguish declared relationships from possible and observed dispatch.
-- **Failure mode:** A declared handler is mistaken for a runtime delivery receipt.
-- **Proposed evaluation:** Compare static graph output with separately collected execution events.
-
-
-## Slice and impact
-
-A dependency slice is useful for determining candidate review scope.
-
-- **Design or comparison obligation:** Document traversal direction, bounds and treatment of uncertain edges.
-- **Failure mode:** A truncated traversal is presented as complete.
-- **Proposed evaluation:** Construct a branching graph that exceeds the query limit.
-
-
-## Context budgeting
-
-A token-budgeted result should preserve the most relevant provenance and gaps.
-
-- **Design or comparison obligation:** Return explicit truncation and stable continuation information when supported.
-- **Failure mode:** A concise result loses the caveat needed to interpret it.
-- **Proposed evaluation:** Query a large fixture under several budgets and inspect omissions.
-
-
-## Typed interface
-
-A structured stdio interface is useful to tools that can validate response schemas.
-
-- **Design or comparison obligation:** Treat interface compatibility, input bounds and error reporting as release criteria.
-- **Failure mode:** Malformed requests interrupt the host or produce ambiguous results.
-- **Proposed evaluation:** Run protocol fixtures with invalid inputs and bounded output expectations.
-
-
-## Qualification
-
-Historical host tests are distinct from current producer and release evidence.
-
-- **Design or comparison obligation:** Repeat locked tests, fresh compiler ingest, clean versus incremental equality and supported query fixtures.
-- **Failure mode:** A historical receipt is treated as proof of current compiler integration.
-- **Proposed evaluation:** Record exact revisions and actual execution, separately for every producer.
+| Area | Requirement | Failure it prevents | How to test |
+|---|---|---|---|
+| Producer contract | Record producer identity, schema version, target and source revision for each ingest. | Facts from incompatible schema versions are silently combined. | Use fixtures that exercise compatible and incompatible producers. |
+| Symbol identity | Use stable symbol identities scoped to the documented source snapshot. | Two unrelated symbols collapse into one graph vertex. | Index repeated names in distinct scopes and compare identities. |
+| Edge certainty | Expose the certainty and coverage gap in query output rather than converting every edge to a fact of execution. | A MAY edge is presented as a guaranteed call. | Verify typed results retain uncertainty across graph traversals. |
+| Snapshot consistency | Use a transaction or equivalent snapshot boundary for an ingest and its readers. | A query joins partially updated facts from different revisions. | Interleave a reader and an update and check snapshot identity. |
+| Incremental invalidation | Invalidate dependent facts using declared dependency information. | An unchanged caller retains obsolete target information. | Edit an exported signature and compare incremental and clean results. |
+| Linked packages | Track the resolved package identity and relevant dependency revisions. | An index appears fresh although a linked package changed. | Exercise dependency-only edits and verify coverage reporting. |
+| Effects queries | Represent direct and transitive effect evidence together with unknown edges. | An absent edge is misread as proof of purity. | Test an opaque external call and an explicitly pure fixture. |
+| Actor queries | Distinguish declared relationships from possible and observed dispatch. | A declared handler is mistaken for a runtime delivery receipt. | Compare static graph output with separately collected execution events. |
+| Slice and impact | Document traversal direction, bounds and treatment of uncertain edges. | A truncated traversal is presented as complete. | Construct a branching graph that exceeds the query limit. |
+| Context budgeting | Return explicit truncation and stable continuation information when supported. | A concise result loses the caveat needed to interpret it. | Query a large fixture under several budgets and inspect omissions. |
+| Typed interface | Treat interface compatibility, input bounds and error reporting as release criteria. | Malformed requests interrupt the host or produce ambiguous results. | Run protocol fixtures with invalid inputs and bounded output expectations. |
+| Qualification | Repeat locked tests, fresh compiler ingest, clean versus incremental equality and supported query fixtures. | A historical receipt is treated as proof of current compiler integration. | Record exact revisions and actual execution, separately for every producer. |
 
 ## Source-inspected tooling baseline and qualification gaps
 
@@ -167,14 +85,9 @@ Verify clean-versus-incremental equality, deletion handling, changed dependency 
 
 Run locked host tests at the exact release candidate, then build each claimed producer independently and generate fresh facts from shared fixtures. Compare normalized semantic facts and explicit coverage, not just counts. Verify any claimed runtime linkage against executed guest evidence. Historical checked-in fixture parity and source-reported tests are useful baselines but do not establish current all-backend support or AttoIndex 1.0 qualification. See [Paper 45](45-semantic-indexing.html) and [Paper 35](35-translation-validation.html).
 
-## Research acceptance boundary
+## Evidence status
 
-These are proposed design and evaluation requirements, not executed results. A report must identify workload, target, toolchain, source revision, expected outcomes and actual execution receipts. A result on one backend does not establish parity.
+The README records a November 29 baseline of 66 host tests on main cc8f790, not current-head CI or full guest parity. Reproduce with locked cargo tests and fixture ingest/parity; verify fresh producer output and clean-versus-incremental equality. See [AttoIndex source and status](https://github.com/atto-lang/atto-index.rs) and [release acceptance criteria](https://github.com/atto-lang/atto-index.rs/blob/main/docs/ACCEPTANCE.md). The [historical baseline revision](https://github.com/atto-lang/atto-index.rs/tree/cc8f790) is identified in the source README. No tests, benchmarks or proofs are reported in this paper. A result counts only with the exact source revision, target, toolchain and execution record, and a result on one backend does not establish another.
 
-## What would establish the claim?
+Related: [Paper 02](02-compiler-architecture.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
 
-The README records a November 29 baseline of 66 host tests on main cc8f790, not current-head CI or full guest parity. Reproduce with locked cargo tests and fixture ingest/parity; verify fresh producer output and clean-versus-incremental equality. See [AttoIndex source and status](https://github.com/atto-lang/atto-index.rs) and [release acceptance criteria](https://github.com/atto-lang/atto-index.rs/blob/main/docs/ACCEPTANCE.md). The [historical baseline revision](https://github.com/atto-lang/atto-index.rs/tree/cc8f790) is identified in the source README.
-
-**Evidence boundary:** Historical host receipts do not certify current compiler integration, guest execution or release readiness.
-
-Related foundation: [Paper 02](02-compiler-architecture.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).

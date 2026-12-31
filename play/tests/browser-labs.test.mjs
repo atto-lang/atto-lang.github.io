@@ -25,7 +25,7 @@ test('picker, deployment and browser cases agree', async () => {
   assert.equal(Object.keys(labs).length, 39);
   for (const key of catalog.browser_repairs) assert.ok(catalog.requalification.structured_rejections.includes(key));
   assert.deepEqual(JSON.parse(app.match(/const LABS = new Set\((.*)\);/)[1]), Object.keys(labs));
-  assert.ok(app.includes('LABS.has(selector.value) || PATTERN_EXAMPLES.has(selector.value)'));
+  assert.ok(app.includes('LABS.has(selector.value) || PROGRAMS.has(selector.value) || PATTERN_EXAMPLES.has(selector.value)'));
   for (const key of [...Object.keys(labs), ...patterns.keys()]) {
     assert.equal(html.split('value="' + key + '"').length, 2, key);
     assert.ok(ASSETS.includes('examples/' + key + '.atto'), key);
@@ -49,6 +49,8 @@ for (const key of [...Object.keys(labs), ...patterns.keys()]) {
     const source = await read(path);
     const expected = labs[key] ?? patterns.get(key).expected;
     const stdout = patterns.get(key)?.stdout ?? '';
+    // The edit may change what the program prints as well as its result.
+    const editedStdout = patterns.get(key)?.exercise.stdout ?? stdout;
     // Execute the input change shown to the learner. Never edit a comment
     // or replace a second occurrence silently.
     const hint = source.match(/^\/\/ Expect (-?\d+)\. Try replacing `([^`]+)` with `([^`]+)` to get (-?\d+)\.$/m);
@@ -57,7 +59,8 @@ for (const key of [...Object.keys(labs), ...patterns.keys()]) {
     assert.equal(Number(initial), expected);
     assert.notEqual(Number(alternative), expected);
     if (patterns.has(key)) {
-      assert.deepEqual(patterns.get(key).exercise, {from, to, expected: Number(alternative)});
+      const { stdout: _, ...exercise } = patterns.get(key).exercise;
+      assert.deepEqual(exercise, {from, to, expected: Number(alternative)});
     }
     const code = source.replace(/\/\/[^\n]*/g, '');
     assert.equal(code.split(from).length, 2, key + ' needs a unique edit');
@@ -76,20 +79,20 @@ for (const key of [...Object.keys(labs), ...patterns.keys()]) {
       const edited = compile(changed);
       assert.ok(edited.ok, JSON.stringify(edited.diagnostics));
       assert.notDeepEqual(edited.wasm, result.wasm);
-      await execute(edited.wasm, Number(alternative), stdout);
+      await execute(edited.wasm, Number(alternative), editedStdout);
     }
     // Optional parity check with attoc built from the public receipt's source_head.
     if (process.env.ATTO_LAB_ATTOC) {
       const dir = await mkdtemp(join(tmpdir(), 'atto-lab-'));
       t.after(() => rm(dir, { recursive: true, force: true }));
-      for (const [name, input, value] of [['original', source, expected], ['edit', changed, Number(alternative)]]) {
+      for (const [name, input, value, printed] of [['original', source, expected, stdout], ['edit', changed, Number(alternative), editedStdout]]) {
         const file = join(dir, name + '.atto');
         const output = join(dir, name + '.wasm');
         await writeFile(file, input);
         execFileSync(process.env.ATTO_LAB_ATTOC, [file, '-o', output], {timeout: 10000});
         const guest = await readFile(output);
         assert.deepEqual(guest, Buffer.from(compiler.compile(input).wasm), key + ' ' + name);
-        await execute(guest, value, stdout);
+        await execute(guest, value, printed);
       }
     }
   });

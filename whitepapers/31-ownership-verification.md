@@ -7,7 +7,7 @@ description: "Memory safety requires rules that survive control-flow joins, loop
 
 # Formal Verification of Ownership and Borrowing
 
-**Technical Papers · Paper 31 · Version 0.4 · 11 December 2026**  
+**Technical Papers · Paper 31 · Version 0.5 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -27,112 +27,39 @@ Track owner identity, generation, borrow exclusivity and outlives constraints; r
 
 Suppose a local buffer is moved into an actor mailbox. The sender must not subsequently read or destroy that buffer as owner. A rejected send needs a defined ownership outcome rather than silently losing the buffer. A borrow created before transfer must not remain usable if the transfer invalidates its rights. This example requires both static and runtime obligations.
 
-## State vocabulary
+## How ownership and borrowing have been verified elsewhere
 
-Values and places can have initialization, ownership and borrow state.
+- **RustBelt** (Jung et al., POPL 2018) proved in Coq/Iris that Rust's type system is sound, and that a set of standard-library types using `unsafe` code (such as `Arc`, `Mutex` and `Cell`) keep that soundness.
+- **Stacked Borrows** (POPL 2020) and its successor **Tree Borrows** (PLDI 2025) define which aliasing patterns `unsafe` Rust may use. The Miri interpreter checks programs against them at run time.
+- **Polonius** is a reformulation of Rust's borrow checker as Datalog-style rules over loans and program points. It accepts some correct programs that the current checker rejects, and it is being integrated into rustc.
+- **Verifiers for Rust code** build on ownership to make proofs simpler: Prusti (Viper), Creusot (Why3), Verus (SMT) and Kani (bounded model checking with CBMC, used by AWS on Firecracker and s2n-quic).
 
-- **Design obligation:** Define the abstract states and legal transitions precisely.
-- **Failure mode:** An ambiguous moved state can permit later use or double destruction.
-- **Proposed evaluation:** Check transition examples and compile-fail cases.
+For Atto, the borrow rules are checked by a separate master checker, atto-borrow-checker.rs, at two levels:
 
+- **Shared graph corpus (L1).** It runs against the Java, Rust and LLVM checkers.
+- **Per function on real `.atto` sources (L3).** Each compiler exports its own verdict plus a canonical MIR, and the master re-verifies it.
+  - Java has an exporter (java #3936, extended to loops, Copy assignment and `break`/`continue` in #4077 and #4090). On a 1,150-file corpus, it exports 889 functions and 888 agree, 13 of them as rejections. In the other one Java is stricter than the master. Of the 889, 770 only use scalars. The remaining 119 have at least one loan (101), class owner (58) or move (13).
+  - LLVM has one too (llvm #2674, corrected in #2686). It exports 1,419 functions from real sources and 1,416 agree, but 1,290 of them only use scalars and only 2 of the agreements are rejections. The stronger evidence is 15 programs written to test moves, loans, loops and branches: both checkers accept the same 7 and reject the same 8, with the same error families.
+  - .NET and Cranelift have no general ownership checker yet, only bounded scalar profiles.
 
-## Move semantics
+The master also plans drops: `panic_drops` lists which owners must be dropped at each panic site, in LIFO order (#144). Its planner classifies the fields of an actor state upgrade (carry, initialise, drop, needs a handler), and the native heap migration that executes the plan is llvm #2146.
 
-A move transfers ownership and may invalidate the source place.
+## Design requirements
 
-- **Design obligation:** Specify partial moves and reinitialization behavior.
-- **Failure mode:** A field move may leave an enclosing destructor reading moved storage.
-- **Proposed evaluation:** Test whole and partial moves through cleanup.
-
-
-## Shared borrows
-
-Multiple read-only borrows may coexist under the applicable contract.
-
-- **Design obligation:** Prevent mutation or destruction that invalidates active read borrows.
-- **Failure mode:** A mutable alias can violate the assumptions of a read borrow.
-- **Proposed evaluation:** Test overlapping shared reads with forbidden writes.
-
-
-## Mutable borrows
-
-Exclusive mutation requires disjointness or another defined synchronization rule.
-
-- **Design obligation:** Track borrowed places and access conflicts.
-- **Failure mode:** Two aliases can write the same state concurrently.
-- **Proposed evaluation:** Generate overlapping and disjoint place examples.
-
-
-## Lifetime inference
-
-A borrow must remain within the lifetime of its referent.
-
-- **Design obligation:** Propagate lifetime constraints across calls, joins and captures.
-- **Failure mode:** A reference may escape via a returned closure.
-- **Proposed evaluation:** Test closure escape and function-result lifetimes.
-
-
-## Control-flow joins
-
-Branches can move or borrow values differently.
-
-- **Design obligation:** Merge abstract facts conservatively and require valid state on each possible path.
-- **Failure mode:** One branch may use a value moved by another possible path.
-- **Proposed evaluation:** Generate conditional moves and loop backedges.
-
-
-## Suspension
-
-An asynchronous continuation may retain references beyond a lexical turn.
-
-- **Design obligation:** Respect frame lifetime, pinning and cancellation obligations.
-- **Failure mode:** A resumed task can access expired storage.
-- **Proposed evaluation:** Test suspension, cancellation and actor handover.
-
-
-## Mailbox ownership
-
-Admission and rejection determine who owns a sent value.
-
-- **Design obligation:** Define linearization and cleanup on every send outcome.
-- **Failure mode:** Send-close races can create missing or duplicate owners.
-- **Proposed evaluation:** Model admission interleavings and instrument guest ownership.
-
-
-## Foreign boundary
-
-Native calls may retain pointers or modify storage outside static reasoning.
-
-- **Design obligation:** Require explicit contracts, validated adapters and lifetime restrictions.
-- **Failure mode:** A foreign callback can escape the borrow checker.
-- **Proposed evaluation:** Test retained callbacks and invalid adapter inputs.
-
-
-## Compiler lowering
-
-Intermediate representations must preserve ownership and lifetime facts.
-
-- **Design obligation:** Validate transformations that change storage, alias or cleanup structure.
-- **Failure mode:** An optimization can reintroduce an alias rejected at source level.
-- **Proposed evaluation:** Compare intermediate obligations and guest behavior.
-
-
-## Formal model
-
-A finite transition system can check ownership invariants under bounded executions.
-
-- **Design obligation:** State bounds, abstraction, initial conditions and environment assumptions.
-- **Failure mode:** A proof about the model may omit relevant runtime behavior.
-- **Proposed evaluation:** Publish checked properties and reproducible counterexamples.
-
-
-## Conformance
-
-Static diagnostics and runtime ownership behavior need separate receipts.
-
-- **Design obligation:** Require positive, negative and cleanup fixtures per backend.
-- **Failure mode:** One successful compile cannot establish absence of lifetime faults.
-- **Proposed evaluation:** Record exact source, toolchain, guest outcome and sanitizer coverage where available.
+| Area | Requirement | Failure it prevents | How to test |
+|---|---|---|---|
+| State vocabulary | Define the abstract states and legal transitions precisely. | An ambiguous moved state can permit later use or double destruction. | Check transition examples and compile-fail cases. |
+| Move semantics | Specify partial moves and reinitialization behavior. | A field move may leave an enclosing destructor reading moved storage. | Test whole and partial moves through cleanup. |
+| Shared borrows | Prevent mutation or destruction that invalidates active read borrows. | A mutable alias can violate the assumptions of a read borrow. | Test overlapping shared reads with forbidden writes. |
+| Mutable borrows | Track borrowed places and access conflicts. | Two aliases can write the same state concurrently. | Generate overlapping and disjoint place examples. |
+| Lifetime inference | Propagate lifetime constraints across calls, joins and captures. | A reference may escape via a returned closure. | Test closure escape and function-result lifetimes. |
+| Control-flow joins | Merge abstract facts conservatively and require valid state on each possible path. | One branch may use a value moved by another possible path. | Generate conditional moves and loop backedges. |
+| Suspension | Respect frame lifetime, pinning and cancellation obligations. | A resumed task can access expired storage. | Test suspension, cancellation and actor handover. |
+| Mailbox ownership | Define linearization and cleanup on every send outcome. | Send-close races can create missing or duplicate owners. | Model admission interleavings and instrument guest ownership. |
+| Foreign boundary | Require explicit contracts, validated adapters and lifetime restrictions. | A foreign callback can escape the borrow checker. | Test retained callbacks and invalid adapter inputs. |
+| Compiler lowering | Validate transformations that change storage, alias or cleanup structure. | An optimization can reintroduce an alias rejected at source level. | Compare intermediate obligations and guest behavior. |
+| Formal model | State bounds, abstraction, initial conditions and environment assumptions. | A proof about the model may omit relevant runtime behavior. | Publish checked properties and reproducible counterexamples. |
+| Conformance | Require positive, negative and cleanup fixtures per backend. | One successful compile cannot establish absence of lifetime faults. | Record exact source, toolchain, guest outcome and sanitizer coverage where available. |
 
 ## An operational model of ownership
 
@@ -179,14 +106,9 @@ The proof plan is induction over transitions: check the fresh initial state, ass
 
 The pinned [language editor's draft, section 5](https://github.com/atto-lang/atto-language-specs.md/blob/17056c6719e852f1cf3be8b868bf536915c7af14/spec/language.md#5-ownership-and-memory-safety) and [compiler/runtime contract, section 5](https://github.com/atto-lang/atto-language-specs.md/blob/17056c6719e852f1cf3be8b868bf536915c7af14/spec/compiler-runtime-contract.md#5-ownership-and-allocation-across-managed-and-native-runtimes) motivate referent-level reasoning across managed and native targets. They are proposed contracts, not certificates; this paper's transition system is a research abstraction, not a newly ratified ownership syntax.
 
-## Research acceptance boundary
+## Evidence status
 
-These are proposed design and evaluation requirements, not executed results. A report must identify workload, target, toolchain, source revision, expected outcomes and actual execution receipts. A result on one backend does not establish parity.
+Exercise cyclic control flow, stale handles, overlapping writes and negative controls; prove only the modeled property. No tests, benchmarks or proofs are reported in this paper. A result counts only with the exact source revision, target, toolchain and execution record, and a result on one backend does not establish another.
 
-## What would establish the claim?
+Related: [Paper 03](03-memory-ownership-and-zero-gc.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
 
-Exercise cyclic control flow, stale handles, overlapping writes and negative controls; prove only the modeled property.
-
-**Evidence boundary:** No new tests, benchmarks or formal proofs are reported here. Backend support and production readiness require separate exact-revision receipts.
-
-Related foundation: [Paper 03](03-memory-ownership-and-zero-gc.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).

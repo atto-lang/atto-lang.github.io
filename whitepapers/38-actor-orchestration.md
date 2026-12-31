@@ -7,7 +7,7 @@ description: "A process is a coarse scheduling unit. Actor activations can be a 
 
 # Actor-Level Deployment, Scaling and Orchestration
 
-**Technical Papers · Paper 38 · Version 0.4 · 11 December 2026**  
+**Technical Papers · Paper 38 · Version 0.5 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -27,112 +27,38 @@ Supervisors can admit, drain and relocate logical actors within process and clus
 
 A deployment specifies 32 keyed actor partitions with a maximum mailbox budget and two permissible host pools. The controller places partitions according to eligibility, then reconciles failed or overloaded placements. Scaling from 32 to 64 partitions is not merely doubling replicas: key ownership, state handover and routing must be specified.
 
-## Desired state
+## How existing systems place and move work
 
-A deployment record expresses desired count, version, resources and constraints.
+- **Kafka** assigns keys to partitions with murmur2 hash modulo the partition count, so adding partitions remaps keys and breaks per-key ordering for existing data. Consumer-group rebalancing moves partitions between consumers; cooperative (incremental) rebalancing avoids stopping every consumer.
+- **CockroachDB** splits ranges at 512 MiB by default and rebalances replicas by load and disk use.
+- **Akka Cluster Sharding** places entities in shards (a hash of the entity ID modulo a fixed shard count) and moves whole shards between nodes. The shard count cannot change while the cluster runs.
+- **Orleans** places grains on activation (random by default, with other strategies available) and can rebalance activations by deactivating them.
+- **Kubernetes** places pods, not work inside a pod. The Horizontal Pod Autoscaler adds pods by metrics, and moving work means starting new pods and draining old ones.
 
-- **Design obligation:** Use immutable artifact identity and versioned desired-state changes.
-- **Failure mode:** Mutating an existing record without preconditions can overwrite another operator's intent.
-- **Proposed evaluation:** Submit conflicting updates and verify consistent resolution.
+The common lesson is to hash into a fixed number of shards, move shards rather than keys, and fence each move with an epoch.
 
+## Current Atto implementation state
 
-## Observed state
+- Keyed sharding: `stdlib/core/shard_route.atto` (atto-common-source #485) maps a key to a shard with a SHA-256 digest reduced without division. It runs compiled on LLVM, Java, .NET and Rust against the same 156 vectors. Java has a keyed actor table with shard moves fenced by epoch (java #4070).
+- Same-process deployment of a new actor version, with canaries, automatic control and receipts, is merged on LLVM, Java and .NET ([Paper 69](69-rapid-actor-deployment.html)).
+- Not implemented: moving shards between processes, durable shard tables, and an orchestration command.
 
-Hosts report running actors, health, resources and generations.
+## Design requirements
 
-- **Design obligation:** Treat reports as observations with freshness limits.
-- **Failure mode:** A stale report can imply a retired actor is still active.
-- **Proposed evaluation:** Delay reports and inspect reconciliation.
-
-
-## Eligibility
-
-Placement constraints include platform, trust, capabilities and resource availability.
-
-- **Design obligation:** Filter candidates before scoring locality or utilization.
-- **Failure mode:** A resource-rich but incompatible host can be selected by naive scoring.
-- **Proposed evaluation:** Attempt forbidden and unavailable placements.
-
-
-## Identity
-
-Stateful partitions require stable logical IDs and exclusive write authority.
-
-- **Design obligation:** Separate replica count from authoritative ownership.
-- **Failure mode:** Multiple copies may all believe they own one key range.
-- **Proposed evaluation:** Activate competing instances and verify fencing.
-
-
-## Activation
-
-Starting a process or actor is distinct from becoming ready to serve.
-
-- **Design obligation:** Check state, protocol, dependencies and authority before routing.
-- **Failure mode:** A newly started actor may accept work with incomplete state.
-- **Proposed evaluation:** Delay restore and verify no premature admission.
-
-
-## Scale out
-
-Stateless replicas and stateful partition splits have different semantics.
-
-- **Design obligation:** For stateful scale, define key-range movement and transition boundaries.
-- **Failure mode:** Rehashing keys without state movement may lose data.
-- **Proposed evaluation:** Split a populated range and verify every key remains accessible.
-
-
-## Scale in
-
-Removing capacity requires draining or migration of outstanding work.
-
-- **Design obligation:** Reconcile admitted operations before retiring an owner.
-- **Failure mode:** An actor with queued work can disappear during scale-in.
-- **Proposed evaluation:** Shrink under traffic and inspect operation outcomes.
-
-
-## Load signals
-
-CPU alone may not identify a saturated mailbox or downstream dependency.
-
-- **Design obligation:** Use queue delay, utilization, rejection and resource metrics together.
-- **Failure mode:** Scaling CPU-bound capacity cannot repair a blocked database.
-- **Proposed evaluation:** Exercise compute-bound and dependency-bound workloads.
-
-
-## Reconciliation
-
-Controller operations may be retried after partial failure.
-
-- **Design obligation:** Make operations idempotent and protect authority changes with preconditions.
-- **Failure mode:** A repeated create can produce duplicate actors.
-- **Proposed evaluation:** Crash the controller after issuing an activation and replay.
-
-
-## Failure recovery
-
-A missing heartbeat does not prove a host has stopped acting.
-
-- **Design obligation:** Fence the old generation before activating replacement authority.
-- **Failure mode:** A partitioned host can continue writing.
-- **Proposed evaluation:** Partition old owner and test delayed commits.
-
-
-## Rollout
-
-Version changes need compatibility windows and cohort controls.
-
-- **Design obligation:** Pin artifacts and stop on correctness or availability violations.
-- **Failure mode:** A rolling upgrade can mix incompatible protocols.
-- **Proposed evaluation:** Run mixed versions with incompatible test inputs.
-
-
-## Evidence
-
-Orchestration needs real distributed guest and storage tests.
-
-- **Design obligation:** Verify placement, ownership, scaling and rollback under faults.
-- **Failure mode:** A controller unit test alone does not prove safe actor migration.
-- **Proposed evaluation:** Retain topology, transition logs and exact executed receipts.
+| Area | Requirement | Failure it prevents | How to test |
+|---|---|---|---|
+| Desired state | Use immutable artifact identity and versioned desired-state changes. | Mutating an existing record without preconditions can overwrite another operator's intent. | Submit conflicting updates and verify consistent resolution. |
+| Observed state | Treat reports as observations with freshness limits. | A stale report can imply a retired actor is still active. | Delay reports and inspect reconciliation. |
+| Eligibility | Filter candidates before scoring locality or utilization. | A resource-rich but incompatible host can be selected by naive scoring. | Attempt forbidden and unavailable placements. |
+| Identity | Separate replica count from authoritative ownership. | Multiple copies may all believe they own one key range. | Activate competing instances and verify fencing. |
+| Activation | Check state, protocol, dependencies and authority before routing. | A newly started actor may accept work with incomplete state. | Delay restore and verify no premature admission. |
+| Scale out | For stateful scale, define key-range movement and transition boundaries. | Rehashing keys without state movement may lose data. | Split a populated range and verify every key remains accessible. |
+| Scale in | Reconcile admitted operations before retiring an owner. | An actor with queued work can disappear during scale-in. | Shrink under traffic and inspect operation outcomes. |
+| Load signals | Use queue delay, utilization, rejection and resource metrics together. | Scaling CPU-bound capacity cannot repair a blocked database. | Exercise compute-bound and dependency-bound workloads. |
+| Reconciliation | Make operations idempotent and protect authority changes with preconditions. | A repeated create can produce duplicate actors. | Crash the controller after issuing an activation and replay. |
+| Failure recovery | Fence the old generation before activating replacement authority. | A partitioned host can continue writing. | Partition old owner and test delayed commits. |
+| Rollout | Pin artifacts and stop on correctness or availability violations. | A rolling upgrade can mix incompatible protocols. | Run mixed versions with incompatible test inputs. |
+| Evidence | Verify placement, ownership, scaling and rollback under faults. | A controller unit test alone does not prove safe actor migration. | Retain topology, transition logs and exact executed receipts. |
 
 ## Desired-state reconciliation and fenced placement
 
@@ -172,14 +98,9 @@ Model two hosts, a range split, a desired-state generation, two activation epoch
 
 A distributed guest experiment should include populated partitions, skewed requests, failed restores and partial network loss. Compare successful operations before and after movement against an independent reference, including retries and rejected work. Record placement decisions, state-transfer bytes, readiness delay, pending operations, migrations and convergence time. The [virtual actor candidate contract](https://github.com/atto-lang/atto-language-specs.md/blob/17056c6719e852f1cf3be8b868bf536915c7af14/spec/state-containers-and-virtual-actors.md) provides relevant identity and activation context, not a deployed orchestration implementation. See [Paper 43](43-rolling-upgrades.html) and [Paper 69](69-rapid-actor-deployment.html).
 
-## Research acceptance boundary
+## Evidence status
 
-These are proposed design and evaluation requirements, not executed results. A report must identify workload, target, toolchain, source revision, expected outcomes and actual execution receipts. A result on one backend does not establish parity.
+Test scale changes, drains, stale-work fencing, quota enforcement and node failure. No tests, benchmarks or proofs are reported in this paper. A result counts only with the exact source revision, target, toolchain and execution record, and a result on one backend does not establish another.
 
-## What would establish the claim?
+Related: [Paper 08](08-durable-actors-and-hot-upgrades.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
 
-Test scale changes, drains, stale-work fencing, quota enforcement and node failure.
-
-**Evidence boundary:** No new tests, benchmarks or formal proofs are reported here. Backend support and production readiness require separate exact-revision receipts.
-
-Related foundation: [Paper 08](08-durable-actors-and-hot-upgrades.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).

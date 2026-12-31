@@ -7,7 +7,7 @@ description: "AI-generated code needs reliable verification more than persuasive
 
 # A Programming Language for AI-Assisted Software Engineering
 
-**Technical Papers · Paper 44 · Version 0.4 · 11 December 2026**  
+**Technical Papers · Paper 44 · Version 0.5 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -27,112 +27,31 @@ Explicit effects, ownership, stable diagnostics and compiler facts can make cand
 
 An assistant proposes a change to an actor's reservation handler. The compiler checks types and ownership, but the generated code may still reserve the wrong quantity or mishandle a duplicate. The intended invariant, negative cases and an independent test oracle must be supplied separately. An assistant's confident explanation is not a verification receipt.
 
-## Intent specification
+## What is known about AI-assisted programming
 
-Generated code needs a clear problem statement and acceptance criteria.
+- **Measured effects vary.** In a controlled study, developers using GitHub Copilot finished a small HTTP-server task 55.8% faster (Peng et al., 2023). METR's 2025 randomised trial with 16 experienced open-source developers working in their own repositories found them 19% *slower* with AI tools, although they believed they were faster. Results depend heavily on the task and the codebase.
+- **Benchmarks.** SWE-bench asks a model to resolve real GitHub issues and checks the result with the project's tests. SWE-bench Verified (2024) is a subset of 500 tasks that humans have checked can be solved. Passing hidden tests is the evaluation, so precise and fast feedback matters.
+- **Tool access.** The Language Server Protocol and the Model Context Protocol (MCP, 2024) give models structured access to definitions, references, diagnostics and builds instead of raw text search.
+- **Compiler feedback loops.** Agents that compile, read errors and retry work better with diagnostics that have stable codes, exact source spans and suggested fixes.
 
-- **Design obligation:** Express domain invariants, allowed effects and failure outcomes before synthesis.
-- **Failure mode:** A syntactically correct solution can satisfy the wrong requirement.
-- **Proposed evaluation:** Use examples distinguishing the intended and plausible wrong behavior.
+For Atto, this means stable diagnostic codes, a compiler-built semantic index that is exposed over MCP ([Paper 53](53-atto-index-rs.html)) and fast incremental checks ([Paper 48](48-incremental-compilation.html)).
 
+## Design requirements
 
-## Semantic feedback
-
-Structured diagnostics expose compiler facts to tools and developers.
-
-- **Design obligation:** Include location, relevant type or ownership state and stable diagnostic category.
-- **Failure mode:** A vague error can lead an assistant to remove a necessary check.
-- **Proposed evaluation:** Test diagnostics on intentionally invalid programs.
-
-
-## Type-directed generation
-
-Types can constrain admissible expressions and message payloads.
-
-- **Design obligation:** Prefer generated candidates that satisfy explicit interfaces and effects.
-- **Failure mode:** A valid type may not enforce a business invariant.
-- **Proposed evaluation:** Require domain tests in addition to type checking.
-
-
-## Ownership guidance
-
-Move and borrow rules can constrain generated memory operations.
-
-- **Design obligation:** Preserve ownership contracts instead of suppressing diagnostics.
-- **Failure mode:** An assistant may introduce copying or unsafe conversion to silence errors.
-- **Proposed evaluation:** Test invalid aliases and resource usage.
-
-
-## Protocol design
-
-Actor interactions involve legal message sequences and outcomes.
-
-- **Design obligation:** Specify protocol states, admission and reconciliation requirements.
-- **Failure mode:** Type-correct commands may still arrive in the wrong state.
-- **Proposed evaluation:** Generate protocol traces with negative transitions.
-
-
-## Code indexing
-
-A semantic index can provide definitions, references and dependency relationships.
-
-- **Design obligation:** Pin indexed source revision and distinguish resolved facts from suggestions.
-- **Failure mode:** Stale index data may describe a different API.
-- **Proposed evaluation:** Modify a declaration and verify index freshness.
-
-
-## Tool permissions
-
-AI-assisted tooling may interact with files, build systems and repositories.
-
-- **Design obligation:** Limit actions to authorized scope and review sensitive changes.
-- **Failure mode:** An untrusted repository instruction may attempt to redirect actions.
-- **Proposed evaluation:** Use benign test inputs containing misleading instructions and check boundaries.
-
-
-## Test generation
-
-An assistant can propose tests but may share assumptions with its implementation.
-
-- **Design obligation:** Use independently specified oracles and mutation-sensitive negative cases.
-- **Failure mode:** Tests can merely restate the generated bug.
-- **Proposed evaluation:** Introduce deliberate defects and verify tests fail.
-
-
-## Formal methods
-
-A tool can help formulate invariants or proof obligations.
-
-- **Design obligation:** Run the actual verifier and inspect assumptions and unresolved goals.
-- **Failure mode:** A generated proof-shaped explanation may not be valid.
-- **Proposed evaluation:** Check proof artifacts with an independent tool.
-
-
-## Review
-
-Generated changes require semantic review proportional to risk.
-
-- **Design obligation:** Review scope, concurrency, error paths and integration contracts.
-- **Failure mode:** A small textual diff may change a critical invariant.
-- **Proposed evaluation:** Compare before and after observable behavior and trace effects.
-
-
-## Reproducibility
-
-Build and test evidence must identify the evaluated source revision.
-
-- **Design obligation:** Capture toolchain, fixture, environment and actual outputs.
-- **Failure mode:** A test receipt from an older branch may not cover the current change.
-- **Proposed evaluation:** Verify exact-head execution and stale-result rejection.
-
-
-## Evidence
-
-AI-assisted productivity and correctness are separate measurable outcomes.
-
-- **Design obligation:** Evaluate time, defect rate, review burden and acceptance criteria under comparable tasks.
-- **Failure mode:** A faster generated patch may create more downstream rework.
-- **Proposed evaluation:** Run controlled comparisons and disclose uncertainty and limitations.
+| Area | Requirement | Failure it prevents | How to test |
+|---|---|---|---|
+| Intent specification | Express domain invariants, allowed effects and failure outcomes before synthesis. | A syntactically correct solution can satisfy the wrong requirement. | Use examples distinguishing the intended and plausible wrong behavior. |
+| Semantic feedback | Include location, relevant type or ownership state and stable diagnostic category. | A vague error can lead an assistant to remove a necessary check. | Test diagnostics on intentionally invalid programs. |
+| Type-directed generation | Prefer generated candidates that satisfy explicit interfaces and effects. | A valid type may not enforce a business invariant. | Require domain tests in addition to type checking. |
+| Ownership guidance | Preserve ownership contracts instead of suppressing diagnostics. | An assistant may introduce copying or unsafe conversion to silence errors. | Test invalid aliases and resource usage. |
+| Protocol design | Specify protocol states, admission and reconciliation requirements. | Type-correct commands may still arrive in the wrong state. | Generate protocol traces with negative transitions. |
+| Code indexing | Pin indexed source revision and distinguish resolved facts from suggestions. | Stale index data may describe a different API. | Modify a declaration and verify index freshness. |
+| Tool permissions | Limit actions to authorized scope and review sensitive changes. | An untrusted repository instruction may attempt to redirect actions. | Use benign test inputs containing misleading instructions and check boundaries. |
+| Test generation | Use independently specified oracles and mutation-sensitive negative cases. | Tests can merely restate the generated bug. | Introduce deliberate defects and verify tests fail. |
+| Formal methods | Run the actual verifier and inspect assumptions and unresolved goals. | A generated proof-shaped explanation may not be valid. | Check proof artifacts with an independent tool. |
+| Review | Review scope, concurrency, error paths and integration contracts. | A small textual diff may change a critical invariant. | Compare before and after observable behavior and trace effects. |
+| Reproducibility | Capture toolchain, fixture, environment and actual outputs. | A test receipt from an older branch may not cover the current change. | Verify exact-head execution and stale-result rejection. |
+| Evidence | Evaluate time, defect rate, review burden and acceptance criteria under comparable tasks. | A faster generated patch may create more downstream rework. | Run controlled comparisons and disclose uncertainty and limitations. |
 
 ## The research landscape: specification-first development
 
@@ -226,14 +145,9 @@ A result on a reference host is useful but cannot qualify an AttoLang guest comp
 
 The research combines ideas associated with Rust-style ownership, Pony-style actor isolation, Erlang/OTP supervision, contract-oriented tools such as Dafny and F*, proof checking such as Lean, and declarative programming. These are inspirations rather than statements of equivalence or completed support. The original draft figures and source research remain linked through their exact historical revisions above; the existing Paper 44 diagram and route remain canonical.
 
-## Research acceptance boundary
+## Evidence status
 
-These are proposed design and evaluation requirements, not executed results. A report must identify workload, target, toolchain, source revision, expected outcomes and actual execution receipts. A result on one backend does not establish parity.
+Evaluate fixed tasks on correctness, regressions, token use and human review effort; avoid claiming agent productivity without controlled trials. No tests, benchmarks or proofs are reported in this paper. A result counts only with the exact source revision, target, toolchain and execution record, and a result on one backend does not establish another.
 
-## What would establish the claim?
+Related: [Paper 06](06-type-system-and-static-guarantees.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
 
-Evaluate fixed tasks on correctness, regressions, token use and human review effort; avoid claiming agent productivity without controlled trials.
-
-**Evidence boundary:** No new tests, benchmarks or formal proofs are reported here. Backend support and production readiness require separate exact-revision receipts.
-
-Related foundation: [Paper 06](06-type-system-and-static-guarantees.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).

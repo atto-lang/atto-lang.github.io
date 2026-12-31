@@ -7,7 +7,7 @@ description: "Portable contracts should precede platform adapters. A canonical l
 
 # The AttoLang Standard Library
 
-**Technical Papers · Paper 12 · Version 0.4 · 11 December 2026**  
+**Technical Papers · Paper 12 · Version 0.5 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -27,112 +27,32 @@ Separate pure algorithms from host capabilities; require bounded resource semant
 
 A portable application parses a configuration value, transforms a collection and sends the result to an actor. These operations should use documented portable core contracts. Reading a file, creating a socket or accessing browser storage instead depends on target capabilities. The proposed library should make the difference visible in types, error contracts and capability requirements.
 
-## Core scope
+## How other languages structure their standard libraries
 
-A standard library establishes reusable contracts, not identical implementation machinery.
+- **Rust** splits its library into `core` (no allocation, no OS), `alloc` (heap collections) and `std` (threads, files, networking). A `#![no_std]` crate can run on bare metal with only `core`. That layering is the clearest precedent for separating pure algorithms from host capabilities.
+- **Go** ships a large standard library with everything included (an HTTP server, TLS, JSON) and a strong compatibility promise (Go 1 compatibility). Portability comes from build tags and `GOOS`/`GOARCH` files, not from capability types.
+- **WASI** (WebAssembly System Interface) makes host access capability-based. A component gets only the handles it is given, such as a pre-opened directory or a socket, and interfaces are described in WIT. WASI 0.2 (January 2024) introduced the component-model interfaces. Atto's Wasm targets would map library capabilities onto these.
+- **Swift** treats `String` as a sequence of extended grapheme clusters, so `"é".count` is 1 whether it is stored precomposed (U+00E9) or decomposed (`e` + U+0301). Rust and Go index strings by byte. The choice changes observable results, which is why Atto must specify it per API.
+- **Java** collections throw on misuse at runtime (`ConcurrentModificationException`, or `UnsupportedOperationException` for immutable views). Atto aims to reject the equivalent cases at compile time where the type system allows.
 
-- **Design obligation:** Separate portable data types and algorithms from platform-specific adapters.
-- **Failure mode:** A familiar API name may conceal different target semantics.
-- **Proposed evaluation:** Run the same value-level fixtures on each backend.
+Atto's plan is a shared standard library, written in Atto itself in atto-common-source and organised as `core`, `alloc` and `std`. Every backend compiles it, and host adapters are kept separate. The deployment modules are an early example: `stdlib/core/deploy_route.atto`, `canary_control.atto` and `deploy_receipt.atto` run as compiled guest code and are checked against the same test vectors on several backends ([Paper 69](69-rapid-actor-deployment.html)). Each shared unit is meant to have a guest program that real compilers build and run (atto-common-source #582); many units have one so far, but not all.
 
+## Design requirements
 
-## Collections
-
-Arrays, lists, maps and sets have different ordering, mutability and performance properties.
-
-- **Design obligation:** Specify indexing, equality, key semantics, iteration and ownership for each type.
-- **Failure mode:** A map iteration order may be accidentally treated as guaranteed.
-- **Proposed evaluation:** Test empty collections, duplicates, boundary indices and ordering.
-
-
-## Option and result
-
-Absence and recoverable failure should have explicit representations.
-
-- **Design obligation:** Document constructors, transformations and error propagation with their exact contracts.
-- **Failure mode:** Implicit null or exception conversions can erase meaningful outcomes.
-- **Proposed evaluation:** Test mapping, chaining, early exit and invalid payload types.
-
-
-## Text and bytes
-
-Unicode text and arbitrary bytes are different domains.
-
-- **Design obligation:** Specify encoding conversion, length units and invalid-input behavior.
-- **Failure mode:** Treating bytes as characters can corrupt indexing or decoding.
-- **Proposed evaluation:** Test multibyte sequences, invalid input and boundary lengths.
-
-
-## Numeric operations
-
-Arithmetic types need defined overflow, conversion and rounding behavior.
-
-- **Design obligation:** Expose checked or other explicitly specified operations and avoid hidden widening assumptions.
-- **Failure mode:** Different backends may inherit conflicting host overflow behavior.
-- **Proposed evaluation:** Run boundary arithmetic and conversion fixtures independently.
-
-
-## I/O contracts
-
-File, console and network operations depend on platform facilities and permission policy.
-
-- **Design obligation:** Distinguish synchronous and asynchronous APIs, cancellation and resource lifetime.
-- **Failure mode:** A nominally asynchronous API can block a scheduler worker.
-- **Proposed evaluation:** Exercise delayed I/O, cancellation, denial and cleanup.
-
-
-## Time
-
-Wall time, monotonic duration and timers have different meanings.
-
-- **Design obligation:** Use monotonic clocks for elapsed time and specify timer behavior across suspension.
-- **Failure mode:** Clock adjustments can produce invalid durations.
-- **Proposed evaluation:** Inject wall-clock changes and compare monotonic timing.
-
-
-## Concurrency
-
-Channels, tasks and actors require precise admission and closure semantics.
-
-- **Design obligation:** Specify ownership, bounded capacity, cancellation and terminal results.
-- **Failure mode:** A library adapter may drop a rejected owned value.
-- **Proposed evaluation:** Test send, close and cancellation interleavings.
-
-
-## Capabilities
-
-Platform-dependent services should require explicit authorization where applicable.
-
-- **Design obligation:** Separate capability admission from service failure and document unsupported targets.
-- **Failure mode:** An unavailable browser API could be mistaken for a successful no-op.
-- **Proposed evaluation:** Run denied, unavailable and granted paths.
-
-
-## Interoperability
-
-Foreign libraries may impose different ABI and resource conventions.
-
-- **Design obligation:** Use explicit adapters with validated types and ownership contracts.
-- **Failure mode:** A host pointer or handle may outlive its valid domain.
-- **Proposed evaluation:** Test invalid handles, lengths and callback lifetime.
-
-
-## Versioning
-
-Portable APIs need a compatibility and deprecation policy.
-
-- **Design obligation:** Specify semantic changes, version constraints and migration guidance.
-- **Failure mode:** A source-compatible change may alter ordering or error behavior.
-- **Proposed evaluation:** Run historical fixtures against new library revisions.
-
-
-## Conformance
-
-A standard-library name is not evidence that every operation exists on every compiler.
-
-- **Design obligation:** Maintain a per-target matrix with compile, guest-execution and negative-case receipts.
-- **Failure mode:** Host-only tests may be incorrectly counted as language support.
-- **Proposed evaluation:** Publish exact revisions, toolchains and observable outputs.
+| Area | Requirement | Failure it prevents | How to test |
+|---|---|---|---|
+| Core scope | Separate portable data types and algorithms from platform-specific adapters. | A familiar API name may conceal different target semantics. | Run the same value-level fixtures on each backend. |
+| Collections | Specify indexing, equality, key semantics, iteration and ownership for each type. | A map iteration order may be accidentally treated as guaranteed. | Test empty collections, duplicates, boundary indices and ordering. |
+| Option and result | Document constructors, transformations and error propagation with their exact contracts. | Implicit null or exception conversions can erase meaningful outcomes. | Test mapping, chaining, early exit and invalid payload types. |
+| Text and bytes | Specify encoding conversion, length units and invalid-input behavior. | Treating bytes as characters can corrupt indexing or decoding. | Test multibyte sequences, invalid input and boundary lengths. |
+| Numeric operations | Expose checked or other explicitly specified operations and avoid hidden widening assumptions. | Different backends may inherit conflicting host overflow behavior. | Run boundary arithmetic and conversion fixtures independently. |
+| I/O contracts | Distinguish synchronous and asynchronous APIs, cancellation and resource lifetime. | A nominally asynchronous API can block a scheduler worker. | Exercise delayed I/O, cancellation, denial and cleanup. |
+| Time | Use monotonic clocks for elapsed time and specify timer behavior across suspension. | Clock adjustments can produce invalid durations. | Inject wall-clock changes and compare monotonic timing. |
+| Concurrency | Specify ownership, bounded capacity, cancellation and terminal results. | A library adapter may drop a rejected owned value. | Test send, close and cancellation interleavings. |
+| Capabilities | Separate capability admission from service failure and document unsupported targets. | An unavailable browser API could be mistaken for a successful no-op. | Run denied, unavailable and granted paths. |
+| Interoperability | Use explicit adapters with validated types and ownership contracts. | A host pointer or handle may outlive its valid domain. | Test invalid handles, lengths and callback lifetime. |
+| Versioning | Specify semantic changes, version constraints and migration guidance. | A source-compatible change may alter ordering or error behavior. | Run historical fixtures against new library revisions. |
+| Conformance | Maintain a per-target matrix with compile, guest-execution and negative-case receipts. | Host-only tests may be incorrectly counted as language support. | Publish exact revisions, toolchains and observable outputs. |
 
 ## A portable contract with explicit capability profiles
 
@@ -171,14 +91,9 @@ For example, deliberately weaken a bounds guard, replace a malformed-input error
 
 The [browser compiler contract](https://github.com/atto-lang/atto-lang.github.io/blob/5bd4713ab7aa209f5ae35f9a56ace239164c10d2/play/docs/COMPILER_CONTRACT.md) is a concrete example of why the library profile and executable feature subset must be recorded independently. A shared library name does not establish support on all compilers. See [Paper 30](30-correct-by-construction.html) and [Paper 35](35-translation-validation.html).
 
-## Research acceptance boundary
+## Evidence status
 
-These are proposed design and evaluation requirements, not executed results. A report must identify workload, target, toolchain, source revision, expected outcomes and actual execution receipts. A result on one backend does not establish parity.
+Compare output, errors, resource cleanup and unsupported-operation diagnostics across targets. No tests, benchmarks or proofs are reported in this paper. A result counts only with the exact source revision, target, toolchain and execution record, and a result on one backend does not establish another.
 
-## What would establish the claim?
+Related: [Paper 01](01-language-design.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
 
-Compare output, errors, resource cleanup and unsupported-operation diagnostics across targets.
-
-**Evidence boundary:** No new tests, benchmarks or formal proofs are reported here. Backend support and production readiness require separate exact-revision receipts.
-
-Related foundation: [Paper 01](01-language-design.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).

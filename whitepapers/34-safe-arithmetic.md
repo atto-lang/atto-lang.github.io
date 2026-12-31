@@ -7,7 +7,7 @@ description: "Optimization must preserve overflow and error behavior, not only m
 
 # Provably Safe Arithmetic and Compiler Optimizations
 
-**Technical Papers · Paper 34 · Version 0.4 · 11 December 2026**  
+**Technical Papers · Paper 34 · Version 0.5 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -27,112 +27,32 @@ Use widened or checked reasoning for bounds and prove transformation equivalence
 
 A signed integer addition near its maximum representable value must follow the language's specified arithmetic contract. A compiler may lower a checked addition to a target instruction and an overflow test, but it cannot silently replace it with wrapping or undefined host behavior. Both success and failure outcomes need the same interpretation in optimized and unoptimized guest code.
 
-## Integer domains
+## How other languages define arithmetic
 
-A fixed-width signed or unsigned type has a finite range.
+- **Rust** panics on integer overflow in debug builds and wraps in release builds unless `overflow-checks` is enabled. Explicit methods (`checked_add`, `wrapping_add`, `saturating_add`, `overflowing_add`) choose a behaviour per operation.
+- **Swift** traps on overflow by default; the `&+` family of operators wraps. **C#** wraps by default and traps inside `checked` blocks. **Java** always wraps `int` and `long`, with `Math.addExact` for checked arithmetic. **WebAssembly** integer operations always wrap, and integer division by zero traps.
+- **C and LLVM.** Signed overflow is undefined behaviour in C. LLVM IR represents this with `nsw`/`nuw` flags that produce a *poison* value on overflow, which lets the optimiser assume overflow does not happen. A front end for a language with defined overflow must not set those flags.
+- **Checking the optimiser.** Alive2 checks LLVM optimisations for correctness, and it has found many miscompilations. Csmith (PLDI 2011) found hundreds of bugs in GCC and LLVM by generating random C programs without undefined behaviour and comparing compilers.
+- **Why it matters.** Ariane 5 flight 501 (1996) was lost when converting a 64-bit floating-point value to a 16-bit signed integer overflowed in software reused from Ariane 4.
 
-- **Design obligation:** Specify representation-level range and conversion semantics at the language boundary.
-- **Failure mode:** A host integer may widen or wrap differently from the guest type.
-- **Proposed evaluation:** Test minimum, maximum, zero and adjacent values.
+Atto defines overflow per operation (checked by default, with explicit wrapping and saturating forms) and checks shift amounts against 0..63. A failed checked operation is an ordinary error (`ArithmeticOverflowError`, or `DivisionByZeroError` for division), which `try`/`catch` or `trap!` can handle. It is not a panic (language/numeric-semantics-v1; rs #2460). The checked-arithmetic examples run with identical host references on Java (#3550), Rust (#1880) and LLVM (#2120), and 12 verification-condition certificates are checked independently.
 
+## Design requirements
 
-## Overflow behavior
-
-Checked, wrapping and saturating operations are different contracts.
-
-- **Design obligation:** Use the explicitly specified operation and preserve its result or error.
-- **Failure mode:** An optimizer can incorrectly remove an overflow check.
-- **Proposed evaluation:** Compare boundary outcomes in every supported mode.
-
-
-## Addition and subtraction
-
-Overflow depends on operand values and result range.
-
-- **Design obligation:** Compute a valid result or defined failure without relying on undefined host behavior.
-- **Failure mode:** Evaluating an overflowing native signed expression can invalidate a check.
-- **Proposed evaluation:** Use boundary pairs and independent wide-precision oracle.
-
-
-## Multiplication
-
-Intermediate products may exceed destination width even when inputs are valid.
-
-- **Design obligation:** Check representability using a sound lowering strategy.
-- **Failure mode:** A truncated product may be mistaken for an in-range result.
-- **Proposed evaluation:** Test extreme operands, zero and mixed signs.
-
-
-## Division
-
-Division by zero and certain signed boundary cases require explicit handling.
-
-- **Design obligation:** Follow the specified division, remainder and error contract.
-- **Failure mode:** A native trap or host exception may differ from guest behavior.
-- **Proposed evaluation:** Test zero divisors and minimum-value boundary combinations.
-
-
-## Shifts
-
-Shift counts and signed shifts have target-sensitive behavior.
-
-- **Design obligation:** Validate count range and define logical versus arithmetic shift semantics.
-- **Failure mode:** A target may mask an out-of-range count silently.
-- **Proposed evaluation:** Test negative, width-sized and boundary counts.
-
-
-## Conversions
-
-Narrowing, signedness changes and float-to-int conversion need defined outcomes.
-
-- **Design obligation:** Distinguish checked conversion from any explicitly permitted truncation.
-- **Failure mode:** A host cast can silently discard high bits.
-- **Proposed evaluation:** Compare conversions just inside and outside each range.
-
-
-## Constant evaluation
-
-Compile-time arithmetic must agree with runtime semantics.
-
-- **Design obligation:** Evaluate constants using the same contract and diagnostics.
-- **Failure mode:** A folded expression may avoid the required runtime failure outcome.
-- **Proposed evaluation:** Compare constant and nonconstant forms.
-
-
-## Optimization
-
-Range analysis may prove some checks unnecessary.
-
-- **Design obligation:** Record sound preconditions and preserve checks where proof is absent.
-- **Failure mode:** A proof based on one control-flow branch may be applied to all branches.
-- **Proposed evaluation:** Test joins, loops and adversarial boundary inputs.
-
-
-## Floating point
-
-Rounding, NaNs, signed zero and reassociation affect results.
-
-- **Design obligation:** Specify permitted numeric modes and transformation assumptions.
-- **Failure mode:** Fast-math transformations may violate required reproducibility.
-- **Proposed evaluation:** Compare special values and allowed rounding behavior.
-
-
-## Formal validation
-
-Bit-vector models can express many fixed-width arithmetic properties.
-
-- **Design obligation:** Prove or exhaustively check bounded operation identities under explicit assumptions.
-- **Failure mode:** A model with mathematical integers may omit machine overflow.
-- **Proposed evaluation:** Check counterexamples and relate bit-vector results to lowering.
-
-
-## Evidence
-
-Arithmetic parity requires executing the same boundary cases on each backend.
-
-- **Design obligation:** Record compiler flags, target, oracle and exact guest outcomes.
-- **Failure mode:** Compiling a checked operation does not prove its failure path.
-- **Proposed evaluation:** Publish positive, negative and optimized/unoptimized receipts.
+| Area | Requirement | Failure it prevents | How to test |
+|---|---|---|---|
+| Integer domains | Specify representation-level range and conversion semantics at the language boundary. | A host integer may widen or wrap differently from the guest type. | Test minimum, maximum, zero and adjacent values. |
+| Overflow behavior | Use the explicitly specified operation and preserve its result or error. | An optimizer can incorrectly remove an overflow check. | Compare boundary outcomes in every supported mode. |
+| Addition and subtraction | Compute a valid result or defined failure without relying on undefined host behavior. | Evaluating an overflowing native signed expression can invalidate a check. | Use boundary pairs and independent wide-precision oracle. |
+| Multiplication | Check representability using a sound lowering strategy. | A truncated product may be mistaken for an in-range result. | Test extreme operands, zero and mixed signs. |
+| Division | Follow the specified division, remainder and error contract. | A native trap or host exception may differ from guest behavior. | Test zero divisors and minimum-value boundary combinations. |
+| Shifts | Validate count range and define logical versus arithmetic shift semantics. | A target may mask an out-of-range count silently. | Test negative, width-sized and boundary counts. |
+| Conversions | Distinguish checked conversion from any explicitly permitted truncation. | A host cast can silently discard high bits. | Compare conversions just inside and outside each range. |
+| Constant evaluation | Evaluate constants using the same contract and diagnostics. | A folded expression may avoid the required runtime failure outcome. | Compare constant and nonconstant forms. |
+| Optimization | Record sound preconditions and preserve checks where proof is absent. | A proof based on one control-flow branch may be applied to all branches. | Test joins, loops and adversarial boundary inputs. |
+| Floating point | Specify permitted numeric modes and transformation assumptions. | Fast-math transformations may violate required reproducibility. | Compare special values and allowed rounding behavior. |
+| Formal validation | Prove or exhaustively check bounded operation identities under explicit assumptions. | A model with mathematical integers may omit machine overflow. | Check counterexamples and relate bit-vector results to lowering. |
+| Evidence | Record compiler flags, target, oracle and exact guest outcomes. | Compiling a checked operation does not prove its failure path. | Publish positive, negative and optimized/unoptimized receipts. |
 
 ## A precise candidate semantics for checked integers
 
@@ -161,14 +81,9 @@ Possible implementations differ: managed arithmetic may need explicit overflow c
 
 Begin with exhaustive small-width pairs for addition/subtraction/multiplication, boundary fixtures at production widths, and an independent arbitrary-precision oracle. Include constant-folded, runtime-dependent, optimized and unoptimized forms; record diagnostic and guest error categories separately. For a negative control, delete the overflow check and demand that the same suite detects 127 + 1 in the 8-bit model. Add a side-effect marker before and after a failing operation to detect reordering. Report each backend and mode separately, including unsupported operations and tests that never executed. See [Paper 35](35-translation-validation.html) for receipt binding and validator limits.
 
-## Research acceptance boundary
+## Evidence status
 
-These are proposed design and evaluation requirements, not executed results. A report must identify workload, target, toolchain, source revision, expected outcomes and actual execution receipts. A result on one backend does not establish parity.
+Test signed minima, maxima, division edge cases and error order; use solver counterexamples to validate proof obligations. No tests, benchmarks or proofs are reported in this paper. A result counts only with the exact source revision, target, toolchain and execution record, and a result on one backend does not establish another.
 
-## What would establish the claim?
+Related: [Paper 02](02-compiler-architecture.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
 
-Test signed minima, maxima, division edge cases and error order; use solver counterexamples to validate proof obligations.
-
-**Evidence boundary:** No new tests, benchmarks or formal proofs are reported here. Backend support and production readiness require separate exact-revision receipts.
-
-Related foundation: [Paper 02](02-compiler-architecture.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).

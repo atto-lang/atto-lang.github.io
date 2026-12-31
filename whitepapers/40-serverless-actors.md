@@ -7,7 +7,7 @@ description: "Repeated cold initialization can be expensive for workloads that n
 
 # Serverless Computing with Long-Lived Actors
 
-**Technical Papers · Paper 40 · Version 0.4 · 11 December 2026**  
+**Technical Papers · Paper 40 · Version 0.5 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -27,112 +27,32 @@ Use supervised queue consumers, explicit delivery leases, deadlines and idempote
 
 A tenant-specific actor receives occasional requests and holds a small durable state. Keeping every actor resident wastes memory; activating on demand can introduce cold-start latency. Passivation must wait for or reconcile outstanding work, while a subsequent activation must restore the correct state and acquire authority before admitting new commands.
 
-## Execution model
+## How serverless platforms run code today
 
-Serverless describes managed execution and provisioning, not absence of servers.
+- **AWS Lambda** runs a function for at most 15 minutes, with 128 MB to 10,240 MB of memory, and bills per millisecond. Cold starts are reduced by SnapStart (restoring a snapshot of an initialised runtime, for Java, Python and .NET) or by provisioned concurrency.
+- **Firecracker**, the microVM monitor behind Lambda and Fargate, starts a microVM in about 125 ms and keeps the overhead per microVM to a few megabytes.
+- **Cloudflare Durable Objects** give each object a single-threaded instance with its own storage. With the WebSocket Hibernation API, an idle object can be evicted from memory while its connections stay open, and it is re-created when a message arrives, so idle time is not billed.
+- **Azure Durable Entities** are actor-like objects with state, built on Durable Functions and their event-sourced replay.
+- **Knative Serving** scales containers on Kubernetes down to zero and back on request.
 
-- **Design obligation:** Specify which resources are managed and which actor guarantees the application owns.
-- **Failure mode:** An invocation platform may terminate a process independently of actor lifecycle.
-- **Proposed evaluation:** Test host termination against the promised state contract.
+Long-lived actors fit serverless platforms where an actor's state can be hibernated and its activation is cheap. Atto's design goal is that an idle actor costs only its stored state.
 
+## Design requirements
 
-## Identity
-
-A logical actor may survive many runtime activations.
-
-- **Design obligation:** Keep identity separate from instance and generation.
-- **Failure mode:** Reusing a process-local reference can break after passivation.
-- **Proposed evaluation:** Invoke an identity before and after host replacement.
-
-
-## Activation
-
-An activation prepares code, restores state and establishes authority.
-
-- **Design obligation:** Deduplicate concurrent activation requests and fence writers.
-- **Failure mode:** A burst of first requests can start multiple authoritative instances.
-- **Proposed evaluation:** Issue simultaneous cold requests and verify one owner.
-
-
-## Residency
-
-Keeping hot actors resident can reduce activation delay.
-
-- **Design obligation:** Use bounded memory and idle policies based on measured demand.
-- **Failure mode:** A large set of idle actors may exhaust host memory.
-- **Proposed evaluation:** Sweep actor count and activity skew.
-
-
-## Passivation
-
-An idle actor may be stopped only under its lifecycle contract.
-
-- **Design obligation:** Drain or reconcile tasks, persist required state and release resources.
-- **Failure mode:** Stopping on an idle timer can discard a late accepted message.
-- **Proposed evaluation:** Race passivation with enqueue and cancellation.
-
-
-## Durability
-
-Activation needs recoverable state when persistence is promised.
-
-- **Design obligation:** Define commit, snapshot and replay rules separately from invocation success.
-- **Failure mode:** Volatile acknowledgements can be lost after host eviction.
-- **Proposed evaluation:** Crash after acknowledgement and recover from durable storage.
-
-
-## Timers
-
-A durable timer may fire when no actor is resident.
-
-- **Design obligation:** Define delivery, deduplication and missed-timer policy.
-- **Failure mode:** Restart can duplicate or silently lose scheduled work.
-- **Proposed evaluation:** Test timer delivery across host replacement.
-
-
-## Concurrency
-
-Platform request concurrency does not automatically match actor execution rules.
-
-- **Design obligation:** Apply mailbox admission, ownership and resource policies inside the host.
-- **Failure mode:** A high-concurrency invocation setting can overrun one actor.
-- **Proposed evaluation:** Burst requests to one key and inspect ordering and rejection.
-
-
-## Cold starts
-
-Startup includes scheduling, loading, initialization and state restore.
-
-- **Design obligation:** Measure cold and warm latency separately with identical outcomes.
-- **Failure mode:** A warm-only benchmark hides activation cost.
-- **Proposed evaluation:** Force eviction and measure first valid request.
-
-
-## Cost accounting
-
-Costs may depend on compute, memory residency, storage and requests.
-
-- **Design obligation:** Compare actual metered units and idle policy under the same traffic.
-- **Failure mode:** Reducing compute time may increase persistent I/O costs.
-- **Proposed evaluation:** Model and measure sparse and bursty workloads.
-
-
-## Failure and retry
-
-Invocation retries can repeat a command after ambiguous completion.
-
-- **Design obligation:** Use stable operation IDs and bounded retry policy where effects require it.
-- **Failure mode:** A duplicate activation may repeat an external effect.
-- **Proposed evaluation:** Lose a reply and invoke again with the same ID.
-
-
-## Evidence
-
-Serverless portability requires actual platform integration and guest tests.
-
-- **Design obligation:** Document provider limits, timeout behavior and persistence assumptions.
-- **Failure mode:** A local emulator cannot certify production eviction or billing behavior.
-- **Proposed evaluation:** Run representative cloud or host tests and preserve exact receipts.
+| Area | Requirement | Failure it prevents | How to test |
+|---|---|---|---|
+| Execution model | Specify which resources are managed and which actor guarantees the application owns. | An invocation platform may terminate a process independently of actor lifecycle. | Test host termination against the promised state contract. |
+| Identity | Keep identity separate from instance and generation. | Reusing a process-local reference can break after passivation. | Invoke an identity before and after host replacement. |
+| Activation | Deduplicate concurrent activation requests and fence writers. | A burst of first requests can start multiple authoritative instances. | Issue simultaneous cold requests and verify one owner. |
+| Residency | Use bounded memory and idle policies based on measured demand. | A large set of idle actors may exhaust host memory. | Sweep actor count and activity skew. |
+| Passivation | Drain or reconcile tasks, persist required state and release resources. | Stopping on an idle timer can discard a late accepted message. | Race passivation with enqueue and cancellation. |
+| Durability | Define commit, snapshot and replay rules separately from invocation success. | Volatile acknowledgements can be lost after host eviction. | Crash after acknowledgement and recover from durable storage. |
+| Timers | Define delivery, deduplication and missed-timer policy. | Restart can duplicate or silently lose scheduled work. | Test timer delivery across host replacement. |
+| Concurrency | Apply mailbox admission, ownership and resource policies inside the host. | A high-concurrency invocation setting can overrun one actor. | Burst requests to one key and inspect ordering and rejection. |
+| Cold starts | Measure cold and warm latency separately with identical outcomes. | A warm-only benchmark hides activation cost. | Force eviction and measure first valid request. |
+| Cost accounting | Compare actual metered units and idle policy under the same traffic. | Reducing compute time may increase persistent I/O costs. | Model and measure sparse and bursty workloads. |
+| Failure and retry | Use stable operation IDs and bounded retry policy where effects require it. | A duplicate activation may repeat an external effect. | Lose a reply and invoke again with the same ID. |
+| Evidence | Document provider limits, timeout behavior and persistence assumptions. | A local emulator cannot certify production eviction or billing behavior. | Run representative cloud or host tests and preserve exact receipts. |
 
 ## Logical lifetime and physical residency
 
@@ -167,14 +87,9 @@ Model two cold requests, one logical actor, two epochs, a durable timer and a pa
 
 A target-specific experiment should use actual guest execution and provider or host integration. Measure cold and warm latency, activation concurrency, durable storage overhead, eviction and recovery behavior, pending operations, resource usage and valid deadline outcomes. A local emulator is useful for repeatable fault exploration but cannot qualify a provider's real termination, metering or networking behavior. See [Paper 21](21-fault-tolerance.html), [Paper 38](38-actor-orchestration.html) and [Paper 50](50-embedded-state.html).
 
-## Research acceptance boundary
+## Evidence status
 
-These are proposed design and evaluation requirements, not executed results. A report must identify workload, target, toolchain, source revision, expected outcomes and actual execution receipts. A result on one backend does not establish parity.
+Test duplicate deliveries, expired leases, restart recovery, idle cost and cold/warm latency. No tests, benchmarks or proofs are reported in this paper. A result counts only with the exact source revision, target, toolchain and execution record, and a result on one backend does not establish another.
 
-## What would establish the claim?
+Related: [Paper 08](08-durable-actors-and-hot-upgrades.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
 
-Test duplicate deliveries, expired leases, restart recovery, idle cost and cold/warm latency.
-
-**Evidence boundary:** No new tests, benchmarks or formal proofs are reported here. Backend support and production readiness require separate exact-revision receipts.
-
-Related foundation: [Paper 08](08-durable-actors-and-hot-upgrades.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).

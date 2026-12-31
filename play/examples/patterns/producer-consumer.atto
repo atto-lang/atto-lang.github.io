@@ -1,19 +1,32 @@
 // DESIGN PATTERN — pinned browser guest
-// Producer / consumer — Model a one-slot queue that rejects a second offer before the consumer processes the first item.
-// The empty sentinel controls admission. A guard detects accidental overwrite on a second offer.
-// Expect 14. Try replacing `offer(-1, 7)` with `offer(-1, 9)` to get 18.
+// Producer / consumer — Run a producer and a slower consumer over a queue with room for three items. The producer waits whenever the queue is full.
+// The queue is all that the two sides share. This model runs them in turns instead of in parallel.
+// Expect 3. Try replacing `val room = 3;` with `val room = 9;` to get 0.
 
-fnc offer(int slot, int item): int {
-  if slot >= 0 do return slot; fi
-  return item;
-}
-fnc consume(int slot): int {
-  if slot < 0 do return 0; fi
-  return slot * 2;
-}
 pub fnc main(): int {
-  val pending = offer(-1, 7);
-  val full = offer(pending, 12);
-  guard full eq pending { return -1; }
-  return consume(full);
+  val room = 3;
+  val items = 8;
+  let int produced = 0;
+  let int consumed = 0;
+  let int waits = 0;
+  let bool rested = false;
+  for (let tick = 1; consumed < items; tick++) do
+    // The producer offers one item per tick.
+    if produced < items do
+      if produced - consumed < room do
+        set produced <- produced + 1;
+      else
+        set waits <- waits + 1;
+        stdio.print("tick ");
+        stdio.print(tick);
+        stdio.println(": producer waits");
+      fi
+    fi
+    // The consumer takes an item on every second tick.
+    if rested && consumed < produced do set consumed <- consumed + 1; fi
+    set rested <- !rested;
+  done
+  // Every item arrived exactly once.
+  guard produced eq consumed { return -1; }
+  return waits;
 }

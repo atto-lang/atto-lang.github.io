@@ -3,6 +3,7 @@ import { carrierSupported, createCarrierChannel } from './ores-carrier-channel.j
 import { installEditor } from './editor.js';
 import { formatDiagnostic, formatWasm, compilerDiagnosticGuidance } from './ui.js';
 import { installProgramPicker, deferredEditorLibrarySession } from './program-picker.js';
+import { installExampleSearch } from './example-search.js';
 import { STORAGE_AUTHORITY_KEY, STORAGE_KEY, MAX_STORAGE_CODE_UNITS } from './saved-programs.js';
 import { mapFormatCaret } from './formatter-runtime.js';
 // Verified language examples appear in the regular Examples picker group.
@@ -13,7 +14,8 @@ const PREVIEW_EXAMPLES = new Set(["preview/binary-data","preview/bitwise","previ
 const EXECUTABLE_PREVIEWS = new Set(["preview/binary-data","preview/bitwise","preview/pointers","preview/functional-pipelines","preview/actor-isolation","preview/ownership","preview/typed-messages","preview/error-propagation","preview/boolean-operators","preview/generators","preview/tasks-async","preview/match-values","preview/fib-match","preview/match-types-is","preview/use-using-with","preview/with-scoped-deadlines","preview/with-refined-integers","preview/with-refined-strings","preview/modules","preview/traits-interfaces","preview/diamond-inheritance","preview/classes-deferred-final","preview/data-shapes","preview/lexical-scope-pure","preview/suspends","preview/state-containers","preview/borrow-checking","preview/borrow-suspension","preview/freeze-share","preview/copy-deep-copy","preview/guard","preview/lambdas","preview/closures-functors","preview/routine","preview/callable-body-styles","preview/visibility-modifiers","preview/function-pipeline","preview/trap","preview/defer-recover","preview/result-option","preview/result-option-end","preview/typed-actor-messaging","preview/caret-return","preview/conditional-return","preview/susp-shorthand","preview/timers-sleep","preview/typeof-operator","preview/generic-inference-ascription","preview/operator-spellings","preview/checked-arithmetic-division","preview/core-alloc-stdlib","preview/result-question-mark","preview/exception-unwind-hooks","preview/ownership-bang-operators","preview/copy-doublebang-flat-guest","preview/return-first-arrow-guest","preview/lambda-delimiters-guest","preview/collection-layout-soa-guest","preview/collection-layout-aos-guest","preview/collection-layout-aosoa-guest","preview/caret-return-guest","preview/result-guard-guest","preview/nested-option-result-guest","preview/borrow-nll-copy-guest"]);
 const PATTERN_EXAMPLES = new Set(["patterns/singleton","patterns/factory-method","patterns/abstract-factory","patterns/builder","patterns/prototype","patterns/adapter","patterns/bridge","patterns/composite","patterns/decorator","patterns/facade","patterns/flyweight","patterns/proxy","patterns/chain-of-responsibility","patterns/command","patterns/interpreter","patterns/iterator","patterns/mediator","patterns/memento","patterns/observer","patterns/state","patterns/strategy","patterns/template-method","patterns/visitor","patterns/command-interface","patterns/observer-subject","patterns/visitor-multi-element","patterns/function-composition","patterns/higher-order-function","patterns/closure","patterns/currying","patterns/functor","patterns/applicative","patterns/monad","patterns/lens","patterns/continuation","patterns/fold","patterns/unfold","patterns/memoization","patterns/separate-code-data","patterns/immutable-transform","patterns/schema-as-data","patterns/array-of-structs","patterns/struct-of-arrays","patterns/array-of-struct-of-arrays","patterns/entity-component-system","patterns/data-pipeline","patterns/spectator","patterns/regulator","patterns/patch","patterns/extension","patterns/heterarchical-design","patterns/logging-aspect","patterns/transaction-aspect","patterns/authorization-aspect","patterns/caching-aspect","patterns/repository","patterns/unit-of-work","patterns/cqrs","patterns/event-sourcing","patterns/saga","patterns/dependency-injection","patterns/ports-adapters","patterns/publish-subscribe","patterns/producer-consumer","patterns/supervision","patterns/backpressure","patterns/retry","patterns/circuit-breaker"]);
 const LABS = new Set(["labs/packed-color","labs/permission-mask","labs/ring-buffer","labs/signed-division","labs/short-circuit","labs/saturating-credit","labs/port-result","labs/optional-index","labs/retry-delay","labs/early-exit","labs/capture","labs/discard","labs/loan-scope","labs/snapshot","labs/handoff","labs/constructor","labs/partition","labs/watermark","labs/arena-generation","labs/arena-drain","labs/byte-budget","labs/byte-range","labs/upload-policy","labs/vec-reserve","labs/file-quota","labs/stream-pressure","labs/sample-period","labs/borrow-ranges","labs/fragmentation","labs/partial-write","labs/http-body","labs/dispatch-window","labs/billable-blocks","labs/meter-readers","labs/freight-volume","labs/earliest-train","labs/sensor-offset","labs/seat-allocation","labs/quote-sandbox"]);
-const EXAMPLES = [...LABS, 'hello', 'fib', 'primes', 'conditions', 'overflow', 'error', 'classes', 'actors', 'enums', ...PREVIEW_EXAMPLES, ...PATTERN_EXAMPLES];
+const PROGRAMS = new Set(["programs/gray-code","programs/hamming-distance","programs/bit-reversal","programs/day-of-week","programs/leap-years","programs/shape-areas","programs/pascal-triangle","programs/modular-power","programs/climbing-stairs","programs/subset-sum","programs/cleanup-order","programs/retry-fallback","programs/validation-pipeline","programs/loan-schedule","programs/mandelbrot","programs/stack-machine","programs/matrix-fibonacci","programs/fizzbuzz","programs/fold-with-recur","programs/collatz","programs/gcd-lcm","programs/perfect-numbers","programs/prime-factors","programs/complex-rotation","programs/rational-numbers","programs/newton-sqrt","programs/simpson-integral","programs/token-bucket","programs/ackermann","programs/hanoi","programs/integer-sqrt","programs/n-queens","programs/cellular-automaton","programs/game-of-life","programs/monte-carlo-pi","programs/random-lcg","programs/circuit-breaker","programs/vending-machine","programs/task-fan-out","programs/binary-text","programs/decimal-text","programs/roman-numerals","programs/crc-8","programs/luhn-check"]);
+const EXAMPLES = [...LABS, ...PROGRAMS, 'hello', 'fib', 'primes', 'conditions', 'overflow', 'error', 'classes', 'actors', 'enums', ...PREVIEW_EXAMPLES, ...PATTERN_EXAMPLES];
 const samples = {};
 async function loadSample(name) {
   if (!EXAMPLES.includes(name)) throw new Error('unknown example');
@@ -39,7 +41,7 @@ let formatting = false;
 let sampleLoading = false;
 let executionFenced = false;
 function updateExampleSupport() {
-  if (LABS.has(selector.value) || PATTERN_EXAMPLES.has(selector.value)) {
+  if (LABS.has(selector.value) || PROGRAMS.has(selector.value) || PATTERN_EXAMPLES.has(selector.value)) {
     supportLabel.textContent = 'Select Execute, then try the edit shown in the opening comments and run again.';
     supportLabel.dataset.support = 'runnable';
   } else if (selector.value === 'preview/result-guard-guest') {
@@ -298,6 +300,12 @@ const picker = installProgramPicker({
   onLoadingChange: loading => { sampleLoading = loading; updateExampleSupport(); },
   exportButton: document.querySelector('#export-custom'), importButton: document.querySelector('#import-custom'),
   importFile: document.querySelector('#import-file'), librarySession
+});
+// A search result goes through the picker's own change handler, so unsaved work is still protected.
+installExampleSearch({
+  input: document.querySelector('#example-search'), list: document.querySelector('#example-results'),
+  status: document.querySelector('#example-search-status'),
+  onPick: id => { selector.value = id; selector.dispatchEvent(new Event('change')); }
 });
 // Source-only lab uses the same picker; attaching does not itself authorize writes.
 export function attachDraftRecovery(options) { return picker.attachDraftRecovery(options); }

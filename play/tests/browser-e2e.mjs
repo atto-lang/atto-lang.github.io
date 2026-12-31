@@ -190,6 +190,29 @@ try {
   ok('contributing guide actual DOM search, navigation and keyboard regression');
   await navigate(base);
   ok('static site resolves under /play/');
+  const searchData=()=>requests.filter(r=>r.url.includes('/play/search/'));
+  assert.deepEqual(searchData(),[],'search data must not load with the page');
+  const typeSearch=text=>js("(()=>{const e=document.querySelector('#example-search');e.focus();e.value="+JSON.stringify(text)+";e.dispatchEvent(new Event('input',{bubbles:true}));})()");
+  const searchKey=key=>js("document.querySelector('#example-search').dispatchEvent(new KeyboardEvent('keydown',{key:"+JSON.stringify(key)+",bubbles:true,cancelable:true}))");
+  const searchTitles=()=>js("[...document.querySelectorAll('#example-results li strong')].map(e=>e.textContent)");
+  await typeSearch('chess queens puzzle');
+  const found=await poll(async()=>{const t=await searchTitles();return t.length?t:null;},'search results');
+  assert.match(found[0],/queens/i);
+  assert.equal(searchData().length,2);
+  await typeSearch('undo a change');
+  await poll(async()=>(await searchTitles()).some(t=>/command|memento/i.test(t)),'second search');
+  assert.equal(searchData().length,2,'search data loads once');
+  await searchKey('Escape');
+  assert.equal(await js("document.querySelector('#example-results').hidden"),true);
+  await typeSearch('chess queens puzzle');
+  await poll(async()=>/queens/i.test((await searchTitles())[0]??''),'repeat search');
+  await searchKey('ArrowDown');
+  assert.equal(await js("document.querySelector('#example-search').getAttribute('aria-activedescendant')"),'example-result-0');
+  await searchKey('Enter');
+  await poll(async()=>(await js("document.querySelector('#example').value"))==='programs/n-queens'&&/N queens/.test((await view()).source),'search result opens');
+  await run('success','main() → 92');
+  await navigate(base);
+  ok('example search loads on first use, ranks, supports the keyboard and opens a runnable program');
   assert.equal(await js("document.querySelector('#enable-recovery').disabled"),false);
   assert.equal(await js("document.querySelector('#auto-checkpoint').disabled"),true);
   assert.equal(await js("document.querySelector('#checkpoint-draft').disabled"),true);
@@ -1073,27 +1096,38 @@ try {
   await navigate(base+'?example=patterns%2Fobserver&run=1');
   assert.equal(await js("document.querySelector('#example').value"), 'hello');
   assert.ok(!(await view()).output.includes('main() →'));
-  for (const [id,marker] of [['observer','define interface Observer'],['command','define class AddCommand'],['visitor','define interface Visitor']]) {
+  for (const [id,marker] of [['observer','define interface Observer'],['command','define class Transfer'],['visitor','define interface Visitor']]) {
     await example('patterns/'+id);
     assert.equal(await js("document.querySelector('#example-support').dataset.support"), 'runnable');
     assert.ok((await view()).source.includes(marker), id);
   }
   const cases = JSON.parse(await readFile(new URL('./lab-cases.json', import.meta.url)));
   const patterns = JSON.parse(await readFile(new URL('../pattern-catalog.json', import.meta.url)));
-  for (const entry of patterns.groups.flatMap(group => group.patterns)) {
-    cases['patterns/' + entry.id] = entry.expected;
-  }
+  const patternEntries = patterns.groups.flatMap(group => group.patterns);
   for (const [name, expected] of Object.entries(cases)) {
     await example(name);
     assert.equal(await js("document.querySelector('#example-support').dataset.support"), 'runnable');
     await run('success', 'main() → ' + expected);
   }
+  for (const entry of patternEntries) {
+    await example('patterns/' + entry.id);
+    assert.equal(await js("document.querySelector('#example-support').dataset.support"), 'runnable');
+    await run('success', entry.stdout + 'main() → ' + entry.expected);
+  }
+  const programs = JSON.parse(await readFile(new URL('./program-cases.json', import.meta.url)));
+  for (const [name, expected] of Object.entries(programs)) {
+    await example(name);
+    assert.equal(await js("document.querySelector('#example-support').dataset.support"), 'runnable');
+    await run('success', expected.stdout + 'main() → ' + expected.return);
+  }
+  ok(Object.keys(programs).length + ' algorithm programs print and return their exact results');
   await example('patterns/command');
-  await run('success','main() → 42');
+  const command = patternEntries.find(entry => entry.id === 'command');
+  await run('success', command.stdout + 'main() → ' + command.expected);
   assert.match(await js("document.querySelector('#example-support').textContent"), /try the edit/);
-  const adjustment = (await view()).source.replace('amount: 2\n', 'amount: 5\n');
-  await source(adjustment);
-  await run('success','main() → 45');
+  const { from, to, expected: edited, stdout: editedOutput } = command.exercise;
+  await source((await view()).source.split('\n').map(line => line.startsWith('//') ? line : line.replace(from, () => to)).join('\n'));
+  await run('success', editedOutput + 'main() → ' + edited);
   ok('manual design-pattern selection executes real Wasm and deep links cannot autorun');
 
   // Exercise every dropdown preview, including caller-side trap and Result/Option.

@@ -7,7 +7,7 @@ description: "Actors can provide a useful unit of resource attribution even when
 
 # Actor-Level Resource Accounting and Cost Optimization
 
-**Technical Papers · Paper 42 · Version 0.4 · 11 December 2026**  
+**Technical Papers · Paper 42 · Version 0.5 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -27,112 +27,31 @@ Track owned memory, queued bytes, execution time and external resources. Shared 
 
 A host serves many tenant actors. One actor performs frequent CPU-intensive turns, another retains a large state, and a third creates substantial network traffic. Charging or throttling them by actor count alone would be misleading. Resource measurements need an attribution policy, explicit shared overhead and a distinction between limits, usage and actual provider cost.
 
-## Accounting scope
+## How resources are accounted for today
 
-Resources include CPU time, memory, queue occupancy, storage and external I/O.
+- **cgroups v2** charge memory to the cgroup that first touches a page, including page cache. A file read by one service is charged to it even if another service later uses the cached pages. Per-actor accounting inside one process has the same first-touch problem for shared data.
+- **Cost allocation.** OpenCost (CNCF) and FinOps practice allocate cluster cost to namespaces and labels from requests and measured usage. Shared and idle cost must be spread by an explicit rule.
+- **Per-task counters inside runtimes.** The BEAM counts *reductions* (roughly function calls) per process and exposes memory per process. The JVM's `ThreadMXBean` reports CPU time and allocated bytes per thread. Go has no per-goroutine accounting.
+- **Serverless billing.** Lambda bills by memory size and duration in 1 ms increments, while Cloudflare Workers bill by CPU time. These are two different definitions of "cost" for the same work.
 
-- **Design obligation:** Define units and attribution boundaries for each metric.
-- **Failure mode:** One aggregate resource number may obscure the constrained dimension.
-- **Proposed evaluation:** Use controlled workloads stressing one resource at a time.
+Atto can attribute CPU time per turn and heap bytes per actor heap precisely. Shared resources (caches, connections, the scheduler itself) need an explicit allocation rule, as in FinOps.
 
+## Design requirements
 
-## Identity
-
-An actor instance and logical actor can differ across restarts.
-
-- **Design obligation:** Associate usage with stable tenant and actor identity plus generation.
-- **Failure mode:** Restarting an instance may reset its apparent quota incorrectly.
-- **Proposed evaluation:** Restart under load and reconcile cumulative usage.
-
-
-## CPU accounting
-
-Execution time and wall-clock wait represent different costs.
-
-- **Design obligation:** Attribute scheduled execution and shared runtime overhead under a documented rule.
-- **Failure mode:** Charging dependency wait as CPU may distort decisions.
-- **Proposed evaluation:** Compare CPU-intensive and I/O-waiting actors.
-
-
-## Memory accounting
-
-Reserved, committed and live bytes differ.
-
-- **Design obligation:** Track ownership of allocations and allocate shared-buffer cost by policy.
-- **Failure mode:** Charging every reference the full buffer size may double count.
-- **Proposed evaluation:** Share and release a buffer across actors and reconcile totals.
-
-
-## Mailbox budgets
-
-Queued messages consume memory and can represent future work.
-
-- **Design obligation:** Count payload bytes, message count and waiting senders where applicable.
-- **Failure mode:** A count-only limit may admit oversized payloads.
-- **Proposed evaluation:** Sweep message sizes and inspect bounded admission.
-
-
-## I/O accounting
-
-Network, storage and external services may have separate quotas and billing units.
-
-- **Design obligation:** Attribute operations and bytes to the originating context without exposing sensitive payloads.
-- **Failure mode:** Retries may be omitted despite consuming resources.
-- **Proposed evaluation:** Inject retries and compare observed I/O totals.
-
-
-## Shared overhead
-
-Schedulers, telemetry and allocators consume resources not uniquely owned by one actor.
-
-- **Design obligation:** Keep an explicit unallocated or apportioned category and reconcile host totals.
-- **Failure mode:** Arbitrary attribution can make totals inconsistent.
-- **Proposed evaluation:** Measure idle baseline and shared overhead under load.
-
-
-## Limits and enforcement
-
-A budget is useful only with a specified admission or enforcement policy.
-
-- **Design obligation:** Define soft warnings, hard limits and safe behavior on exhaustion.
-- **Failure mode:** Abrupt termination may lose acknowledged work.
-- **Proposed evaluation:** Exhaust each resource under a controlled workload.
-
-
-## Isolation
-
-Resource limits should prevent one tenant from degrading others beyond the stated contract.
-
-- **Design obligation:** Reserve control capacity and test noisy-neighbor effects.
-- **Failure mode:** A CPU quota alone may not prevent memory or I/O contention.
-- **Proposed evaluation:** Run skewed multi-tenant workloads and inspect service outcomes.
-
-
-## Cost modeling
-
-Provider billing and internal resource measurements are not identical.
-
-- **Design obligation:** Use actual price units, time windows and billing receipts for cost claims.
-- **Failure mode:** Hypothetical savings may ignore storage or network charges.
-- **Proposed evaluation:** Compare estimated and actual costs for representative deployments.
-
-
-## Telemetry cost
-
-Fine-grained accounting consumes CPU, memory and storage itself.
-
-- **Design obligation:** Bound sampling, cardinality and retention; measure overhead.
-- **Failure mode:** Metering can alter the behavior being measured.
-- **Proposed evaluation:** Compare enabled and disabled accounting on equivalent traffic.
-
-
-## Evidence
-
-Attribution accuracy and enforcement require target-specific validation.
-
-- **Design obligation:** Record platform counters, policy, measurement error and guest outcomes.
-- **Failure mode:** Host-wide usage cannot prove precise per-actor attribution.
-- **Proposed evaluation:** Reconcile actor totals, shared overhead and host measurements.
+| Area | Requirement | Failure it prevents | How to test |
+|---|---|---|---|
+| Accounting scope | Define units and attribution boundaries for each metric. | One aggregate resource number may obscure the constrained dimension. | Use controlled workloads stressing one resource at a time. |
+| Identity | Associate usage with stable tenant and actor identity plus generation. | Restarting an instance may reset its apparent quota incorrectly. | Restart under load and reconcile cumulative usage. |
+| CPU accounting | Attribute scheduled execution and shared runtime overhead under a documented rule. | Charging dependency wait as CPU may distort decisions. | Compare CPU-intensive and I/O-waiting actors. |
+| Memory accounting | Track ownership of allocations and allocate shared-buffer cost by policy. | Charging every reference the full buffer size may double count. | Share and release a buffer across actors and reconcile totals. |
+| Mailbox budgets | Count payload bytes, message count and waiting senders where applicable. | A count-only limit may admit oversized payloads. | Sweep message sizes and inspect bounded admission. |
+| I/O accounting | Attribute operations and bytes to the originating context without exposing sensitive payloads. | Retries may be omitted despite consuming resources. | Inject retries and compare observed I/O totals. |
+| Shared overhead | Keep an explicit unallocated or apportioned category and reconcile host totals. | Arbitrary attribution can make totals inconsistent. | Measure idle baseline and shared overhead under load. |
+| Limits and enforcement | Define soft warnings, hard limits and safe behavior on exhaustion. | Abrupt termination may lose acknowledged work. | Exhaust each resource under a controlled workload. |
+| Isolation | Reserve control capacity and test noisy-neighbor effects. | A CPU quota alone may not prevent memory or I/O contention. | Run skewed multi-tenant workloads and inspect service outcomes. |
+| Cost modeling | Use actual price units, time windows and billing receipts for cost claims. | Hypothetical savings may ignore storage or network charges. | Compare estimated and actual costs for representative deployments. |
+| Telemetry cost | Bound sampling, cardinality and retention; measure overhead. | Metering can alter the behavior being measured. | Compare enabled and disabled accounting on equivalent traffic. |
+| Evidence | Record platform counters, policy, measurement error and guest outcomes. | Host-wide usage cannot prove precise per-actor attribution. | Reconcile actor totals, shared overhead and host measurements. |
 
 ## A multidimensional resource ledger
 
@@ -173,14 +92,9 @@ A finite ledger model with two actors and one tenant can exercise reservation, c
 
 The [compiler/runtime editor's draft](https://github.com/atto-lang/atto-language-specs.md/blob/17056c6719e852f1cf3be8b868bf536915c7af14/spec/compiler-runtime-contract.md#6-actor-mailbox-supervisor-and-channel-abi) motivates capacity and admission as portable contracts. The proposed attribution and quota algorithms are design choices, not assertions of implementation or OS-grade tenant isolation.
 
-## Research acceptance boundary
+## Evidence status
 
-These are proposed design and evaluation requirements, not executed results. A report must identify workload, target, toolchain, source revision, expected outcomes and actual execution receipts. A result on one backend does not establish parity.
+Reconcile totals against host metrics and test accounting after cancellation, transfer and restart. No tests, benchmarks or proofs are reported in this paper. A result counts only with the exact source revision, target, toolchain and execution record, and a result on one backend does not establish another.
 
-## What would establish the claim?
+Related: [Paper 09](09-multi-tenant-isolation-and-security.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
 
-Reconcile totals against host metrics and test accounting after cancellation, transfer and restart.
-
-**Evidence boundary:** No new tests, benchmarks or formal proofs are reported here. Backend support and production readiness require separate exact-revision receipts.
-
-Related foundation: [Paper 09](09-multi-tenant-isolation-and-security.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).

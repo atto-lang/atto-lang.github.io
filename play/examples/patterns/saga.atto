@@ -1,13 +1,36 @@
 // DESIGN PATTERN — pinned browser guest
-// Saga / Process Manager — Reserve ten credits and restore them if shipment fails.
-// A boolean outcome chooses completion or compensation. The inverse function restores the balance.
-// Expect 90. Try replacing `saga(90, false)` with `saga(90, true)` to get 80.
+// Saga / Process Manager — Book a flight, a hotel and a car as one trip. When a step fails, cancel the finished steps in reverse order.
+// Every step has its own compensation. A trip ends with all its bookings or with none.
+// Expect 3. Try replacing `book(0, 3)` with `book(0, 1)` to get 0.
 
-fnc reserve(int balance): int { return balance - 10; }
-fnc compensate(int balance): int { return balance + 10; }
-fnc saga(int balance, bool second_succeeds): int {
-  val reserved = reserve(balance);
-  if second_succeeds { return reserved; } fi
-  return compensate(reserved);
+fnc step_name(int step): string {
+  return match step over
+    on 0 -> "flight",
+    on 1 -> "hotel",
+    on _ -> "car",
+  end;
 }
-pub fnc main(): int { return saga(90, false); }
+
+// Returns the number of bookings that are still held at the end.
+fnc book(int step, int sold_out): int {
+  if step eq 3 do
+    stdio.println("trip confirmed");
+    return 3;
+  fi
+  if step eq sold_out do
+    stdio.println(step_name(step) + ": sold out");
+    return 0;
+  fi
+  stdio.println(step_name(step) + ": booked");
+  val held = book(step + 1, sold_out);
+  // A later step failed, so this booking is undone as well.
+  if held eq 0 do stdio.println(step_name(step) + ": cancelled"); fi
+  return held;
+}
+
+pub fnc main(): int {
+  // No cars are left for the first trip.
+  guard book(0, 2) eq 0 { return -1; }
+  // Step 3 does not exist, so nothing is sold out for the second trip.
+  return book(0, 3);
+}

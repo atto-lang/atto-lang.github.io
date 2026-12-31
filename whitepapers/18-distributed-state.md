@@ -7,7 +7,7 @@ description: "A local actor serializes its turns; that does not establish global
 
 # Distributed State, Consistency and Replication
 
-**Technical Papers · Paper 18 · Version 0.4 · 11 December 2026**  
+**Technical Papers · Paper 18 · Version 0.5 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -27,112 +27,31 @@ Choose consistency per data domain. Strongly consistent writes require a qualifi
 
 An account actor owns a balance and an operation ledger. A request debits an amount under a unique operation ID. A follower may serve a stale read under an explicit contract, but it must not independently accept another debit unless a replication or authority protocol permits it. A lost acknowledgement is reconciled against the ledger.
 
-## Consistency model
+## How production systems provide consistency and fencing
 
-Linearizability, causal consistency and eventual convergence describe different observable histories.
+- **Consensus stores.** etcd and Consul use Raft. Spanner uses Paxos groups plus TrueTime, and it waits out clock uncertainty before acknowledging a commit, which gives externally consistent transactions. CockroachDB uses Raft per range and serializable isolation by default. An Atto actor would rely on one of these qualified consensus or transactional stores; the actor runtime should not reimplement them.
+- **Fencing tokens.** ZooKeeper's transaction ID (`zxid`) and etcd's revision number increase monotonically and can be passed to storage as fencing tokens. Martin Kleppmann's analysis of distributed locks shows why a lease without a token is unsafe: a paused process can wake up after its lease expired and still write.
+- **Conditional writes.** DynamoDB condition expressions, Cassandra lightweight transactions (Paxos per partition) and SQL `UPDATE ... WHERE version = ?` all implement the expected-version check that this paper's worked example relies on.
+- **Membership changes** have their own protocol. Raft changes membership one server at a time, or uses *joint consensus* for arbitrary changes, because the majorities of two different configurations need not intersect.
+- **CRDTs** are used in Riak, in Redis Enterprise active-active databases, and in local-first libraries such as Automerge and Yjs. They guarantee convergence, not business invariants. Bounded counters and escrow techniques exist for invariants such as "balance ≥ 0".
+- **Jepsen** has repeatedly found real databases violating their documented guarantees under partitions and clock faults. This is why the paper insists on checking captured histories rather than trusting a store's documentation.
 
-- **Design obligation:** Choose the contract per operation and document freshness and failure behavior.
-- **Failure mode:** Calling a system strongly consistent without defining the read and write model is ambiguous.
-- **Proposed evaluation:** Record histories and check them against the stated model.
+## Design requirements
 
-
-## Single-writer state
-
-Exclusive actor execution alone does not establish exclusive authority across hosts.
-
-- **Design obligation:** Associate each logical identity with a fenced writer generation.
-- **Failure mode:** A partitioned old actor can continue writing if storage ignores the epoch.
-- **Proposed evaluation:** Reject late writes after authority transfer at the resource boundary.
-
-
-## Replication
-
-Replicas maintain copies of durable state or journal entries.
-
-- **Design obligation:** Define commit rules, acknowledgement criteria and replica membership.
-- **Failure mode:** Acknowledging before required durability may lose accepted operations on crash.
-- **Proposed evaluation:** Crash replicas at each point relative to acknowledgement.
-
-
-## Consensus and quorums
-
-Some replication contracts require agreement on ordered entries and membership.
-
-- **Design obligation:** Use a specified, tested protocol rather than treating a majority of arbitrary responses as consensus.
-- **Failure mode:** Membership changes can violate quorum intersection if coordinated incorrectly.
-- **Proposed evaluation:** Exercise joint membership and delayed old-member messages.
-
-
-## Read semantics
-
-A follower may not have applied the latest committed entry.
-
-- **Design obligation:** Expose read freshness or route reads through an appropriate authority protocol.
-- **Failure mode:** A stale read may be used as a precondition for an invalid write.
-- **Proposed evaluation:** Test read-after-write behavior under replica lag.
-
-
-## Idempotency
-
-A client may retry after the response was lost.
-
-- **Design obligation:** Persist deduplication identity with the committed effect and define retention.
-- **Failure mode:** A retry after failover may repeat a debit if dedup state was volatile.
-- **Proposed evaluation:** Lose replies and restart the owner before retrying.
-
-
-## Conflict resolution
-
-Some data types permit convergent merges while others require serialized decisions.
-
-- **Design obligation:** Specify merge laws and domain invariants; do not use last-write-wins indiscriminately.
-- **Failure mode:** Concurrent decrements can violate a nonnegative balance invariant.
-- **Proposed evaluation:** Generate concurrent updates and test invariant preservation.
-
-
-## Snapshots
-
-Logs can be compacted using consistent snapshots and a known replay position.
-
-- **Design obligation:** Retain enough metadata to recover committed state and operation outcomes.
-- **Failure mode:** Compaction may discard required deduplication or unapplied entries.
-- **Proposed evaluation:** Restore snapshots with partial, duplicate and reordered replay.
-
-
-## Partitions
-
-Availability and consistency depend on operation semantics under network separation.
-
-- **Design obligation:** Define which side can accept writes and which outcomes are refused or uncertain.
-- **Failure mode:** A stale lease can be mistaken for continuing authority.
-- **Proposed evaluation:** Partition clients, writers and replicas independently.
-
-
-## Transactions
-
-Actor ownership does not make operations across distinct aggregates atomic.
-
-- **Design obligation:** Use an explicit transaction or compensation protocol where required.
-- **Failure mode:** Two successful local commits may produce an inconsistent cross-aggregate state.
-- **Proposed evaluation:** Inject failure between related commits and reconcile.
-
-
-## Operational telemetry
-
-Replication health is more than process health.
-
-- **Design obligation:** Report applied index, commit index, lag, authority epoch and pending operations.
-- **Failure mode:** A healthy-looking replica can serve outdated information.
-- **Proposed evaluation:** Compare alerts with controlled lag and failover events.
-
-
-## Evidence
-
-Formal state-machine properties and real storage behavior need separate verification.
-
-- **Design obligation:** Test histories, persistence configuration, crash recovery and guest integration.
-- **Failure mode:** A model that assumes atomic storage writes cannot prove a particular database adapter.
-- **Proposed evaluation:** Publish assumptions, exact revisions, fault schedule and observed histories.
+| Area | Requirement | Failure it prevents | How to test |
+|---|---|---|---|
+| Consistency model | Choose the contract per operation and document freshness and failure behavior. | Calling a system strongly consistent without defining the read and write model is ambiguous. | Record histories and check them against the stated model. |
+| Single-writer state | Associate each logical identity with a fenced writer generation. | A partitioned old actor can continue writing if storage ignores the epoch. | Reject late writes after authority transfer at the resource boundary. |
+| Replication | Define commit rules, acknowledgement criteria and replica membership. | Acknowledging before required durability may lose accepted operations on crash. | Crash replicas at each point relative to acknowledgement. |
+| Consensus and quorums | Use a specified, tested protocol rather than treating a majority of arbitrary responses as consensus. | Membership changes can violate quorum intersection if coordinated incorrectly. | Exercise joint membership and delayed old-member messages. |
+| Read semantics | Expose read freshness or route reads through an appropriate authority protocol. | A stale read may be used as a precondition for an invalid write. | Test read-after-write behavior under replica lag. |
+| Idempotency | Persist deduplication identity with the committed effect and define retention. | A retry after failover may repeat a debit if dedup state was volatile. | Lose replies and restart the owner before retrying. |
+| Conflict resolution | Specify merge laws and domain invariants; do not use last-write-wins indiscriminately. | Concurrent decrements can violate a nonnegative balance invariant. | Generate concurrent updates and test invariant preservation. |
+| Snapshots | Retain enough metadata to recover committed state and operation outcomes. | Compaction may discard required deduplication or unapplied entries. | Restore snapshots with partial, duplicate and reordered replay. |
+| Partitions | Define which side can accept writes and which outcomes are refused or uncertain. | A stale lease can be mistaken for continuing authority. | Partition clients, writers and replicas independently. |
+| Transactions | Use an explicit transaction or compensation protocol where required. | Two successful local commits may produce an inconsistent cross-aggregate state. | Inject failure between related commits and reconcile. |
+| Operational telemetry | Report applied index, commit index, lag, authority epoch and pending operations. | A healthy-looking replica can serve outdated information. | Compare alerts with controlled lag and failover events. |
+| Evidence | Test histories, persistence configuration, crash recovery and guest integration. | A model that assumes atomic storage writes cannot prove a particular database adapter. | Publish assumptions, exact revisions, fault schedule and observed histories. |
 
 ## Define the observable consistency contract
 
@@ -169,14 +88,9 @@ Use a finite model with two activations, three logical replicas, bounded command
 
 Capture invocation and response histories for actual guest execution, including incomplete operations rather than treating timeouts as failed writes. Check histories against the chosen consistency model; retain replica lag, commit and applied indices, fault schedule, durability settings and exact target revisions. Crash at acknowledgement boundaries and verify actual recoverability. The [virtual actor candidate contract](https://github.com/atto-lang/atto-language-specs.md/blob/17056c6719e852f1cf3be8b868bf536915c7af14/spec/state-containers-and-virtual-actors.md) provides relevant design context, not evidence of deployed consensus or storage support. See [Paper 19](19-event-sourcing-cqrs.html) for log reconstruction and [Paper 70](70-par-inspired-actor-protocols.html) for protocol reasoning.
 
-## Research acceptance boundary
+## Evidence status
 
-These are proposed design and evaluation requirements, not executed results. A report must identify workload, target, toolchain, source revision, expected outcomes and actual execution receipts. A result on one backend does not establish parity.
+Test lost acknowledgements, network partitions, divergent histories and stale writes. No tests, benchmarks or proofs are reported in this paper. A result counts only with the exact source revision, target, toolchain and execution record, and a result on one backend does not establish another.
 
-## What would establish the claim?
+Related: [Paper 08](08-durable-actors-and-hot-upgrades.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
 
-Test lost acknowledgements, network partitions, divergent histories and stale writes.
-
-**Evidence boundary:** No new tests, benchmarks or formal proofs are reported here. Backend support and production readiness require separate exact-revision receipts.
-
-Related foundation: [Paper 08](08-durable-actors-and-hot-upgrades.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).

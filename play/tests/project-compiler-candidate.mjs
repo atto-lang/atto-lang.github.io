@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {createCompiler} from '../src/compiler.js';
 import {guestImports} from '../src/guest.js';
+import {executeProgram} from './program-harness.mjs';
 const path=process.env.ATTO_RUST_WASM_COMPILER;
 assert.ok(path,'candidate compiler path required');
 const bytes=await readFile(path);
@@ -126,3 +127,12 @@ for (const [key, expected] of Object.entries(labs)) {
 }
 assert.equal(Object.keys(labs).length, 39);
 console.log('PASS: all 39 labs executed as candidate projects');
+
+const programs = JSON.parse(await readFile(new URL('./program-cases.json', import.meta.url)));
+for (const [key, expected] of Object.entries(programs)) {
+  const source = await readFile(new URL('../examples/' + key + '.atto', import.meta.url), 'utf8');
+  const result = compiler.compileProject([['main.atto', source]]);
+  assert.ok(result.ok, key + ' ' + JSON.stringify(result.diagnostics));
+  assert.deepEqual(await executeProgram(result.wasm), {return: expected.return, stdout: expected.stdout}, key);
+}
+console.log('PASS: all ' + Object.keys(programs).length + ' algorithm programs executed as candidate projects');

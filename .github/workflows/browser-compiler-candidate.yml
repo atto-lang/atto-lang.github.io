@@ -9,6 +9,8 @@ on:
       - 'play/examples/**'
       - 'play/example-backend-profile.json'
       - 'play/tests/lab-cases.json'
+      - 'play/tests/program-cases.json'
+      - 'play/examples/programs/**'
       - 'play/pattern-catalog.json'
   workflow_dispatch:
 permissions:
@@ -18,9 +20,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
-      COMPILER_HEAD: 2b7a90a1afbdcf13bcab5c38ad1ff88fefa8a777
-      COMPILER_TREE: 45fcdedd1b31feb0f950491d538fb1caf6d3eb43
-      ATTO_RUST_WASM_SHA256: e6f1d1ff0ba6a52e55452d9d60ce9dd8a4191017661d72f0cf2987fe62fd3ec6
+      COMPILER_HEAD: 287d96e9af15aa97affa2589759ffa06255eff56
+      COMPILER_TREE: f5c1f2ea30686637924859f0b418e6412cb356cc
+      ATTO_RUST_WASM_SHA256: 00da32fac4a596cf30d794f06dec1ec7002b99a2aed688f1031b4b8b102551a8
       ATTO_EXPECT_GROUPED_IMPORTS: '1'
       ATTO_EXPECT_BROWSER_CONSTRUCTS: '1'
       ATTO_EXPECT_ALL_IMPORT_KINDS: '1'

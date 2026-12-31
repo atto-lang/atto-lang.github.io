@@ -14,7 +14,7 @@ try {
  const $=id=>document.getElementById(id);
  const check=(v,m)=>{if(!v)throw Error(m)};
  const count=Number($('bar').max);
- check(count>=184&&count===questions.length,'question count');
+ check(count>=197&&count===questions.length,'question count');
  check(document.querySelector('#welcome > p:not(.eyebrow)').textContent.startsWith(count+' questions'),'advertised question count');
  check(new Set(questions.map(q=>q.prompt)).size===count,'unique questions');
  check(!$('welcome').hidden && $('game').hidden,'welcome before play');
@@ -82,6 +82,9 @@ try {
   if(choices.includes('checkpoint!'))check([...$('options').querySelectorAll('code')].some(x=>x.textContent==='checkpoint!'),'inline code checkpoint');
   if(choices.some(x=>x.includes('.attoi')))check([...$('options').querySelectorAll('code')].some(x=>x.textContent==='.attoi'),'inline code attoi option');
   if(choices.some(x=>x.includes('set p <- bob;')))check([...$('options').querySelectorAll('code')].some(x=>x.textContent==='set p <- bob;'),'inline code rebind arrow');
+  const multi=q.correct.length>1;
+  check($('options').querySelector('legend').textContent===(multi?'Choose your answer Select all that apply.':'Choose your answer'),'answer legend');
+  check($('hint').hidden===multi,'no duplicate instructions');
   check(inputs.length===choices.length,'all options rendered');
   check($('difficulty').textContent==='Level: '+difficultyLabels[q.level],'difficulty follows question');
   for(const input of inputs){

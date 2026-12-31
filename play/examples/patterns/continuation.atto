@@ -1,20 +1,35 @@
 // DESIGN PATTERN — pinned browser guest
-// Continuation / CPS — Price two tickets, then pass the subtotal to a completion object that adds a booking fee.
-// A typed next parameter receives an object with a final field. The last operation delegates to resume.
-// Expect 37. Try replacing `Finish(3)` with `Finish(5)` to get 39.
+// Continuation / CPS — Check a ticket order step by step. Each step is told what to do next instead of returning.
+// The next step is an object with a resume method. A bad order never reaches it.
+// Expect 37. Try replacing `new Receipt(3)` with `new Receipt(5)` to get 39.
 
-// compute hands its intermediate result to the continuation in tail position.
-define class Finish as
-  final int offset;
-  constructor(int offset) { self.offset = offset; }
-  pub resume(int n): int { return n + self.offset; }
+define class Receipt as
+  final int fee;
+  constructor(int fee) { self.fee = fee; }
+  pub resume(int subtotal): int {
+    stdio.print("3. add the booking fee: ");
+    stdio.println(subtotal + self.fee);
+    return subtotal + self.fee;
+  }
 end
 
-fnc compute(int n, Finish next): int {
-  return next.resume(n * 2);
+fnc price(int tickets, Receipt next): int {
+  val subtotal = tickets * 17;
+  stdio.print("2. price the tickets: ");
+  stdio.println(subtotal);
+  return next.resume(subtotal);
+}
+fnc check(int tickets, Receipt next): int {
+  stdio.print("1. check the order: ");
+  if tickets <= 0 do
+    stdio.println("nothing to buy");
+    return 0;
+  fi
+  stdio.println("ok");
+  return price(tickets, next);
 }
 
 pub fnc main(): int {
-  val finish = new Finish(3);
-  return compute(17, finish);
+  val receipt = new Receipt(3);
+  return check(2, copy!! receipt) + check(0, receipt);
 }

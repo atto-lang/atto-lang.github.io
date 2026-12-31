@@ -7,7 +7,7 @@ description: "Safety-critical engineering needs traceable requirements, restrict
 
 # Safety-Critical Software Development with AttoLang
 
-**Technical Papers · Paper 36 · Version 0.4 · 11 December 2026**  
+**Technical Papers · Paper 36 · Version 0.5 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -27,112 +27,32 @@ Use explicit resource limits, typed errors and independently checked invariants 
 
 Consider a controller that receives sensor readings, checks their validity and decides whether to command an actuator. Its safety requirements must name unacceptable outcomes, environmental assumptions and response deadlines. Ownership and checked arithmetic may reduce certain implementation hazards, but the complete controller still requires timing, hardware, integration and safety-case evidence.
 
-## Hazard analysis
+## Which standards apply and what they require
 
-Safety-critical engineering begins with hazards and their consequences, not language selection.
+- **Avionics.** DO-178C sets software objectives by design assurance level (A to E). Its supplements cover tool qualification (DO-330), model-based development (DO-331), object-oriented technology (DO-332) and formal methods (DO-333). A compiler whose output is not otherwise verified must be qualified as a tool.
+- **Automotive.** ISO 26262 grades risk from ASIL A to ASIL D and requires tool confidence levels for compilers.
+- **Industrial, rail and medical.** IEC 61508 (SIL 1–4), EN 50128 for railway software (now EN 50716) and IEC 62304 for medical device software define the equivalent processes.
+- **Coding standards.** MISRA C:2023 restricts C to a subset with predictable behaviour; teams enforce it with static analysers.
+- **Qualified toolchains exist for Rust.** Ferrocene was qualified in 2023 for ISO 26262 ASIL D and IEC 61508 SIL 4, and later for IEC 62304. SPARK/Ada and AbsInt's aiT (worst-case execution time analysis) are long-standing certified tools.
 
-- **Design obligation:** Identify hazardous states, credible fault scenarios and required mitigations.
-- **Failure mode:** A type-safe implementation may still make an unsafe control decision.
-- **Proposed evaluation:** Trace each identified hazard to a verifiable requirement.
+Atto is not qualified under any of these standards. The paper describes what qualification would require; it does not claim that it has been done.
 
+## Design requirements
 
-## Requirements
-
-Safety requirements need precise conditions and acceptable responses.
-
-- **Design obligation:** Define invariants, timing limits and safe fallback behavior.
-- **Failure mode:** A vague requirement may admit incompatible interpretations.
-- **Proposed evaluation:** Use boundary and fault examples to validate requirement meaning.
-
-
-## Ownership
-
-Static lifetime and alias rules can reduce specific memory hazards.
-
-- **Design obligation:** Identify the guarantees actually provided by the selected language subset and target.
-- **Failure mode:** Unsafe foreign code can violate assumptions outside the checker.
-- **Proposed evaluation:** Run negative ownership cases and review unsafe boundaries.
-
-
-## Arithmetic
-
-Control decisions can depend on bounded numeric values and unit conversions.
-
-- **Design obligation:** Specify checked overflow, ranges, rounding and sensor validation.
-- **Failure mode:** A valid integer type may still represent a physically invalid reading.
-- **Proposed evaluation:** Test range, conversion and arithmetic boundaries.
-
-
-## Scheduling
-
-A deadline requires analysis of execution, blocking and interference.
-
-- **Design obligation:** Define task priorities, resource bounds and timing assumptions for the target.
-- **Failure mode:** Good sampled p99 latency is not a worst-case timing guarantee.
-- **Proposed evaluation:** Measure representative paths and obtain separate timing analysis where required.
-
-
-## Failure behavior
-
-A safety response may require controlled degradation or a defined safe state.
-
-- **Design obligation:** Specify behavior for missing, stale or invalid inputs and dependency failures.
-- **Failure mode:** Automatic restart may be unsafe for an actuator with unknown state.
-- **Proposed evaluation:** Inject sensor faults and verify defined safe responses.
-
-
-## Redundancy
-
-Multiple channels can improve fault tolerance under specific assumptions.
-
-- **Design obligation:** Analyze independence, common-cause failures and decision logic.
-- **Failure mode:** Redundant software may share the same design error.
-- **Proposed evaluation:** Exercise correlated and independent faults separately.
-
-
-## Compiler assurance
-
-Compiler defects can invalidate properties established at source level.
-
-- **Design obligation:** Use appropriate validation, qualified processes or other required assurance evidence.
-- **Failure mode:** A verified source model may diverge from compiled machine behavior.
-- **Proposed evaluation:** Execute boundary and fault fixtures on the actual target.
-
-
-## Configuration
-
-Toolchain, hardware, build flags and runtime settings form part of the assurance baseline.
-
-- **Design obligation:** Pin and review changes with traceable evidence.
-- **Failure mode:** A configuration change can invalidate earlier timing or safety conclusions.
-- **Proposed evaluation:** Reproduce builds and compare configuration manifests.
-
-
-## Verification independence
-
-Independent review and diverse verification methods can reveal shared assumptions.
-
-- **Design obligation:** Record who checked requirements, models and execution evidence under applicable process.
-- **Failure mode:** Self-confirming tests may reuse an erroneous oracle.
-- **Proposed evaluation:** Use independent reference cases and review counterexamples.
-
-
-## Standards boundary
-
-Applicable safety standards depend on domain and product context.
-
-- **Design obligation:** Determine required processes, certification and qualified tools with responsible experts.
-- **Failure mode:** A language feature or benchmark is not a certificate of compliance.
-- **Proposed evaluation:** Map actual assurance artifacts to applicable requirements.
-
-
-## Evidence
-
-A safety case connects scoped claims to evidence and acknowledged residual risk.
-
-- **Design obligation:** Preserve exact revisions, assumptions, fault coverage and unresolved gaps.
-- **Failure mode:** A successful demonstration cannot certify an entire safety-critical product.
-- **Proposed evaluation:** Require target-specific review, testing and applicable independent assessment.
+| Area | Requirement | Failure it prevents | How to test |
+|---|---|---|---|
+| Hazard analysis | Identify hazardous states, credible fault scenarios and required mitigations. | A type-safe implementation may still make an unsafe control decision. | Trace each identified hazard to a verifiable requirement. |
+| Requirements | Define invariants, timing limits and safe fallback behavior. | A vague requirement may admit incompatible interpretations. | Use boundary and fault examples to validate requirement meaning. |
+| Ownership | Identify the guarantees actually provided by the selected language subset and target. | Unsafe foreign code can violate assumptions outside the checker. | Run negative ownership cases and review unsafe boundaries. |
+| Arithmetic | Specify checked overflow, ranges, rounding and sensor validation. | A valid integer type may still represent a physically invalid reading. | Test range, conversion and arithmetic boundaries. |
+| Scheduling | Define task priorities, resource bounds and timing assumptions for the target. | Good sampled p99 latency is not a worst-case timing guarantee. | Measure representative paths and obtain separate timing analysis where required. |
+| Failure behavior | Specify behavior for missing, stale or invalid inputs and dependency failures. | Automatic restart may be unsafe for an actuator with unknown state. | Inject sensor faults and verify defined safe responses. |
+| Redundancy | Analyze independence, common-cause failures and decision logic. | Redundant software may share the same design error. | Exercise correlated and independent faults separately. |
+| Compiler assurance | Use appropriate validation, qualified processes or other required assurance evidence. | A verified source model may diverge from compiled machine behavior. | Execute boundary and fault fixtures on the actual target. |
+| Configuration | Pin and review changes with traceable evidence. | A configuration change can invalidate earlier timing or safety conclusions. | Reproduce builds and compare configuration manifests. |
+| Verification independence | Record who checked requirements, models and execution evidence under applicable process. | Self-confirming tests may reuse an erroneous oracle. | Use independent reference cases and review counterexamples. |
+| Standards boundary | Determine required processes, certification and qualified tools with responsible experts. | A language feature or benchmark is not a certificate of compliance. | Map actual assurance artifacts to applicable requirements. |
+| Evidence | Preserve exact revisions, assumptions, fault coverage and unresolved gaps. | A successful demonstration cannot certify an entire safety-critical product. | Require target-specific review, testing and applicable independent assessment. |
 
 ## Build an assurance argument around a restricted profile
 
@@ -172,14 +92,9 @@ Proposed negative controls remove the freshness check, permit output from the wr
 
 A change to compiler flags, runtime scheduler, foreign library or deployment configuration can invalidate assurance even without source changes. The [compiler/runtime editor's draft](https://github.com/atto-lang/atto-language-specs.md/blob/17056c6719e852f1cf3be8b868bf536915c7af14/spec/compiler-runtime-contract.md) describes a portability direction; actual safety evidence must qualify the selected profile separately. See [Paper 28](28-tail-latency.html), [Paper 34](34-safe-arithmetic.html) and [Paper 35](35-translation-validation.html). This research proposes an assurance process, not a certification of AttoLang or advice to deploy an unqualified controller.
 
-## Research acceptance boundary
+## Evidence status
 
-These are proposed design and evaluation requirements, not executed results. A report must identify workload, target, toolchain, source revision, expected outcomes and actual execution receipts. A result on one backend does not establish parity.
+Trace requirements to tests and proofs; obtain independent assessment before any certification claim. No tests, benchmarks or proofs are reported in this paper. A result counts only with the exact source revision, target, toolchain and execution record, and a result on one backend does not establish another.
 
-## What would establish the claim?
+Related: [Paper 06](06-type-system-and-static-guarantees.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
 
-Trace requirements to tests and proofs; obtain independent assessment before any certification claim.
-
-**Evidence boundary:** No new tests, benchmarks or formal proofs are reported here. Backend support and production readiness require separate exact-revision receipts.
-
-Related foundation: [Paper 06](06-type-system-and-static-guarantees.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).

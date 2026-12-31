@@ -7,7 +7,7 @@ description: "An actor boundary can be a stable integration contract across lang
 
 # Cross-Language Proxy Actors and Polyglot Computing
 
-**Technical Papers · Paper 46 · Version 0.4 · 11 December 2026**  
+**Technical Papers · Paper 46 · Version 0.5 · 12 December 2026**  
 **Status:** Expanded research paper (design and proposed evaluation; no new implementation or benchmark claim).
 
 ## The thesis
@@ -27,112 +27,31 @@ Use typed versioned messages, explicit encoding, capability checks, deadlines an
 
 An actor requests a calculation from a foreign-language library. A proxy converts the typed request into the library's accepted representation and maps the result back into the actor protocol. If the foreign library retains a callback, the proxy must keep its context alive until release. If the foreign call blocks, scheduling isolation may be necessary.
 
-## Boundary definition
+## How other platforms connect languages
 
-A proxy represents a foreign capability behind an actor protocol.
+- **GraalVM Truffle polyglot** runs several languages (JavaScript, Python, Ruby, R, LLVM bitcode) in one process and one heap. Objects cross languages through an interop protocol, and the JIT compiler can inline across language boundaries.
+- **Native interfaces.** JNI calls between Java and C are costly and easy to get wrong. The Foreign Function & Memory API (final in Java 22, JEP 454) replaces it with method handles and bounds-checked memory segments. .NET uses P/Invoke, and Rust–Python bindings commonly use PyO3.
+- **The WebAssembly component model** describes interfaces in WIT and generates bindings, so components written in different languages can be linked with copies only at the boundary.
+- **Over the network,** gRPC with Protocol Buffers is the common contract between services in different languages. Dapr provides a sidecar per service, so actors and state management are available to any language over HTTP or gRPC.
 
-- **Design obligation:** Specify permitted operations, payload types and outcomes.
-- **Failure mode:** A generic foreign handle may expose more authority than intended.
-- **Proposed evaluation:** Test allowed and denied operations.
+Running each language in its own actor, with a typed message contract at the boundary, combines the network model's isolation with in-process speed. The cost is copying at the boundary.
 
+## Design requirements
 
-## Representation
-
-Foreign types may differ in size, alignment, ownership and error conventions.
-
-- **Design obligation:** Use a documented ABI or serialized protocol with validated conversions.
-- **Failure mode:** Blind pointer or integer conversion can lose meaning or safety.
-- **Proposed evaluation:** Round-trip boundary values and malformed inputs.
-
-
-## Lifetime
-
-Foreign code can retain memory or callbacks after the initiating call returns.
-
-- **Design obligation:** Specify retention, release and ownership transfer explicitly.
-- **Failure mode:** A proxy can free context while a callback remains live.
-- **Proposed evaluation:** Exercise delayed callbacks and cancellation.
-
-
-## Concurrency
-
-Foreign runtimes and libraries may impose threading rules.
-
-- **Design obligation:** Dispatch through the required execution context and serialize calls where necessary.
-- **Failure mode:** Calling a thread-affine API from an arbitrary actor worker can fail.
-- **Proposed evaluation:** Test parallel calls and required thread policy.
-
-
-## Blocking work
-
-A foreign call may block even if the proxy interface is asynchronous.
-
-- **Design obligation:** Isolate blocking work or use supported nonblocking integration with bounded resources.
-- **Failure mode:** A blocking call may monopolize the actor scheduler.
-- **Proposed evaluation:** Run slow foreign work alongside unrelated actor requests.
-
-
-## Error mapping
-
-Foreign exceptions, status codes and failures need a precise mapping.
-
-- **Design obligation:** Preserve meaningful errors and distinguish transport failure from business rejection.
-- **Failure mode:** A generic success or failure can erase important outcomes.
-- **Proposed evaluation:** Trigger representative foreign error paths.
-
-
-## Cancellation
-
-A caller may cancel before foreign work actually stops.
-
-- **Design obligation:** Define whether cancellation is supported and reconcile late completion.
-- **Failure mode:** Releasing resources immediately can race with continued foreign execution.
-- **Proposed evaluation:** Cancel at initiation, execution and completion points.
-
-
-## Process isolation
-
-In-process FFI and external service proxies have different trust and failure domains.
-
-- **Design obligation:** Use separate processes where stronger isolation is required.
-- **Failure mode:** Native corruption can affect every co-located actor.
-- **Proposed evaluation:** Compare process crash with recoverable foreign errors.
-
-
-## Data transfer
-
-Local adapters may move or copy buffers; remote adapters require portable encoding.
-
-- **Design obligation:** Check domain compatibility, size and lifetime before claiming zero-copy.
-- **Failure mode:** A process pointer is not valid in another address space.
-- **Proposed evaluation:** Test large and small payload paths and inspect copied bytes.
-
-
-## Versioning
-
-Foreign libraries may change ABI, behavior and required capabilities.
-
-- **Design obligation:** Pin compatible versions and verify adapter contracts on upgrade.
-- **Failure mode:** An unchanged function name may conceal incompatible behavior.
-- **Proposed evaluation:** Run historical contract cases with new library versions.
-
-
-## Resource accounting
-
-Foreign execution still consumes memory, CPU and external resources.
-
-- **Design obligation:** Attribute usage and apply finite concurrency and queue limits.
-- **Failure mode:** An unbounded proxy can overwhelm its foreign dependency.
-- **Proposed evaluation:** Saturate calls and inspect resource and rejection outcomes.
-
-
-## Evidence
-
-Interop support requires actual foreign-runtime integration tests.
-
-- **Design obligation:** Record foreign version, ABI, platform and executed positive and negative cases.
-- **Failure mode:** A stub proxy test cannot demonstrate real FFI behavior.
-- **Proposed evaluation:** Run end-to-end guest and foreign adapter tests for each target.
+| Area | Requirement | Failure it prevents | How to test |
+|---|---|---|---|
+| Boundary definition | Specify permitted operations, payload types and outcomes. | A generic foreign handle may expose more authority than intended. | Test allowed and denied operations. |
+| Representation | Use a documented ABI or serialized protocol with validated conversions. | Blind pointer or integer conversion can lose meaning or safety. | Round-trip boundary values and malformed inputs. |
+| Lifetime | Specify retention, release and ownership transfer explicitly. | A proxy can free context while a callback remains live. | Exercise delayed callbacks and cancellation. |
+| Concurrency | Dispatch through the required execution context and serialize calls where necessary. | Calling a thread-affine API from an arbitrary actor worker can fail. | Test parallel calls and required thread policy. |
+| Blocking work | Isolate blocking work or use supported nonblocking integration with bounded resources. | A blocking call may monopolize the actor scheduler. | Run slow foreign work alongside unrelated actor requests. |
+| Error mapping | Preserve meaningful errors and distinguish transport failure from business rejection. | A generic success or failure can erase important outcomes. | Trigger representative foreign error paths. |
+| Cancellation | Define whether cancellation is supported and reconcile late completion. | Releasing resources immediately can race with continued foreign execution. | Cancel at initiation, execution and completion points. |
+| Process isolation | Use separate processes where stronger isolation is required. | Native corruption can affect every co-located actor. | Compare process crash with recoverable foreign errors. |
+| Data transfer | Check domain compatibility, size and lifetime before claiming zero-copy. | A process pointer is not valid in another address space. | Test large and small payload paths and inspect copied bytes. |
+| Versioning | Pin compatible versions and verify adapter contracts on upgrade. | An unchanged function name may conceal incompatible behavior. | Run historical contract cases with new library versions. |
+| Resource accounting | Attribute usage and apply finite concurrency and queue limits. | An unbounded proxy can overwhelm its foreign dependency. | Saturate calls and inspect resource and rejection outcomes. |
+| Evidence | Record foreign version, ABI, platform and executed positive and negative cases. | A stub proxy test cannot demonstrate real FFI behavior. | Run end-to-end guest and foreign adapter tests for each target. |
 
 ## Select an interoperability boundary explicitly
 
@@ -170,14 +89,9 @@ Define a protocol corpus containing boundary numeric values, malformed encodings
 
 Use an independently built foreign adapter and actual compiled guest on each target that claims support. Record the ABI/schema and library revisions, execution context, sanitizer or race-tool coverage where applicable, copied bytes, error results and resource usage. A mock library can test a reference protocol but cannot establish real foreign-runtime behavior. See [Paper 20](20-location-transparent-actors.html) and [Paper 27](27-flattened-value-types.html).
 
-## Research acceptance boundary
+## Evidence status
 
-These are proposed design and evaluation requirements, not executed results. A report must identify workload, target, toolchain, source revision, expected outcomes and actual execution receipts. A result on one backend does not establish parity.
+Test schema evolution, malformed input rejection, cancellation and delivery behavior across independently built SDKs. No tests, benchmarks or proofs are reported in this paper. A result counts only with the exact source revision, target, toolchain and execution record, and a result on one backend does not establish another.
 
-## What would establish the claim?
+Related: [Paper 04](04-actor-runtime-and-concurrency.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).
 
-Test schema evolution, malformed input rejection, cancellation and delivery behavior across independently built SDKs.
-
-**Evidence boundary:** No new tests, benchmarks or formal proofs are reported here. Backend support and production readiness require separate exact-revision receipts.
-
-Related foundation: [Paper 04](04-actor-runtime-and-concurrency.html). See the [editorial evidence policy](README.html) and [publication status](STATUS.html).

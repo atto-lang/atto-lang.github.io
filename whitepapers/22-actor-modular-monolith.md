@@ -185,6 +185,15 @@ Compare an ordinary modular process, colocated actors, dedicated execution conte
 
 The proposed comparison evaluates the architecture, not a language marketing claim. The [pinned runtime draft](https://github.com/atto-lang/atto-language-specs.md/blob/17056c6719e852f1cf3be8b868bf536915c7af14/spec/compiler-runtime-contract.md) provides design context for portable actor contracts. A successful local actor test would not qualify extracted deployment, and an application benchmark cannot establish security containment of arbitrary foreign code.
 
+## How teams build modular monoliths today
+
+- **Shopify** split its Rails monolith into components and built Packwerk to check dependencies between packages statically. Packwerk 3.0 moved the privacy checks into a separate extension and kept dependency checks in the core: boundary rules that are not enforced by the language need tooling and ongoing effort.
+- **Spring Modulith** treats each top-level package of a Spring Boot application as a module. `ApplicationModules.verify()` fails a test when a module reaches into another's internals, and an event publication registry stores events between modules in the same transaction as the change, so they are not lost.
+- **Java's module system** (JPMS, Java 9) enforces boundaries at compile time and run time: only `exports`ed packages are visible, and reflection into other modules needs an explicit `opens`.
+- **Moving back to a monolith.** In 2023 Amazon Prime Video described moving a monitoring service from distributed Step Functions and Lambda components into a single process. They reported infrastructure costs reduced by over 90%, mostly by removing data transfer between components.
+
+The pattern Atto takes from these is that module boundaries should be checked by the compiler, and that the decision to split a module into its own process should be reversible.
+
 ## What would establish the claim?
 
 Compare a modular process with independently deployed services under equivalent load and fault isolation.
