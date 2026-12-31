@@ -69,7 +69,7 @@ All 68 patterns run with the pinned browser compiler. Select one manually and ch
 - [Struct of arrays (SoA)](../examples/patterns/struct-of-arrays.atto) — Apply a velocity correction to the second particle and inspect the velocity column. Intended return: `7`; stdout: `""`.
 - [Array of structures of arrays (AoSoA)](../examples/patterns/array-of-struct-of-arrays.atto) — Read the first particle in the partially filled second block. Intended return: `28`; stdout: `""`.
 - [Entity component system (ECS)](../examples/patterns/entity-component-system.atto) — Advance two positions with matching velocity components and sum the new positions. Intended return: `54`; stdout: `""`.
-- [Data transformation pipeline](../examples/patterns/data-pipeline.atto) — Discard negative readings, double the valid samples and sum the calibrated signal. Intended return: `36`; stdout: `""`.
+- [Data transformation pipeline](../examples/patterns/data-pipeline.atto) — Clean raw sensor readings, convert them to Celsius and average them. Faulty readings are dropped and counted. Intended return: `20`; stdout: `"15\n20\ndropped\n25\ndropped\n"`.
 
 ## Aspect-oriented programming
 
@@ -86,21 +86,21 @@ All 68 patterns run with the pinned browser compiler. Select one manually and ch
 ## Architecture and domain patterns
 
 - [Repository](../examples/patterns/repository.atto) — Look up inventory by product ID and distinguish an empty bin from a missing product. Intended return: `17`; stdout: `""`.
-- [Unit of Work](../examples/patterns/unit-of-work.atto) — Stage two inventory reservations and apply both only if stock covers the whole request. Intended return: `7`; stdout: `""`.
+- [Unit of Work](../examples/patterns/unit-of-work.atto) — Reserve every line of an order or none of them. One line without enough stock rolls back the whole order. Intended return: `12`; stdout: `"order from stock 20\n  committed\norder from stock 12\n  line 2 fails: rolled back\n"`.
 - [CQRS](../examples/patterns/cqrs.atto) — Reserve seats through a command and query the updated occupancy percentage. Intended return: `65`; stdout: `""`.
-- [Event Sourcing](../examples/patterns/event-sourcing.atto) — Replay deposits and withdrawals, then compare full replay with resuming from a checkpoint. Intended return: `65`; stdout: `""`.
-- [Saga / Process Manager](../examples/patterns/saga.atto) — Reserve ten credits and restore them if shipment fails. Intended return: `90`; stdout: `""`.
+- [Event Sourcing](../examples/patterns/event-sourcing.atto) — Rebuild an account balance from its event log. Resuming from a snapshot must give the same answer as a full replay. Intended return: `85`; stdout: `"after two events 70\nresumed 85\nfull replay 85\n"`.
+- [Saga / Process Manager](../examples/patterns/saga.atto) — Book a flight, a hotel and a car as one trip. When a step fails, cancel the finished steps in reverse order. Intended return: `3`; stdout: `"flight: booked\nhotel: booked\ncar: sold out\nhotel: cancelled\nflight: cancelled\nflight: booked\nhotel: booked\ncar: booked\ntrip confirmed\n"`.
 - [Dependency injection](../examples/patterns/dependency-injection.atto) — Calculate time left before a deadline using a clock supplied by the caller. Intended return: `15`; stdout: `""`.
 - [Ports and adapters](../examples/patterns/ports-adapters.atto) — Convert a stored case count into units, then apply the domain reorder rule. Intended return: `12`; stdout: `""`.
 
 ## Concurrency and messaging models
 
-- [Publish / subscribe](../examples/patterns/publish-subscribe.atto) — Route a stock update to two subscribers and ignore unrelated topics. This model dispatches synchronously. Intended return: `13`; stdout: `""`.
+- [Publish / subscribe](../examples/patterns/publish-subscribe.atto) — Route shop messages by topic to billing, a warehouse and an audit log. A message without a subscriber is reported. Intended return: `5`; stdout: `"ordered\n  to billing\n  to warehouse\n  to audit\nviewed\n  no subscriber\nrefunded\n  to billing\n  to audit\n"`.
 - [Producer / consumer](../examples/patterns/producer-consumer.atto) — Model a one-slot queue that rejects a second offer before the consumer processes the first item. Intended return: `14`; stdout: `""`.
-- [Supervision / restart policy](../examples/patterns/supervision.atto) — Model a restart budget for a worker that fails twice. Return the surviving generation or report exhaustion. Intended return: `3`; stdout: `""`.
-- [Backpressure](../examples/patterns/backpressure.atto) — Pause a producer at the high watermark and only resume it at the low watermark. Intended return: `1`; stdout: `""`.
-- [Bounded retry](../examples/patterns/retry.atto) — Calculate total scheduled delay before the third attempt succeeds. No timer runs in this model. Intended return: `30`; stdout: `""`.
-- [Circuit breaker](../examples/patterns/circuit-breaker.atto) — Open after three failures, reject early requests and probe after cooldown. Return the new failure count. Intended return: `0`; stdout: `""`.
+- [Supervision / restart policy](../examples/patterns/supervision.atto) — Restart a crashed worker, but give up when it crashes three times within ten seconds. Isolated crashes are tolerated. Intended return: `31`; stdout: `"crash at 5: restarted\ncrash at 14: restarted\ncrash at 25: restarted\ncrash at 28: restarted\ncrash at 31: giving up\n"`.
+- [Backpressure](../examples/patterns/backpressure.atto) — Pause a fast producer when its queue fills and resume it once the consumer has caught up. Without the pause the queue would keep growing. Intended return: `8`; stdout: `"pause at tick 6\nresume at tick 8\npause at tick 12\n"`.
+- [Bounded retry](../examples/patterns/retry.atto) — Retry a busy server with doubling delays up to a limit. An invalid request fails at once because waiting cannot fix it. Intended return: `70`; stdout: `"invalid request, no retry\nbusy, wait 10\nbusy, wait 20\nbusy, wait 40\naccepted\n"`.
+- [Circuit breaker](../examples/patterns/circuit-breaker.atto) — Stop calling a failing service after three errors in a row. Probe it once after a pause and close again when it recovers. Intended return: `7`; stdout: `"0 ok\n1 error\n2 error\n3 error\n4 open: rejected\n5 error\n6 open: rejected\n7 ok\n8 ok\n"`.
 
 ## Qualification
 

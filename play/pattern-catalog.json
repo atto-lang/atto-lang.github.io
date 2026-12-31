@@ -579,13 +579,14 @@
         {
           "id": "data-pipeline",
           "title": "Data transformation pipeline",
-          "description": "Discard negative readings, double the valid samples and sum the calibrated signal.",
-          "expected": 36,
-          "stdout": "",
+          "description": "Clean raw sensor readings, convert them to Celsius and average them. Faulty readings are dropped and counted.",
+          "expected": 20,
+          "stdout": "15\n20\ndropped\n25\ndropped\n",
           "exercise": {
-            "from": "positive(-5)",
-            "to": "positive(5)",
-            "expected": 46
+            "from": "on 2 -> 999,",
+            "to": "on 2 -> 86,",
+            "expected": 22,
+            "stdout": "15\n20\n30\n25\ndropped\n"
           }
         }
       ]
@@ -721,13 +722,14 @@
         {
           "id": "unit-of-work",
           "title": "Unit of Work",
-          "description": "Stage two inventory reservations and apply both only if stock covers the whole request.",
-          "expected": 7,
-          "stdout": "",
+          "description": "Reserve every line of an order or none of them. One line without enough stock rolls back the whole order.",
+          "expected": 12,
+          "stdout": "order from stock 20\n  committed\norder from stock 12\n  line 2 fails: rolled back\n",
           "exercise": {
-            "from": "commit(20, 8, 5)",
-            "to": "commit(20, 8, 13)",
-            "expected": 20
+            "from": "order(after_first, 9, 4)",
+            "to": "order(after_first, 6, 4)",
+            "expected": 2,
+            "stdout": "order from stock 20\n  committed\norder from stock 12\n  committed\n"
           }
         },
         {
@@ -745,25 +747,27 @@
         {
           "id": "event-sourcing",
           "title": "Event Sourcing",
-          "description": "Replay deposits and withdrawals, then compare full replay with resuming from a checkpoint.",
-          "expected": 65,
-          "stdout": "",
+          "description": "Rebuild an account balance from its event log. Resuming from a snapshot must give the same answer as a full replay.",
+          "expected": 85,
+          "stdout": "after two events 70\nresumed 85\nfull replay 85\n",
           "exercise": {
-            "from": "val fee = 5",
-            "to": "val fee = 10",
-            "expected": 60
+            "from": "on 3 -> 25,",
+            "to": "on 3 -> 40,",
+            "expected": 100,
+            "stdout": "after two events 70\nresumed 100\nfull replay 100\n"
           }
         },
         {
           "id": "saga",
           "title": "Saga / Process Manager",
-          "description": "Reserve ten credits and restore them if shipment fails.",
-          "expected": 90,
-          "stdout": "",
+          "description": "Book a flight, a hotel and a car as one trip. When a step fails, cancel the finished steps in reverse order.",
+          "expected": 3,
+          "stdout": "flight: booked\nhotel: booked\ncar: sold out\nhotel: cancelled\nflight: cancelled\nflight: booked\nhotel: booked\ncar: booked\ntrip confirmed\n",
           "exercise": {
-            "from": "saga(90, false)",
-            "to": "saga(90, true)",
-            "expected": 80
+            "from": "book(0, 3)",
+            "to": "book(0, 1)",
+            "expected": 0,
+            "stdout": "flight: booked\nhotel: booked\ncar: sold out\nhotel: cancelled\nflight: cancelled\nflight: booked\nhotel: sold out\nflight: cancelled\n"
           }
         },
         {
@@ -798,13 +802,14 @@
         {
           "id": "publish-subscribe",
           "title": "Publish / subscribe",
-          "description": "Route a stock update to two subscribers and ignore unrelated topics. This model dispatches synchronously.",
-          "expected": 13,
-          "stdout": "",
+          "description": "Route shop messages by topic to billing, a warehouse and an audit log. A message without a subscriber is reported.",
+          "expected": 5,
+          "stdout": "ordered\n  to billing\n  to warehouse\n  to audit\nviewed\n  no subscriber\nrefunded\n  to billing\n  to audit\n",
           "exercise": {
-            "from": "publish(1, 6)",
-            "to": "publish(2, 6)",
-            "expected": 0
+            "from": "on 2 -> Topic.Refunded",
+            "to": "on 2 -> Topic.Ordered",
+            "expected": 6,
+            "stdout": "ordered\n  to billing\n  to warehouse\n  to audit\nviewed\n  no subscriber\nordered\n  to billing\n  to warehouse\n  to audit\n"
           }
         },
         {
@@ -822,49 +827,53 @@
         {
           "id": "supervision",
           "title": "Supervision / restart policy",
-          "description": "Model a restart budget for a worker that fails twice. Return the surviving generation or report exhaustion.",
-          "expected": 3,
-          "stdout": "",
+          "description": "Restart a crashed worker, but give up when it crashes three times within ten seconds. Isolated crashes are tolerated.",
+          "expected": 31,
+          "stdout": "crash at 5: restarted\ncrash at 14: restarted\ncrash at 25: restarted\ncrash at 28: restarted\ncrash at 31: giving up\n",
           "exercise": {
-            "from": "supervise(1, 2)",
-            "to": "supervise(1, 1)",
-            "expected": -1
+            "from": "val window = 10",
+            "to": "val window = 4",
+            "expected": -1,
+            "stdout": "crash at 5: restarted\ncrash at 14: restarted\ncrash at 25: restarted\ncrash at 28: restarted\ncrash at 31: restarted\n"
           }
         },
         {
           "id": "backpressure",
           "title": "Backpressure",
-          "description": "Pause a producer at the high watermark and only resume it at the low watermark.",
-          "expected": 1,
-          "stdout": "",
+          "description": "Pause a fast producer when its queue fills and resume it once the consumer has caught up. Without the pause the queue would keep growing.",
+          "expected": 8,
+          "stdout": "pause at tick 6\nresume at tick 8\npause at tick 12\n",
           "exercise": {
-            "from": "paused(2, waiting)",
-            "to": "paused(4, waiting)",
-            "expected": 0
+            "from": "val high = 6",
+            "to": "val high = 100",
+            "expected": 14,
+            "stdout": ""
           }
         },
         {
           "id": "retry",
           "title": "Bounded retry",
-          "description": "Calculate total scheduled delay before the third attempt succeeds. No timer runs in this model.",
-          "expected": 30,
-          "stdout": "",
+          "description": "Retry a busy server with doubling delays up to a limit. An invalid request fails at once because waiting cannot fix it.",
+          "expected": 70,
+          "stdout": "invalid request, no retry\nbusy, wait 10\nbusy, wait 20\nbusy, wait 40\naccepted\n",
           "exercise": {
-            "from": "retry(3, 10, 0)",
-            "to": "retry(2, 10, 0)",
-            "expected": -1
+            "from": "send(1, 5, 10, 0)",
+            "to": "send(1, 3, 10, 0)",
+            "expected": -1,
+            "stdout": "invalid request, no retry\nbusy, wait 10\nbusy, wait 20\nstill busy, giving up\n"
           }
         },
         {
           "id": "circuit-breaker",
           "title": "Circuit breaker",
-          "description": "Open after three failures, reject early requests and probe after cooldown. Return the new failure count.",
-          "expected": 0,
-          "stdout": "",
+          "description": "Stop calling a failing service after three errors in a row. Probe it once after a pause and close again when it recovers.",
+          "expected": 7,
+          "stdout": "0 ok\n1 error\n2 error\n3 error\n4 open: rejected\n5 error\n6 open: rejected\n7 ok\n8 ok\n",
           "exercise": {
-            "from": "request(3, 10, true)",
-            "to": "request(3, 10, false)",
-            "expected": 3
+            "from": "val threshold = 3",
+            "to": "val threshold = 9",
+            "expected": 9,
+            "stdout": "0 ok\n1 error\n2 error\n3 error\n4 error\n5 error\n6 ok\n7 ok\n8 ok\n"
           }
         }
       ]
@@ -1234,7 +1243,7 @@
       {
         "id": "data-pipeline",
         "path": "play/examples/patterns/data-pipeline.atto",
-        "blob": "dfaa87670e5b1666bdd216878843fa441f029f28"
+        "blob": "560e9250d47a4a04cf890179dddc165dda5b49da"
       },
       {
         "id": "spectator",
@@ -1289,7 +1298,7 @@
       {
         "id": "unit-of-work",
         "path": "play/examples/patterns/unit-of-work.atto",
-        "blob": "2fb1341364b81b1e11d3f67d5943d16c69041772"
+        "blob": "c1b881242597e7d3a137ed92c33ac92d608fe5cb"
       },
       {
         "id": "cqrs",
@@ -1299,12 +1308,12 @@
       {
         "id": "event-sourcing",
         "path": "play/examples/patterns/event-sourcing.atto",
-        "blob": "e9e8c92e0c1814a8655434476e2204740916df35"
+        "blob": "fdf6ffda4832b79da26e955ada19bdd3c63af3a7"
       },
       {
         "id": "saga",
         "path": "play/examples/patterns/saga.atto",
-        "blob": "796e3bf5fbbae2670e14ae2d021fe41cf45b412c"
+        "blob": "63c1a7c5d842198a45e84b60b20f783c8c79da88"
       },
       {
         "id": "dependency-injection",
@@ -1319,7 +1328,7 @@
       {
         "id": "publish-subscribe",
         "path": "play/examples/patterns/publish-subscribe.atto",
-        "blob": "9093670b9864a4b6793ecc30e7f5d6114fa98865"
+        "blob": "8fce8d3fc5fb3fe6101c85e55317fe522ba1c7f4"
       },
       {
         "id": "producer-consumer",
@@ -1329,22 +1338,22 @@
       {
         "id": "supervision",
         "path": "play/examples/patterns/supervision.atto",
-        "blob": "6861c120e4589de89bc26a6fcb0dc07754b3cdce"
+        "blob": "1c88cc15140711c056cff9e7e98f3a8e449be3b6"
       },
       {
         "id": "backpressure",
         "path": "play/examples/patterns/backpressure.atto",
-        "blob": "27aa1617f4277bb0361a8a47cedd1fc861c41583"
+        "blob": "1fa80838ec87fd6bdc0c6e949dc83bc5c825b739"
       },
       {
         "id": "retry",
         "path": "play/examples/patterns/retry.atto",
-        "blob": "b6dab30ae61e4b182c5a8b87232669d558fa27bb"
+        "blob": "eb90f3e3d0e82be99fb0936a2e2edb6bc079e128"
       },
       {
         "id": "circuit-breaker",
         "path": "play/examples/patterns/circuit-breaker.atto",
-        "blob": "39913ae71bfedc98a3e37d2d5e6f080cd111bdb2"
+        "blob": "5abf8594afa658fa384d0fe996a94f766c324df1"
       }
     ]
   },

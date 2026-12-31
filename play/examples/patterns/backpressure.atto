@@ -1,18 +1,29 @@
 // DESIGN PATTERN — pinned browser guest
-// Backpressure — Pause a producer at the high watermark and only resume it at the low watermark.
-// A boolean carries the previous state. Two thresholds make the same queue depth behave differently.
-// Expect 1. Try replacing `paused(2, waiting)` with `paused(4, waiting)` to get 0.
+// Backpressure — Pause a fast producer when its queue fills and resume it once the consumer has caught up. Without the pause the queue would keep growing.
+// Two thresholds prevent rapid switching. Between them the producer keeps doing what it did before.
+// Expect 8. Try replacing `val high = 6` with `val high = 100` to get 14.
 
-fnc paused(int depth, bool wasPaused): bool {
-  if depth >= 8 do return true; fi
-  if depth <= 2 do return false; fi
-  return wasPaused;
-}
 pub fnc main(): int {
-  val full = paused(8, false);
-  val waiting = paused(5, full);
-  val flowing = paused(5, false);
-  guard waiting && !flowing { return -1; }
-  if paused(2, waiting) do return 0; fi
-  return 1;
+  val high = 6;
+  val low = 2;
+  let int depth = 0;
+  let int peak = 0;
+  let bool paused = false;
+  for (let tick = 1; tick <= 12; tick++) do
+    if !paused do set depth <- depth + 3; fi
+    if depth > peak do set peak <- depth; fi
+    // The consumer takes two items per tick.
+    if depth >= 2 do set depth <- depth - 2; fi
+    if !paused && depth >= high do
+      set paused <- true;
+      stdio.print("pause at tick ");
+      stdio.println(tick);
+    fi
+    if paused && depth <= low do
+      set paused <- false;
+      stdio.print("resume at tick ");
+      stdio.println(tick);
+    fi
+  done
+  return peak;
 }

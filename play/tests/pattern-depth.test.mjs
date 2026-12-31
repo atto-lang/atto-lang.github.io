@@ -15,11 +15,10 @@ const TO_REWRITE = new Set([
   'closure', 'currying', 'functor', 'applicative', 'monad', 'lens', 'continuation', 'fold',
   'unfold', 'memoization', 'separate-code-data', 'immutable-transform', 'schema-as-data',
   'array-of-structs', 'struct-of-arrays', 'array-of-struct-of-arrays',
-  'entity-component-system', 'data-pipeline', 'spectator', 'regulator', 'patch', 'extension',
+  'entity-component-system', 'spectator', 'regulator', 'patch', 'extension',
   'heterarchical-design', 'logging-aspect', 'transaction-aspect', 'authorization-aspect',
-  'caching-aspect', 'repository', 'unit-of-work', 'cqrs', 'event-sourcing', 'saga',
-  'dependency-injection', 'ports-adapters', 'publish-subscribe', 'producer-consumer',
-  'supervision', 'backpressure', 'retry', 'circuit-breaker',
+  'caching-aspect', 'repository', 'cqrs', 'dependency-injection', 'ports-adapters',
+  'producer-consumer',
 ]);
 
 test('every rewritten pattern shows its work', () => {
