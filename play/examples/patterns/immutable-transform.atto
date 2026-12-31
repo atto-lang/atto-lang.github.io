@@ -1,16 +1,37 @@
 // DESIGN PATTERN — pinned browser guest
-// Immutable data + pure transformations — Build a new counter after adding a pair of tickets and verify the old count.
-// A final field prevents edits. copy!! supplies a separate input to a pure constructor call.
-// Expect 14. Try replacing `value + 2` with `value + 4` to get 16.
+// Immutable data + pure transformations — Record a match as a series of new scores and keep every earlier one.
+// No score is ever edited. Each goal builds a new score from the previous one.
+// Expect 21. Try replacing `away_goal(copy!! first)` with `home_goal(copy!! first)` to get 30.
 
-define class Counter as
-  pub final int value;
-  constructor(int value) { self.value = value; }
+define class Score as
+  pub final int home;
+  pub final int away;
+  constructor(int home, int away) {
+    self.home = home;
+    self.away = away;
+  }
 end
-fnc increment(Counter counter): Counter { return new Counter(counter.value + 2); }
+
+fnc home_goal(Score score): Score { return new Score(score.home + 1, score.away); }
+fnc away_goal(Score score): Score { return new Score(score.home, score.away + 1); }
+
+fnc show(string label, int home, int away): void {
+  stdio.print(label + " ");
+  stdio.print(home);
+  stdio.print("-");
+  stdio.println(away);
+  return;
+}
+
 pub fnc main(): int {
-  val old = new Counter(12);
-  val updated = increment(copy!! old);
-  if old.value eq 12 do return updated.value; fi
-  return -1;
+  val start = new Score(0, 0);
+  val first = home_goal(copy!! start);
+  val second = away_goal(copy!! first);
+  val final_score = home_goal(copy!! second);
+  // The earlier scores still hold their own values.
+  show("kick-off", start.home, start.away);
+  show("first goal", first.home, first.away);
+  show("second goal", second.home, second.away);
+  show("full time", final_score.home, final_score.away);
+  return final_score.home * 10 + final_score.away;
 }

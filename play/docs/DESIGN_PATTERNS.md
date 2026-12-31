@@ -16,7 +16,7 @@ All 68 patterns run with the pinned browser compiler. Select one manually and ch
 - [Factory Method](../examples/patterns/factory-method.atto) — Create a shipping label with a service-specific transit time. Intended return: `9`; stdout: `""`.
 - [Abstract Factory](../examples/patterns/abstract-factory.atto) — Compare compact and touch layouts built from matched toolbar and row heights. Intended return: `112`; stdout: `""`.
 - [Builder](../examples/patterns/builder.atto) — Assemble an HTTP request in readable steps. Sending rejects a request with no path or a GET with a body. Intended return: `2`; stdout: `"GET /orders []\nerror: GET cannot carry a body\nPOST /orders [tea]\nerror: no path\n"`.
-- [Prototype](../examples/patterns/prototype.atto) — Clone a print preset and increase its copy count without changing the original. Intended return: `6`; stdout: `""`.
+- [Prototype](../examples/patterns/prototype.atto) — Prepare two print jobs by copying a configured template instead of filling in every setting again. Intended return: `62`; stdout: `"handout: copies 10, margin 15, grey\nflyer: copies 50, margin 15, colour\ntemplate: copies 2, margin 15, grey\n"`.
 
 ## OOP — structural
 
@@ -24,8 +24,8 @@ All 68 patterns run with the pinned browser compiler. Select one manually and ch
 - [Bridge](../examples/patterns/bridge.atto) — Separate a framed line of text from the device that measures it. Intended return: `36`; stdout: `""`.
 - [Composite](../examples/patterns/composite.atto) — Count the pages in a folder by summing two documents. Intended return: `17`; stdout: `""`.
 - [Decorator](../examples/patterns/decorator.atto) — Add a gift wrap fee while preserving the price contract of a book. Intended return: `1550`; stdout: `""`.
-- [Facade](../examples/patterns/facade.atto) — Quote a basket in cents with free delivery at the spending threshold. Intended return: `2700`; stdout: `""`.
-- [Flyweight](../examples/patterns/flyweight.atto) — Measure two lines with the same fixed-width glyph metrics. Intended return: `168`; stdout: `""`.
+- [Facade](../examples/patterns/facade.atto) — Place an order through one method that checks stock, prices the goods and picks a shipping rate. Intended return: `6300`; stdout: `"lamp: goods 4800, shipping 0\ncable: goods 1200, shipping 300\nsofa: not enough stock\n"`.
+- [Flyweight](../examples/patterns/flyweight.atto) — Lay out a word from shared glyphs. Repeated letters reuse one glyph and only their position changes. Intended return: `35`; stdout: `"B at 0\nA at 9\nN at 17\nA at 27\nnext letter at 35\n"`.
 - [Proxy](../examples/patterns/proxy.atto) — Put access checks in front of a document store. Denied requests are logged and never reach the store. Intended return: `2`; stdout: `"granted: handbook\n  store reads handbook\ndenied: roadmap\ngranted: roadmap\n  store reads roadmap\ndenied: salaries\n"`.
 
 ## OOP — behavioral
@@ -47,10 +47,10 @@ All 68 patterns run with the pinned browser compiler. Select one manually and ch
 
 ## Functional programming
 
-- [Function composition](../examples/patterns/function-composition.atto) — Convert a temperature to Fahrenheit before subtracting the freezing point. Intended return: `45`; stdout: `""`.
-- [Higher-order function](../examples/patterns/higher-order-function.atto) — Pass a configured time adjustment to a scheduler that applies it twice. This models a callback with a concrete object. Intended return: `50`; stdout: `""`.
+- [Function composition](../examples/patterns/function-composition.atto) — Build a ticket price from two small steps and show that their order changes the result. Intended return: `35`; stdout: `"one voucher: 35\nvoucher each: 30\n"`.
+- [Higher-order function](../examples/patterns/higher-order-function.atto) — Give a retry loop the action to repeat and the number of attempts it may use. Intended return: `3`; stdout: `"attempt 1: busy\nattempt 2: busy\nattempt 3: done\n"`.
 - [Closure](../examples/patterns/closure.atto) — Build a shipping price from a rate per kilogram and a fee, then price three parcels. A later rate change does not affect it. Intended return: `210`; stdout: `"rate inside the block 50\n34\n70\n106\n"`.
-- [Currying / partial application](../examples/patterns/currying.atto) — Partially apply an hourly rate to price two shifts. The closure remains local. Intended return: `144`; stdout: `""`.
+- [Currying / partial application](../examples/patterns/currying.atto) — Fix the hourly rate once, then price each shift by its hours alone. Intended return: `234`; stdout: `"Monday 54\nFriday 72\nSaturday 108\n"`.
 - [Functor (Option map)](../examples/patterns/functor.atto) — Convert an optional number of minutes to seconds while preserving a missing measurement. Intended return: `180`; stdout: `""`.
 - [Applicative (Option lift2)](../examples/patterns/applicative.atto) — Compute an area only when both independent side measurements are available. Intended return: `63`; stdout: `""`.
 - [Monad (Option bind)](../examples/patterns/monad.atto) — Look up a customer, their account and its credit limit. The first missing link ends the chain. Intended return: `500`; stdout: `"no credit\naccount 71\ncredit approved\n"`.
@@ -63,7 +63,7 @@ All 68 patterns run with the pinned browser compiler. Select one manually and ch
 ## Data-oriented programming
 
 - [Separate code from data](../examples/patterns/separate-code-data.atto) — Price a shipment by passing a line item to a separate calculation. Intended return: `48`; stdout: `""`.
-- [Immutable data + pure transformations](../examples/patterns/immutable-transform.atto) — Build a new counter after adding a pair of tickets and verify the old count. Intended return: `14`; stdout: `""`.
+- [Immutable data + pure transformations](../examples/patterns/immutable-transform.atto) — Record a match as a series of new scores and keep every earlier one. Intended return: `21`; stdout: `"kick-off 0-0\nfirst goal 1-0\nsecond goal 1-1\nfull time 2-1\n"`.
 - [Schema as data / data contracts](../examples/patterns/schema-as-data.atto) — Check form fields against rules stored as records. One validator handles every field and names the broken rule. Intended return: `2`; stdout: `"age: too large\nage: ok\nseats: too small\nseats: ok\n"`.
 - [Array of structs (AoS)](../examples/patterns/array-of-structs.atto) — Move the first particle along x and read its updated coordinate through a column view. Intended return: `15`; stdout: `""`.
 - [Struct of arrays (SoA)](../examples/patterns/struct-of-arrays.atto) — Apply a velocity correction to the second particle and inspect the velocity column. Intended return: `7`; stdout: `""`.
@@ -79,9 +79,9 @@ All 68 patterns run with the pinned browser compiler. Select one manually and ch
 - [Extension](../examples/patterns/extension.atto) — Add a weekend premium to a base hourly wage without changing payroll calculation. Intended return: `120`; stdout: `""`.
 - [Heterarchical design](../examples/patterns/heterarchical-design.atto) — Compare the same two pricing rules in opposite orders. Each rule is independent of the other. Intended return: `88`; stdout: `""`.
 - [Logging aspect](../examples/patterns/logging-aspect.atto) — Log the start and end of a parcel weighing operation while preserving its result. Intended return: `3000`; stdout: `"begin\nend\n"`.
-- [Transaction aspect](../examples/patterns/transaction-aspect.atto) — Roll back a proposed debit if it would overdraw a wallet. This is a local transaction model. Intended return: `55`; stdout: `""`.
-- [Authorization aspect](../examples/patterns/authorization-aspect.atto) — Require the export permission before pricing an export by its page count. Intended return: `24`; stdout: `""`.
-- [Caching aspect](../examples/patterns/caching-aspect.atto) — Serve a saved quote for one route and fetch a fresh price for another. Only misses print a trace. Intended return: `95`; stdout: `"fetch\n"`.
+- [Transaction aspect](../examples/patterns/transaction-aspect.atto) — Move money between two accounts so that either both balances change or neither does. Intended return: `55`; stdout: `"transfer 25: committed\ntransfer 900: rolled back\nsavings 55, current 35\n"`.
+- [Authorization aspect](../examples/patterns/authorization-aspect.atto) — Check a caller's rights before each report action, in one place instead of in every action. Intended return: `24`; stdout: `"delete: refused\nexport: allowed\n"`.
+- [Caching aspect](../examples/patterns/caching-aspect.atto) — Look up shipping quotes through a one-entry cache and count the slow lookups it could not avoid. Intended return: `2`; stdout: `"  slow lookup for zone 4\nzone 4 costs 40\nzone 4 costs 40\n  slow lookup for zone 9\nzone 9 costs 90\n"`.
 
 ## Architecture and domain patterns
 

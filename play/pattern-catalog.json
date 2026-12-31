@@ -57,13 +57,14 @@
         {
           "id": "prototype",
           "title": "Prototype",
-          "description": "Clone a print preset and increase its copy count without changing the original.",
-          "expected": 6,
-          "stdout": "",
+          "description": "Prepare two print jobs by copying a configured template instead of filling in every setting again.",
+          "expected": 62,
+          "stdout": "handout: copies 10, margin 15, grey\nflyer: copies 50, margin 15, colour\ntemplate: copies 2, margin 15, grey\n",
           "exercise": {
-            "from": "writer.copies = 6",
-            "to": "writer.copies = 9",
-            "expected": 9
+            "from": "poster.copies = 50",
+            "to": "poster.copies = 5",
+            "expected": 17,
+            "stdout": "handout: copies 10, margin 15, grey\nflyer: copies 5, margin 15, colour\ntemplate: copies 2, margin 15, grey\n"
           }
         }
       ]
@@ -122,25 +123,27 @@
         {
           "id": "facade",
           "title": "Facade",
-          "description": "Quote a basket in cents with free delivery at the spending threshold.",
-          "expected": 2700,
-          "stdout": "",
+          "description": "Place an order through one method that checks stock, prices the goods and picks a shipping rate.",
+          "expected": 6300,
+          "stdout": "lamp: goods 4800, shipping 0\ncable: goods 1200, shipping 300\nsofa: not enough stock\n",
           "exercise": {
-            "from": "total(3)",
-            "to": "total(4)",
-            "expected": 3200
+            "from": "place(Item.Lamp, 2)",
+            "to": "place(Item.Lamp, 9)",
+            "expected": 1500,
+            "stdout": "lamp: not enough stock\ncable: goods 1200, shipping 300\nsofa: not enough stock\n"
           }
         },
         {
           "id": "flyweight",
           "title": "Flyweight",
-          "description": "Measure two lines with the same fixed-width glyph metrics.",
-          "expected": 168,
-          "stdout": "",
+          "description": "Lay out a word from shared glyphs. Repeated letters reuse one glyph and only their position changes.",
+          "expected": 35,
+          "stdout": "B at 0\nA at 9\nN at 17\nA at 27\nnext letter at 35\n",
           "exercise": {
-            "from": "measure(11)",
-            "to": "measure(5)",
-            "expected": 120
+            "from": "val gap = 1",
+            "to": "val gap = 3",
+            "expected": 43,
+            "stdout": "B at 0\nA at 11\nN at 21\nA at 33\nnext letter at 43\n"
           }
         },
         {
@@ -346,25 +349,27 @@
         {
           "id": "function-composition",
           "title": "Function composition",
-          "description": "Convert a temperature to Fahrenheit before subtracting the freezing point.",
-          "expected": 45,
-          "stdout": "",
+          "description": "Build a ticket price from two small steps and show that their order changes the result.",
+          "expected": 35,
+          "stdout": "one voucher: 35\nvoucher each: 30\n",
           "exercise": {
-            "from": "fahrenheit(25)",
-            "to": "fahrenheit(10)",
-            "expected": 18
+            "from": "price - 5",
+            "to": "price - 8",
+            "expected": 32,
+            "stdout": "one voucher: 32\nvoucher each: 24\n"
           }
         },
         {
           "id": "higher-order-function",
           "title": "Higher-order function",
-          "description": "Pass a configured time adjustment to a scheduler that applies it twice. This models a callback with a concrete object.",
-          "expected": 50,
-          "stdout": "",
+          "description": "Give a retry loop the action to repeat and the number of attempts it may use.",
+          "expected": 3,
+          "stdout": "attempt 1: busy\nattempt 2: busy\nattempt 3: done\n",
           "exercise": {
-            "from": "Add(10)",
-            "to": "Add(15)",
-            "expected": 60
+            "from": "new Upload(3)",
+            "to": "new Upload(9)",
+            "expected": 0,
+            "stdout": "attempt 1: busy\nattempt 2: busy\nattempt 3: busy\nattempt 4: busy\nattempt 5: busy\ngave up\n"
           }
         },
         {
@@ -383,13 +388,14 @@
         {
           "id": "currying",
           "title": "Currying / partial application",
-          "description": "Partially apply an hourly rate to price two shifts. The closure remains local.",
-          "expected": 144,
-          "stdout": "",
+          "description": "Fix the hourly rate once, then price each shift by its hours alone.",
+          "expected": 234,
+          "stdout": "Monday 54\nFriday 72\nSaturday 108\n",
           "exercise": {
-            "from": "hourly = 18",
-            "to": "hourly = 20",
-            "expected": 160
+            "from": "val weekend = 27",
+            "to": "val weekend = 30",
+            "expected": 246,
+            "stdout": "Monday 54\nFriday 72\nSaturday 120\n"
           }
         },
         {
@@ -512,13 +518,14 @@
         {
           "id": "immutable-transform",
           "title": "Immutable data + pure transformations",
-          "description": "Build a new counter after adding a pair of tickets and verify the old count.",
-          "expected": 14,
-          "stdout": "",
+          "description": "Record a match as a series of new scores and keep every earlier one.",
+          "expected": 21,
+          "stdout": "kick-off 0-0\nfirst goal 1-0\nsecond goal 1-1\nfull time 2-1\n",
           "exercise": {
-            "from": "value + 2",
-            "to": "value + 4",
-            "expected": 16
+            "from": "away_goal(copy!! first)",
+            "to": "home_goal(copy!! first)",
+            "expected": 30,
+            "stdout": "kick-off 0-0\nfirst goal 1-0\nsecond goal 2-0\nfull time 3-0\n"
           }
         },
         {
@@ -676,37 +683,40 @@
         {
           "id": "transaction-aspect",
           "title": "Transaction aspect",
-          "description": "Roll back a proposed debit if it would overdraw a wallet. This is a local transaction model.",
+          "description": "Move money between two accounts so that either both balances change or neither does.",
           "expected": 55,
-          "stdout": "",
+          "stdout": "transfer 25: committed\ntransfer 900: rolled back\nsavings 55, current 35\n",
           "exercise": {
-            "from": "debit(80, 25)",
-            "to": "debit(80, 90)",
-            "expected": 80
+            "from": "transfer(start, 25)",
+            "to": "transfer(start, 70)",
+            "expected": 10,
+            "stdout": "transfer 70: committed\ntransfer 900: rolled back\nsavings 10, current 80\n"
           }
         },
         {
           "id": "authorization-aspect",
           "title": "Authorization aspect",
-          "description": "Require the export permission before pricing an export by its page count.",
+          "description": "Check a caller's rights before each report action, in one place instead of in every action.",
           "expected": 24,
-          "stdout": "",
+          "stdout": "delete: refused\nexport: allowed\n",
           "exercise": {
-            "from": "exportCost(6, 8)",
-            "to": "exportCost(2, 8)",
-            "expected": -1
+            "from": "val analyst = 5",
+            "to": "val analyst = 1",
+            "expected": -1,
+            "stdout": "delete: refused\nexport: refused\n"
           }
         },
         {
           "id": "caching-aspect",
           "title": "Caching aspect",
-          "description": "Serve a saved quote for one route and fetch a fresh price for another. Only misses print a trace.",
-          "expected": 95,
-          "stdout": "fetch\n",
+          "description": "Look up shipping quotes through a one-entry cache and count the slow lookups it could not avoid.",
+          "expected": 2,
+          "stdout": "  slow lookup for zone 4\nzone 4 costs 40\nzone 4 costs 40\n  slow lookup for zone 9\nzone 9 costs 90\n",
           "exercise": {
-            "from": "quote(5, 4, 45)",
-            "to": "quote(7, 4, 45)",
-            "expected": 115
+            "from": "quote(second, 9)",
+            "to": "quote(second, 4)",
+            "expected": 1,
+            "stdout": "  slow lookup for zone 4\nzone 4 costs 40\nzone 4 costs 40\nzone 4 costs 40\n"
           }
         }
       ]
@@ -1048,7 +1058,7 @@
       {
         "id": "prototype",
         "path": "play/examples/patterns/prototype.atto",
-        "blob": "a47f055627758e9890e36389182824382fc6319e"
+        "blob": "f4c1b8b55dc15cadc61256883f4635a1dd31623b"
       },
       {
         "id": "adapter",
@@ -1073,12 +1083,12 @@
       {
         "id": "facade",
         "path": "play/examples/patterns/facade.atto",
-        "blob": "1847609e904000b74c22f8f21a0946afaafcc6aa"
+        "blob": "ac958970baf6ea31a6ce3d75d12a26125014d287"
       },
       {
         "id": "flyweight",
         "path": "play/examples/patterns/flyweight.atto",
-        "blob": "2774ca1cbb40667e878551f6d4a12395dce4035d"
+        "blob": "e4e4224ba7817c4af0ae91133a353b2574e8833b"
       },
       {
         "id": "proxy",
@@ -1158,12 +1168,12 @@
       {
         "id": "function-composition",
         "path": "play/examples/patterns/function-composition.atto",
-        "blob": "3d73ff4b5f90acdba3941f657120581b279cfda9"
+        "blob": "318f5db358bd66360609fdd2bc7d6110604e08e2"
       },
       {
         "id": "higher-order-function",
         "path": "play/examples/patterns/higher-order-function.atto",
-        "blob": "1d995d89392fb8113ed5d844aba9e11232f6851f"
+        "blob": "0f290b8c3acd748b589ea79ad75f47ee812768f0"
       },
       {
         "id": "closure",
@@ -1173,7 +1183,7 @@
       {
         "id": "currying",
         "path": "play/examples/patterns/currying.atto",
-        "blob": "97fbe28fcce79267b3146ea6e2ec8b61ae94744d"
+        "blob": "6d5a05b1dd8fc9875a0d7b5ac2d834b36aef2439"
       },
       {
         "id": "functor",
@@ -1223,7 +1233,7 @@
       {
         "id": "immutable-transform",
         "path": "play/examples/patterns/immutable-transform.atto",
-        "blob": "902a329a9547c3fd49333c572a9fdb2907fb4d41"
+        "blob": "bc0efc5b59ea3de99d13973a8bb9f7ea24f53c4e"
       },
       {
         "id": "schema-as-data",
@@ -1288,17 +1298,17 @@
       {
         "id": "transaction-aspect",
         "path": "play/examples/patterns/transaction-aspect.atto",
-        "blob": "0995b5a284ced0d7b50b4676e05d20304889b05b"
+        "blob": "9ef6b1bc7531b4ce8f6e3e17e5b1fb2ea35a38c6"
       },
       {
         "id": "authorization-aspect",
         "path": "play/examples/patterns/authorization-aspect.atto",
-        "blob": "41c3cfb04dc8549cb97c46cf18745bba479ee3d0"
+        "blob": "fa97c911f0d9c93511c545f3d2b29ae5a0343327"
       },
       {
         "id": "caching-aspect",
         "path": "play/examples/patterns/caching-aspect.atto",
-        "blob": "8bf792b1f5cd5c229f834a05bd7aca70fe8eb0de"
+        "blob": "74182b5d2b74a72e6bd8dc38957d0a1e080914e1"
       },
       {
         "id": "repository",

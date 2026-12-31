@@ -1,12 +1,24 @@
 // DESIGN PATTERN — pinned browser guest
-// Currying / partial application — Partially apply an hourly rate to price two shifts. The closure remains local.
-// A one-argument lambda captures the rate. A guard compares it with the two-argument function.
-// Expect 144. Try replacing `hourly = 18` with `hourly = 20` to get 160.
+// Currying / partial application — Fix the hourly rate once, then price each shift by its hours alone.
+// Each lambda keeps the rate it captured and waits for the argument that is still missing.
+// Expect 234. Try replacing `val weekend = 27` with `val weekend = 30` to get 246.
 
 fnc wages(int rate, int hours): int { return rate * hours; }
+
+fnc show(string day, int amount): int {
+  stdio.print(day + " ");
+  stdio.println(amount);
+  return amount;
+}
+
 pub fnc main(): int {
-  val hourly = 18;
-  val shift = |hours| : int -> hourly * hours;
-  guard shift(1) eq wages(hourly, 1) { return -1; }
-  return shift(3) + shift(5);
+  val weekday = 18;
+  val weekend = 27;
+  val on_weekday = |hours| : int -> weekday * hours;
+  val on_weekend = |hours| : int -> weekend * hours;
+  // Supplying one argument at a time gives the same answer as supplying both.
+  guard on_weekday(1) eq wages(weekday, 1) { return -1; }
+  return show("Monday", on_weekday(3))
+    + show("Friday", on_weekday(4))
+    + show("Saturday", on_weekend(4));
 }
