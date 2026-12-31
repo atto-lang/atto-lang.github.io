@@ -276,9 +276,84 @@ worker.send(copy! jobs[0])  // original stays in jobs</code></pre>
 </section>
 
 <!-- 12 -->
-<section id="slide-12" class="statement" aria-labelledby="title-12">
-<p class="eyebrow">ATTO / 12 · DISCUSSION</p>
-<h1 id="title-12" tabindex="-1">What are we missing?</h1>
+<section id="slide-12" class="dense" aria-labelledby="title-12">
+<p class="eyebrow">ATTO / 12 · THE GRAND ACTOR THEORY</p>
+<h1 id="title-12" tabindex="-1">One actor boundary, four jobs</h1>
+<p class="lead">No mutable reference crosses an actor boundary. So one actor can be the unit we <mark>own, compile, prove and deploy</mark>.</p>
+<div class="cards four">
+<div class="card red"><span class="tag">OWN</span><p>Each actor has a private heap. Messages are moved, copied or shared frozen.</p></div>
+<div class="card blue"><span class="tag">COMPILE</span><p>Senders depend on the message contract, not on the actor's private code.</p></div>
+<div class="card blue"><span class="tag">PROVE</span><p>No other actor can change this state, so its proof can stay local.</p></div>
+<div class="card red"><span class="tag">DEPLOY</span><p>One actor image can be staged, drained and replaced.</p></div>
+</div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="What an edit forces the compiler to redo"><table class="data-table">
+<thead><tr><th scope="col">What you edit</th><th scope="col">What has to be redone (design)</th></tr></thead>
+<tbody>
+<tr><th scope="row">Private code in one actor</th><td>That actor</td></tr>
+<tr><th scope="row">A message type or public contract</th><td>That actor and every actor that depends on it</td></tr>
+<tr><th scope="row">A shared helper that was inlined</th><td>Every actor that embedded it</td></tr>
+<tr><th scope="row">Compiler, target or runtime interface</th><td>Potentially everything</td></tr>
+</tbody></table></div>
+<p class="callout"><b>STATUS</b>Private heaps are specified and partly implemented. Reusing compiler work per actor is still a proposal, with no measured speedup.</p>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Packages and namespaces divide names. Two namespaces can still share a mutable object. An actor boundary divides memory, so private borrows cannot cross it. Once message types are resolved, actor bodies could also be checked in parallel. This helps incremental builds; a first build still processes everything. Read <a href="/whitepapers/71-actor-boundary-law.html">white paper 71: the actor boundary law</a>.</p><p><strong>Discussion:</strong> Which compiler should be the first to reuse work per actor, and what program should we measure it on?</p></div>
+</section>
+
+<!-- 13 -->
+<section id="slide-13" class="dense" aria-labelledby="title-13">
+<p class="eyebrow">ATTO / 13 · THE GRAND ACTOR THEORY</p>
+<h1 id="title-13" tabindex="-1">An actor is a state machine we can reason about</h1>
+<p class="lead">State plus message gives new state plus effects. Show that every step keeps the rule, and it holds for <mark>any number of messages</mark>.</p>
+<div class="split code-wide">
+<pre class="code" data-lang="atto" data-title="account.atto · invariant is not Atto syntax yet"><code>define serial actor Account as
+  invariant balance &gt;= 0     // proposed
+
+  state {
+    let int balance: 0
+  }
+
+  receive(ActorMail&lt;Withdraw&gt; message) -&gt; void ::
+    val amount = message.value.amount
+    self.handle_state(critical-write |s| -&gt; {
+      if s.balance &gt;= amount {
+        s.balance = s.balance - amount
+      }
+    })
+  end
+end</code></pre>
+<div>
+<ul class="points compact">
+<li><span class="hot">Start:</span> the first state obeys the rule.</li>
+<li><span class="hot">Step:</span> if the rule held before a valid message, it holds after it.</li>
+<li><span class="hot">So:</span> it holds in every state the actor can reach.</li>
+</ul>
+<p class="callout info"><b>WHY NOT CLASSES?</b>Classes can be verified too. But on a shared heap, the proof must first establish who else can change the object.</p>
+</div>
+</div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>The example assumes every <code>amount</code> is positive, which would be a precondition on the message. Timers and lifecycle hooks are inputs too, so a full model must include them.</p><p>There is precedent. <a href="https://rebeca-lang.org/">Rebeca</a> is an actor-based modelling language built for verification. Its authors prove that certain safety properties of a group of actors carry over to the whole system. <a href="https://arxiv.org/abs/2309.07302">Timed Rebeca</a> adds time, and running each handler as one step gives its model checker fewer states to explore. That reduction relies on handlers that are never interrupted, which is not true of Atto's default actors.</p><p><strong>Discussion:</strong> Which rule in a real service would you most want proved?</p></div>
+</section>
+
+<!-- 14 -->
+<section id="slide-14" class="dense" aria-labelledby="title-14">
+<p class="eyebrow">ATTO / 14 · THE GRAND ACTOR THEORY</p>
+<h1 id="title-14" tabindex="-1">What the boundary does not prove</h1>
+<div class="cards two">
+<div class="card red"><span class="tag">ONE ENTRY POINT IS NOT ONE AT A TIME</span><p>Atto actors are concurrent by default. Two receives can both read a balance of 100, suspend, and both withdraw 100. There is no data race, and the answer is still wrong. Check and update in one critical section, or declare a <code class="hl">serial</code> actor, which runs one receive at a time.</p></div>
+<div class="card red"><span class="tag">CORRECT ACTORS ARE NOT A CORRECT SYSTEM</span><p>Two proved actors can wait for each other forever. Deadlock, progress, lost messages and network partitions each need a proof about the whole system.</p></div>
+</div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Status of the actor boundary work"><table class="data-table">
+<thead><tr><th scope="col">Where we are</th><th scope="col">Parts</th></tr></thead>
+<tbody>
+<tr><th scope="row">Specified, partly implemented</th><td>Private actor heaps; <code>receive</code> takes one <code>ActorMail&lt;T&gt;</code>; concurrent by default, serial by choice</td></tr>
+<tr><th scope="row">Early proofs</th><td>Isolation, single ownership of moved objects and invariant rules, proved in Lean 4 for a hand-written model. Not for a compiler or runtime</td></tr>
+<tr><th scope="row">Proposed</th><td>Compile reuse per actor, actor invariants, message protocols, proof receipts, deployment that requires a receipt</td></tr>
+</tbody></table></div>
+<div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>The <a href="https://github.com/atto-lang/atto-spec/tree/main/formal/verification/lean/actors">early proofs</a> cover every schedule their model allows. Breaking any of 13 rules in the model makes a proof fail. They do not show progress or freedom from deadlock.</p><p>Serial does not mean all-or-nothing. In every actor, each <code>await</code> commits the state changes and messages so far, so a later failure undoes only the work since the last <code>await</code>. The invariant must hold at every <code>await</code>. This was <a href="https://github.com/atto-lang/atto-spec/blob/main/spec/18-runtime-guarantees.md#commit">decided on 31 December 2026</a>, and the compilers do not all follow it yet. <a href="/whitepapers/71-actor-boundary-law.html">White paper 71</a> has the full status table.</p><p><strong>Discussion:</strong> What is the smallest real actor we could prove correct from source to binary?</p></div>
+</section>
+
+<!-- 15 -->
+<section id="slide-15" class="statement" aria-labelledby="title-15">
+<p class="eyebrow">ATTO / 15 · DISCUSSION</p>
+<h1 id="title-15" tabindex="-1">What are we missing?</h1>
 <p class="lead">Before we get into the engineering details, let's hear from everyone.</p>
 <div class="cards">
 <div class="card"><span class="tag">UNCLEAR</span><p>Which part of the vision doesn't make sense yet?</p></div>
@@ -288,11 +363,11 @@ worker.send(copy! jobs[0])  // original stays in jobs</code></pre>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Leave room for disagreement; record decisions and unresolved questions.</p></div>
 </section>
 
-<!-- 13 -->
-<section id="slide-13" class="dense" aria-labelledby="title-13">
-<p class="eyebrow">ATTO / 13 · LANGUAGE DESIGN INFLUENCES</p>
-<h1 id="title-13" tabindex="-1">PL Survey</h1>
-<div class="table-wrap scroll" tabindex="0" role="region" aria-label="Programming language feature comparison"><table class="data-table" aria-labelledby="title-13">
+<!-- 16 -->
+<section id="slide-16" class="dense" aria-labelledby="title-16">
+<p class="eyebrow">ATTO / 16 · LANGUAGE DESIGN INFLUENCES</p>
+<h1 id="title-16" tabindex="-1">PL Survey</h1>
+<div class="table-wrap scroll" tabindex="0" role="region" aria-label="Programming language feature comparison"><table class="data-table" aria-labelledby="title-16">
 <thead><tr><th scope="col">Feature</th><th scope="col">Atto spelling / concept</th><th scope="col">Inspiration / precedent</th></tr></thead>
 <tbody>
 <tr><th scope="row">Return shorthand</th><td><code>^ value;</code></td><td><a href="https://www.gnu.org/software/smalltalk/manual/html_node/Syntax.html">Smalltalk</a></td></tr>
@@ -347,10 +422,10 @@ worker.send(copy! jobs[0])  // original stays in jobs</code></pre>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>The table distinguishes existing language precedents from Atto proposals and targets. Par explores linear logic and session-typed communication; Pony explores capability-safe actor concurrency. Pia remains a research candidate until its intended project is identified.</p><p><strong>Discussion:</strong> Which ideas fit explicit Atto semantics, and which would introduce unnecessary complexity?</p></div>
 </section>
 
-<!-- 14 -->
-<section id="slide-14" aria-labelledby="title-14">
-<p class="eyebrow">ATTO / 14</p>
-<h1 id="title-14" tabindex="-1">Scaling GitHub Actions and Affordability</h1>
+<!-- 17 -->
+<section id="slide-17" aria-labelledby="title-17">
+<p class="eyebrow">ATTO / 17</p>
+<h1 id="title-17" tabindex="-1">Scaling GitHub Actions and Affordability</h1>
 <p class="callout"><b>THE PROBLEM</b>We keep <span class="hot">running out of GitHub Actions minutes and budget</span>. Queued jobs and zero-step runs are <code>NOT_EXECUTED</code>, not test evidence.</p>
 <div class="ladder">
 <div class="card"><h3>Local first</h3><p>Run workflow-compatible tests with <code>act</code> or native scripts before pushing.</p></div>
@@ -361,10 +436,10 @@ worker.send(copy! jobs[0])  // original stays in jobs</code></pre>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Run fast tests locally, reserve hosted CI for qualification, and consider isolated self-hosted runners. When hosted minutes are exhausted, use an authorized private test repository with available budget, mirror the exact candidate tree without secrets, and record its identity. Never bypass billing or access controls. Untrusted PRs must not execute on a persistent machine containing credentials.</p><p><strong>Discussion:</strong> Record the exact commit, command and result. <a href="https://docs.github.com/en/actions/reference/security/secure-use">GitHub runner security guidance</a>.</p></div>
 </section>
 
-<!-- 15 -->
-<section id="slide-15" aria-labelledby="title-15">
-<p class="eyebrow">ATTO / 15</p>
-<h1 id="title-15" tabindex="-1">Frontier Models vs Economy Models</h1>
+<!-- 18 -->
+<section id="slide-18" aria-labelledby="title-18">
+<p class="eyebrow">ATTO / 18</p>
+<h1 id="title-18" tabindex="-1">Frontier Models vs Economy Models</h1>
 <p class="lead">Spend frontier tokens on <mark>hard problems</mark>. Use economy models for volume.</p>
 <div class="cards">
 <div class="card red"><span class="tag">FRONTIER</span><h2>The hard parts</h2><p>OpenAI, Anthropic and Google's top models for language design, borrow-checker logic, tricky compiler bugs and reviews.</p></div>
@@ -374,10 +449,10 @@ worker.send(copy! jobs[0])  // original stays in jobs</code></pre>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Frontier models cost far more per token but are better at long reasoning chains, subtle semantics and catching their own mistakes. Economy and open-weight models make it affordable to run many agents for hours on well-specified, testable work. The trick is routing each task to the cheapest model that reliably passes our tests.</p><p><strong>Discussion:</strong> Track accepted patches, regression rate, cost and latency per model. Never send private source to an unapproved provider, and every generated change still goes through review and real tests.</p></div>
 </section>
 
-<!-- 16 -->
-<section id="slide-16" class="dense" aria-labelledby="title-16">
-<p class="eyebrow">ATTO / 16</p>
-<h1 id="title-16" tabindex="-1">Many compilers, one language</h1>
+<!-- 19 -->
+<section id="slide-19" class="dense" aria-labelledby="title-19">
+<p class="eyebrow">ATTO / 19</p>
+<h1 id="title-19" tabindex="-1">Many compilers, one language</h1>
 <p class="lead">The goal is not thirteen different interpretations of Atto.</p>
 <div class="table-wrap" role="region" aria-label="Compiler portfolio"><table class="data-table">
 <thead><tr><th scope="col">Repository</th><th scope="col">Kind</th><th scope="col">Why it exists</th></tr></thead>
@@ -400,10 +475,10 @@ worker.send(copy! jobs[0])  // original stays in jobs</code></pre>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>Each backend should implement the same canonical semantics, with explicit target limitations. A shared conformance suite should cover ownership, effects, actor behavior and cancellation.</p><p><strong>Discussion:</strong> Report VERIFIED, PARTIAL, FAILED, NOT_EXECUTED, UNSUPPORTED or NOT_IMPLEMENTED based on evidence, not repository count.</p></div>
 </section>
 
-<!-- 17 -->
-<section id="slide-17" class="statement" aria-labelledby="title-17">
-<p class="eyebrow">ATTO / 17 · DISCUSSION</p>
-<h1 id="title-17" tabindex="-1">Where should we focus next?</h1>
+<!-- 20 -->
+<section id="slide-20" class="statement" aria-labelledby="title-20">
+<p class="eyebrow">ATTO / 20 · DISCUSSION</p>
+<h1 id="title-20" tabindex="-1">Where should we focus next?</h1>
 <p class="lead">We cannot do everything at once.</p>
 <div class="cards">
 <div class="card"><span class="tag">PICK ONE</span><p>Which compiler becomes production-ready first?</p></div>
@@ -413,10 +488,10 @@ worker.send(copy! jobs[0])  // original stays in jobs</code></pre>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p><strong>Discussion:</strong> Leave the meeting with one concrete next deliverable and one owner.</p></div>
 </section>
 
-<!-- 18 -->
-<section id="slide-18" aria-labelledby="title-18">
-<p class="eyebrow">ATTO / 18</p>
-<h1 id="title-18" tabindex="-1">Tools that understand Atto</h1>
+<!-- 21 -->
+<section id="slide-21" aria-labelledby="title-21">
+<p class="eyebrow">ATTO / 21</p>
+<h1 id="title-21" tabindex="-1">Tools that understand Atto</h1>
 <p class="lead">Imagine an agent that knows our symbols, types and repository relationships.</p>
 <div class="cards">
 <div class="card blue"><span class="tag">INDEX</span><h2>atto-index.rs</h2><p>Code indexing and navigation: definitions, references, dependency graphs.</p></div>
@@ -427,10 +502,10 @@ worker.send(copy! jobs[0])  // original stays in jobs</code></pre>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>atto-index.rs should make code navigation and semantic queries reliable. atto-mcp can expose those capabilities through controlled tool interfaces.</p><p><strong>Discussion:</strong> Start with find-definition, references and dependency queries; measure accuracy and enforce permissions.</p></div>
 </section>
 
-<!-- 19 -->
-<section id="slide-19" class="dense" aria-labelledby="title-19">
-<p class="eyebrow">ATTO / 19</p>
-<h1 id="title-19" tabindex="-1">What should we build to prove Atto?</h1>
+<!-- 22 -->
+<section id="slide-22" class="dense" aria-labelledby="title-22">
+<p class="eyebrow">ATTO / 22</p>
+<h1 id="title-22" tabindex="-1">What should we build to prove Atto?</h1>
 <p class="lead">Real demos that show why someone would choose Atto over an existing stack.</p>
 <div class="cards four">
 <div class="card"><span class="tag">MESSAGING</span><h3>Message queues</h3><p>Durable delivery, bounded backpressure, acks, retries and crash recovery.</p></div>
@@ -445,10 +520,10 @@ worker.send(copy! jobs[0])  // original stays in jobs</code></pre>
 <div class="context"><h2 class="context-title">Deeper context &amp; discussion</h2><p>The multiplayer game server makes hot deploy visible: players stay connected while the rules change underneath them. The GPU simulation shows Atto is not only a backend language. The KV store demonstrates correctness under real failure conditions with a defined failure model.</p><p>These are proof-of-concept targets, not existing products or verified superiority claims. Publish reproducible workloads, resource measurements and failure-injection results. See <a href="https://developers.cloudflare.com/durable-objects/concepts/what-are-durable-objects/">Durable Objects</a>, <a href="https://hexdocs.pm/phoenix/overview.html">Phoenix</a> and <a href="https://docs.temporal.io/">Temporal</a> for comparison.</p></div>
 </section>
 
-<!-- 20 -->
-<section id="slide-20" aria-labelledby="title-20">
-<p class="eyebrow">ATTO / 20</p>
-<h1 id="title-20" tabindex="-1">Homework/Research</h1>
+<!-- 23 -->
+<section id="slide-23" aria-labelledby="title-23">
+<p class="eyebrow">ATTO / 23</p>
+<h1 id="title-23" tabindex="-1">Homework/Research</h1>
 <p class="lead">Learn why safe concurrency and fast memory access are difficult.</p>
 <div class="cards">
 <div class="card blue"><span class="tag">MEMORY</span><h3>Caches and layout</h3><p>CPU caches and locality; <span class="kw">AoS</span> vs <span class="kw">SoA</span>; why a column scan beats a pointer chase.</p></div>
@@ -462,6 +537,6 @@ worker.send(copy! jobs[0])  // original stays in jobs</code></pre>
 </section>
 
 </main>
-<footer><button id="prev" type="button">← Previous</button><output id="count" aria-live="polite">1 / 20</output><progress id="progress" value="1" max="20" aria-label="Slide progress"></progress><button id="next" type="button">Next →</button><button id="full" type="button">Fullscreen</button></footer>
+<footer><button id="prev" type="button">← Previous</button><output id="count" aria-live="polite">1 / 23</output><progress id="progress" value="1" max="23" aria-label="Slide progress"></progress><button id="next" type="button">Next →</button><button id="full" type="button">Fullscreen</button></footer>
 </body>
 </html>
