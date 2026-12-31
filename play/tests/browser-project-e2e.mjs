@@ -298,11 +298,13 @@ try {
       executions++;
       assert.equal(await js("document.querySelector('#project-output').textContent"), (expectedOutput[name] ?? '') + 'main() → ' + expected, name);
       if (name === 'patterns/abstract-factory') {
-        const compact = source.replace('return height(true, 2);', 'return height(false, 2);');
-        await editSource('file-0', compact);
+        const taller = source.replace('rows_that_fit(Kit.Touch, 160);', 'rows_that_fit(Kit.Touch, 400);');
+        assert.notEqual(taller, source);
+        await editSource('file-0', taller);
         await js("document.querySelector('#run-project').click()");
-        await until("['success','error'].includes(document.querySelector('#project-status').dataset.state)", 'compact controls');
-        assert.equal(await js("document.querySelector('#project-output').textContent"), 'main() → 64');
+        await until("['success','error'].includes(document.querySelector('#project-status').dataset.state)", 'taller touch screen');
+        assert.equal(await js("document.querySelector('#project-output').textContent"),
+          'compact rows: 6, unused pixels: 16\ntouch rows: 10, unused pixels: 0\nmain() → 16');
       }
     }
     await editSource('file-0', starter);
