@@ -350,5 +350,109 @@
       "return": "7",
       "stdout": ""
     }
+  },
+  "programs/canary-rollout": {
+    "return": "3",
+    "stdout": "5\n25\n100\n",
+    "edited": {
+      "return": "0",
+      "stdout": "rollback\n"
+    }
+  },
+  "programs/fencing-token": {
+    "return": "70",
+    "stdout": "token 2 stored\nlate write rejected\n",
+    "edited": {
+      "return": "10",
+      "stdout": "token 2 stored\nlate write stored\n"
+    }
+  },
+  "programs/lamport-clock": {
+    "return": "7",
+    "stdout": "2\n6\n7\n",
+    "edited": {
+      "return": "4",
+      "stdout": "2\n3\n4\n"
+    }
+  },
+  "programs/rendezvous-routing": {
+    "return": "7",
+    "stdout": "",
+    "edited": {
+      "return": "0",
+      "stdout": ""
+    }
+  },
+  "programs/state-migration": {
+    "return": "1250",
+    "stdout": "12\n1200\n1250\n",
+    "edited": {
+      "return": "350",
+      "stdout": "3\n300\n350\n"
+    }
+  },
+  "programs/utf8-width": {
+    "return": "10",
+    "stdout": "",
+    "edited": {
+      "return": "-1",
+      "stdout": "surrogate\n"
+    }
+  },
+  "programs/varint-encoding": {
+    "return": "2",
+    "stdout": "172\n2\n",
+    "edited": {
+      "return": "3",
+      "stdout": "160\n141\n6\n"
+    }
+  },
+  "programs/websocket-length": {
+    "return": "8",
+    "stdout": "126\n4\n",
+    "edited": {
+      "return": "14",
+      "stdout": "127\n10\n"
+    }
+  },
+  "programs/fletcher-checksum": {
+    "return": "1",
+    "stdout": "8211\n9235\n",
+    "edited": {
+      "return": "0",
+      "stdout": "6159\n6159\n"
+    }
+  },
+  "programs/checked-narrowing": {
+    "return": "2147483647",
+    "stdout": "2147483647\n",
+    "edited": {
+      "return": "-1",
+      "stdout": "-2147483648\n"
+    }
+  },
+  "programs/binary-search-answer": {
+    "return": "15",
+    "stdout": "32\n21\n15\n12\n14\n",
+    "edited": {
+      "return": "10",
+      "stdout": "32\n21\n15\n12\n11\n10\n"
+    }
+  },
+  "programs/epoch-days": {
+    "return": "20454",
+    "stdout": "0\n",
+    "edited": {
+      "return": "10957",
+      "stdout": "0\n"
+    }
+  },
+  "programs/running-variance": {
+    "return": "4",
+    "stdout": "5.0\n4.0\n",
+    "edited": {
+      "return": "16",
+      "stdout": "10.0\n16.0\n"
+    }
   }
 }

@@ -149,5 +149,18 @@
   "labs/stream-pressure": "pause and resume a stream as its buffer fills",
   "labs/upload-policy": "combine several conditions before accepting an upload",
   "labs/vec-reserve": "grow the capacity of a dynamic array",
-  "labs/watermark": "track the maximum value seen in a loop"
+  "labs/watermark": "track the maximum value seen in a loop",
+  "programs/canary-rollout": "Release a new version gradually and roll back automatically when errors appear or evidence is missing",
+  "programs/fencing-token": "Stop a stale worker or expired lock holder from overwriting newer data",
+  "programs/lamport-clock": "Order events across machines without synchronized wall clocks",
+  "programs/rendezvous-routing": "Assign keys to servers so that adding or removing a server moves few keys",
+  "programs/state-migration": "Convert saved state from an old version to a new schema during an upgrade",
+  "programs/utf8-width": "Count how many bytes a Unicode character needs and reject invalid code points",
+  "programs/varint-encoding": "Pack small integers into fewer bytes, as Protocol Buffers does",
+  "programs/websocket-length": "Work out the size of a WebSocket frame header",
+  "programs/fletcher-checksum": "Detect corrupted or reordered bytes in a packet",
+  "programs/checked-narrowing": "Convert a 64-bit integer to 32 bits without silent overflow",
+  "programs/binary-search-answer": "Find the smallest capacity, speed or limit that meets a requirement",
+  "programs/epoch-days": "Convert a calendar date to a day count or Unix time",
+  "programs/running-variance": "Compute an average and variance over a stream without keeping the data"
 }
