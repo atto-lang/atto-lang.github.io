@@ -5,6 +5,36 @@
 const invocationNote = "\n\n* A logical invocation stack records one call to an actor’s receive handler, including its arguments, local variables, nested calls and where to resume. If the handler pauses, that information stays with the call even if a different worker thread resumes it.";
 const questions = [
   {
+    "level": "Intermediate",
+    "prompt": "Why might Atto's separate actor heaps help make compilation faster, beyond package and namespace boundaries?",
+    "correct": [
+      "Actor boundaries add finer-grained units for incremental analysis and compilation",
+      "Private mutable heaps and typed messages can reduce cross-actor alias and escape analysis"
+    ],
+    "alternatives": [
+      "Each actor must be compiled into a separate operating-system process",
+      "Actor isolation guarantees faster compilation for every program"
+    ],
+    "hint": "Think about how far a compiler must follow references after a private implementation changes.",
+    "explanation": "Packages and namespaces organize source dependencies. Actor boundaries additionally constrain mutable ownership and communication, potentially allowing smaller analysis units, parallel compilation and reuse of unaffected results. This is a design opportunity, not a measured universal speedup; changed contracts, inlining and other dependencies may still require rebuilding.",
+    "diagram": "- **Package** → _namespace dependency_ → source boundary\n- **Actor** → _private heap and typed messages_ → finer analysis boundary\n- **Private edit** → _unchanged dependency contracts_ → potential reuse"
+  },
+  {
+    "level": "Advanced",
+    "prompt": "Why are Atto actors a particularly useful foundation for proof-based programming and formal methods?",
+    "correct": [
+      "Private heaps and actor-owned execution stacks constrain interference",
+      "A logical receive entry point and typed messages expose state transitions",
+      "Actor contracts can support compositional verification"
+    ],
+    "alternatives": [
+      "A single receive entry point makes every concurrent handler atomic"
+    ],
+    "hint": "Consider what a verifier needs to know about state, inputs and other components.",
+    "explanation": "An actor is a general state transition system, not necessarily finite or serial. Its ownership boundary and message interface support local invariant proofs and composition through explicit contracts. Rebeca and Timed Rebeca provide research precedent for actor-based model checking. Atto's concurrent-by-default actors still require interference, suspension and protocol proofs; local correctness alone does not establish global correctness.",
+    "diagram": "- **Actor heap and stacks** → _ownership boundary_ → local proof domain\n- **Typed receive** → _state transition_ → invariant obligation\n- **Actor contracts** → _assume-guarantee composition_ → system proof obligations"
+  },
+  {
     level: "Easy",
     prompt: "A project still ships Oreslang fixtures. Which migration choices preserve compatibility?",
     correct: ["Use .atto for new files", "Keep pinned .ores fixtures intact", "Preserve published wire identifiers"],
