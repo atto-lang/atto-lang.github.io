@@ -4,6 +4,212 @@
 // Each Markdown list item traces one path. The hint leaves the last step open.
 const invocationNote = "\n\n* A logical invocation stack records one call to an actor’s receive handler, including its arguments, local variables, nested calls and where to resume. If the handler pauses, that information stays with the call even if a different worker thread resumes it.";
 const questions = [
+  {
+    level: "Easy",
+    prompt: "What are the basic differences between an Atto actor and an Atto task?",
+    correct: ["An actor keeps private state and receives messages through a mailbox", "A task does one piece of work and produces a result"],
+    alternatives: ["A task has a mailbox where other code can send it messages", "Every actor needs its own operating-system thread"],
+    hint: "Which one stays around to answer more requests?",
+    explanation: "Think of an actor as a shop assistant who remembers things and keeps serving customers. A task is a single errand: it starts, does its work and hands back a result. A task has no mailbox. Many actors and tasks can share a small pool of threads.",
+    diagram: `- **Actor** → _receives messages_ → keeps state for the next one
+- **Task** → _does one job_ → returns a result`,
+    example: `| Question | Actor | Task |
+| --- | --- | --- |
+| Mailbox? | Yes | None |
+| Lifetime | Many messages | One job |
+| Good for | Cart | Price lookup |`
+  },
+  {
+    level: "Easy",
+    prompt: "A shop must remember what is in a customer’s cart from one request to the next. Should the cart be an actor or a task?",
+    correct: ["An actor, because it keeps its private state between messages"],
+    alternatives: ["A task, because its mailbox stores the items", "A task, because it keeps running after it returns its result"],
+    hint: "Which one is still there when the second request arrives?",
+    explanation: "The cart must outlive any one request. An actor holds its state between messages, so AddItem can arrive now and GetTotal can arrive later. A task is finished once it returns.",
+    diagram: `- **AddItem message** → _Cart handles it_ → item saved in private state
+- **GetTotal message** → _same Cart handles it_ → total includes the saved item`
+  },
+  {
+    level: "Easy",
+    prompt: "Checkout needs to look up one exchange rate and then use it. Nothing has to be remembered afterwards. Which is the simpler fit?",
+    correct: ["A task that looks up the rate and returns it"],
+    alternatives: ["An actor that stays alive after the lookup to wait for more messages", "A supervisor that restarts after each lookup"],
+    hint: "Is this a job with an end, or something that must stay available?",
+    explanation: "This is one job with one answer, so a task fits. Checkout starts it, can do other work, and awaits the rate when it needs it. If many requests later need a shared cache of rates, an actor could own that cache.",
+    diagram: `- **Checkout** → _starts a task_ → lookup runs
+- **Finished lookup** → _await_ → exchange rate`
+  },
+  {
+    level: "Easy",
+    prompt: "How does other code get an answer from an Atto task, and how does it get one from an Atto actor?",
+    correct: ["Await the task to get its result", "Send the actor a request message and wait for its reply"],
+    alternatives: ["Read the actor’s private fields through its ActorRef", "Send a message to the task’s mailbox"],
+    hint: "One gives back a result when it ends. The other answers messages.",
+    explanation: "Awaiting a task pauses the caller until the result is ready, without tying up a thread. An ActorRef is an address for sending messages. It does not let other code read the actor’s fields or call its methods directly.",
+    diagram: `- **Task** → _await_ → result
+- **Actor** → _send a request_ → reply message`
+  },
+  {
+    level: "Easy",
+    prompt: "When does an Atto task end, and when does an Atto actor end?",
+    correct: ["A task ends when its work returns, fails or is cancelled", "An actor can handle many messages until it is stopped or fails"],
+    alternatives: ["An actor ends after it handles its first message", "A task waits for another job after it returns"],
+    hint: "Compare one errand with a shop that stays open.",
+    explanation: "A task’s life is as long as its one job. An actor stays available: after it handles a message, it can take the next one from its mailbox. Stopping it closes the mailbox to new messages and cleans up what it owns.",
+    diagram: `- **Task lifetime** → _job finishes_ → task is done
+- **Actor lifetime** → _message handled_ → ready for the next message`
+  },
+  {
+    level: "Easy",
+    prompt: "A Cart actor starts a task to calculate shipping. The task needs the cart’s weight, which is part of Cart’s private state. What should Cart do?",
+    correct: ["Read the weight and give the task its own copy"],
+    alternatives: ["Give the task a reference it can use to change Cart’s state", "Let the task read Cart’s fields through an ActorRef"],
+    hint: "What can the task use safely even if the cart changes while it runs?",
+    explanation: "The task can still be running after the cart changes. A copied number stays the same and cannot damage Cart’s state. Atto does not allow a task to capture an actor’s mutable state. When the task finishes, Cart can store the shipping price itself.",
+    diagram: `- **Cart** → _copy the weight_ → task has its own value
+- **Shipping task** → _return the price_ → Cart updates its own state`
+  },
+  {
+    level: "Easy",
+    prompt: "An app must resize 50 photos and show how many are finished. Which parts of this design use Atto tasks and actors well?",
+    correct: ["Use tasks to resize the photos, with a limit on how many run at once", "Let one actor own the finished count and receive a message after each photo"],
+    alternatives: ["Let all 50 tasks change one ordinary variable at the same time", "Start 50 actors that all write to the same private count"],
+    hint: "Which part is a set of separate jobs, and which part must be remembered?",
+    explanation: "Each resize is a separate job, so tasks fit. The count is shared information that changes over time, so give it one owner. Tasks and actors work well together: tasks do the work and an actor keeps track of it.",
+    diagram: `- **Photo** → _resize in a task_ → finished image
+- **Finished image** → _message to the counter actor_ → count goes up by one`
+  },
+  {
+    level: "Easy",
+    prompt: "A child task fails with an error nobody handles, and in another part of the program an actor fails. Who finds out in Atto’s design?",
+    correct: ["The task’s failure goes to the parent scope that started it", "The actor’s failure goes to its supervisor, which can start a replacement"],
+    alternatives: ["Both failures are ignored unless the program checks a log", "Every failed task is restarted automatically"],
+    hint: "Who is responsible for each one?",
+    explanation: "Both have someone responsible for them. A parent scope is the block of code that owns the task, and it learns about the failure even if the task’s handle was discarded. A supervisor watches its actors and follows a restart policy. The replacement actor is a new one, not the failed one carrying on.",
+    diagram: `- **Failed task** → _report_ → parent scope
+- **Failed actor** → _report_ → supervisor`
+  },
+  {
+    level: "Easy",
+    prompt: "What memory belongs to an Atto actor, and what belongs to a running Atto task?",
+    correct: ["An actor owns a private heap that lasts from one message to the next", "A task has its own logical call stack for local variables and the next step to run"],
+    alternatives: ["All tasks share one call stack", "Every actor can write to every other actor’s heap"],
+    hint: "Which memory must last between messages, and which is needed only until the job is done?",
+    explanation: "The actor’s heap holds what it must remember, such as the items in a cart. The task’s call stack holds what one job needs while it runs or waits. That stack is no longer needed once the task has finished and cleaned up.",
+    diagram: `- **Actor** → _remember between messages_ → private heap
+- **Task** → _remember where this job is_ → own logical call stack`
+  },
+  {
+    level: "Easy",
+    prompt: "Swift and Atto both have actors. What is similar, and what is different?",
+    correct: ["Both make actors part of the language", "Both can let an actor start other work while an earlier call or message is waiting", "Swift code calls an actor’s methods with await, while Atto code sends a message to an ActorRef"],
+    alternatives: ["Swift gives every actor a separate heap"],
+    hint: "Compare how you talk to the actor and where its objects live.",
+    explanation: "Both languages protect an actor’s state from being changed by two pieces of code at once. In both, state may have changed by the time a paused handler resumes, so check it again. Swift actors live in the program’s shared heap. Atto’s design gives each actor its own. A serial Atto actor finishes one message before it starts the next.",
+    diagram: `- **Swift caller** → _await a method call_ → actor’s result
+- **Atto caller** → _send to an ActorRef_ → actor’s mailbox`
+  },
+  {
+    level: "Easy",
+    prompt: "A Java team uses Akka for actors. How does that differ from writing actors in Atto?",
+    correct: ["Akka is a library added to Java or Scala, while actors are part of the Atto language", "Java allows an Akka message to contain an object that both actors can change, while Atto’s compiler is designed to reject that"],
+    alternatives: ["Akka gives every actor its own Java Virtual Machine", "Atto actors can only communicate by sharing memory"],
+    hint: "Who can check that two actors do not share something they both change?",
+    explanation: "Akka tells programmers to send immutable messages, but the Java compiler does not enforce it. Because actors are built into Atto, its compiler can know where one actor ends and another begins, and check what crosses between them.",
+    diagram: `- **Akka on Java** → _keep messages immutable_ → rule the programmer follows
+- **Atto** → _keep actor state private_ → rule the compiler is designed to check`
+  },
+  {
+    level: "Easy",
+    prompt: "Elixir and Atto both use message passing. Which statements are true?",
+    correct: ["Both keep one process’s or actor’s state private from the others", "Elixir runs on the BEAM virtual machine, while Atto aims to compile programs ahead of time", "An Elixir mailbox can hold any kind of value, while Atto is designed to check message types when compiling"],
+    alternatives: ["Elixir processes normally change each other’s variables directly"],
+    hint: "Compare where the code runs and when a wrong message is noticed.",
+    explanation: "Elixir and Atto share the idea of isolated processes or actors that send messages and have supervisors. Elixir matches messages by shape while the program runs. Atto’s goal is to catch a message of the wrong type before the program starts.",
+    diagram: `- **Elixir message** → _match while running_ → handled, or left in the mailbox
+- **Atto message** → _check type while compiling_ → accepted, or a compiler error`
+  },
+  {
+    level: "Easy",
+    prompt: "Two requests add to the same page-view count at the same time. How does an ordinary Java field compare with state inside an Atto actor?",
+    correct: ["In Java, two threads can overwrite each other’s update unless you use a lock or an atomic type", "In Atto, a critical-write lets only one handler change the actor’s count at a time"],
+    alternatives: ["Java makes count++ safe across threads automatically", "In Atto, each request changes the count directly from outside the actor"],
+    hint: "What happens if both requests read 7 before either one writes 8?",
+    explanation: "Adding one means reading the old value and writing a new one. In Java, two threads can both read 7 and both write 8, which loses a view. In Atto the count is private. Handlers change it through critical-write, so the second change sees the first and the count becomes 9.",
+    diagram: `- **Two Java threads** → _both read 7_ → 8, one update lost
+- **Two Atto handlers** → _write one at a time_ → 9, both counted`
+  },
+  {
+    level: "Easy",
+    prompt: "A function starts background work and returns without waiting for it. Compare a Go goroutine with an Atto task whose handle is discarded using do nb. What happens to the work?",
+    correct: ["The goroutine keeps running on its own unless your code tells it to stop or the program exits", "The Atto task still belongs to its parent scope, which cannot finish until the task has ended"],
+    alternatives: ["Go cancels the goroutine as soon as the function returns", "Atto lets the task run forever with nobody responsible for it"],
+    hint: "After the function returns, is anyone still responsible for the work?",
+    explanation: "In Go, a forgotten goroutine can keep running and hold memory. This is called a goroutine leak. Go programmers use tools such as context and WaitGroup to prevent it. Atto’s proposed do nb throws away the handle but not the responsibility: the parent scope waits for the task, or cancels it and waits for it to stop.",
+    diagram: `- **Go function returns** → _goroutine continues_ → your code must track it
+- **Atto scope reaches its end** → _task still running_ → wait, or cancel first`
+  },
+  {
+    level: "Easy",
+    prompt: "A customer lookup might find nobody. How do Java and Atto usually represent that?",
+    correct: ["A Java method can return null, and using it without checking can throw a NullPointerException", "An Atto function returns an Option, which is either Some customer or None"],
+    alternatives: ["Atto returns null and expects the caller to remember to check", "The Java compiler rejects every method that might return null"],
+    hint: "Can you tell from the return type that the customer might be missing?",
+    explanation: "Atto has no null. A return type of Option<Customer> tells the caller that the customer may be missing, and the caller must take the value out before using it. Java also has an Optional type, but ordinary object references can still be null.",
+    diagram: `- **Java lookup** → _nobody found_ → may return null
+- **Atto lookup** → _nobody found_ → None`
+  },
+  {
+    level: "Easy",
+    prompt: "JavaScript lets you write if (count), where 0 counts as false. What do you write in Atto?",
+    correct: ["A condition that is true or false, such as count > 0"],
+    alternatives: ["The same thing, because 0 also counts as false in Atto", "Nothing, because Atto has no conditions"],
+    hint: "What type must an Atto condition have?",
+    explanation: "JavaScript turns other values into true or false for you. That is short, but an empty string and 0 are both treated as false, which can hide a mistake. Atto requires a bool, so you say exactly what you mean.",
+    diagram: `- **JavaScript count of 0** → _converted for you_ → false
+- **Atto count of 0** → _compare it yourself_ → count > 0 is false`
+  },
+  {
+    level: "Easy",
+    prompt: "A program passes text to a function that expects a whole number. When do you normally find out in Python, and when in Atto?",
+    correct: ["In Python, when that line runs. In Atto, when the program is compiled."],
+    alternatives: ["In both languages, only after the program has been released", "In Python, when the file is saved. In Atto, when that line runs."],
+    hint: "Which language checks types before the program starts?",
+    explanation: "Python does not enforce type hints when it runs, so the mistake shows up only if that line is reached and the value causes an error. A separate tool such as mypy can find it earlier. Atto’s compiler checks types first and refuses to build the program.",
+    diagram: `- **Python** → _run the program_ → error if that line fails
+- **Atto** → _compile the program_ → error before it starts`
+  },
+  {
+    level: "Easy",
+    prompt: "TypeScript and Atto both check types before a program runs. What happens to the program next?",
+    correct: ["TypeScript’s types are normally removed, and the resulting JavaScript runs in an engine such as V8", "Atto aims to use the checked types to produce native code or WebAssembly ahead of time"],
+    alternatives: ["TypeScript checks every value against its type while the program runs", "Atto turns every program into JavaScript"],
+    hint: "Which program is still JavaScript after its types have been checked?",
+    explanation: "TypeScript helps you catch mistakes while editing and building. Its types usually leave no trace in the JavaScript, so data from outside, such as a web response, still needs its own check. Atto’s compiler can also use types to decide how values are laid out in memory. Outside data must be checked there too.",
+    diagram: `- **TypeScript** → _check, then remove types_ → JavaScript
+- **Atto** → _check, then compile_ → native code or WebAssembly`
+  },
+  {
+    level: "Easy",
+    prompt: "A program has finished with a block of memory. Who arranges for it to be freed in C, and who does in Atto?",
+    correct: ["In C, the programmer calls free. In Atto, the compiler aims to work out where cleanup belongs."],
+    alternatives: ["In both languages, a garbage collector pauses the program to find it", "In C, the compiler adds free. In Atto, the programmer must call free every time."],
+    hint: "Which language checks who owns each value?",
+    explanation: "In C, forgetting to call free leaks memory, and using memory after freeing it is a serious bug. Atto’s design tracks which part of the program owns each value, so the compiler can arrange the cleanup and reject code that would use the value afterwards.",
+    diagram: `- **C** → _programmer calls free_ → memory released
+- **Atto** → _compiler follows ownership_ → memory released`
+  },
+  {
+    level: "Easy",
+    prompt: "A payment is declined, which is a failure the program should expect. Which descriptions of handling it are correct?",
+    correct: ["Go usually returns an error value next to the result", "Rust usually returns a Result that is either Ok or Err", "Atto can return a Result, or throw an Error for a caller to catch"],
+    alternatives: ["Rust usually throws an exception for a caller to catch"],
+    hint: "Which languages return the failure like any other value?",
+    explanation: "Go and Rust treat an expected failure as a returned value. Atto supports that style and also has throw with try and catch, like Java or C#. A panic is different in Atto: ordinary catch does not stop it, and inside an actor the supervisor decides what happens next.",
+    diagram: `- **Go** → _return two values_ → result and error
+- **Rust** → _return one value_ → Ok or Err
+- **Atto** → _return or throw_ → Result or caught Error`
+  },
   {"level":"Easy","prompt":"How do Rust actor frameworks such as Actix and Ractor differ from Atto's actor-native design?","correct":["Actix and Ractor provide actor abstractions through Rust libraries","Atto targets compiler-enforced actor-local mutable ownership domains","Both approaches can support typed messages and actor scheduling"],"alternatives":["Using Actix or Ractor automatically gives all Rust objects separate actor heaps"],"hint":"Compare language guarantees, library or runtime services, and what is actually enforced.","explanation":"Rust libraries can enforce useful API-level contracts, but ordinary Rust still permits shared memory. Atto aims to make actor ownership, message boundaries, execution effects and lifecycle semantics visible to the compiler. This may enable finer incremental compilation and compositional proofs; it does not mean libraries cannot implement isolation.","diagram":"- **Rust** → _Actix or Ractor_ → library actors\n- **Atto** → _language and compiler_ → native actors"},
   {"level":"Easy","prompt":"How does Microsoft Orleans compare with Atto's actor model?","correct":["Orleans provides virtual actors called grains on .NET","Orleans can activate grains on demand and supports configurable persistence","Atto targets language-native actors with private mutable heaps and compiler-managed guest reclamation"],"alternatives":["Every Orleans grain has a separate heap enforced by the C# type system"],"hint":"Compare language guarantees, library or runtime services, and what is actually enforced.","explanation":"Orleans offers location-transparent virtual actors, activation and persistence through a framework. Atto aims to integrate actor ownership and execution semantics into the language, with Theatre and Fabric providing platform services. Neither automatic activation nor persistence alone establishes heap isolation or recovery correctness.","diagram":"- **.NET application** → _Orleans framework_ → virtual grains\n- **Atto program** → _native actor semantics_ → actor ownership domain"},
   {"level":"Easy","prompt":"What do Pony and Atto have in common, and how do their memory-management designs differ?","correct":["Both make actors a fundamental language construct","Pony uses reference capabilities to constrain aliasing and message sharing","Pony uses actor-local garbage collection; Atto targets compiler-managed reclamation without tracing guest GC"],"alternatives":["Both execute multiple behaviors concurrently within each actor by default"],"hint":"Compare language guarantees, library or runtime services, and what is actually enforced.","explanation":"Pony is a genuine actor-native language, not a framework. Reference capabilities enable safe sharing and transfer; actor behaviors execute sequentially. Atto targets concurrent handlers by default with an explicit serial option and ownership-based reclamation. Both designs offer useful boundaries for reasoning, but their memory and execution contracts differ.","diagram":"- **Pony actor** → _reference capabilities and GC_ → safe actor state\n- **Atto actor** → _ownership and compiler cleanup_ → zero tracing guest GC target"},
