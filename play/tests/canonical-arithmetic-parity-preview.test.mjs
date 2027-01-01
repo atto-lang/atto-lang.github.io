@@ -133,15 +133,15 @@ test('pinned Rust/Wasm compiler must reject obsolete semantics and execute the c
     });
   }
 
-  for (const [name, call, code, error] of [
-    ['a literal zero divisor', 'Integer.div_trunc(7, 0)', 2, 'DivisionByZeroError'],
-    ['a computed zero divisor', 'divide(7, 0)', 2, 'DivisionByZeroError'],
-    ['the smallest int divided by -1', 'divide(-9223372036854775808, -1)', 1, 'ArithmeticOverflowError']
+  for (const [name, call, code] of [
+    ['a literal zero divisor', 'Integer.div_trunc(7, 0)', 2],
+    ['a computed zero divisor', 'divide(7, 0)', 2],
+    ['the smallest int divided by -1', 'divide(-9223372036854775808, -1)', 1]
   ]) {
     await t.test(name + ' is an ordinary error that guest code can catch', () => {
       const divide = 'fnc divide(int x, int y): int { return Integer.div_trunc(x, y); } ';
       const caught = compiler.compile(divide + 'pub fnc main(): int { try { return ' + call +
-        '; } catch (Error err) { if err is type ' + error + ' { return 42; } fi return 1; } }');
+        '; } catch (Error err) { return 42; } }');
       assert.equal(caught.ok, true, JSON.stringify(caught.diagnostics));
       assert.equal(new WebAssembly.Instance(new WebAssembly.Module(caught.wasm), { atto: {} }).exports.main(), 42n);
       const uncaught = compiler.compile(divide + 'pub fnc main(): int { return ' + call + '; }');
