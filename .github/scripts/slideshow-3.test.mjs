@@ -32,13 +32,14 @@ test('slides are numbered, labelled and match the footer', () => {
 });
 
 test('the agenda topics are present', () => {
-  for (const phrase of ['Happy New Year', 'alex@atto-lang.org', 'actors can only help', 'super state machines',
+  for (const phrase of ['Happy New Year', 'Gemini account', 'actors can only help', 'super state machines',
     'https://www.linkedin.com/company/atto-foundation/', 'gha-indie-worker', 'bretelle-co', 'cloudflared',
     'Spectre', 'href="/quiz/"', 'More things to work on']) assert.ok(html.includes(phrase), phrase);
 });
 
-test('the public page does not expose machine details', () => {
+test('the public page does not expose machine details or email addresses', () => {
   assert.doesNotMatch(html, /127\.0\.0\.1|localhost|\/Users\/|tunnel: |trycloudflare/i);
+  assert.doesNotMatch(html, /[\w.+-]+@[\w-]+\.\w/);
 });
 
 test('the page keeps the release security boundary', () => {
