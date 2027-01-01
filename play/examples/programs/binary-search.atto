@@ -1,7 +1,7 @@
 // Look at the middle of a sorted array and throw away the half that cannot match.
-// A missing value is an answer too, so the result is an Option.
 // Expect 4. Try replacing `find(years, 1995)` with `find(years, 1996)` to get -1.
 // Search • binary search
+// A missing value is an answer too, so the result is an Option.
 fnc find(Array<int> sorted, int wanted): Option<int> {
   let low = 0;
   let high = sorted.size;

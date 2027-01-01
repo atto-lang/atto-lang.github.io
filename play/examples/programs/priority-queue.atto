@@ -1,7 +1,7 @@
 // Always hand out the smallest item next, without keeping everything sorted.
-// The array is a tree: the children of position i are at 2i + 1 and 2i + 2.
 // Expect 3. Try replacing `[7, 3, 9, 4]` with `[7, 3, 9, 1]` to get 1.
 // Data structures • binary heap
+// The array is a tree: the children of position i are at 2i + 1 and 2i + 2.
 fnc swap(mut Array<int> heap, int a, int b): void {
   val held = heap[a];
   heap[a] = heap[b];

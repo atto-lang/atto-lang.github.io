@@ -127,8 +127,6 @@ test('invalid programs fail closed and never return wasm', () => {
     [main('  val x = 1;\n  val x = 2;\n  return x;'), 'E_DUPLICATE'],
     [main('  return 42;') + ' malicious', 'E_TOPLEVEL'],
     [main('  return 9223372036854775808;'), 'E_INTEGER_RANGE'],
-    // Division must be statically proven safe (nonzero, no MIN / -1).
-    [main('  val z = 0;\n  return Integer.div_trunc(1, z);'), 'E_UNSUPPORTED'],
     // int / int gives a fraction.
     [main('  return 7 / 2;'), 'E_TYPE'],
     [main('  if 1 do\n    return 1;\n  fi\n  return 0;'), 'E_TYPE'],

@@ -1,7 +1,7 @@
 // Answer many range totals without adding the range up each time.
-// total[i] holds the sum before position i, so a range is one subtraction.
 // Expect 19. Try replacing `between(totals, 2, 5)` with `between(totals, 0, 3)` to get 9.
 // Arrays • prefix sums
+// total[i] holds the sum before position i, so a range is one subtraction.
 fnc running_totals(Array<int> values): Array<int> {
   val totals = [0];
   for value in values do totals.add(totals[totals.size - 1] + value); done

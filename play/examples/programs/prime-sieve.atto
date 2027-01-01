@@ -1,7 +1,7 @@
 // Cross out every multiple of each prime. Whatever is left is prime.
-// One flag per number replaces a division test for every candidate.
 // Expect 25. Try replacing `primes_below(100)` with `primes_below(50)` to get 15.
 // Numbers • sieve of Eratosthenes
+// One flag per number replaces a division test for every candidate.
 fnc primes_below(int limit): int {
   val crossed_out = new Array<bool>();
   for (let n = 0; n < limit; n++) do crossed_out.add(n < 2); done
@@ -11,7 +11,7 @@ fnc primes_below(int limit): int {
     if crossed_out[n] do continue; fi
     set count <- count + 1;
     // Smaller multiples were crossed out by smaller primes.
-    for (let multiple = n * n; multiple < limit; multiple = multiple + n) do
+    for (let multiple = n * n; multiple < limit; set multiple <- multiple + n) do
       crossed_out[multiple] = true;
     done
   done

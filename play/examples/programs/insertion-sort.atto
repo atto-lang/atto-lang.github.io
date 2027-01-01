@@ -1,7 +1,7 @@
 // Take each card in turn and slide it left past the larger ones.
-// The function borrows the caller's array with `mut`, so nothing is copied.
 // Expect 1. Try replacing `hand[j - 1] > hand[j]` with `hand[j - 1] < hand[j]` to get 9.
 // Sorting • insertion sort
+// The function borrows the caller's array with `mut`, so nothing is copied.
 fnc sort(mut Array<int> hand): void {
   for (let i = 1; i < hand.size; i++) do
     let j = i;

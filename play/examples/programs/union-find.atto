@@ -1,7 +1,7 @@
 // Group things that are connected, directly or through others.
-// Every item points towards a leader. Two items with one leader are in one group.
 // Expect 3. Try replacing `join(borrow! leader, 0, 2)` with `join(borrow! leader, 2, 3)` to get 2.
 // Graphs • union-find
+// Every item points towards a leader. Two items with one leader are in one group.
 fnc find(mut Array<int> leader, int item): int {
   let at = item;
   while leader[at] != at do

@@ -1,7 +1,7 @@
 // Find two numbers with a given sum in a sorted array, in one pass.
-// Too small: move the left end up. Too large: move the right end down.
 // Expect 17. Try replacing `target = 26` with `target = 16` to get 9.
 // Arrays • two pointers
+// Too small: move the left end up. Too large: move the right end down.
 pub fnc main(): int {
   val prices = [2, 5, 7, 9, 15, 17, 30];
   val target = 26;

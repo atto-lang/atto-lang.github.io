@@ -1,7 +1,7 @@
 // Multiply two matrices stored row by row in flat arrays.
-// Row and column become one index: row * width + column.
 // Expect 50. Try replacing `[5, 6, 7, 8]` with `[1, 0, 0, 1]` to get 4.
 // Numbers • matrix multiplication
+// Row and column become one index: row * width + column.
 fnc multiply(Array<int> a, Array<int> b, int width): Array<int> {
   val product = new Array<int>();
   for (let row = 0; row < width; row++) do

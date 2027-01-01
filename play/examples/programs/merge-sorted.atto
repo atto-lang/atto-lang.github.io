@@ -1,7 +1,7 @@
 // Two sorted lists become one by always taking the smaller head.
-// The function reads both inputs and returns a new array that the caller owns.
 // Expect 7. Try replacing `[2, 3, 11]` with `[2, 3]` to get 6.
 // Sorting • merge two sorted arrays
+// The function reads both inputs and returns a new array that the caller owns.
 fnc merge(Array<int> left, Array<int> right): Array<int> {
   val merged = new Array<int>();
   let i = 0;

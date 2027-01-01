@@ -1,7 +1,7 @@
 // Shortest way through a maze. Visit all squares one step away, then two, and so on.
-// The first time a square is reached is also the shortest way to it.
 // Expect 11. Try replacing `1, 1, 1, 1, 0,` with `1, 1, 0, 0, 0,` to get 7.
 // Graphs • breadth-first search
+// The first time a square is reached is also the shortest way to it.
 fnc steps_to_exit(Array<int> walls, int width): int {
   val distance = new Array<int>();
   for wall in walls do distance.add(-1); done

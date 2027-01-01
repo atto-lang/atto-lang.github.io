@@ -1,7 +1,7 @@
 // Put tasks in an order where each one comes after everything it needs.
-// Start with tasks that need nothing. Finishing one may free others.
 // Expect 5. Try replacing `after = [1, 2, 3, 3, 4]` with `after = [1, 2, 3, 3, 0]` to get 1.
 // Graphs • topological sort
+// Start with tasks that need nothing. Finishing one may free others.
 fnc run_order(int jobs, Array<int> before, Array<int> after): Array<int> {
   val waiting_for = new Array<int>();
   for (let job = 0; job < jobs; job++) do waiting_for.add(0); done

@@ -1,7 +1,7 @@
 // Pick a pivot, move smaller values to its left, then sort both sides the same way.
-// Each call gets the same borrowed array and works on its own range of it.
 // Expect 40. Try replacing `values[i] < pivot` with `values[i] > pivot` to get 27.
 // Sorting • quicksort
+// Each call gets the same borrowed array and works on its own range of it.
 fnc swap(mut Array<int> values, int a, int b): void {
   val held = values[a];
   values[a] = values[b];
