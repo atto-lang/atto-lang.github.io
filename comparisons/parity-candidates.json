@@ -3,8 +3,8 @@
   "snapshot_date": "2026-12-31",
   "source": {
     "repository": "atto-lang/atto-lang.github.io",
-    "commit": "c4ed5d79b25cd86ec73c88ecd03a8db3184e3775",
-    "tree": "05a775e2350833fd271b0c3ad97e75d2d8e75e2d",
+    "commit": "0a5b581ec5b318eaacea069cb8a05bdde96a292c",
+    "tree": "3fc3823d0b935acdb82919ce63dce7c456b9fad4",
     "profile_blob": "a949bfb9c41d63e391f7f8aa574c00e449741056"
   },
   "browser_compiler": {
@@ -426,7 +426,7 @@
     {
       "name": "typed-actor-messaging",
       "path": "play/examples/preview/typed-actor-messaging.atto",
-      "blob": "144edf532c16fca9652bfabffcebc2fc7ac8d9b0",
+      "blob": "a20c9e3c564aa3feb462a8fa60b3d25040f2b32a",
       "return": "0",
       "stdout": "-40\n32\n212\n"
     },

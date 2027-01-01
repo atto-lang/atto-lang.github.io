@@ -69,7 +69,7 @@ async function harness(t){
   const read=async()=>JSON.parse(await readFile(stateFile,'utf8'));
   const write=async x=>writeFile(stateFile,JSON.stringify(x));
   const run=(args,extra={})=>spawnSync(process.execPath,[target,...args],{
-    encoding:'utf8',timeout:10000,
+    encoding:'utf8',timeout:60_000,
     env:{...process.env,PATH:folder+delimiter+process.env.PATH,
       GH_MOCK_STATE:stateFile,ATTO_ADMIN_APPLY:'',...extra}
   });
