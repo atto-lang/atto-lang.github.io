@@ -1410,7 +1410,7 @@
     "workflow_repository": "gha-indie-worker-test/atto-ci-public",
     "workflow_run": 53059924188,
     "workflow_job": 164302167357,
-    "compiler_sha256": "d6cbbe47ddd955df8a31f554623607ab8b3f23b9cbe17b8192f5fb510b749f7e",
+    "compiler_sha256": "3cf6f4c654b5454f21f49b5d765389b64bfd68d9bf112850cc6b79ea9877e4bd",
     "must_execute": [
       "singleton",
       "prototype",
