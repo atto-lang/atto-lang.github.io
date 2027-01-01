@@ -18,13 +18,13 @@ The browser verifies the published compiler bytes against `play/src/compiler-pin
 
 At runtime, **one disposable tenant Web Worker** hosts the tenant's actor execution boundary. Actor instances receive separate private `WebAssembly.Instance` objects, not a dedicated Web Worker per actor. These restrictions are part of the pinned guest-v2 host profile; they are not proof of hostile-tenant isolation across all native backends.
 
-APPROVAL_LINE Build it from the source commit with:
+The repository owner approved publishing this exact SHA-256 on 2026-12-31. Build it from the source commit with:
 
 ```sh
 CARGO_PROFILE_RELEASE_OPT_LEVEL=z cargo +1.85.1 rustc --locked --offline --release --lib --target wasm32-unknown-unknown -- -C link-arg=--max-memory=67108864
 ```
 
-The size setting matters: the default `opt-level=s` gives about 4.56 MB, over the 4 MiB release budget. Output and diagnostics were identical between the two settings for 1,931 `.atto` files. Two clean builds on macOS and one on Linux gave the same bytes. The [qualification run](https://github.com/gha-indie-worker-test/atto-ci-public/actions/runs/53059924188) built it on Linux and ran the Play catalog in Chromium.
+The size setting matters: the default `opt-level=s` gives about 4.56 MB, over the 4 MiB release budget. Output and diagnostics were identical between the two settings for 1,931 `.atto` files. Two builds on macOS, one of them from clean, and one on Linux gave the same bytes. The [qualification run](https://github.com/gha-indie-worker-test/atto-ci-public/actions/runs/53080904751) built it on Linux and ran the Play catalog in Chromium.
 
 What changed for Play users:
 
