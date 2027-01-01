@@ -1133,7 +1133,7 @@
       {
         "id": "interpreter",
         "path": "play/examples/patterns/interpreter.atto",
-        "blob": "d24f9c7d7666558872271f17c9e70ae7471a3372"
+        "blob": "b0eac45a314319ddc73b346758755ed2ec0a9824"
       },
       {
         "id": "iterator",
@@ -1163,7 +1163,7 @@
       {
         "id": "strategy",
         "path": "play/examples/patterns/strategy.atto",
-        "blob": "a3ba3060568a5921ac97996e922d42651786f354"
+        "blob": "865111e4d9686fcb56eb92c2d5380a88e6cbfb42"
       },
       {
         "id": "template-method",
@@ -1243,7 +1243,7 @@
       {
         "id": "unfold",
         "path": "play/examples/patterns/unfold.atto",
-        "blob": "d5a9f96c67728a91049a26b3dcaf33d663790248"
+        "blob": "dfa16af63c63a19d7caf2e983f6d71afa04edf17"
       },
       {
         "id": "memoization",
@@ -1288,7 +1288,7 @@
       {
         "id": "data-pipeline",
         "path": "play/examples/patterns/data-pipeline.atto",
-        "blob": "560e9250d47a4a04cf890179dddc165dda5b49da"
+        "blob": "1ce0df136aa04cc94f2160871fa641976d9994f4"
       },
       {
         "id": "spectator",
@@ -1348,7 +1348,7 @@
       {
         "id": "cqrs",
         "path": "play/examples/patterns/cqrs.atto",
-        "blob": "00fba0129486d89a79a3e8351603c9276cc13636"
+        "blob": "dc059c71c87709d1d2c5eaca954e8f01d6c4ada1"
       },
       {
         "id": "event-sourcing",
