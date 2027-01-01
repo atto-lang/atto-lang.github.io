@@ -9,7 +9,7 @@ end
 define class Percent implements Discount as
   final int percent;
   constructor(int percent) { self.percent = percent; }
-  pub price(int cents): int { return cents - cents * self.percent / 100; }
+  pub price(int cents): int { return cents - Integer.div_trunc(cents * self.percent, 100); }
 end
 define class Voucher implements Discount as
   final int value;

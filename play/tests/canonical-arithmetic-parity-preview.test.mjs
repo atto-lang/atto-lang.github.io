@@ -28,8 +28,8 @@ test('checked division runs with a proven divisor in both editor APIs', async ()
   assert.equal(html.split('value="preview/' + key + '"').length - 1, 1);
   assert.equal(release.split("'examples/preview/" + key + ".atto'").length - 1, 1);
   assert.match(source, /^\/\/ LANGUAGE PREVIEW — compiles and runs/);
-  assert.match(source, /return numerator \/ 2;/);
-  assert.match(source, /return \(numerator \+ 1\) \/ 2;/);
+  assert.match(source, /return Integer\.div_trunc\(numerator, 2\);/);
+  assert.match(source, /return Integer\.div_trunc\(numerator \+ 1, 2\);/);
   assert.match(source, /val positive: int = half\(5\)/);
   assert.match(source, /val negative: int = half\(-5\)/);
   const compiler = await createCompiler(await readFile(new URL('public/atto_compiler.wasm', root)));

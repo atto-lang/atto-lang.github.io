@@ -23,7 +23,7 @@ define class Triangle extends Shape as
     self.base = base;
     self.height = height;
   }
-  pub override area(): int { return self.base * self.height / 2; }
+  pub override area(): int { return Integer.div_trunc(self.base * self.height, 2); }
 end
 
 pub fnc main(): int {

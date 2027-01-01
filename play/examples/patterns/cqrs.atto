@@ -16,7 +16,7 @@ fnc book(int taken, int seats): int {
 }
 
 // Queries
-fnc occupancy(int taken): int { return taken * 100 / 20; }
+fnc occupancy(int taken): int { return Integer.div_trunc(taken * 100, 20); }
 fnc notice(int taken): string {
   if taken eq capacity() do return "sold out"; fi
   if occupancy(taken) >= 80 do return "almost full"; fi

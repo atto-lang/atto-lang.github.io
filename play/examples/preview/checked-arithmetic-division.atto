@@ -5,11 +5,11 @@
 // The browser compiler rejects an unproved divisor until it can deliver
 // both ordinary errors. Check each intermediate result in signed i64.
 fnc half(int numerator): int {
-  return numerator / 2;
+  return Integer.div_trunc(numerator, 2);
 }
 
 fnc increment_then_half(int numerator): int {
-  return (numerator + 1) / 2;
+  return Integer.div_trunc(numerator + 1, 2);
 }
 
 pub fnc main(): int {
