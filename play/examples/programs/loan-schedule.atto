@@ -8,7 +8,7 @@ pub fnc main(): int {
   let interest_paid = 0;
   while balance > 0 && months < 60 do
     // One percent a month, rounded to the nearest cent.
-    val interest = (balance + 50) / 100;
+    val interest = Integer.div_trunc(balance + 50, 100);
     set interest_paid <- interest_paid + interest;
     set balance <- balance + interest - payment;
     set months <- months + 1;

@@ -5,7 +5,7 @@
 fnc int <- blocks(int minutes)
 begin
   guard minutes > 0 { return 0; }
-  return 1 + (minutes - 1) / 15;
+  return 1 + Integer.div_trunc(minutes - 1, 15);
 end
 
 pub fnc main(): int {

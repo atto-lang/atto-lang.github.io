@@ -13,7 +13,7 @@ fnc luhn_remainder(int number): int {
     fi
     set sum <- sum + digit;
     set double_it <- !double_it;
-    set left <- left / 10;
+    set left <- Integer.div_trunc(left, 10);
   done
   return Integer.mod(sum, 10);
 }

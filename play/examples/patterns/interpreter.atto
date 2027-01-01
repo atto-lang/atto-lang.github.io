@@ -58,7 +58,7 @@ fnc show(int node): string {
 
 fnc divide(int total, int people): int {
   if people <= 0 do return -1; fi
-  return total / people;
+  return Integer.div_trunc(total, people);
 }
 
 fnc evaluate(int node, int people): int {
