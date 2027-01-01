@@ -8,7 +8,7 @@ description: "How atto deploy ships one actor into running processes: what Erlan
 # Rapid Deployment Through Hot-Swappable Actors
 
 **Technical Papers · Paper 69 · Version 0.12 · 1 January 2027**  
-**Status:** Partly implemented. `atto deploy` can load, ramp, promote and roll back an actor version in running programs compiled by the LLVM, Cranelift, Java or .NET backend, on one machine or several, by hand or as an automatic canary. A promoted version can survive a restart on all four. Signed artifacts and durable receipts are not implemented yet. See [Implementation status](#implementation-status-january-2027). The prior-art sections describe other systems as documented by their maintainers.
+**Status:** Partly implemented. `atto deploy` can load, ramp, promote and roll back an actor version in running programs compiled by the LLVM, Cranelift, Java or .NET backend, on one machine or several, by hand or as an automatic canary. A promoted version can survive a restart on all four, and all four can refuse versions that no trusted key signed. Durable receipts are not implemented yet. See [Implementation status](#implementation-status-january-2027). The prior-art sections describe other systems as documented by their maintainers.
 
 ## Summary
 
@@ -95,12 +95,15 @@ A promoted version survives a restart if the host gives the endpoint a private d
 - **Ordinary releases win.** A record made on another base build is deleted, so a normal release replaces earlier deploys.
 - **No silent loss.** If the record cannot be written, the promote still happens, but its reply shows that a restart would run something else.
 
-Tests on all of them kill real processes and restart them. On LLVM and .NET, `atto-deploy-crash` also works out every state that a crash or a power cut could leave in the directory, and starts the real program on each (atto-deploy.rs #22, llvm #2874, net #1458). No promoted version was lost. This relies on the disk keeping what it reports as flushed. Java has not been checked for power loss.
+Tests on all of them kill real processes and restart them. On LLVM, .NET and Java, `atto-deploy-crash` also works out every state that a crash or a power cut could leave in the directory, and starts the real program on each (atto-deploy.rs #22, llvm #2874, net #1458, java #4321). No promoted version was lost. This relies on the disk keeping what it reports as flushed.
+
+A process can also be started with a file of trusted public keys (llvm #2908, cranelift #1356, net #1481, java #4321). It then loads only images that one of those keys signed. The signature is ECDSA on P-256. It covers the image's SHA-256 and the actor type, so an image signed for one actor type cannot be deployed to another. `atto deploy stage --sign-with deploy.pem` signs while staging, or a build machine signs with `atto deploy sign` (atto-deploy.rs #26). The store keeps the signature, and the next start checks it again.
+
+Two limits remain. Only staging needs a key, so anyone who can reach the control socket can still move traffic, promote or roll back staged versions. And an old signed image stays valid while its key is trusted.
 
 Not implemented yet:
 
-- The command form in Section 1, which works out which actors a change affects and signs the result. Today the operator names the actor type and its source file or image.
-- Signed images. The SHA-256 shows that a process loaded the intended bytes, not who built them.
+- The command form in Section 1, which works out which actors a change affects. Today the operator names the actor type and its source file or image.
 - Receipts that survive a restart. Actor state survives only for saved actors.
 - `--source` for Java and .NET programs.
 - Java Native Image for actors. Tenants can be deployed to in Graal isolates (graal #77).
