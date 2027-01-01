@@ -22,16 +22,20 @@ pub fnc main(): int {
   ];
 
   let total = 0;
+  let empty = 0;
   for (let start = 0; start < track.length; set start <- start + lanes) {
     let sum = 0;
     let used = 0;
     for (let lane = 0; lane < lanes; lane++) {
       val i = start + lane;
-      // The last block has empty lanes. They are not samples.
+      // The last block has empty lanes. They are in memory but are not samples,
+      // and using one as an index would stop the program. Check the length first.
       if i < track.length do
         track[i].mixed = track[i].left * gain + track[i].right;
         set sum <- sum + track.columns.mixed[i];
         set used <- used + 1;
+      else
+        set empty <- empty + 1;
       fi
     }
     stdio.print("block of ");
@@ -40,12 +44,7 @@ pub fnc main(): int {
     stdio.println(sum);
     set total <- total + sum;
   }
-
-  // An empty lane exists in memory, but reading it is an error.
-  try {
-    stdio.println(track[track.length].mixed);
-  } catch (Error err) {
-    stdio.println(err.message);
-  }
+  stdio.print("empty lanes skipped: ");
+  stdio.println(empty);
   return total;
 }
