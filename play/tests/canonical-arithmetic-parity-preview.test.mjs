@@ -34,14 +34,13 @@ test('checked division runs with a proven divisor in both editor APIs', async ()
   assert.match(source, /val negative: int = half\(-5\)/);
   const compiler = await createCompiler(await readFile(new URL('public/atto_compiler.wasm', root)));
   for (const compile of [s => compiler.compile(s), s => compiler.compileProject([['main.atto', s]])]) {
-    // Even safe call sites cannot stand in for a proof about a general divisor.
-    for (const expr of ['numerator', '(numerator + 1)']) {
-      const unsafe = 'fnc quotient(int numerator, int denominator): int { return Integer.div_trunc(' + expr +
+    // A divisor that is only known at run time is checked at run time.
+    for (const [expr, expected] of [['numerator', -2n], ['(numerator + 2)', -1n]]) {
+      const general = 'fnc quotient(int numerator, int denominator): int { return Integer.div_trunc(' + expr +
         ', denominator); } pub fnc main(): int { return quotient(-5, 2); }';
-      const result = compile(unsafe);
-      assert.equal(result.ok, false);
-      assert.equal(Object.hasOwn(result, 'wasm'), false);
-      assert.match(result.diagnostics[0].message, /^E_UNSUPPORTED: checked integer division/);
+      const result = compile(general);
+      assert.equal(result.ok, true, JSON.stringify(result.diagnostics));
+      assert.equal(new WebAssembly.Instance(new WebAssembly.Module(result.wasm)).exports.main(), expected);
     }
     const guest = compile(source);
     assert.equal(guest.ok, true, JSON.stringify(guest.diagnostics));
@@ -78,15 +77,9 @@ test('pinned Rust/Wasm compiler must reject obsolete semantics and execute the c
   // second, potentially dangerous masked-shift or integer-division bug.
   const forbidden = [
     // int / int gives a fraction, so it is not an int. Whole-number division
-    // is Integer.div_trunc, which needs a divisor proven safe in this profile.
+    // is Integer.div_trunc.
     ['a quotient with a fraction is not an int',
       'pub fnc main(): int { return 7 / 2; }'],
-    ['literal zero divisor must fail closed in this pinned profile',
-      'pub fnc main(): int { return Integer.div_trunc(7, 0); }'],
-    ['literal signed division overflow must fail closed in this pinned profile',
-      'pub fnc main(): int { return Integer.div_trunc(-9223372036854775808, -1); }'],
-    ['unproved divisor must fail closed in this pinned profile',
-      'fnc divide(int x, int y): int { return Integer.div_trunc(x, y); } pub fnc main(): int { return divide(7, 0); }'],
     ['single infix caret is not integer XOR',
       'pub fnc main(): int { return 12 ^ 10; }'],
     ['shift count 64 must not silently become count 0',
@@ -137,6 +130,25 @@ test('pinned Rust/Wasm compiler must reject obsolete semantics and execute the c
       assert.equal(instance.exports.main(), expected, name + ': actual guest return');
       assert.equal(instance.exports.panic_code?.value ?? 0, 0,
         name + ': guest must not panic on valid source');
+    });
+  }
+
+  for (const [name, call, code] of [
+    ['a literal zero divisor', 'Integer.div_trunc(7, 0)', 2],
+    ['a computed zero divisor', 'divide(7, 0)', 2],
+    ['the smallest int divided by -1', 'divide(-9223372036854775808, -1)', 1]
+  ]) {
+    await t.test(name + ' is an ordinary error that guest code can catch', () => {
+      const divide = 'fnc divide(int x, int y): int { return Integer.div_trunc(x, y); } ';
+      const caught = compiler.compile(divide + 'pub fnc main(): int { try { return ' + call +
+        '; } catch (Error err) { return 42; } }');
+      assert.equal(caught.ok, true, JSON.stringify(caught.diagnostics));
+      assert.equal(new WebAssembly.Instance(new WebAssembly.Module(caught.wasm), { atto: {} }).exports.main(), 42n);
+      const uncaught = compiler.compile(divide + 'pub fnc main(): int { return ' + call + '; }');
+      assert.equal(uncaught.ok, true, JSON.stringify(uncaught.diagnostics));
+      const instance = new WebAssembly.Instance(new WebAssembly.Module(uncaught.wasm), { atto: {} });
+      assert.throws(() => instance.exports.main(), WebAssembly.RuntimeError);
+      assert.equal(instance.exports.panic_code.value, code);
     });
   }
 

@@ -1,5 +1,5 @@
 // SYNTAX PREVIEW — NOT browser-lowered; inline literal guest execution is not certified.
-// A nonempty uncontextualized [1,2] is a List; an Array<T> expected type selects Array.
+// [1, 2] is an Array literal; a List<T> expected type selects List.
 // {name: value} and (name=value) are Records with statically named fields.
 // {"name": value} and {"name" => value} are Maps with string keys.
 // See atto-spec #69, #116, #128, #130, #133, #136.

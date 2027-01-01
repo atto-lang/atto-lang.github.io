@@ -1,0 +1,21 @@
+// Answer many range totals without adding the range up each time.
+// Expect 19. Try replacing `between(totals, 2, 5)` with `between(totals, 0, 3)` to get 9.
+// Arrays • prefix sums
+// total[i] holds the sum before position i, so a range is one subtraction.
+fnc running_totals(Array<int> values): Array<int> {
+  val totals = [0];
+  for value in values do totals.add(totals[totals.size - 1] + value); done
+  return totals;
+}
+
+/// Sum of the values from `first` up to, but not including, `past`.
+fnc between(Array<int> totals, int first, int past): int {
+  return totals[past] - totals[first];
+}
+
+pub fnc main(): int {
+  val visitors_per_hour = [3, 1, 5, 8, 6, 2];
+  val totals = running_totals(visitors_per_hour);
+  stdio.println(between(totals, 0, visitors_per_hour.size));
+  return between(totals, 2, 5);
+}

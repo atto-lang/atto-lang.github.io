@@ -1,0 +1,23 @@
+// Fewest coins for an amount. Taking the largest coin first is not always best.
+// Expect 2. Try replacing `[1, 5, 6, 9]` with `[1, 5, 9]` to get 3.
+// Dynamic programming • coin change
+// Solve every smaller amount once, and build each answer from those before it.
+fnc fewest(Array<int> coins, int amount): int {
+  val best = [0];
+  for (let target = 1; target <= amount; target++) do
+    // More coins than any real answer can need.
+    let fewest_here = amount + 1;
+    for coin in coins do
+      if coin <= target && best[target - coin] + 1 < fewest_here do
+        set fewest_here <- best[target - coin] + 1;
+      fi
+    done
+    best.add(fewest_here);
+  done
+  return best[amount];
+}
+
+pub fnc main(): int {
+  // 11 is 6 + 5. Starting with the 9 would need three coins.
+  return fewest([1, 5, 6, 9], 11);
+}

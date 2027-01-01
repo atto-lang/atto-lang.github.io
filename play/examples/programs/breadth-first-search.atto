@@ -1,0 +1,38 @@
+// Shortest way through a maze. Visit all squares one step away, then two, and so on.
+// Expect 11. Try replacing `1, 1, 1, 1, 0,` with `1, 1, 0, 0, 0,` to get 7.
+// Graphs • breadth-first search
+// The first time a square is reached is also the shortest way to it.
+fnc steps_to_exit(Array<int> walls, int width): int {
+  val distance = new Array<int>();
+  for wall in walls do distance.add(-1); done
+
+  // The array is a queue: new squares go on the end, and `head` moves along it.
+  val queue = [0];
+  distance[0] = 0;
+  for (let head = 0; head < queue.size; head++) do
+    val at = queue[head];
+    val column = Integer.rem(at, width);
+    for step in [1, -1, width, -width] do
+      val next = at + step;
+      if next < 0 || next >= walls.size do continue; fi
+      // A step sideways must not wrap around to another row.
+      if step == 1 && column == width - 1 do continue; fi
+      if step == -1 && column == 0 do continue; fi
+      if walls[next] == 1 || distance[next] >= 0 do continue; fi
+      distance[next] = distance[at] + 1;
+      queue.add(next);
+    done
+  done
+  return distance[walls.size - 1];
+}
+
+pub fnc main(): int {
+  // 1 is a wall. Start at the top left and leave at the bottom right.
+  val maze = [
+    0, 1, 0, 0, 0,
+    0, 1, 0, 1, 0,
+    0, 0, 0, 1, 0,
+    1, 1, 1, 1, 0,
+  ];
+  return steps_to_exit(maze, 5);
+}

@@ -1,0 +1,22 @@
+// Take each card in turn and slide it left past the larger ones.
+// Expect 1. Try replacing `hand[j - 1] > hand[j]` with `hand[j - 1] < hand[j]` to get 9.
+// Sorting • insertion sort
+// The function borrows the caller's array with `mut`, so nothing is copied.
+fnc sort(mut Array<int> hand): void {
+  for (let i = 1; i < hand.size; i++) do
+    let j = i;
+    while j > 0 && hand[j - 1] > hand[j] do
+      val card = hand[j];
+      hand[j] = hand[j - 1];
+      hand[j - 1] = card;
+      set j <- j - 1;
+    done
+  done
+}
+
+pub fnc main(): int {
+  val hand = [5, 2, 9, 1, 2];
+  sort(borrow! hand);
+  for card in hand do stdio.println(card); done
+  return hand[0];
+}

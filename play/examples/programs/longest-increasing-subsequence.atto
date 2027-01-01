@@ -1,0 +1,23 @@
+// Longest subsequence that keeps rising, allowing gaps between its members.
+// Expect 4. Try replacing `101, 18` with `101, 180` to get 5.
+// Dynamic programming • longest increasing subsequence
+// tails[n] is the smallest value that can end a rising sequence of length n + 1.
+fnc longest_rising(Array<int> values): int {
+  val tails = new Array<int>();
+  for value in values do
+    // First tail that is not smaller than the value.
+    let low = 0;
+    let high = tails.size;
+    while low < high do
+      val middle = low + Integer.div_trunc(high - low, 2);
+      if tails[middle] < value do set low <- middle + 1; else set high <- middle; fi
+    done
+    if low == tails.size do tails.add(value); else tails[low] = value; fi
+  done
+  return tails.size;
+}
+
+pub fnc main(): int {
+  // 2, 3, 7, 101 is one of the longest.
+  return longest_rising([10, 9, 2, 5, 3, 7, 101, 18]);
+}

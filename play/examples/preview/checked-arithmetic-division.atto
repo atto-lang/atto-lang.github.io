@@ -1,9 +1,8 @@
 // LANGUAGE PREVIEW — compiles and runs in this browser playground.
 // Runs on the pinned Rust/Wasm compiler; Java/LLVM parity is not claimed.
 // See atto-spec/language/cross-backend-semantics-reconciliation-v1.md.
-// A divisor of two rules out both zero and signed minimum divided by -1.
-// The browser compiler rejects an unproved divisor until it can deliver
-// both ordinary errors. Check each intermediate result in signed i64.
+// Dividing by zero throws DivisionByZeroError, and the smallest int divided
+// by -1 throws ArithmeticOverflowError. Both are ordinary errors that catch handles.
 fnc half(int numerator): int {
   return Integer.div_trunc(numerator, 2);
 }
@@ -12,7 +11,17 @@ fnc increment_then_half(int numerator): int {
   return Integer.div_trunc(numerator + 1, 2);
 }
 
+/// Share of each person, or 0 when there is nobody to share with.
+fnc share_of(int total, int people): int {
+  try {
+    return Integer.div_trunc(total, people);
+  } catch (Error err) {
+    return 0;
+  }
+}
+
 pub fnc main(): int {
+  if share_of(85, 2) neq 42 || share_of(85, 0) neq 0 do return 2; fi
   // Both quotients truncate toward zero.
   val positive: int = half(5);
   val negative: int = half(-5);
@@ -33,4 +42,3 @@ pub fnc main(): int {
 // INVALID: val whole: int = 5 / 2; // a fraction is not an int.
 // INVALID: return 12 ^ 10; // ^ is return, NEVER infix XOR.
 // INVALID: 8 << 2; // << is typed channel/stream I/O, not shift.
-// Profiles lacking both typed division error paths must reject unproved inputs.

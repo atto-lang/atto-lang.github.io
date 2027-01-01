@@ -1,0 +1,19 @@
+// Find two numbers with a given sum in a sorted array, in one pass.
+// Expect 17. Try replacing `target = 26` with `target = 16` to get 9.
+// Arrays • two pointers
+// Too small: move the left end up. Too large: move the right end down.
+pub fnc main(): int {
+  val prices = [2, 5, 7, 9, 15, 17, 30];
+  val target = 26;
+  let left = 0;
+  let right = prices.size - 1;
+  while left < right do
+    val sum = prices[left] + prices[right];
+    if sum == target do
+      stdio.println(prices[left]);
+      return prices[right];
+    fi
+    if sum < target do set left <- left + 1; else set right <- right - 1; fi
+  done
+  return 0;
+}

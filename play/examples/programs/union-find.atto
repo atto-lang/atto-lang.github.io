@@ -1,0 +1,34 @@
+// Group things that are connected, directly or through others.
+// Expect 3. Try replacing `join(borrow! leader, 0, 2)` with `join(borrow! leader, 2, 3)` to get 2.
+// Graphs • union-find
+// Every item points towards a leader. Two items with one leader are in one group.
+fnc find(mut Array<int> leader, int item): int {
+  let at = item;
+  while leader[at] != at do
+    // Skip a step for the next search that comes this way.
+    leader[at] = leader[leader[at]];
+    set at <- leader[at];
+  done
+  return at;
+}
+
+fnc join(mut Array<int> leader, int a, int b): void {
+  val old_leader = find(borrow! leader, a);
+  val new_leader = find(borrow! leader, b);
+  leader[old_leader] = new_leader;
+}
+
+pub fnc main(): int {
+  // Six computers, each alone at first.
+  val leader = [0, 1, 2, 3, 4, 5];
+  join(borrow! leader, 0, 1);
+  join(borrow! leader, 1, 2);
+  join(borrow! leader, 0, 2);
+  join(borrow! leader, 4, 5);
+
+  let groups = 0;
+  for (let item = 0; item < leader.size; item++) do
+    if leader[item] == item do set groups <- groups + 1; fi
+  done
+  return groups;
+}

@@ -127,8 +127,6 @@ test('invalid programs fail closed and never return wasm', () => {
     [main('  val x = 1;\n  val x = 2;\n  return x;'), 'E_DUPLICATE'],
     [main('  return 42;') + ' malicious', 'E_TOPLEVEL'],
     [main('  return 9223372036854775808;'), 'E_INTEGER_RANGE'],
-    // Division must be statically proven safe (nonzero, no MIN / -1).
-    [main('  val z = 0;\n  return Integer.div_trunc(1, z);'), 'E_UNSUPPORTED'],
     // int / int gives a fraction.
     [main('  return 7 / 2;'), 'E_TYPE'],
     [main('  if 1 do\n    return 1;\n  fi\n  return 0;'), 'E_TYPE'],
@@ -195,6 +193,9 @@ test('documented compiler panic codes 4-6 are language panics, but unknown traps
   assert.equal(describePanic(instance(4), unreachable), 'E_PANIC: invalid generator handle/state');
   assert.equal(describePanic(instance(5), unreachable), 'E_PANIC: generator dispatch budget exhausted');
   assert.equal(describePanic(instance(6), unreachable), 'E_PANIC: stack exhausted (recursion too deep)');
+  assert.equal(describePanic(instance(8), unreachable), 'E_PANIC: shift distance outside 0 to 63');
+  assert.equal(describePanic(instance(9), unreachable), 'E_PANIC: an expected value was missing');
+  assert.equal(describePanic(instance(10), unreachable), 'E_PANIC: array index out of range');
   assert.equal(describePanic(instance(0), unreachable), 'E_RUNTIME: unreachable',
     'raw unreachable without an ABI panic code must never be misclassified as stack exhaustion');
   assert.equal(describePanic(instance(99), unreachable), 'E_RUNTIME: unreachable',

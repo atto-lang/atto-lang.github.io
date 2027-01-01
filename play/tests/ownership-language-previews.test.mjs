@@ -48,8 +48,8 @@ const required = {
   ],
   "freeze-share": [
     "freeze! take!",
-    "share! frozen",
-    "share! shared",
+    "share! gives Shared<T>",
+    "return frozen;",
     "immutable",
     "alias",
     "tenant"

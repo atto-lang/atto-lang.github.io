@@ -31,7 +31,7 @@ Shared execution/evidence owners: [atto-platform-conformance #235](https://githu
 
 The public vendor receipt `play/public/atto_compiler.receipt.json` pins the shipped **Rust-authored Wasm compiler**, not the latest unmerged Rust source. An example is only classified `exec` if the exact pinned binary compiles the exact checked-in source and its actual guest Wasm output matches the oracle. All new canonical contract examples remain `preview-only` (syntax + expected target semantics) until a reviewed rebuild, source/tree/artifact SHA validation, native/wasm32 compiler parity and actual browser guest test evidence.
 
-The canonical regression test requires real guest results of `Integer.div_trunc` (including signs, signed minimum and values beyond binary64 precision), and rejects obsolete infix caret, Boolean double caret and invalid shift counts. The pinned profile has no qualified typed division error channel: literal zero, MIN/-1 and unproved divisor cases must reject without an artifact. Do not publish a compiler that silently wraps, returns a value on an unsafe division, or mistakes an ordinary error for a terminal trap. A later typed-error-capable profile needs independent guest error-identity tests.
+The canonical regression test requires real guest results of `Integer.div_trunc` (including signs, signed minimum and values beyond binary64 precision), and rejects obsolete infix caret, Boolean double caret and invalid shift counts. A zero divisor and the smallest int divided by -1 are ordinary errors: the test catches each one, and checks that an uncaught one stops the program with its own code. Do not publish a compiler that silently wraps or returns a value on an unsafe division.
 
 **Approval and CI:** Source-organization Actions jobs have often failed before steps. An unexecuted job is `NOT_EXECUTED`. Cross-org private-source transfer requires the exact reviewed allowlist; do not reuse stale carrier URLs as authorization. All linked implementation PRs remain distinct and unmerged pending their own exact-head compiler and guest runs.
 
@@ -39,6 +39,6 @@ The canonical regression test requires real guest results of `Integer.div_trunc`
 
 The existing function-pipeline preview remains byte-identical to preserve historical receipts. The new independent guest tests exercise direct and nested named calls, eager evaluation and checked overflow using fresh inline sources. No new execution receipt is claimed until exact-head CI runs. The compiler binary and receipt pins remain unchanged.
 
-The canonical admission tests are intentional release gates; a safe `Integer.div_trunc` must execute with the specified integer result, and unqualified unsafe division must fail closed. The actual pinned compiler may fail these gates until replaced. Do not promote the syntax-only example or change historical evidence to match unexecuted sources.
+The canonical admission tests are intentional release gates; a safe `Integer.div_trunc` must execute with the specified integer result, and an unsafe division must throw. The actual pinned compiler may fail these gates until replaced. Do not promote the syntax-only example or change historical evidence to match unexecuted sources.
 
 Historical linked PR references above are research leads, not a current status inventory.
