@@ -95,7 +95,7 @@ A promoted version survives a restart if the host gives the endpoint a private d
 - **Ordinary releases win.** A record made on another base build is deleted, so a normal release replaces earlier deploys.
 - **No silent loss.** If the record cannot be written, the promote still happens, but its reply shows that a restart would run something else.
 
-Tests on all of them kill real processes and restart them. On LLVM and .NET, `atto-deploy-crash` also works out every state that a crash or a power cut could leave in the directory, and starts the real program on each (atto-deploy.rs #22, llvm #2874, net #1458). No promoted version was lost. This relies on the disk keeping what it reports as flushed. Java has not been checked for power loss.
+Tests on all of them kill real processes and restart them. On LLVM, .NET and Java, `atto-deploy-crash` also works out every state that a crash or a power cut could leave in the directory, and starts the real program on each (atto-deploy.rs #22, llvm #2874, net #1458, java #4321). No promoted version was lost. This relies on the disk keeping what it reports as flushed.
 
 A process can also be started with a file of trusted public keys (llvm #2908, cranelift #1356, net #1481, java #4321). It then loads only images that one of those keys signed. The signature is ECDSA on P-256. It covers the image's SHA-256 and the actor type, so an image signed for one actor type cannot be deployed to another. `atto deploy stage --sign-with deploy.pem` signs while staging, or a build machine signs with `atto deploy sign` (atto-deploy.rs #26). The store keeps the signature, and the next start checks it again.
 
