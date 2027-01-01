@@ -268,10 +268,16 @@ export async function auditLivePlayground({
     throw new Error('NOT_CERTIFIED: invalid manifest size');
   const manifest = JSON.parse(manifestBytes.toString('utf8'));
   if (!manifest || manifest.schema !== 1 ||
-      manifest.source_commit !== expectedCommit ||
-      manifest.compiler_sha256 !== approvedCompilerSha256 ||
       !manifest.assets || typeof manifest.assets !== 'object' || Array.isArray(manifest.assets))
-    throw new Error('NOT_CERTIFIED: incorrect/unsigned release claims');
+    throw new Error('NOT_CERTIFIED: incorrect/unsigned release claims: unknown manifest shape');
+  // Say which claim is wrong: a different commit and a different compiler have
+  // different causes. Print what the site says only if it is a plain digest.
+  for (const [claim, actual, expected] of [
+    ['source_commit', manifest.source_commit, expectedCommit],
+    ['compiler_sha256', manifest.compiler_sha256, approvedCompilerSha256]
+  ]) if (actual !== expected)
+    throw new Error('NOT_CERTIFIED: incorrect/unsigned release claims: ' + claim + ' is ' +
+      (hex(actual, expected.length) ? actual : 'malformed') + ', expected ' + expected);
   const assetNames = [...ASSETS.map(name => 'play/' + name), ...PUBLICATION_ASSETS].sort();
   if (JSON.stringify(Object.keys(manifest.assets).sort()) !== JSON.stringify(assetNames))
     throw new Error('NOT_CERTIFIED: missing or unexpected released files');
