@@ -20,7 +20,7 @@ export const PUBLISHED = new Set([
 // Hand-written HTML in this repository. Blog posts and whitepapers are Markdown
 // that Jekyll renders at release time, so they cannot be served from source.
 export const PAGES = ['/', '/play/', '/play/create/', '/play/showcase/', '/atto-the-pl/',
-  '/comparisons/', '/contributing/', '/deck/', '/slideshow/', '/slideshow-2/',
+  '/comparisons/', '/contributing/', '/deck/', '/slideshow/', '/slideshow-2/', '/slideshow-3/',
   '/quiz/', '/survey/', '/logos/'];
 
 export async function startSite() {

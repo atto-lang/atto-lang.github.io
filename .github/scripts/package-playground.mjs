@@ -566,6 +566,9 @@ export const PUBLICATION_ASSETS = Object.freeze([
   'slideshow-2/index.html',
   'slideshow-2/slideshow.css',
   'slideshow-2/slideshow.js',
+  'slideshow-3/index.html',
+  'slideshow-3/slideshow.css',
+  'slideshow-3/slideshow.js',
   'quiz/index.html',
   'quiz/quiz.css',
   'quiz/quiz.js',
@@ -909,6 +912,11 @@ export async function packagePlayground({
         if (inspected.split(trustedTag).length !== 2) throw new Error('Missing or duplicate slideshow-2 entry script');
         validationHtml = inspected.replace(trustedTag, '');
       }
+      if (name === 'slideshow-3/index.html') {
+        const trustedTag = '<script src="./slideshow.js" defer></script>';
+        if (inspected.split(trustedTag).length !== 2) throw new Error('Missing or duplicate slideshow-3 entry script');
+        validationHtml = inspected.replace(trustedTag, '');
+      }
       if (name === 'quiz/index.html') {
         const trustedTag = '<script defer src="quiz.js"></script>';
         if (inspected.split(trustedTag).length !== 2) throw new Error('Missing or duplicate quiz entry script');
@@ -943,7 +951,7 @@ export async function packagePlayground({
       if (/@import\b|url\s*\(/i.test(content)) throw new Error('External CSS dependency is forbidden: ' + name);
     } else if (name.endsWith('.js')) {
       // Restrict executable website JS to this audited, small, offline-only file.
-      if (!['deck/deck.js','slideshow/slideshow.js','slideshow-2/slideshow.js','survey/survey.js','assets/contributing-search.js','quiz/quiz.js'].includes(name) || bytes.length > (name === 'quiz/quiz.js' ? 288 * 1024 : 16384) ||
+      if (!['deck/deck.js','slideshow/slideshow.js','slideshow-2/slideshow.js','slideshow-3/slideshow.js','survey/survey.js','assets/contributing-search.js','quiz/quiz.js'].includes(name) || bytes.length > (name === 'quiz/quiz.js' ? 288 * 1024 : 16384) ||
           /\b(?:eval|Function)\s*\(|document\.write\s*\(|\.innerHTML\s*=|\bfetch\s*\(|XMLHttpRequest|WebSocket|\bimport\s*\(/.test(content)) {
         throw new Error('Unsafe publication script: ' + name);
       }
