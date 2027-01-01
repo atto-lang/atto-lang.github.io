@@ -8,7 +8,7 @@ define enum Phase as
   Closed
 end
 
-fnc waitMinutes(Phase phase, int trucks): int {
+fnc wait_minutes(Phase phase, int trucks): int {
   match phase over
     on Phase.Empty -> { return 0; }
     on Phase.Loading -> { return trucks * 5; }
@@ -17,6 +17,6 @@ fnc waitMinutes(Phase phase, int trucks): int {
 }
 
 pub fnc main(): int {
-  guard waitMinutes(Phase.Empty, 0) eq 0 { return -2; }
-  return waitMinutes(Phase.Loading, 3);
+  guard wait_minutes(Phase.Empty, 0) eq 0 { return -2; }
+  return wait_minutes(Phase.Loading, 3);
 }
