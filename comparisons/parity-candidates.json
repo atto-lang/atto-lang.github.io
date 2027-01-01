@@ -1,10 +1,10 @@
 {
   "schema": "atto.comparator.parity-candidates.v1",
-  "snapshot_date": "2026-12-31",
+  "snapshot_date": "2027-01-01",
   "source": {
     "repository": "atto-lang/atto-lang.github.io",
-    "commit": "3de21fe8847922c1e1e8b834a47ded4bc9d30165",
-    "tree": "482d1f02f88f32ea237fcc91fd86436af06b00e8",
+    "commit": "b5155ab135c99d0c7864dd20adc7f3a59839b900",
+    "tree": "6b3f9585206d3258758924035c5ecb42664fbfb8",
     "profile_blob": "a949bfb9c41d63e391f7f8aa574c00e449741056"
   },
   "browser_compiler": {
