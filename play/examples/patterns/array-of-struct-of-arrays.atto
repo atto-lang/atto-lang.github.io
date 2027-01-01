@@ -22,7 +22,7 @@ pub fnc main(): int {
   ];
 
   let total = 0;
-  for (let start = 0; start < track.length; start = start + lanes) {
+  for (let start = 0; start < track.length; set start <- start + lanes) {
     let sum = 0;
     let used = 0;
     for (let lane = 0; lane < lanes; lane++) {

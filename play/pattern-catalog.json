@@ -1271,17 +1271,17 @@
       {
         "id": "array-of-structs",
         "path": "play/examples/patterns/array-of-structs.atto",
-        "blob": "529e7f44e79496c4cb48ec2146db9c68f587e787"
+        "blob": "d97ed34edf21ec0e242671880c6bb4092c8133d4"
       },
       {
         "id": "struct-of-arrays",
         "path": "play/examples/patterns/struct-of-arrays.atto",
-        "blob": "5b39e5e1916103c538b383ddffdc7cdf4e455cb9"
+        "blob": "2954f6037cf1ddb03afc1350164e4baea5841c79"
       },
       {
         "id": "array-of-struct-of-arrays",
         "path": "play/examples/patterns/array-of-struct-of-arrays.atto",
-        "blob": "c5710a6aa1781825fa8811a72d092a0705777e84"
+        "blob": "20490d8a638c586eaab9729d530513458facc622"
       },
       {
         "id": "entity-component-system",
@@ -1410,7 +1410,7 @@
     "workflow_repository": "gha-indie-worker-test/atto-ci-public",
     "workflow_run": 53059924188,
     "workflow_job": 164302167357,
-    "compiler_sha256": "1f1456e90f1564e78da3ebbf5221bb946a067db87bf1771b8e806f84670fb6fa",
+    "compiler_sha256": "00f02aabdee1e37f374992e48b8eca794e9ff21c99c62c23ba8ee83133727656",
     "must_execute": [
       "singleton",
       "prototype",
