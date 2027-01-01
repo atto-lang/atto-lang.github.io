@@ -65,7 +65,7 @@ main {
   margin: auto;
   padding: clamp(1.25rem, 4vw, 3.5rem) clamp(1.25rem, 5vw, 4rem);
 }
-section { padding: .5rem 0; animation: slide-in .28s ease-out; }
+section { min-width: 0; padding: .5rem 0; animation: slide-in .28s ease-out; }
 section[hidden] { display: none; }
 @keyframes slide-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
@@ -418,7 +418,7 @@ main:has(.dense:not([hidden])) { padding-block: 1rem; }
   footer { gap: .5rem; }
   button { padding: .5rem; }
   main { padding: 1rem; }
-  .split, .cards, .cards.two, .cards.four, .meaning, .ladder, .timeline { grid-template-columns: 1fr; }
+  .split, .cards, .cards.two, .cards.four, .meaning, .ladder, .timeline { grid-template-columns: minmax(0, 1fr); }
   .tenant-grid { grid-template-columns: 1fr; }
   .tree-connector { display: none; }
   .actor-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
