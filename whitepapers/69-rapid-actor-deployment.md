@@ -7,8 +7,8 @@ description: "How atto deploy ships one actor into running processes: what Erlan
 
 # Rapid Deployment Through Hot-Swappable Actors
 
-**Technical Papers · Paper 69 · Version 0.9 · 31 December 2026**  
-**Status:** Partly implemented. `atto deploy` can load, ramp, promote and roll back an actor version in running LLVM processes, on one machine or several, by hand or as an automatic canary. The runtime underneath it (versioned code routes, canary cohorts, state migration, automatic canary control and operation receipts) is tested in one process on the LLVM, Java and .NET backends. A promoted version can survive a restart. Signed artifacts, rollout across machines and durable receipts are not implemented yet. See [Implementation status](#implementation-status-december-2026). The prior-art sections describe other systems as documented by their maintainers.
+**Technical Papers · Paper 69 · Version 0.10 · 31 December 2026**  
+**Status:** Partly implemented. `atto deploy` can load, ramp, promote and roll back an actor version in running native processes compiled by the LLVM or Cranelift backend, on one machine or several, by hand or as an automatic canary. The runtime underneath it (versioned code routes, canary cohorts, state migration, automatic canary control and operation receipts) is tested in one process on the LLVM, Cranelift, Java and .NET backends. A promoted version can survive a restart. Signed artifacts, one canary decision across processes and durable receipts are not implemented yet. See [Implementation status](#implementation-status-december-2026). The prior-art sections describe other systems as documented by their maintainers.
 
 ## Summary
 
@@ -37,9 +37,10 @@ What runs today, in a single process:
 | LLVM (native) | Per-type ABI descriptor; code route switched at the next turn; leases on old code; canary cohorts; supervisor restart onto the routed version; derived state migration with a byte budget; automatic canary controller; operation receipts; image loading only when its SHA-256 matches the expected digest; `on_start` once per incarnation (restart runs it again, upgrade and rollback do not) | llvm #2145, #2146, #2254, #2492, #2514, #2660, #2664, #2671 |
 | Java | Code route for compiled source actors with derived migration; canary cohorts over real `.atto` guests; automatic canary controller; operation receipts | java #3934, #3947, #4078, #4083 |
 | .NET | Code route over adopt/migrate; canary cohorts; hot upgrade between `.atto` actor versions linked ahead of time; automatic canary controller; operation receipts | net #1263, #1265, #1273, #1276, #1350, #1351 |
-| Rust, Cranelift | Compile-time upgrade check only (rs #2453; Cranelift #1204, library only). No live upgrade. General actor lowering is in draft (cranelift #1205, llvm #2665) | — |
+| LLVM and Cranelift, programs with general actors | One shared native runtime, so a program of either compiler can load images built by the other. Live upgrade and rollback of a single actor; rollout by share of one actor type; declared state migration; automatic canary; `atto deploy` with one cohort per actor type | llvm #2678, #2680, #2735, #2741, #2751; cranelift #1216, #1224, #1245 |
+| Rust | Compile-time upgrade check only (rs #2453). No live upgrade | — |
 
-The compiler-side check (CBC21, atto-spec #680) compares the old and new state manifests before anything is staged. It is merged on LLVM (#2508), Java (#3953), .NET (#1349), Rust (#2453) and Cranelift (#1204, library only). LLVM, Java and Rust give the same verdicts on a shared set of test changes. .NET and Cranelift have each been checked against their own runtime. Some changes are refused at staging: a new field that only the candidate's `on_start` would assign is one (LLVM #2671, Java #4097). Upgrades that change the state layout are promote-all or abort-before-routing (status 9, `ROLLBACK_UNAVAILABLE`), with no partial canary, because rolling back would need a reverse migrator.
+The compiler-side check (CBC21, atto-spec #680) compares the old and new state manifests before anything is staged. It is merged on LLVM (#2508), Java (#3953), .NET (#1349), Rust (#2453) and Cranelift (#1204, library only). LLVM, Java and Rust give the same verdicts on a shared set of test changes. .NET and Cranelift have each been checked against their own runtime. Some changes are refused at staging: a new field that only the candidate's `on_start` would assign is one (LLVM #2671, Java #4097). Upgrades that change the state layout are promote-all or abort-before-routing (status 9, `ROLLBACK_UNAVAILABLE`), with no partial canary, because rolling back would need a reverse migrator. In programs with general actors the source can declare both directions, with `upgrade from` and `downgrade to` blocks. Such a change can be tried on a share of the actors and taken back.
 
 On LLVM, an operator can drive this from another process (llvm #2687, atto-deploy.rs #9, atto-cli #93). The host program opens a Unix socket that only its own user can reach, and the commands go through it:
 
@@ -56,6 +57,15 @@ Every change carries an operation ID and the routing epoch it was based on. If a
 The test for this runs 48 actors in one process that keeps its PID throughout. It deploys a good version and promotes it, refuses a partial rollout of a layout change, and rolls back a version that gives wrong answers after it reaches 10% of the actors. It also drops replies on purpose. It checks function only, not speed or load.
 
 The version can also come straight from source (atto-deploy.rs, `--source pricing.atto`). The command compiles the actor, hashes the image it just linked and stages it. The same source and tools give the same digest. Given the manifest of the version in use, the compiler refuses a new version whose state layout cannot take over from it, before anything reaches a process.
+
+Programs with general actors work the same way (llvm #2751, atto-deploy.rs #16). Such a program can have up to 64 deployable actor types. Each type is a cohort with the type's name, and it includes actors that are created later. Building from source needs the name of the compiler:
+
+```text
+$ atto deploy canary --cohort Worker --source crew.atto --compiler atto-llvm \
+    --steps 1,10,50,100 --samples 500 --step-timeout 120
+```
+
+These compilers write no manifest of the state layout. The process compares the state and message types itself when the version is staged, and refuses what does not fit. A failed receive, start or migration counts against the canary.
 
 The process can also run the rollout itself. `atto deploy canary --steps 1,10,50,100 --samples 500 --step-timeout 120` raises the share step by step. Each step needs 500 good messages in time. A failed message, an actor that the host's health check rejects, or a step that runs out of time rolls the version back. The canary continues if the operator's command stops, and it covers one process.
 
