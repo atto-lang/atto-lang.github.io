@@ -18,6 +18,31 @@ try {
  check(document.querySelector('#welcome > p:not(.eyebrow)').textContent.startsWith(count+' questions'),'advertised question count');
  check(new Set(questions.map(q=>q.prompt)).size===count,'unique questions');
  check(!$('welcome').hidden && $('game').hidden,'welcome before play');
+ check(questions.every(q=>topicLabels[q.topic]),'every question has a known topic');
+ const pick=(topic,length)=>{for(const [id,value] of [['topic',topic],['length',length]]){$(id).value=value;check($(id).value===value,'option '+value);$(id).dispatchEvent(new Event('change'));}};
+ check($('topic').value==='all'&&$('length').value==='20'&&$('plan').textContent.includes(' 20 questions'),'short quiz by default');
+ const byLevel=()=>questions.map(q=>['Easy','Intermediate','Advanced'].indexOf(q.level));
+ for(const topic of Object.keys(topicLabels)){
+  const total=allQuestions.filter(q=>q.topic===topic).length;
+  check(total>=10,'enough questions about '+topic);
+  check([...$('topic').options].some(o=>o.value===topic&&o.textContent===topicLabels[topic]+' ('+total+')'),'topic count for '+topic);
+  for(const length of ['10','20','50','all']){
+   const expected=length==='all'?total:Math.min(total,Number(length));
+   pick(topic,length);
+   check($('plan').textContent.includes(' '+expected+' questions'),'planned count');
+   $('start').click();
+   check(questions.length===expected&&questions.every(q=>q.topic===topic),'only '+topic+' questions');
+   check(new Set(questions).size===expected,'no repeats in a round');
+   check(byLevel().every((rank,n,all)=>!n||rank>=all[n-1]),'easiest first');
+   check($('progress').textContent==='Question 1 of '+expected&&$('bar').max===expected,'round length shown');
+   $('game').hidden=true;$('retry').click();
+  }
+ }
+ pick('all','10');$('start').click();
+ while(!$('game').hidden){const q=current();const right=questions[i].correct;for(const x of $('options').querySelectorAll('input'))if(right.includes(q.choices[x.value]))x.click();$('check').click();$('next').click();}
+ check($('score').textContent==='10 / 10 (100%)','short quiz score');
+ $('retry').click();
+ pick('all','all');
  $('start').click();
  check($('welcome').hidden && !$('game').hidden,'start opens quiz');
  const tiers=['Easy','Intermediate','Advanced'];

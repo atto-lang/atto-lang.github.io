@@ -133,3 +133,9 @@
 .quiz #options legend{padding:0;font-weight:650}
 .quiz #options legend:has(span){font-size:clamp(.84375rem,4vw,1.125rem)}
 .quiz #options legend span{font-weight:400;color:#b8d8ff}
+
+/* Topic and length choices on the welcome screen. */
+.quiz-setup { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; margin: 1.5rem 0 .5rem; }
+.quiz .quiz-setup label { display: block; margin: 0 0 .3rem; padding: 0; border: 0; background: none; font-weight: 600; }
+.quiz-setup > div { min-width: 0; max-width: 100%; }
+.quiz-setup select { box-sizing: border-box; max-width: 100%; padding: .65rem .8rem; border: 1px solid #70849c; border-radius: 6px; background: #252b33; color: inherit; font: inherit; }

@@ -35,6 +35,7 @@ try {
     const count = await page.evaluate(()=>questions.length);
     assert.ok(count>=237);
     assert.ok((await page.innerText('#welcome > p:not(.eyebrow)')).startsWith(count+' questions'));
+    await page.selectOption('#length','all');
     await page.click('#start');
     for (const [prefix,level,total,selector,expected,hint] of cases) {
       // Keep the real shuffled choices and identify correct answers by text.

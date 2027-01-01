@@ -17,6 +17,12 @@
     <p class="eyebrow">Learn the language</p>
     <h1>How well do you know Atto?</h1>
     <p>237 questions about Atto and its proposed features. Try predicting the missing steps in each hint, then check your answer to see the completed diagram. Some designs are still experimental.</p>
+      <div class="quiz-setup">
+        <div><label for="topic">Topic</label> <select id="topic"></select></div>
+        <div><label for="length">Length</label>
+        <select id="length"><option value="10">10 questions</option><option value="20" selected>20 questions</option><option value="50">50 questions</option><option value="all">Every question</option></select></div>
+      </div>
+      <p id="plan" role="status"></p>
       <button id="start" type="button">Start quiz</button>
     </section>
     <section id="game" hidden>
