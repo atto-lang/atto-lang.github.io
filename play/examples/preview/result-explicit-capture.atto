@@ -1,8 +1,9 @@
-// SYNTAX PREVIEW — NOT browser-lowered by the pinned compiler.
+// LANGUAGE PREVIEW — compiles and runs in this browser playground.
+// Runs on the pinned Rust/Wasm compiler; Java/LLVM parity is not claimed.
 // Explicit payload binding target in atto-spec PR #767.
 // Err.(-> message) binds a new name. Err.(message) compares an existing value.
 // Constructors keep their ordinary parentheses. The guard runs after binding.
-// Use "Result matching: guarded error payload" to run the pinned dialect.
+// "Result matching: guarded error payload" shows the shorter older spelling.
 
 fnc result(): Result<int, string> { return Err("bad"); }
 

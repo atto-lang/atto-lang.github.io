@@ -16,11 +16,11 @@ const knownBraced = "pub fnc main(): int { return 42; }\n";
 // Admitted since atto-source.rs c633301 (end-style bodies, typed inline lambdas).
 const admitted = Object.freeze([
   ["fnc-comma", "pub fnc main() -> int :: int x = 5, x + 37 end\n", 42n],
-  ["typed-inline", "pub fnc main(): int { val op = || => int -> 5; return op(); }\n", 5n]
+  ["typed-inline", "pub fnc main(): int { val op = || => int -> 5; return op(); }\n", 5n],
+  ["typed-inline-parenthesized", "pub fnc main(): int { val op = || (=> int) -> 5; return op(); }\n", 5n]
 ]);
 // `cb` became reserved; use `op` so each form is rejected for its own syntax.
 const pending = Object.freeze([
-  ["typed-inline-parenthesized", "pub fnc main(): int { val op = || (=> int) -> 5; return op(); }\n"],
   ["typed-inline-comma", "pub fnc main(): int { val op = || => int -> val int x = 5, x + 3; return op(); }\n"],
   ["typed-comma-lambda", "pub fnc main(): int { val op = || -> int :: int x = 5, x + 3 end; return op(); }\n"],
   ["tuple-lambda-pipe", "pub fnc main(): int { return tuple(5, 6) |> |x, y| => int -> x + y; }\n"],

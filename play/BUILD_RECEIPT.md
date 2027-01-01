@@ -18,6 +18,20 @@ The browser verifies the published compiler bytes against `play/src/compiler-pin
 
 At runtime, **one disposable tenant Web Worker** hosts the tenant's actor execution boundary. Actor instances receive separate private `WebAssembly.Instance` objects, not a dedicated Web Worker per actor. These restrictions are part of the pinned guest-v2 host profile; they are not proof of hostile-tenant isolation across all native backends.
 
+The repository owner approved publishing this exact SHA-256 on 2026-12-31. Build it from the source commit with:
+
+```sh
+CARGO_PROFILE_RELEASE_OPT_LEVEL=z cargo +1.85.1 rustc --locked --offline --release --lib --target wasm32-unknown-unknown -- -C link-arg=--max-memory=67108864
+```
+
+The size setting matters: the default `opt-level=s` gives about 4.56 MB, over the 4 MiB release budget. Output and diagnostics were identical between the two settings for 1,931 `.atto` files. Two clean builds on macOS and one on Linux gave the same bytes. The [qualification run](https://github.com/gha-indie-worker-test/atto-ci-public/actions/runs/53059924188) built it on Linux and ran the Play catalog in Chromium.
+
+What changed for Play users:
+
+- 11 more language previews run, which makes 75 of 156.
+- An actor that reads or writes its state directly must be a `serial actor`. Other actors use `self.handle_state(...)`.
+- The condition and both branches of `? :` must be provably pure. Store the result of an impure call first.
+
 ## Previous project ABI v1 release qualification
 
 Publication authorization and exact digest are recorded in [release issue #290](https://github.com/atto-lang/atto-lang.github.io/issues/290). The source is public; no private compiler candidate is approved for disclosure. The candidate was built with Rust 1.85.1 for wasm32-unknown-unknown using `cargo +1.85.1 rustc --locked --offline --release --lib --target wasm32-unknown-unknown -- -C link-arg=--max-memory=67108864`.

@@ -1,5 +1,5 @@
 {
-  "note": "atto.task.v1 guests compiled by an UNPUBLISHED candidate atto-source.rs compiler (rustc 1.85.1, opt-level=z, CI cargo rustc cdylib recipe) running in createCompiler(). Test evidence only; not the public pin.",
+  "note": "atto.task.v1 guest fixtures generated from the pinned Rust/Wasm compiler through createCompiler(). These fixtures are restricted to tests.",
   "compiler_source": "atto-source.rs cf381f1cfbcc413597c4538d8c4aff789dca5a7a, tree 3c9f10047966f7caf07e678b15cf965b33da5b37",
   "compiler_sha256": "8bbd20e31d49e33c887ae093e0693110881f56e113904996e4e27f161f5b8827",
   "compiler_bytes": 3909933,

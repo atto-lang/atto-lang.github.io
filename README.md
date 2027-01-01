@@ -61,10 +61,9 @@ specification decisions and admission requirements.
 Six additional **Immutable collections** examples teach `const Vector<int>`, typed
 empty vectors, nonmutating `appended` / `updated`, `const`/`val`/`let` binding
 rights, `List.prepended`, persistent Map/Set updates and functional pipelines.
-They are **syntax-only** with the current public compiler, despite separately
-verified bounded Rust-branch guests. Select them in the `/play/` picker to see
-source and pinned compiler diagnostics; no published compiler binary or
-executable-showcase status is changed.
+All six compile and run in `/play/` and are in the executable showcase. The
+pinned compiler supports small local collections of scalars, not collections
+passed between functions.
 
 ### Design pattern examples
 

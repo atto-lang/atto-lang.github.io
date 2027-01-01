@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="64 executable AttoLang showcase programs, compiled and run as WebAssembly in your browser.">
+  <meta name="description" content="75 executable AttoLang showcase programs, compiled and run as WebAssembly in your browser.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="theme-color" content="#0b1020">
   <title>Executable Showcase · AttoLang</title>
@@ -21,7 +21,7 @@
     <div class="intro showcase-intro">
       <div class="eyebrow"><span class="pulse"></span> REAL RUST COMPILER · REAL WASM GUESTS</div>
       <h1>Code that <em>actually runs.</em></h1>
-      <p>These <strong>64 language programs</strong> compile with the exact SHA-pinned Atto Rust/Wasm browser compiler. Choose Compile &amp; execute to load the unchanged Atto source and run the generated guest WebAssembly in a disposable Worker. The output shown here is the expected test oracle, not a prerecorded execution.</p>
+      <p>These <strong>75 language programs</strong> compile with the exact SHA-pinned Atto Rust/Wasm browser compiler. Choose Compile &amp; execute to load the unchanged Atto source and run the generated guest WebAssembly in a disposable Worker. The output shown here is the expected test oracle, not a prerecorded execution.</p>
       <p class="showcase-caveat">This showcase is limited to the pinned browser compiler. It does not establish Java, LLVM, .NET or other backend parity. Unsupported design previews remain separately labeled in the playground and never generate a fake guest.</p>
     </div>
     <section class="showcase-section" aria-labelledby="group-1">
@@ -333,6 +333,36 @@
           <div class="showcase-actions"><a data-example="preview/borrow-nll-copy-guest" href="../?example=preview%2Fborrow-nll-copy-guest&amp;run=1">Compile &amp; execute</a><a href="../examples/preview/borrow-nll-copy-guest.atto">View Atto source</a></div>
         </article>
         <article class="showcase-card">
+          <h3>Dyn&lt;T&gt;: checked interface erasure</h3>
+          <p class="showcase-oracle">Expected main() → <code>0</code></p>
+          <p class="showcase-output"><span>STDOUT</span> hello ↵</p>
+          <div class="showcase-actions"><a data-example="preview/dyn-interfaces" href="../?example=preview%2Fdyn-interfaces&amp;run=1">Compile &amp; execute</a><a href="../examples/preview/dyn-interfaces.atto">View Atto source</a></div>
+        </article>
+        <article class="showcase-card">
+          <h3>Conditions: ifnot / unless / guard</h3>
+          <p class="showcase-oracle">Expected main() → <code>42</code></p>
+          <p class="showcase-output"><span>STDOUT</span> no output</p>
+          <div class="showcase-actions"><a data-example="preview/ifnot-unless-guard" href="../?example=preview%2Fifnot-unless-guard&amp;run=1">Compile &amp; execute</a><a href="../examples/preview/ifnot-unless-guard.atto">View Atto source</a></div>
+        </article>
+        <article class="showcase-card">
+          <h3>Result • explicit payload capture</h3>
+          <p class="showcase-oracle">Expected main() → <code>42</code></p>
+          <p class="showcase-output"><span>STDOUT</span> bad ↵</p>
+          <div class="showcase-actions"><a data-example="preview/result-explicit-capture" href="../?example=preview%2Fresult-explicit-capture&amp;run=1">Compile &amp; execute</a><a href="../examples/preview/result-explicit-capture.atto">View Atto source</a></div>
+        </article>
+        <article class="showcase-card">
+          <h3>Option types T? and omittable x?</h3>
+          <p class="showcase-oracle">Expected main() → <code>0</code></p>
+          <p class="showcase-output"><span>STDOUT</span> Hello, guest ↵ Hello, stranger ↵ Hello, Atto</p>
+          <div class="showcase-actions"><a data-example="preview/optional-omittable" href="../?example=preview%2Foptional-omittable&amp;run=1">Compile &amp; execute</a><a href="../examples/preview/optional-omittable.atto">View Atto source</a></div>
+        </article>
+        <article class="showcase-card">
+          <h3>Generics: defaults and named arguments</h3>
+          <p class="showcase-oracle">Expected main() → <code>42</code></p>
+          <p class="showcase-output"><span>STDOUT</span> no output</p>
+          <div class="showcase-actions"><a data-example="preview/generic-defaults" href="../?example=preview%2Fgeneric-defaults&amp;run=1">Compile &amp; execute</a><a href="../examples/preview/generic-defaults.atto">View Atto source</a></div>
+        </article>
+        <article class="showcase-card">
           <h3>Ownership: independent flat-class copy!!</h3>
           <p class="showcase-oracle">Expected main() → <code>42</code></p>
           <p class="showcase-output"><span>STDOUT</span> no output</p>
@@ -361,6 +391,42 @@
           <p class="showcase-oracle">Expected main() → <code>5</code></p>
           <p class="showcase-output"><span>STDOUT</span> no output</p>
           <div class="showcase-actions"><a data-example="preview/collection-layout-aosoa-guest" href="../?example=preview%2Fcollection-layout-aosoa-guest&amp;run=1">Compile &amp; execute</a><a href="../examples/preview/collection-layout-aosoa-guest.atto">View Atto source</a></div>
+        </article>
+        <article class="showcase-card">
+          <h3>Immutable Vector: const literals and typed []</h3>
+          <p class="showcase-oracle">Expected main() → <code>9</code></p>
+          <p class="showcase-output"><span>STDOUT</span> no output</p>
+          <div class="showcase-actions"><a data-example="preview/immutable-vector-const" href="../?example=preview%2Fimmutable-vector-const&amp;run=1">Compile &amp; execute</a><a href="../examples/preview/immutable-vector-const.atto">View Atto source</a></div>
+        </article>
+        <article class="showcase-card">
+          <h3>Immutable Vector: appended / updated (copying)</h3>
+          <p class="showcase-oracle">Expected main() → <code>139</code></p>
+          <p class="showcase-output"><span>STDOUT</span> no output</p>
+          <div class="showcase-actions"><a data-example="preview/immutable-vector-updates" href="../?example=preview%2Fimmutable-vector-updates&amp;run=1">Compile &amp; execute</a><a href="../examples/preview/immutable-vector-updates.atto">View Atto source</a></div>
+        </article>
+        <article class="showcase-card">
+          <h3>Immutable Vector: const / val / let binding rights</h3>
+          <p class="showcase-oracle">Expected main() → <code>10</code></p>
+          <p class="showcase-output"><span>STDOUT</span> no output</p>
+          <div class="showcase-actions"><a data-example="preview/immutable-vector-rebinding" href="../?example=preview%2Fimmutable-vector-rebinding&amp;run=1">Compile &amp; execute</a><a href="../examples/preview/immutable-vector-rebinding.atto">View Atto source</a></div>
+        </article>
+        <article class="showcase-card">
+          <h3>Immutable List: persistent prepend</h3>
+          <p class="showcase-oracle">Expected main() → <code>3</code></p>
+          <p class="showcase-output"><span>STDOUT</span> no output</p>
+          <div class="showcase-actions"><a data-example="preview/immutable-list" href="../?example=preview%2Fimmutable-list&amp;run=1">Compile &amp; execute</a><a href="../examples/preview/immutable-list.atto">View Atto source</a></div>
+        </article>
+        <article class="showcase-card">
+          <h3>Immutable Map and Set: persistent changes</h3>
+          <p class="showcase-oracle">Expected main() → <code>60</code></p>
+          <p class="showcase-output"><span>STDOUT</span> no output</p>
+          <div class="showcase-actions"><a data-example="preview/immutable-map-set" href="../?example=preview%2Fimmutable-map-set&amp;run=1">Compile &amp; execute</a><a href="../examples/preview/immutable-map-set.atto">View Atto source</a></div>
+        </article>
+        <article class="showcase-card">
+          <h3>Immutable collections: map / filter / reduce</h3>
+          <p class="showcase-oracle">Expected main() → <code>14</code></p>
+          <p class="showcase-output"><span>STDOUT</span> no output</p>
+          <div class="showcase-actions"><a data-example="preview/immutable-collection-pipelines" href="../?example=preview%2Fimmutable-collection-pipelines&amp;run=1">Compile &amp; execute</a><a href="../examples/preview/immutable-collection-pipelines.atto">View Atto source</a></div>
         </article>
         <article class="showcase-card">
           <h3>Return-first &lt;- functions and begin/end</h3>

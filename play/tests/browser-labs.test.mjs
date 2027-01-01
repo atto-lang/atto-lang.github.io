@@ -144,33 +144,21 @@ test('eight applied labs reject incorrect edits and recover in each editor', asy
   }
 });
 
-// The published ABI predates the explicit binding grammar. Run the additional
-// cases with ATTO_EXPLICIT_CAPTURE_WASM pointing at a candidate Rust compiler.
-test('Result guards distinguish existing values from new dotted captures', async t => {
+test('Result guards distinguish existing values from new dotted captures', async () => {
   const dotted = await read('examples/preview/result-explicit-capture.atto');
   const pinned = await read('examples/preview/result-guard-guest.atto');
   assert.match(dotted, /on Err\.\(-> message\) when message == "bad"/);
   assert.match(dotted, /on Ok\.\(-> n\) -> \{ return n; \}/);
-  const candidate = process.env.ATTO_EXPLICIT_CAPTURE_WASM
-    ? await createCompiler(await readFile(process.env.ATTO_EXPLICIT_CAPTURE_WASM)) : null;
-  if (!candidate) t.diagnostic('Dotted execution needs ATTO_EXPLICIT_CAPTURE_WASM');
   for (const project of [false, true]) {
-    const compile = (c, s) => project ? c.compileProject([['main.atto', s]], 0) : c.compile(s);
-    const rejected = compile(compiler, dotted);
-    assert.equal(rejected.ok, false);
-    assert.equal(Object.hasOwn(rejected, 'wasm'), false);
-    assert.match(rejected.diagnostics[0].message, /^E_SYNTAX:/);
-    if (candidate) {
-      const unbound = compile(candidate, dotted.replaceAll('.(-> ', '.('));
-      assert.equal(unbound.ok, false);
-      assert.equal(Object.hasOwn(unbound, 'wasm'), false);
-    }
+    const compile = s => project ? compiler.compileProject([['main.atto', s]], 0) : compiler.compile(s);
+    const unbound = compile(dotted.replaceAll('.(-> ', '.('));
+    assert.equal(unbound.ok, false);
+    assert.equal(Object.hasOwn(unbound, 'wasm'), false);
     for (const [value, expected, stdout] of [
       ['Err("bad")', 42, 'bad\n'], ['Err("busy")', 1, ''], ['Ok(17)', 17, ''],
     ]) {
-      for (const [c, source] of [[compiler, pinned], [candidate, dotted]]) {
-        if (!c) continue;
-        const result = compile(c, source.replace('return Err("bad");', 'return ' + value + ';'));
+      for (const source of [pinned, dotted]) {
+        const result = compile(source.replace('return Err("bad");', 'return ' + value + ';'));
         assert.ok(result.ok, JSON.stringify(result.diagnostics));
         await execute(result.wasm, expected, stdout);
       }

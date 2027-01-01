@@ -1403,9 +1403,10 @@
     ]
   },
   "requalification": {
-    "source_commit": "98bbfbfa88f49d0785c4236c88cca501f6a41f58",
-    "workflow_run": 48991568672,
-    "workflow_job": 150687105560,
+    "source_commit": "ad6430243a3bf0cc9913515ff64bbc555d5c9b91",
+    "workflow_repository": "gha-indie-worker-test/atto-ci-public",
+    "workflow_run": 53059924188,
+    "workflow_job": 164302167357,
     "compiler_sha256": "8bbd20e31d49e33c887ae093e0693110881f56e113904996e4e27f161f5b8827",
     "must_execute": [
       "singleton",

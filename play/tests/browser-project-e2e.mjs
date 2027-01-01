@@ -276,25 +276,14 @@ try {
         expectedOutput['preview/' + name] = stdout;
       }
     }
-    // Only the deployed digest has the old package-selector limitation.
-    const digest = candidate ? createHash('sha256').update(candidate).digest('hex') : receipt.compiler_sha256;
-    const denied = new Set(digest === 'eefe7eb262cce5cbc855651e30ff475d84036dbee23b2afe11b104c62019940c'
-      ? ['preview/use-using-with', 'preview/with-scoped-deadlines'] : []);
     let executions = 0;
     for (const [name, expected] of Object.entries(labs)) {
       const source = await readFile(resolve(root, 'examples', name + '.atto'), 'utf8');
-      // Keep the exact source for Play, including the two inputs whose package
-      // selectors only the deployed project compiler must reject.
       playCases.push({name, source, expected, stdout: expectedOutput[name] ?? ''});
       await editSource('file-0', source);
       assert.equal(await js("document.querySelector('#project-output').textContent"), '', name);
       await js("document.querySelector('#run-project').click()");
       await until("['success','error'].includes(document.querySelector('#project-status').dataset.state)", name);
-      if (denied.has(name)) {
-        assert.equal(await js("document.querySelector('#project-status').dataset.state"), 'error', name);
-        assert.match(await js("document.querySelector('#project-output').textContent"), /^E_UNSUPPORTED: explicit package selector/, name);
-        continue;
-      }
       executions++;
       assert.equal(await js("document.querySelector('#project-output').textContent"), (expectedOutput[name] ?? '') + 'main() → ' + expected, name);
       if (name === 'patterns/abstract-factory') {
@@ -309,8 +298,8 @@ try {
     }
     await editSource('file-0', starter);
     assert.equal(playCases.length, Object.keys(labs).length);
-    assert.equal(executions, playCases.length - denied.size);
-    console.log('PASS: Create executed ' + executions + ' Play examples and checked ' + denied.size + ' expected diagnostics');
+    assert.equal(executions, playCases.length);
+    console.log('PASS: Create executed ' + executions + ' Play examples');
     assert.equal(await js(`(() => {
       const files = [...document.querySelectorAll('[data-project-file]')];
       for (const file of files) {
