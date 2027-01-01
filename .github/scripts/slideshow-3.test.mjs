@@ -39,12 +39,12 @@ test('the agenda topics are present', () => {
 
 test('every compile time bar adds up to 100% and matches the table', () => {
   const bars = [...html.matchAll(/<div class="bar" role="img" aria-label="([^"]+)">(.*?)<\/div>/g)];
-  assert.equal(bars.length, 5);
-  const rows = [...html.matchAll(/<tr><th scope="row">[^<]+<\/th>((?:<td>[0-9]+%<\/td>){5})<\/tr>/g)].map(m => [...m[1].matchAll(/([0-9]+)%/g)].map(x => Number(x[1])));
-  assert.equal(rows.length, 7);
+  assert.equal(bars.length, 6);
+  const rows = [...html.matchAll(/<tr><th scope="row">[^<]+<\/th>((?:<td>(?:[0-9]+%|–)<\/td>){6})<\/tr>/g)].map(m => [...m[1].matchAll(/<td>(?:([0-9]+)%|–)</g)].map(x => x[1] && Number(x[1])));
+  assert.equal(rows.length, 8);
   bars.forEach(([, label, body], i) => {
     const spoken = [...label.matchAll(/ ([0-9]+)%/g)].map(m => Number(m[1]));
-    assert.deepEqual(spoken, rows.map(r => r[i]));
+    assert.deepEqual(spoken, rows.map(r => r[i]).filter(x => x !== undefined));
     assert.equal(spoken.reduce((a, b) => a + b), 100);
     const drawn = [...body.matchAll(/class="t-[a-z]+ w([0-9]+)/g)].map(m => Number(m[1]));
     assert.deepEqual(drawn, spoken.filter(Boolean));

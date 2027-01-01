@@ -631,7 +631,9 @@ h1, .dense h1 { margin: .45em 0 .5em; }
 .bar i, .legend i { forced-color-adjust: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 .t-read { background: #338ced; } .t-types { background: #e76624; } .t-borrow { background: #00a888; } .t-other { background: #9887ef; }
 .t-lower { background: #d28e05; } .t-machine { background: #e24d8b; } .t-link { background: #0aac23; }
-.bar .w1 { flex-grow: 1; } .bar .w2 { flex-grow: 2; } .bar .w3 { flex-grow: 3; } .bar .w4 { flex-grow: 4; } .bar .w5 { flex-grow: 5; } .bar .w8 { flex-grow: 8; } .bar .w9 { flex-grow: 9; } .bar .w10 { flex-grow: 10; } .bar .w11 { flex-grow: 11; } .bar .w13 { flex-grow: 13; } .bar .w16 { flex-grow: 16; } .bar .w17 { flex-grow: 17; } .bar .w18 { flex-grow: 18; } .bar .w21 { flex-grow: 21; } .bar .w29 { flex-grow: 29; } .bar .w31 { flex-grow: 31; } .bar .w34 { flex-grow: 34; } .bar .w35 { flex-grow: 35; } .bar .w37 { flex-grow: 37; } .bar .w90 { flex-grow: 90; }
+/* One pass does both jobs, so it wears both colors. */
+.t-both { background: repeating-linear-gradient(135deg, #e76624 0 5px, #00a888 5px 10px); }
+.bar .w1 { flex-grow: 1; } .bar .w2 { flex-grow: 2; } .bar .w3 { flex-grow: 3; } .bar .w5 { flex-grow: 5; } .bar .w8 { flex-grow: 8; } .bar .w9 { flex-grow: 9; } .bar .w10 { flex-grow: 10; } .bar .w12 { flex-grow: 12; } .bar .w13 { flex-grow: 13; } .bar .w17 { flex-grow: 17; } .bar .w18 { flex-grow: 18; } .bar .w21 { flex-grow: 21; } .bar .w26 { flex-grow: 26; } .bar .w30 { flex-grow: 30; } .bar .w31 { flex-grow: 31; } .bar .w34 { flex-grow: 34; } .bar .w35 { flex-grow: 35; } .bar .w37 { flex-grow: 37; } .bar .w60 { flex-grow: 60; } .bar .w76 { flex-grow: 76; } .bar .w90 { flex-grow: 90; }
 .chart-note { margin: .5rem 0 .3rem; color: var(--muted); font-size: .88rem; }
 .chart-data summary { cursor: pointer; color: var(--blue); font-size: .9rem; }
 .chart-data .table-wrap { margin-top: .6rem; }
