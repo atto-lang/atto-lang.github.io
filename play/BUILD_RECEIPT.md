@@ -5,33 +5,35 @@ This is a human-readable **candidate integration** receipt for `atto-lang/atto-l
 ## Pinned browser compiler artifact
 
 - Source repository: `atto-lang/atto-source.rs`
-- Source commit: `7e2700230773467f4b744f7987b59ac4013c6510`
-- Exact source tree: `24c1637b1a9341431db8bb86862cffc8b851e9cf`
+- Source commit: `b3c7e1e01efb25c144b6b7069a2d548505441ef6`
+- Exact source tree: `9424e42473b33a83abce9712c20ca51d8fa22cf6`
 - Toolchain: `rustc 1.85.1 (4eb161250 2025-03-15)`
 - Target: `wasm32-unknown-unknown`
 - Compiler ABI: `2`; guest ABI: `atto.browser.guest.v2`; project ABI: `1`
 - Binary: `play/public/atto_compiler.wasm`
-- Binary size: `4047374` bytes
-- Binary SHA-256: `090b71eaa584e0be2df5e5c74ba85654e75c59946c8bef28829e0f7875613655`
+- Binary size: `3586656` bytes
+- Binary SHA-256: `ed47a3f91b6dfecb88b52484ba8ea200d9cbb5ec821a4f16bda3d4ca5474d635`
 
 The browser verifies the published compiler bytes against `play/src/compiler-pin.js` and the structured receipt. A mismatch must fail closed, not fall back to a JavaScript language evaluator or a canned output.
 
 At runtime, **one disposable tenant Web Worker** hosts the tenant's actor execution boundary. Actor instances receive separate private `WebAssembly.Instance` objects, not a dedicated Web Worker per actor. These restrictions are part of the pinned guest-v2 host profile; they are not proof of hostile-tenant isolation across all native backends.
 
-The owner approved publishing this exact SHA-256 on 2027-01-01. Build it from the source commit with:
+OWNER APPROVAL PENDING for this exact SHA-256. Build it from the source commit, then run the pinned optimizer:
 
 ```sh
 CARGO_PROFILE_RELEASE_OPT_LEVEL=z cargo +1.85.1 rustc --locked --offline --release --lib --target wasm32-unknown-unknown -- -C link-arg=--max-memory=67108864
+npm ci --prefix .github/wasm-opt --ignore-scripts
+node --stack-size=8000 .github/wasm-opt/node_modules/binaryen/bin/wasm-opt -Oz --enable-bulk-memory --enable-sign-ext --enable-mutable-globals --enable-nontrapping-float-to-int --enable-reference-types --enable-multivalue target/wasm32-unknown-unknown/release/atto_compiler.wasm -o atto_compiler.wasm
 ```
 
-The size setting matters: the default `opt-level=s` is over the 4 MiB release budget. Output and diagnostics were identical between the two settings for 1,931 `.atto` files when this was compared for compiler `6e51d82e`; it was not repeated here. Two builds on macOS in separate directories and one on Linux gave the same bytes. The Linux build is [this run](https://github.com/gha-indie-worker-test/atto-ci-public/actions/runs/53093836732).
+The first command runs in the compiler's repository. The paths in the other two are from this repository, except for the compiler file.
+
+Without the optimizer the build is 4,268,114 bytes (SHA-256 `2acfcc01baba4ab4e148b00f0d8ec79860cec5152457dd8088221c0bef13caaf`), which is over the 4 MiB budget. The optimizer is `binaryen` 134.0.0, pinned with its hash in `.github/wasm-opt/package-lock.json`. It gave the same bytes on macOS and in a Linux container. Both compilers gave the same output and the same error text for the 1,847 `.atto` files in the compiler's repository, for WebAssembly and for JavaScript output.
 
 What changed for Play users:
 
-- Ordinary arrays work: `Array<int>`, `Array<float>`, `Array<bool>` and `Array<string>`. They can be filled, read, changed, looped over, and passed to and returned from functions. Sixteen new programs use them.
-- `Integer.div_trunc(a, b)` takes any divisor. Dividing by zero throws an ordinary error that `catch` handles.
-- A `mut` parameter can call the methods that change its object.
-- `share!` is refused on a plain number, `bool` or `string`: it gives `Shared<T>`, which is for objects.
+- A bad array index always stops the program with "array index out of range". Before, `catch` could handle a bad write to an array of up to 32 elements.
+- Imports can start at the package root, and extension methods work on `string` and across the files of a package.
 
 ## Previous project ABI v1 release qualification
 

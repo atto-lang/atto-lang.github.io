@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - '.github/workflows/browser-compiler-candidate.yml'
+      - '.github/wasm-opt/**'
       - 'play/tests/project-compiler-candidate.mjs'
       - 'play/tests/browser-project-e2e.mjs'
       - 'play/create/**'
@@ -20,9 +21,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
-      COMPILER_HEAD: 7e2700230773467f4b744f7987b59ac4013c6510
-      COMPILER_TREE: 24c1637b1a9341431db8bb86862cffc8b851e9cf
-      ATTO_RUST_WASM_SHA256: 090b71eaa584e0be2df5e5c74ba85654e75c59946c8bef28829e0f7875613655
+      COMPILER_HEAD: b3c7e1e01efb25c144b6b7069a2d548505441ef6
+      COMPILER_TREE: 9424e42473b33a83abce9712c20ca51d8fa22cf6
+      ATTO_RUST_WASM_SHA256: ed47a3f91b6dfecb88b52484ba8ea200d9cbb5ec821a4f16bda3d4ca5474d635
       # Optimise for size: the default profile is over the release budget.
       CARGO_PROFILE_RELEASE_OPT_LEVEL: z
       ATTO_EXPECT_GROUPED_IMPORTS: '1'
@@ -57,7 +58,14 @@ jobs:
             cd "$compiler_source"
             cargo +1.85.1 rustc --locked --offline --release --lib --target wasm32-unknown-unknown -- -C link-arg=--max-memory=67108864
           )
-          export ATTO_RUST_WASM_COMPILER="$compiler_source/target/wasm32-unknown-unknown/release/atto_compiler.wasm"
+          # Make the build smaller with the pinned optimizer. Its output is the published file.
+          cp -R .github/wasm-opt "$RUNNER_TEMP/wasm-opt"
+          npm ci --prefix "$RUNNER_TEMP/wasm-opt" --ignore-scripts --no-audit --no-fund
+          export ATTO_RUST_WASM_COMPILER="$RUNNER_TEMP/atto_compiler.wasm"
+          node --stack-size=8000 "$RUNNER_TEMP/wasm-opt/node_modules/binaryen/bin/wasm-opt" -Oz \
+            --enable-bulk-memory --enable-sign-ext --enable-mutable-globals \
+            --enable-nontrapping-float-to-int --enable-reference-types --enable-multivalue \
+            "$compiler_source/target/wasm32-unknown-unknown/release/atto_compiler.wasm" -o "$ATTO_RUST_WASM_COMPILER"
           printf '%s  %s\n' "$ATTO_RUST_WASM_SHA256" "$ATTO_RUST_WASM_COMPILER" | sha256sum -c -
           node --input-type=module -e "import {statSync} from 'node:fs'; import {MAX_COMPILER_BYTES} from './.github/scripts/package-playground.mjs'; const {size} = statSync(process.env.ATTO_RUST_WASM_COMPILER); console.log('compiler bytes', size, 'of', MAX_COMPILER_BYTES); if (size > MAX_COMPILER_BYTES) process.exit(1);"
           node play/tests/project-compiler-candidate.mjs
