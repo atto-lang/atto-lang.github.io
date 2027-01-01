@@ -1,0 +1,33 @@
+// Pick a pivot, move smaller values to its left, then sort both sides the same way.
+// Each call gets the same borrowed array and works on its own range of it.
+// Expect 40. Try replacing `values[i] < pivot` with `values[i] > pivot` to get 27.
+// Sorting • quicksort
+fnc swap(mut Array<int> values, int a, int b): void {
+  val held = values[a];
+  values[a] = values[b];
+  values[b] = held;
+}
+
+fnc sort(mut Array<int> values, int first, int last): void {
+  if first >= last do return; fi
+  val pivot = values[last];
+  let boundary = first;
+  for (let i = first; i < last; i++) do
+    if values[i] < pivot do
+      swap(borrow! values, i, boundary);
+      set boundary <- boundary + 1;
+    fi
+  done
+  swap(borrow! values, boundary, last);
+  sort(borrow! values, first, boundary - 1);
+  sort(borrow! values, boundary + 1, last);
+}
+
+pub fnc main(): int {
+  val values = [33, 8, 51, 40, 12, 97, 27];
+  val last = values.size - 1;
+  sort(borrow! values, 0, last);
+  for value in values do stdio.println(value); done
+  // The values at a few positions say whether the order is right.
+  return values[4];
+}

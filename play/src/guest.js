@@ -203,6 +203,9 @@ export function describePanic(instance, error) {
   if (code === 5) return 'E_PANIC: generator dispatch budget exhausted';
   if (code === 6) return 'E_PANIC: stack exhausted (recursion too deep)';
   if (code === 7) return 'E_PANIC: invalid task handle/state';
+  if (code === 8) return 'E_PANIC: shift distance outside 0 to 63';
+  if (code === 9) return 'E_PANIC: an expected value was missing';
+  if (code === 10) return 'E_PANIC: array index out of range';
   if (error instanceof RangeError) return 'E_PANIC: stack exhausted (recursion too deep)';
   // host capability errors (actor limits) already carry their own code
   if (typeof error?.message === 'string' && /^E_[A-Z_]+: /.test(error.message)) return error.message;

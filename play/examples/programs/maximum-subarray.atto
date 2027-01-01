@@ -1,0 +1,17 @@
+// Best total of neighbouring values, as in the best stretch of daily profits.
+// A running total below zero can only hurt, so drop it and start again.
+// Expect 6. Try replacing `4, -1, 2, 1` with `4, -5, 2, 1` to get 4.
+// Arrays • maximum subarray
+fnc best_stretch(Array<int> changes): int {
+  let best = changes[0];
+  let running = 0;
+  for change in changes do
+    set running <- running > 0 ? running + change : change;
+    if running > best do set best <- running; fi
+  done
+  return best;
+}
+
+pub fnc main(): int {
+  return best_stretch([-2, 1, -3, 4, -1, 2, 1, -5, 4]);
+}

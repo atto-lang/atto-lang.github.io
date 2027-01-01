@@ -195,6 +195,9 @@ test('documented compiler panic codes 4-6 are language panics, but unknown traps
   assert.equal(describePanic(instance(4), unreachable), 'E_PANIC: invalid generator handle/state');
   assert.equal(describePanic(instance(5), unreachable), 'E_PANIC: generator dispatch budget exhausted');
   assert.equal(describePanic(instance(6), unreachable), 'E_PANIC: stack exhausted (recursion too deep)');
+  assert.equal(describePanic(instance(8), unreachable), 'E_PANIC: shift distance outside 0 to 63');
+  assert.equal(describePanic(instance(9), unreachable), 'E_PANIC: an expected value was missing');
+  assert.equal(describePanic(instance(10), unreachable), 'E_PANIC: array index out of range');
   assert.equal(describePanic(instance(0), unreachable), 'E_RUNTIME: unreachable',
     'raw unreachable without an ABI panic code must never be misclassified as stack exhaustion');
   assert.equal(describePanic(instance(99), unreachable), 'E_RUNTIME: unreachable',

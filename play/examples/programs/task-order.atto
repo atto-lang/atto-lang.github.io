@@ -1,0 +1,33 @@
+// Put tasks in an order where each one comes after everything it needs.
+// Start with tasks that need nothing. Finishing one may free others.
+// Expect 5. Try replacing `after = [1, 2, 3, 3, 4]` with `after = [1, 2, 3, 3, 0]` to get 1.
+// Graphs • topological sort
+fnc run_order(int jobs, Array<int> before, Array<int> after): Array<int> {
+  val waiting_for = new Array<int>();
+  for (let job = 0; job < jobs; job++) do waiting_for.add(0); done
+  for job in after do waiting_for[job] += 1; done
+
+  val order = new Array<int>();
+  for (let job = 0; job < jobs; job++) do
+    if waiting_for[job] == 0 do order.add(job); fi
+  done
+  for (let done_count = 0; done_count < order.size; done_count++) do
+    for (let edge = 0; edge < before.size; edge++) do
+      if before[edge] != order[done_count] do continue; fi
+      val freed = after[edge];
+      waiting_for[freed] = waiting_for[freed] - 1;
+      if waiting_for[freed] == 0 do order.add(freed); fi
+    done
+  done
+  return order;
+}
+
+pub fnc main(): int {
+  // 0 fetch, 1 compile, 2 lint, 3 test, 4 publish. Each pair is one "before, after".
+  val before = [0, 0, 1, 2, 3];
+  val after = [1, 2, 3, 3, 4];
+  val order = run_order(5, before, after);
+  for job in order do stdio.println(job); done
+  // Tasks that wait for each other never become free.
+  return order.size;
+}

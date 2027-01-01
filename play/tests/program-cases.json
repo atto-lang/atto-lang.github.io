@@ -454,5 +454,133 @@
       "return": "16",
       "stdout": "10.0\n16.0\n"
     }
+  },
+  "programs/insertion-sort": {
+    "return": "1",
+    "stdout": "1\n2\n2\n5\n9\n",
+    "edited": {
+      "return": "9",
+      "stdout": "9\n5\n2\n2\n1\n"
+    }
+  },
+  "programs/quicksort": {
+    "return": "40",
+    "stdout": "8\n12\n27\n33\n40\n51\n97\n",
+    "edited": {
+      "return": "27",
+      "stdout": "97\n51\n40\n33\n27\n12\n8\n"
+    }
+  },
+  "programs/merge-sorted": {
+    "return": "7",
+    "stdout": "1\n2\n3\n4\n6\n9\n11\n",
+    "edited": {
+      "return": "6",
+      "stdout": "1\n2\n3\n4\n6\n9\n"
+    }
+  },
+  "programs/binary-search": {
+    "return": "4",
+    "stdout": "",
+    "edited": {
+      "return": "-1",
+      "stdout": ""
+    }
+  },
+  "programs/prime-sieve": {
+    "return": "25",
+    "stdout": "",
+    "edited": {
+      "return": "15",
+      "stdout": ""
+    }
+  },
+  "programs/coin-change": {
+    "return": "2",
+    "stdout": "",
+    "edited": {
+      "return": "3",
+      "stdout": ""
+    }
+  },
+  "programs/knapsack": {
+    "return": "22",
+    "stdout": "",
+    "edited": {
+      "return": "18",
+      "stdout": ""
+    }
+  },
+  "programs/longest-increasing-subsequence": {
+    "return": "4",
+    "stdout": "",
+    "edited": {
+      "return": "5",
+      "stdout": ""
+    }
+  },
+  "programs/maximum-subarray": {
+    "return": "6",
+    "stdout": "",
+    "edited": {
+      "return": "4",
+      "stdout": ""
+    }
+  },
+  "programs/prefix-sums": {
+    "return": "19",
+    "stdout": "25\n",
+    "edited": {
+      "return": "9",
+      "stdout": "25\n"
+    }
+  },
+  "programs/two-pointers": {
+    "return": "17",
+    "stdout": "9\n",
+    "edited": {
+      "return": "9",
+      "stdout": "7\n"
+    }
+  },
+  "programs/union-find": {
+    "return": "3",
+    "stdout": "",
+    "edited": {
+      "return": "2",
+      "stdout": ""
+    }
+  },
+  "programs/breadth-first-search": {
+    "return": "11",
+    "stdout": "",
+    "edited": {
+      "return": "7",
+      "stdout": ""
+    }
+  },
+  "programs/priority-queue": {
+    "return": "3",
+    "stdout": "3\n4\n7\n9\n",
+    "edited": {
+      "return": "1",
+      "stdout": "1\n3\n7\n9\n"
+    }
+  },
+  "programs/matrix-multiply": {
+    "return": "50",
+    "stdout": "19\n22\n43\n50\n",
+    "edited": {
+      "return": "4",
+      "stdout": "1\n2\n3\n4\n"
+    }
+  },
+  "programs/task-order": {
+    "return": "5",
+    "stdout": "0\n1\n2\n3\n4\n",
+    "edited": {
+      "return": "1",
+      "stdout": "4\n"
+    }
   }
 }

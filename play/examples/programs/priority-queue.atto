@@ -1,0 +1,46 @@
+// Always hand out the smallest item next, without keeping everything sorted.
+// The array is a tree: the children of position i are at 2i + 1 and 2i + 2.
+// Expect 3. Try replacing `[7, 3, 9, 4]` with `[7, 3, 9, 1]` to get 1.
+// Data structures • binary heap
+fnc swap(mut Array<int> heap, int a, int b): void {
+  val held = heap[a];
+  heap[a] = heap[b];
+  heap[b] = held;
+}
+
+fnc push(mut Array<int> heap, int item): void {
+  heap.add(item);
+  let at = heap.size - 1;
+  while at > 0 do
+    val parent = Integer.div_trunc(at - 1, 2);
+    if heap[parent] <= heap[at] do return; fi
+    swap(borrow! heap, parent, at);
+    set at <- parent;
+  done
+}
+
+/// Move the top item behind the first `count - 1` items and repair the tree.
+fnc pop(mut Array<int> heap, int count): int {
+  val last = count - 1;
+  swap(borrow! heap, 0, last);
+  let at = 0;
+  loop do
+    let smallest = at;
+    for child in [2 * at + 1, 2 * at + 2] do
+      if child < last && heap[child] < heap[smallest] do set smallest <- child; fi
+    done
+    if smallest == at do break; fi
+    swap(borrow! heap, at, smallest);
+    set at <- smallest;
+  done
+  return heap[last];
+}
+
+pub fnc main(): int {
+  val heap = new Array<int>();
+  for priority in [7, 3, 9, 4] do push(borrow! heap, priority); done
+  val first = pop(borrow! heap, 4);
+  stdio.println(first);
+  for (let count = 3; count > 0; count--) do stdio.println(pop(borrow! heap, count)); done
+  return first;
+}

@@ -1,0 +1,26 @@
+// Two sorted lists become one by always taking the smaller head.
+// The function reads both inputs and returns a new array that the caller owns.
+// Expect 7. Try replacing `[2, 3, 11]` with `[2, 3]` to get 6.
+// Sorting • merge two sorted arrays
+fnc merge(Array<int> left, Array<int> right): Array<int> {
+  val merged = new Array<int>();
+  let i = 0;
+  let j = 0;
+  while i < left.size || j < right.size do
+    // Take from the left when the right is empty, or when its head is not larger.
+    if j == right.size || (i < left.size && left[i] <= right[j]) do
+      merged.add(left[i]);
+      set i <- i + 1;
+    else
+      merged.add(right[j]);
+      set j <- j + 1;
+    fi
+  done
+  return merged;
+}
+
+pub fnc main(): int {
+  val merged = merge([1, 4, 6, 9], [2, 3, 11]);
+  for value in merged do stdio.println(value); done
+  return merged.size;
+}

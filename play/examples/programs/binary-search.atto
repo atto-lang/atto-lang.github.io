@@ -1,0 +1,28 @@
+// Look at the middle of a sorted array and throw away the half that cannot match.
+// A missing value is an answer too, so the result is an Option.
+// Expect 4. Try replacing `find(years, 1995)` with `find(years, 1996)` to get -1.
+// Search • binary search
+fnc find(Array<int> sorted, int wanted): Option<int> {
+  let low = 0;
+  let high = sorted.size;
+  while low < high do
+    val middle = low + Integer.div_trunc(high - low, 2);
+    if sorted[middle] == wanted do return Some(middle); fi
+    if sorted[middle] < wanted do
+      set low <- middle + 1;
+    else
+      set high <- middle;
+    fi
+  done
+  return None;
+}
+
+pub fnc main(): int {
+  // Release years of Fortran, C, C++, Python, Java, Go and Rust.
+  val years = [1957, 1972, 1985, 1991, 1995, 2009, 2015];
+  val Option<int> found = find(years, 1995);
+  return match<int> found over
+    on Some(position) -> position,
+    on None -> -1
+  end;
+}

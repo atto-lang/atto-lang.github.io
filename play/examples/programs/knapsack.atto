@@ -1,0 +1,22 @@
+// Choose items that fit in a bag and are worth the most together.
+// best[c] is the best value for capacity c with the items seen so far.
+// Expect 22. Try replacing `capacity = 5` with `capacity = 4` to get 18.
+// Dynamic programming • 0/1 knapsack
+fnc best_value(Array<int> weights, Array<int> values, int capacity): int {
+  val best = new Array<int>();
+  for (let c = 0; c <= capacity; c++) do best.add(0); done
+
+  for (let item = 0; item < weights.size; item++) do
+    // Going down keeps best[c - weight] from counting this item already.
+    for (let c = capacity; c >= weights[item]; c--) do
+      val with_item = best[c - weights[item]] + values[item];
+      if with_item > best[c] do best[c] = with_item; fi
+    done
+  done
+  return best[capacity];
+}
+
+pub fnc main(): int {
+  val capacity = 5;
+  return best_value([1, 2, 3], [6, 10, 12], capacity);
+}
