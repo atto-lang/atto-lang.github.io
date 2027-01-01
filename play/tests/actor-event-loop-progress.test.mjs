@@ -9,7 +9,7 @@ import { createActorHost } from '../src/actor-host.js';
 
 const compiler = await createCompiler(await readFile(new URL('../public/atto_compiler.wasm', import.meta.url)));
 const count = 96;
-const source = `define actor Counter as
+const source = `define serial actor Counter as
   let int total = 0;
   receive(ActorMail<int> mail): void {
     self.total = self.total + mail.value;
@@ -148,13 +148,13 @@ test('MessageChannel control events run during multi-quantum DATA drain and comp
 });
 
 test('compiled actor panic after several yields retires its remaining DATA while sibling survives compaction', {timeout: 10000}, async () => {
-  const built = compiler.compile(`define actor Crash as
+  const built = compiler.compile(`define serial actor Crash as
     receive(ActorMail<int> mail): void {
       stdio.println(mail.value * 9223372036854775807);
       return;
     }
   end
-  define actor Healthy as
+  define serial actor Healthy as
     let int total = 0;
     receive(ActorMail<int> mail): void {
       self.total = self.total + mail.value;

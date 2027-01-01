@@ -20,9 +20,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
-      COMPILER_HEAD: 287d96e9af15aa97affa2589759ffa06255eff56
-      COMPILER_TREE: f5c1f2ea30686637924859f0b418e6412cb356cc
-      ATTO_RUST_WASM_SHA256: 00da32fac4a596cf30d794f06dec1ec7002b99a2aed688f1031b4b8b102551a8
+      COMPILER_HEAD: cf381f1cfbcc413597c4538d8c4aff789dca5a7a
+      COMPILER_TREE: 3c9f10047966f7caf07e678b15cf965b33da5b37
+      ATTO_RUST_WASM_SHA256: 8bbd20e31d49e33c887ae093e0693110881f56e113904996e4e27f161f5b8827
+      # Optimise for size: the default profile is over the release budget.
+      CARGO_PROFILE_RELEASE_OPT_LEVEL: z
       ATTO_EXPECT_GROUPED_IMPORTS: '1'
       ATTO_EXPECT_BROWSER_CONSTRUCTS: '1'
       ATTO_EXPECT_ALL_IMPORT_KINDS: '1'
@@ -57,6 +59,7 @@ jobs:
           )
           export ATTO_RUST_WASM_COMPILER="$compiler_source/target/wasm32-unknown-unknown/release/atto_compiler.wasm"
           printf '%s  %s\n' "$ATTO_RUST_WASM_SHA256" "$ATTO_RUST_WASM_COMPILER" | sha256sum -c -
+          node --input-type=module -e "import {statSync} from 'node:fs'; import {MAX_COMPILER_BYTES} from './.github/scripts/package-playground.mjs'; const {size} = statSync(process.env.ATTO_RUST_WASM_COMPILER); console.log('compiler bytes', size, 'of', MAX_COMPILER_BYTES); if (size > MAX_COMPILER_BYTES) process.exit(1);"
           node play/tests/project-compiler-candidate.mjs
           export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
           npm --prefix play run test:project

@@ -25,7 +25,7 @@ async function runActors(source) {
   return { value, fault, stdout: out.text, actors: host.count };
 }
 
-const COUNTER = `define actor Counter as
+const COUNTER = `define serial actor Counter as
   let int total = 0;
   receive(ActorMail<int> mail): void {
     self.total = self.total + mail.value;
@@ -50,7 +50,7 @@ test('one worker holds multiple actors with isolated state and per-actor FIFO ma
 });
 
 test('a panicking actor fails the tenant run with its name and prior output', async () => {
-  const r = await runActors(`define actor W as
+  const r = await runActors(`define serial actor W as
     receive(ActorMail<int> mail): void {
       stdio.println(mail.value);
       stdio.println(mail.value * 9223372036854775807);
@@ -68,7 +68,7 @@ test('actor count and mailbox size are bounded', async () => {
     return 0;
   }`);
   assert.match(r.fault, /^E_ACTOR_LIMIT: at most 16 actors per run/);
-  r = await runActors(`define actor Sink as
+  r = await runActors(`define serial actor Sink as
     receive(ActorMail<int> mail): void { return; }
   end
   pub fnc main(): int {
@@ -124,13 +124,13 @@ test('guest actor tables are validated', async () => {
 });
 
 test('a Wasm trap isolates its actor and healthy sibling mail still drains', async () => {
-  const source = `define actor Crash as
+  const source = `define serial actor Crash as
     receive(ActorMail<int> mail): void {
       stdio.println(mail.value * 9223372036854775807);
       return;
     }
   end
-  define actor Healthy as
+  define serial actor Healthy as
     receive(ActorMail<int> mail): void {
       stdio.println(mail.value);
       return;
@@ -151,13 +151,13 @@ test('a Wasm trap isolates its actor and healthy sibling mail still drains', asy
 });
 
 test('persistent tenant fences failed actor but accepts later mail for survivors', async () => {
-  const source = `define actor Crash as
+  const source = `define serial actor Crash as
     receive(ActorMail<int> mail): void {
       stdio.println(mail.value * 9223372036854775807);
       return;
     }
   end
-  define actor Healthy as
+  define serial actor Healthy as
     receive(ActorMail<int> mail): void {
       stdio.println(mail.value);
       return;
@@ -189,14 +189,14 @@ test('persistent tenant fences failed actor but accepts later mail for survivors
 });
 
 test('a failed actor is quarantined while queued healthy siblings finish', async () => {
-  const r = await runActors(`define actor Faulty as
+  const r = await runActors(`define serial actor Faulty as
     receive(ActorMail<int> mail): void {
       stdio.println(mail.value);
       stdio.println(mail.value * 9223372036854775807);
       return;
     }
   end
-  define actor Healthy as
+  define serial actor Healthy as
     receive(ActorMail<int> mail): void {
       stdio.println(mail.value);
       return;

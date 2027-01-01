@@ -108,8 +108,8 @@ test('borrow lab evaluates all 64 platform range and loan-slot vectors', async (
   for (const [i, {id, fn, args, expected}] of cases.entries()) {
     assert.equal(id, 'CBR-' + String(i + 1).padStart(3, '0'));
     assert.ok(args.every(v => typeof v === 'boolean' || Number.isSafeInteger(v)));
-    const program = prefix + 'pub fnc main(): int { return ' + fn + '(' +
-      args.join(', ') + ') ? 1 : 0; }';
+    const program = prefix + 'pub fnc main(): int { val admitted = ' + fn + '(' +
+      args.join(', ') + '); return admitted ? 1 : 0; }';
     for (const guest of [compiler.compile(program), compiler.compileProject([['main.atto', program]])]) {
       assert.ok(guest.ok, id + JSON.stringify(guest.diagnostics));
       await execute(guest.wasm, Number(expected));
