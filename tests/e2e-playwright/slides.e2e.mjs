@@ -79,13 +79,9 @@ for (const engine of ENGINES) for (const deck of DECKS) {
   });
 }
 
-// Bug: wide tables and code on these two decks make phones scroll sideways.
-const TOO_WIDE_ON_A_PHONE = new Set(['/slideshow/', '/slideshow-2/']);
 for (const deck of DECKS) for (const [name, viewport] of [
   ['a laptop', { width: 1280, height: 800 }], ['a phone', { width: 375, height: 800 }]]) {
-  test(deck.path + ': no slide is wider than ' + name, {
-    todo: name === 'a phone' && TOO_WIDE_ON_A_PHONE.has(deck.path) && 'known layout bug: some slides are wider than the screen'
-  }, async t => {
+  test(deck.path + ': no slide is wider than ' + name, async t => {
     const { page, total } = await open(t, ENGINES[0], deck, '', viewport);
     const wide = [];
     for (let slide = 1; slide <= total; slide++) {
