@@ -561,37 +561,40 @@
         {
           "id": "array-of-structs",
           "title": "Array of structs (AoS)",
-          "description": "Move the first particle along x and read its updated coordinate through a column view.",
-          "expected": 15,
-          "stdout": "",
+          "description": "Move balls through a corridor and bounce them off both walls. Each step reads and writes every field of one ball.",
+          "expected": 5,
+          "stdout": "ball 0 at 14, bounces 1\nball 1 at 7, bounces 2\nball 2 at 9, bounces 2\n",
           "exercise": {
-            "from": "x += 5",
-            "to": "x += 8",
-            "expected": 18
+            "from": "val wall = 20",
+            "to": "val wall = 12",
+            "expected": 8,
+            "stdout": "ball 0 at 2, bounces 2\nball 1 at 1, bounces 3\nball 2 at 7, bounces 3\n"
           }
         },
         {
           "id": "struct-of-arrays",
           "title": "Struct of arrays (SoA)",
-          "description": "Apply a velocity correction to the second particle and inspect the velocity column.",
-          "expected": 7,
-          "stdout": "",
+          "description": "Find what a warehouse must reorder and what it costs. Each pass reads only the columns it needs.",
+          "expected": 245,
+          "stdout": "units in stock 115\nreorder 18 of 102\nreorder 25 of 104\nreorder 4 of 105\ncost 245\n",
           "exercise": {
-            "from": "velocity += 3",
-            "to": "velocity += 6",
-            "expected": 10
+            "from": "val target = 30",
+            "to": "val target = 20",
+            "expected": 85,
+            "stdout": "units in stock 115\nreorder 8 of 102\nreorder 15 of 104\ncost 85\n"
           }
         },
         {
           "id": "array-of-struct-of-arrays",
           "title": "Array of structures of arrays (AoSoA)",
-          "description": "Read the first particle in the partially filled second block.",
-          "expected": 28,
-          "stdout": "",
+          "description": "Mix two audio tracks in blocks of four samples. The last block is only half full.",
+          "expected": 96,
+          "stdout": "block of 4 sums to 50\nblock of 2 sums to 46\narray index outside logical length\n",
           "exercise": {
-            "from": "columns.x[4]",
-            "to": "columns.x[3]",
-            "expected": 4
+            "from": "val gain = 2",
+            "to": "val gain = 3",
+            "expected": 117,
+            "stdout": "block of 4 sums to 60\nblock of 2 sums to 57\narray index outside logical length\n"
           }
         },
         {
