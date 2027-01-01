@@ -11,3 +11,6 @@ the release allowlist. Nothing here contacts atto-lang.org.
 
 Set `ATTO_E2E_BROWSERS=chromium` to run one engine. A test marked `todo` records
 a known bug: it runs and is reported, and does not fail the suite.
+
+Every pull request runs the suite in all three browsers, in the
+`cross-browser-site.yml` workflow.
