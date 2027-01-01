@@ -97,7 +97,7 @@ The crucial distinction is that a runtime refinement check is not the same thing
 
 A type checker that ignores ownership can accept programs that are impossible to compile safely under a static lifetime model. The type system therefore needs to coordinate with ownership analysis for moves, borrows, shared values, actor messages, and resource handles.
 
-Ownership qualifiers such as \`rt borrow\`, \`rt share\`, \`rt take\`, and \`rt copy\` are intended to make resource-flow operations explicit. The exact legal uses must be specified per type category and per context. A type may be copyable, movable, borrowable, or shareable only under defined rules.
+Ownership qualifiers such as \`rt borrow\`, \`share!\`, \`rt take\`, and \`rt copy\` are intended to make resource-flow operations explicit. The exact legal uses must be specified per type category and per context. A type may be copyable, movable, borrowable, or shareable only under defined rules.
 
 Borrow validity across suspension points is especially important. A task may resume on a different carrier thread, and the resource it borrowed may have a shorter lifetime than the suspended task. The compiler must either prove that the borrow remains valid or reject the program.
 
