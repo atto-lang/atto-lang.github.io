@@ -1,11 +1,11 @@
 {
   "schema": "atto.comparator.parity-candidates.v1",
-  "snapshot_date": "2026-12-30",
+  "snapshot_date": "2026-12-31",
   "source": {
     "repository": "atto-lang/atto-lang.github.io",
-    "commit": "155507f6b9a2132c4fcf8a25d9950ee59ec8e6f5",
-    "tree": "eb62950ab08a517b1a1fa58706e2abeadbe24f75",
-    "profile_blob": "89e828bef7a62bc98202ecd8109165d2fe8c399e"
+    "commit": "dee21fcc5152f5878254b18b5cde2e1290531aed",
+    "tree": "165f206f869b2c7fd4ae4471802d0be895a13713",
+    "profile_blob": "a949bfb9c41d63e391f7f8aa574c00e449741056"
   },
   "browser_compiler": {
     "source_head": "cf381f1cfbcc413597c4538d8c4aff789dca5a7a",
@@ -305,6 +305,13 @@
       "stdout": "84\n43\n"
     },
     {
+      "name": "dyn-interfaces",
+      "path": "play/examples/preview/dyn-interfaces.atto",
+      "blob": "5caa524779d20c9b5b8b736514251be45d4c700f",
+      "return": "0",
+      "stdout": "hello\n"
+    },
+    {
       "name": "borrow-suspension",
       "path": "play/examples/preview/borrow-suspension.atto",
       "blob": "55f2b2b1b55dd62a9fad32e169c58e7b0adb4aa1",
@@ -331,6 +338,13 @@
       "blob": "eb6b95fb74d38ad2969ab7fc1cae6c246ea440a6",
       "return": "0",
       "stdout": "42\n"
+    },
+    {
+      "name": "ifnot-unless-guard",
+      "path": "play/examples/preview/ifnot-unless-guard.atto",
+      "blob": "2082872320f91c15bc8d87475cc2ca23b0cd9727",
+      "return": "42",
+      "stdout": ""
     },
     {
       "name": "lambdas",
@@ -403,6 +417,13 @@
       "stdout": "8080\n"
     },
     {
+      "name": "result-explicit-capture",
+      "path": "play/examples/preview/result-explicit-capture.atto",
+      "blob": "b57c62ca4e6a24a38c33427291605257e9e29986",
+      "return": "42",
+      "stdout": "bad\n"
+    },
+    {
       "name": "typed-actor-messaging",
       "path": "play/examples/preview/typed-actor-messaging.atto",
       "blob": "144edf532c16fca9652bfabffcebc2fc7ac8d9b0",
@@ -424,6 +445,13 @@
       "stdout": "42\n0\n42\n-1\n0\n0\ntrue\n"
     },
     {
+      "name": "optional-omittable",
+      "path": "play/examples/preview/optional-omittable.atto",
+      "blob": "079afd83cddecb5e96a3c867dec4e9fcdc5a5b25",
+      "return": "0",
+      "stdout": "Hello, guest\nHello, stranger\nHello, Atto\n"
+    },
+    {
       "name": "susp-shorthand",
       "path": "play/examples/preview/susp-shorthand.atto",
       "blob": "4b4cf64589070cb0c95034ba0f6785bea5d7c24e",
@@ -434,6 +462,13 @@
       "name": "timers-sleep",
       "path": "play/examples/preview/timers-sleep.atto",
       "blob": "ac31e1fa1a3baf830ec389ec19260307636cdd0f",
+      "return": "42",
+      "stdout": ""
+    },
+    {
+      "name": "generic-defaults",
+      "path": "play/examples/preview/generic-defaults.atto",
+      "blob": "614198c1e96c0d1ba88c075d4f4b22ee225164b1",
       "return": "42",
       "stdout": ""
     },
@@ -470,6 +505,48 @@
       "path": "play/examples/preview/core-alloc-stdlib.atto",
       "blob": "1700ea546e17b6782dfcb0783e9bef108a5b7329",
       "return": "9",
+      "stdout": ""
+    },
+    {
+      "name": "immutable-vector-const",
+      "path": "play/examples/preview/immutable-vector-const.atto",
+      "blob": "d40756f01192ee976c17f62d2279c0fc6ccc3520",
+      "return": "9",
+      "stdout": ""
+    },
+    {
+      "name": "immutable-vector-updates",
+      "path": "play/examples/preview/immutable-vector-updates.atto",
+      "blob": "09d228df68db09f31e1245658a20d0b4f718e4f8",
+      "return": "139",
+      "stdout": ""
+    },
+    {
+      "name": "immutable-vector-rebinding",
+      "path": "play/examples/preview/immutable-vector-rebinding.atto",
+      "blob": "bba6527b4bd8e934d87c5b1a2ba5b44f39c40690",
+      "return": "10",
+      "stdout": ""
+    },
+    {
+      "name": "immutable-list",
+      "path": "play/examples/preview/immutable-list.atto",
+      "blob": "5238ff440f114c4024c6063778fe2ff99746f932",
+      "return": "3",
+      "stdout": ""
+    },
+    {
+      "name": "immutable-map-set",
+      "path": "play/examples/preview/immutable-map-set.atto",
+      "blob": "a77b7116d82a09e3f6f8068a5edfaa9f8ac0f1e7",
+      "return": "60",
+      "stdout": ""
+    },
+    {
+      "name": "immutable-collection-pipelines",
+      "path": "play/examples/preview/immutable-collection-pipelines.atto",
+      "blob": "be5a6d63743fa34272c91c044bc14114f0b144e7",
+      "return": "14",
       "stdout": ""
     },
     {
