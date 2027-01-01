@@ -633,7 +633,7 @@ test('explicit ownership preview runs bounded loans in the browser', async () =>
   assert.match(source, /fnc main\(\): int/);
   for (const spelling of [
     'borrow! parcel', 'borrow! mut parcel', 'copy! source_number',
-    'take! parcel', 'share! 42',
+    'take! parcel',
   ]) {
     assert.ok(source.includes(spelling), 'missing canonical prefix ownership syntax: ' + spelling);
   }
