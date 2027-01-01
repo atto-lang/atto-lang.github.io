@@ -40,7 +40,7 @@ The common lesson is to hash into a fixed number of shards, move shards rather t
 ## Current Atto implementation state
 
 - Keyed sharding: `stdlib/core/shard_route.atto` (atto-common-source #485) maps a key to a shard with a SHA-256 digest reduced without division. It runs compiled on LLVM, Java, .NET and Rust against the same 156 vectors. Java has a keyed actor table with shard moves fenced by epoch (java #4070).
-- Same-process deployment of a new actor version, with canaries, automatic control and receipts, is merged on LLVM, Java and .NET ([Paper 69](69-rapid-actor-deployment.html)).
+- Deployment of a new actor version into running processes, with canaries, automatic control and receipts, is merged on LLVM, Java and .NET ([Paper 69](69-rapid-actor-deployment.html)).
 - Not implemented: moving shards between processes, durable shard tables, and an orchestration command.
 
 ## Design requirements

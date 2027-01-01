@@ -7,7 +7,7 @@ permalink: /whitepapers/08-durable-actors-and-hot-upgrades.html
 # Durable Actors, Supervision, and Hot Upgrades
 
 **Technical Papers · Paper 08 · Version 0.4 · 12 December 2026**  
-**Status:** Architecture proposal and design constraints. It is not a claim of end-to-end durable actor support. Hot upgrade of an actor inside one process is implemented on the LLVM, Java and .NET backends, but durability is not ([Paper 69](69-rapid-actor-deployment.html#implementation-status-december-2026)).
+**Status:** Architecture proposal and design constraints. It is not a claim of end-to-end durable actor support. Hot upgrade of an actor inside one process is implemented on the LLVM, Java and .NET backends. Java and .NET also have saved actors, whose state survives a restart, but not the full design of this paper ([Paper 69](69-rapid-actor-deployment.html#implementation-status-january-2027)).
 
 <figure class="wp-figure">
   <img src="/whitepapers/assets/08-hot-upgrade.svg" alt="Fence admission, quiesce and persist, migrate and activate, then verify or roll back." width="1200" height="490" loading="lazy" decoding="async">

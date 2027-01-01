@@ -7,8 +7,8 @@ description: "How atto deploy ships one actor into running processes: what Erlan
 
 # Rapid Deployment Through Hot-Swappable Actors
 
-**Technical Papers · Paper 69 · Version 0.11 · 31 December 2026**  
-**Status:** Partly implemented. `atto deploy` can load, ramp, promote and roll back an actor version in running native processes compiled by the LLVM or Cranelift backend, on one machine or several, by hand or as an automatic canary. The runtime underneath it (versioned code routes, canary cohorts, state migration, automatic canary control and operation receipts) is tested in one process on the LLVM, Cranelift, Java and .NET backends. A promoted version can survive a restart. Signed artifacts and durable receipts are not implemented yet. See [Implementation status](#implementation-status-december-2026). The prior-art sections describe other systems as documented by their maintainers.
+**Technical Papers · Paper 69 · Version 0.12 · 1 January 2027**  
+**Status:** Partly implemented. `atto deploy` can load, ramp, promote and roll back an actor version in running programs compiled by the LLVM, Cranelift, Java or .NET backend, on one machine or several, by hand or as an automatic canary. A promoted version can survive a restart on all four. Signed artifacts and durable receipts are not implemented yet. See [Implementation status](#implementation-status-january-2027). The prior-art sections describe other systems as documented by their maintainers.
 
 ## Summary
 
@@ -21,7 +21,7 @@ Erlang/OTP has offered in-process code replacement for decades, and Facebook ran
   <figcaption>A process is a base build plus an ordered manifest of actor overlays. The canary runs inside the existing process. <a href="/whitepapers/assets/69-rapid-actor-deployment.svg" aria-label="Open full-size diagram for paper 69">Open full-size diagram (SVG)</a></figcaption>
 </figure>
 
-## Implementation status (December 2026)
+## Implementation status (January 2027)
 
 The portable rules are written once in Atto, in the shared standard library (`atto-common-source`), and every backend checks itself against the same test vectors:
 
@@ -30,19 +30,29 @@ The portable rules are written once in Atto, in the shared standard library (`at
 - `stdlib/core/deploy_receipt.atto` handles operation IDs and receipts, so a controller that lost a reply can find out what happened (#579, 610 vectors).
 - The supervisor/child boundary is an explicit state machine (#517).
 
-What runs today, in a single process:
+The runtime inside one process:
 
 | Backend | Implemented | Main PRs |
 |---|---|---|
 | LLVM (native) | Per-type ABI descriptor; code route switched at the next turn; leases on old code; canary cohorts; supervisor restart onto the routed version; derived state migration with a byte budget; automatic canary controller; operation receipts; image loading only when its SHA-256 matches the expected digest; `on_start` once per incarnation (restart runs it again, upgrade and rollback do not) | llvm #2145, #2146, #2254, #2492, #2514, #2660, #2664, #2671 |
 | Java | Code route for compiled source actors with derived migration; canary cohorts over real `.atto` guests; automatic canary controller; operation receipts | java #3934, #3947, #4078, #4083 |
-| .NET | Code route over adopt/migrate; canary cohorts; hot upgrade between `.atto` actor versions linked ahead of time; automatic canary controller; operation receipts; image loading by SHA-256 without a JIT; live upgrade of a single general actor with declared state migration, on the JIT runtime only | net #1263, #1265, #1273, #1276, #1350, #1351, #1369, #1383 |
+| .NET | Code route over adopt/migrate; canary cohorts; hot upgrade between `.atto` actor versions linked ahead of time; automatic canary controller; operation receipts; image loading by SHA-256 without a JIT; live upgrade of general actors with declared state migration, on the JIT runtime only | net #1263, #1265, #1273, #1276, #1350, #1351, #1369, #1383 |
 | LLVM and Cranelift, programs with general actors | One shared native runtime, so a program of either compiler can load images built by the other. Live upgrade and rollback of a single actor; rollout by share of one actor type; declared state migration; automatic canary; `atto deploy` with one cohort per actor type | llvm #2678, #2680, #2735, #2741, #2751; cranelift #1216, #1224, #1245 |
 | Rust | Compile-time upgrade check only (rs #2453). No live upgrade | — |
 
 The compiler-side check (CBC21, atto-spec #680) compares the old and new state manifests before anything is staged. It is merged on LLVM (#2508), Java (#3953), .NET (#1349), Rust (#2453) and Cranelift (#1204, library only). LLVM, Java and Rust give the same verdicts on a shared set of test changes. .NET and Cranelift have each been checked against their own runtime. Some changes are refused at staging: a new field that only the candidate's `on_start` would assign is one (LLVM #2671, Java #4097). Upgrades that change the state layout are promote-all or abort-before-routing (status 9, `ROLLBACK_UNAVAILABLE`), with no partial canary, because rolling back would need a reverse migrator. In programs with general actors the source can declare both directions, with `upgrade from` and `downgrade to` blocks. Such a change can be tried on a share of the actors and taken back.
 
-On LLVM, an operator can drive this from another process (llvm #2687, atto-deploy.rs #9, atto-cli #93). The host program opens a Unix socket that only its own user can reach, and the commands go through it:
+What `atto deploy` can change from outside the process:
+
+| Backend | Ordinary actors | HTTP actors | Saved (durable) actors | Main PRs |
+|---|---|---|---|---|
+| LLVM and Cranelift | Yes | No | No | llvm #2687, #2751 |
+| .NET | Yes, on the JIT runtime | Yes, on the JIT runtime | Yes, also in NativeAOT programs | net #1419, #1447, #1427 |
+| Java | Groups of actors that a Java host program creates | Yes | Yes | java #4245, #4230, #4217 |
+
+A host that runs tenants in VMs can also offer their program to `atto deploy`. A tenant then switches as a whole, and percentages count tenants (llvm #2871, java #4261, net #1457).
+
+All of them use the same commands and the same control protocol (llvm #2687, atto-deploy.rs #9, atto-cli #93). The host program opens a Unix socket that only its own user can reach, and the commands go through it:
 
 ```text
 $ export ATTO_DEPLOY_SOCKET=/run/user/1000/quotes/deploy.sock
@@ -56,9 +66,9 @@ Every change carries an operation ID and the routing epoch it was based on. If a
 
 The test for this runs 48 actors in one process that keeps its PID throughout. It deploys a good version and promotes it, refuses a partial rollout of a layout change, and rolls back a version that gives wrong answers after it reaches 10% of the actors. It also drops replies on purpose. It checks function only, not speed or load.
 
-The version can also come straight from source (atto-deploy.rs, `--source pricing.atto`). The command compiles the actor, hashes the image it just linked and stages it. The same source and tools give the same digest. Given the manifest of the version in use, the compiler refuses a new version whose state layout cannot take over from it, before anything reaches a process.
+For LLVM and Cranelift programs the version can also come straight from source (atto-deploy.rs, `--source pricing.atto`). The command compiles the actor, hashes the image it just linked and stages it. The same source and tools give the same digest. Given the manifest of the version in use, the compiler refuses a new version whose state layout cannot take over from it, before anything reaches a process.
 
-Programs with general actors work the same way (llvm #2751, atto-deploy.rs #16). Such a program can have up to 64 deployable actor types. Each type is a cohort with the type's name, and it includes actors that are created later. Building from source needs the name of the compiler:
+Native programs with general actors work the same way (llvm #2751, atto-deploy.rs #16). Such a program can have up to 64 deployable actor types. Each type is a cohort with the type's name, and it includes actors that are created later. Building from source needs the name of the compiler:
 
 ```text
 $ atto deploy canary --cohort Worker --source crew.atto --compiler atto-llvm \
@@ -71,30 +81,34 @@ The process can also run the rollout itself. `atto deploy canary --steps 1,10,50
 
 One command can change several processes (atto-deploy.rs #12). It first checks that all of them answer and run the same versions, then changes them one at a time and stops at the first failure. Running it again finishes the rest. A rollback goes to all of them at once and does not wait for one that hangs.
 
+The operator does not have to list the processes. A program started under a service name puts its socket where `atto deploy --service pricing --host web1 --host web2 --expect 6` finds it (atto-deploy.rs #19; llvm #2803, net #1430, java #4217). There is no registry. Every named machine must answer, and with `--expect` the number of processes must match, or nothing changes.
+
+Normally each actor is chosen by itself. With `--key-argument customer`, actors are chosen by that constructor argument (llvm #2788, #2823; net #1429, #1434). All carts of a customer then run the same version, in every process, and a percentage means customers. Java does not support this yet.
+
 The processes can be on other machines: `--socket web1:/run/quotes/deploy.sock` reaches them through SSH. The operator logs in as the user that runs the process, and the control socket itself never listens on a network. If the connection breaks, the command logs in again and repeats the same operation ID, so the change still runs at most once. The test uses a real SSH server, but on one computer; it does not cover a slow or lossy network.
 
-A canary can also run in several processes as one decision (atto-deploy.rs #17, llvm #2770). All processes run the same step. Each counts its own messages and then waits, and the command starts the next step when every process has passed. One process that rolls back takes the version back from all of them. If the command dies, every process rolls back by itself when its step runs out of time. One case remains: a process can fail while the last step is already being promoted in another. The command then reports how each process ended, and the operator decides which version to keep. The tests run up to three real processes on one computer.
+A canary can also run in several processes as one decision (atto-deploy.rs #17, llvm #2770). All processes run the same step. Each counts its own messages and then waits, and the command starts the next step when every process has passed. One process that rolls back takes the version back from all of them. If the command dies, every process rolls back by itself when its step runs out of time. One case remains: a process can fail while the last step is already being promoted in another. The command then reports how each process ended, and the operator decides which version to keep. The tests run up to three real processes on one computer. On .NET, one of the three is killed in the middle of a step and starts again at once. The new version goes back in the other two, the restarted process runs the promoted version, and the next canary succeeds in all three (net #1464).
 
-A promoted version survives a restart if the host gives the endpoint a private directory (llvm #2693). Staging copies the image there, and promoting records it by SHA-256. The next process starts its actors from that image if the bytes still match. Three rules keep this safe:
+A promoted version survives a restart if the host gives the endpoint a private directory (llvm #2693, net #1440, java #4263). Saved actors continue on it too (net #1460, java #4265). Staging copies the image there, and promoting records it by SHA-256. The next process starts its actors from that image if the bytes still match. Three rules keep this safe:
 
 - **Crash on start.** Each start is counted before any code of the image runs. After three starts that the host never reports as healthy, the built-in version runs instead.
 - **Ordinary releases win.** A record made on another base build is deleted, so a normal release replaces earlier deploys.
 - **No silent loss.** If the record cannot be written, the promote still happens, but its reply shows that a restart would run something else.
 
-The test kills real processes with `SIGKILL` and restarts them. It does not cover power loss.
+Tests on all of them kill real processes and restart them. On LLVM and .NET, `atto-deploy-crash` also works out every state that a crash or a power cut could leave in the directory, and starts the real program on each (atto-deploy.rs #22, llvm #2874, net #1458). No promoted version was lost. This relies on the disk keeping what it reports as flushed. Java has not been checked for power loss.
 
 Not implemented yet:
 
-- The command form in Section 1, which finds the processes from a service name, works out which actors a change affects, and signs the result. Today the operator names the source file and the sockets.
-- Receipts and actor state that survive a restart. Only the promoted code does.
-- The control socket on Java and .NET.
-- Java Native Image.
-- A test of compiled .NET actors that crash or restart during a rollout.
+- The command form in Section 1, which works out which actors a change affects and signs the result. Today the operator names the actor type and its source file or image.
+- Signed images. The SHA-256 shows that a process loaded the intended bytes, not who built them.
+- Receipts that survive a restart. Actor state survives only for saved actors.
+- `--source` for Java and .NET programs.
+- Java Native Image for actors. Tenants can be deployed to in Graal isolates (graal #77).
 - Certification of any backend against the UPGRADE-01..06 conformance cases.
 
 ## 1. What `atto deploy` does
 
-Suppose a pull request changes only the `Pricing` actor in a checkout service. Production runs 12 processes of that service, all built from commit `a91c0e2`. (This is the target design. The hashes and output are illustrative, and [Implementation status](#implementation-status-december-2026) shows the commands that exist today.)
+Suppose a pull request changes only the `Pricing` actor in a checkout service. Production runs 12 processes of that service, all built from commit `a91c0e2`. (This is the target design. The hashes and output are illustrative, and [Implementation status](#implementation-status-january-2027) shows the commands that exist today.)
 
 ```text
 $ atto deploy pricing --service checkout --env prod --ramp 1%
@@ -245,13 +259,13 @@ Every trace span and log record includes the artifact digest and activation gene
 
 ## 9. Backend support
 
-Each Atto backend uses a different loading mechanism, and not all of them can support `atto deploy`. The table shows the mechanism; [Implementation status](#implementation-status-december-2026) shows what works today. Loading at runtime is limited to trusted actor images compiled ahead of time (spec chapter 27). There is no JIT or interpreter fallback, and tenant code is never loaded into the host process.
+Each Atto backend uses a different loading mechanism, and not all of them can support `atto deploy`. The table shows the mechanism; [Implementation status](#implementation-status-january-2027) shows what works today. Loading at runtime is limited to trusted actor images compiled ahead of time (spec chapter 27). Native programs have no JIT or interpreter fallback. Code of a tenant runs only inside that tenant's VM.
 
 | Backend | Expected mechanism | Main constraint |
 |---|---|---|
 | Java (JVM) | One class loader per artifact | Unloading depends on the loader becoming unreachable |
 | .NET (JIT) | One collectible `AssemblyLoadContext` per artifact | Unloading is cooperative and easily blocked |
-| .NET NativeAOT | A native library built from the actor's source, loaded only when its SHA-256 matches (net #1369), or a switch between versions linked into the binary (net #1276, tested in #1354) | Linux and macOS only, and not for general actors, whose images need the JIT (net #1383). No operator command loads an image yet. The garbage collector unloads it once nothing refers to it |
+| .NET NativeAOT | A native library built from the actor's source, loaded only when its SHA-256 matches (net #1369), or a switch between versions linked into the binary (net #1276, tested in #1354) | Linux and macOS only. `atto deploy` loads such images for saved actors (net #1427), but not for general actors, whose images need the JIT (net #1383). The garbage collector unloads it once nothing refers to it |
 | LLVM (native) | `dlopen` of a position-independent artifact with private symbols, only after its SHA-256 matches the expected digest (llvm #2664) | Unsafe to `dlclose` while a lease or frame references its code; retained by default |
 | Wasm | New module instance with explicit imports | Easiest isolation; memory is per instance, so state crossing instances is copied |
 | Static embedded / hard real-time | Not supported | No dynamic code loading; ship prelinked alternatives or reflash |
