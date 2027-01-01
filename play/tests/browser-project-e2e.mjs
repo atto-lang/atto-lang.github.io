@@ -712,8 +712,8 @@ try {
         await editSource('source', source);
         await js("document.querySelector('#run').click()");
         await until("['success','error'].includes(document.querySelector('#summary')?.dataset.kind) && !document.querySelector('#run').disabled", name);
-        assert.equal(await js("document.querySelector('#summary').dataset.kind"), 'success', name);
         const output = await js("document.querySelector('#output').textContent");
+        assert.equal(await js("document.querySelector('#summary').dataset.kind"), 'success', name + ': ' + output);
         const footer = /\n\nCompiled [1-9]\d* bytes of Wasm · \d+ ms(?: · \d+ actors? in one tenant worker)?(?: · OresVM (?:carrier thread|event-loop driver \(page not cross-origin isolated\)))?$/;
         assert.match(output, footer, name);
         assert.equal(output.replace(footer, ''), stdout + 'main() → ' + expected, name);

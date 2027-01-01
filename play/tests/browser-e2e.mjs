@@ -1180,12 +1180,10 @@ try {
       assert.equal(await js("document.querySelector('#example').selectedOptions[0].textContent"), 'Result / Option — end functions');
     }
     if (name === 'preview/trap') {
-      assert.match(current.source, /Option<Result<int, String>> success = trap checked_id\(5\)/);
-      assert.match(current.source, /Option<Result<int, String>> invalid = trap checked_id\(-1\)/);
-      assert.doesNotMatch(current.source, /\btrap\s+fnc\b|\btrap\s+["']/);
-      assert.equal(await js("document.querySelector('#example').selectedOptions[0].textContent"), 'trap — legacy Option behavior (pinned compiler only)');
+      assert.match(current.source, /Result<int, Error> reserved = trap! unreserved_id\(13\)/);
+      assert.equal(await js("document.querySelector('#example').selectedOptions[0].textContent"), 'trap! — turn a thrown Error into a Result');
       await js("document.querySelector('#source').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',ctrlKey:true,bubbles:true,cancelable:true}))");
-      assert.ok(await poll(async()=>{const v=await view();return !v.runDisabled&&v.kind==='success'&&v.output.includes('main() → 7')?v:null;},'keyboard trap execution'));
+      assert.ok(await poll(async()=>{const v=await view();return !v.runDisabled&&v.kind==='success'&&v.output.includes('main() → 3')?v:null;},'keyboard trap execution'));
     }
     if (name === 'preview/defer-recover') {
       assert.equal(await js("document.querySelector('#example').selectedOptions[0].textContent"),
@@ -1301,7 +1299,7 @@ try {
     const current = await view();
     return current?.kind === 'success' && !current.runDisabled ? current : null;
   }, 'Custom + trap copy executes');
-  assert.ok(customTrap.output.startsWith(previewOracle.get('trap').stdout + 'main() → 7\n'));
+  assert.ok(customTrap.output.startsWith(previewOracle.get('trap').stdout + 'main() → 3\n'));
 
   // An intentional Custom + copy of a syntax-only preview (async-iterators;
   // suspends graduated to execution with atto.task.v1) must not emit guest

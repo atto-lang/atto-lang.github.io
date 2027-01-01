@@ -639,7 +639,7 @@ unref! ptr;</code></pre><p>unref! consumes this handle, not its pointee; other c
       </section>
       <section class="contrib-card" id="optional-errors" data-keywords="Option Result optional ? match trap named argument error">
         <h2><span class="contrib-num">34</span>Optional values, typed errors and explicit effects</h2>
-        <p>Optional types and named arguments are independent concepts. Use a typed success/failure value rather than silently discarding errors. A trap target preserves existing Result or Option layers and catches ordinary throws as an error; it is not a general fault-isolation guarantee.</p><pre tabindex="0"><code>fnc evaluate(Result&lt;int, Error&gt; result): int {
+        <p>Optional types and named arguments are independent concepts. Use a typed success/failure value rather than silently discarding errors. <code>trap!</code> keeps an existing Result, turns a missing Option value into an error and catches ordinary throws as an error; it is not a general fault-isolation guarantee.</p><pre tabindex="0"><code>fnc evaluate(Result&lt;int, Error&gt; result): int {
     ^ match result over
         on Ok(value) -&gt; value * 2
         on Err(error) -&gt; 0

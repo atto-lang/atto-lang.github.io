@@ -10,12 +10,10 @@ const root = new URL('../', import.meta.url);
 const read = path => readFile(new URL(path, root), 'utf8');
 
 test('checked division runs with a proven divisor in both editor APIs', async () => {
-  const [source, html, app, profileText, release, canonicalTrap, legacyTrap] = await Promise.all([
+  const [source, html, app, profileText, release] = await Promise.all([
     read('examples/preview/checked-arithmetic-division.atto'),
     read('index.html'), read('src/app.js'), read('example-backend-profile.json'),
-    read('../.github/scripts/package-playground.mjs'),
-    read('examples/preview/trap-result.atto'),
-    read('examples/preview/trap.atto')
+    read('../.github/scripts/package-playground.mjs')
   ]);
   const profile = JSON.parse(profileText);
   const key = 'checked-arithmetic-division';
@@ -54,11 +52,6 @@ test('checked division runs with a proven divisor in both editor APIs', async ()
     '0..63', 'NEVER infix XOR', 'not shift']) {
     assert.ok(source.includes(negative), negative);
   }
-  assert.match(canonicalTrap, /trap checked_id\(5\)/);
-  assert.equal(createHash('sha1').update('blob ' + Buffer.byteLength(legacyTrap) + '\0').update(legacyTrap).digest('hex'),
-    '0dba8a3913bbe57c498b851e5934cc29a691d89c', 'pin the updated trap example with imperative do');
-  assert.match(legacyTrap, /trap expression.*Option<T>/);
-  assert.match(app, /Legacy pinned-compiler demonstration: trap returns Option here/);
 });
 
 test('pinned Rust/Wasm compiler must reject obsolete semantics and execute the canonical subset', async t => {
