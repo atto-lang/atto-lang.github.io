@@ -22,12 +22,34 @@ const EXPECT = {
   'tasks-async': { value: '42', stdout: '42\n' },
   'timers-sleep': { value: '42', stdout: '' },
   'borrow-suspension': { value: '43', stdout: '' },
-  // Wall-clock timers: worker(10) wakes at 20/40/60 ms, worker(1) at 50/100/150 ms,
-  // so no two deadlines tie and the order is deterministic on real time.
-  'interleaving': { value: '156', stdout: '120\ntrue\n10\n10\n1\n10\n1\n1\nsum\n33\n10000\ndetached\n' },
+  // Two workers print on real timers; checkInterleaving covers their six lines.
+  'interleaving': { value: '156', check: checkInterleaving },
   // The actor's Mailman delivers mail while main is suspended on a timer.
   'actors-interleave': { value: '5', stdout: '1\n100\n2\n200\n3\n', actors: 1 },
 };
+
+// worker(1) sleeps 50 ms and worker(10) 20 ms, three times each. Every sleep starts
+// after the previous wake, so a busy machine can swap neighbouring lines. The first
+// 1 is due at 50 ms and the last 10 no earlier than 60 ms, so the workers must
+// always overlap; running them one after the other fails here.
+function checkInterleaving(stdout) {
+  const lines = stdout.split('\n');
+  assert.deepEqual(lines.slice(0, 2), ['120', 'true']);
+  assert.deepEqual(lines.slice(8), ['sum', '33', '10000', 'detached', '']);
+  const workers = lines.slice(2, 8);
+  assert.deepEqual([...workers].sort(), ['1', '1', '1', '10', '10', '10']);
+  assert.ok(workers.indexOf('1') < workers.lastIndexOf('10'), 'worker 1 must start before worker 10 ends');
+  assert.ok(workers.indexOf('10') < workers.lastIndexOf('1'), 'worker 10 must start before worker 1 ends');
+}
+
+test('the interleaving check refuses workers that run one after the other', () => {
+  const wrap = middle => '120\ntrue\n' + middle.join('\n') + '\nsum\n33\n10000\ndetached\n';
+  checkInterleaving(wrap([10, 10, 1, 10, 1, 1]));
+  checkInterleaving(wrap([10, 1, 10, 10, 1, 1]));
+  assert.throws(() => checkInterleaving(wrap([1, 1, 1, 10, 10, 10])), /worker 10 must start/);
+  assert.throws(() => checkInterleaving(wrap([10, 10, 10, 1, 1, 1])), /worker 1 must start/);
+  assert.throws(() => checkInterleaving(wrap([10, 10, 1, 10, 1, 10])));
+});
 
 for (const [name, want] of Object.entries(EXPECT)) {
   test(`task guest ${name} runs on the OresVM in a tenant worker`, async () => {
@@ -36,7 +58,8 @@ for (const [name, want] of Object.entries(EXPECT)) {
     const result = await runTenantWasm({ tenantId: `task-${name}`, wasm, timeoutMs: 5000 });
     assert.equal(result.ok, true, result.message);
     assert.equal(result.value, want.value);
-    assert.equal(result.stdout, want.stdout);
+    if (want.check) want.check(result.stdout);
+    else assert.equal(result.stdout, want.stdout);
     if (want.actors) assert.equal(result.actors, want.actors);
     // Node worker_threads always have shared memory: the tenant Worker is
     // an OresVM carrier thread, not an event-loop-driven scheduler.

@@ -21,14 +21,16 @@ const compilerModule = await WebAssembly.compile(candidate ?? await readFile(res
 const expectLocations = WebAssembly.Module.exports(compilerModule).some(e=>e.name==='project_error_file_v1' && e.kind==='function');
 const expectTransitive = expectProject && WebAssembly.Module.exports(compilerModule).some(e=>e.name==='compile_project_transitive_v1' && e.kind==='function');
 const expectPackage = WebAssembly.Module.exports(compilerModule).some(e=>e.name==='compile_project_package_v1' && e.kind==='function');
-const expectGroupedImports = process.env.ATTO_EXPECT_GROUPED_IMPORTS === '1';
+// The public pin must support all of these. A candidate opts in by variable.
+const requires = name => !candidate || process.env[name] === '1';
+const expectGroupedImports = requires('ATTO_EXPECT_GROUPED_IMPORTS');
 if (expectGroupedImports) assert.ok(expectPackage, 'grouped local imports require the package compiler');
-const expectBrowserConstructs = process.env.ATTO_EXPECT_BROWSER_CONSTRUCTS === '1';
+const expectBrowserConstructs = requires('ATTO_EXPECT_BROWSER_CONSTRUCTS');
 // A compiler that links module, namespace, fnc and class imports in one
-// package program (atto-source.rs #1923). Older pins must keep the button off.
-const expectAllImportKinds = process.env.ATTO_EXPECT_ALL_IMPORT_KINDS === '1';
-if (expectAllImportKinds) assert.ok(candidate && expectPackage, 'all import kinds qualification requires the package candidate');
-if (expectBrowserConstructs) assert.ok(candidate && expectPackage, 'language construct qualification requires the package candidate');
+// package program (atto-source.rs #1923). Older candidates must keep the button off.
+const expectAllImportKinds = requires('ATTO_EXPECT_ALL_IMPORT_KINDS');
+if (expectAllImportKinds) assert.ok(expectPackage, 'all import kinds require the package compiler');
+if (expectBrowserConstructs) assert.ok(expectPackage, 'new language constructs require the package compiler');
 // Candidate-only qualification does not change admission on the public pin.
 const galleryCases = process.env.ATTO_EXPECT_COLLECTION_GALLERY === '1' ? [
   ['immutable-vector-const', 9],

@@ -79,6 +79,7 @@ export const FORBIDDEN = Object.freeze([
   '/play/tests/formatter-wasm.test.mjs',
   '/play/tests/guest-import-abi.test.mjs',
   '/play/tests/pinned-preview-admission.test.mjs',
+  '/play/tests/promoted-preview-checks.mjs',
   '/play/tests/conditional-return-preview.test.mjs',
   '/play/tests/program-library-idb.test.mjs',
   '/play/src/recovery-lab.js',
