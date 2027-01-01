@@ -32,9 +32,24 @@ test('slides are numbered, labelled and match the footer', () => {
 });
 
 test('the agenda topics are present', () => {
-  for (const phrase of ['Happy New Year', 'Gemini account', 'actors can only help', 'super state machines',
+  for (const phrase of ['Happy New Year', 'Gemini account', 'actors can only help', 'borrow checking easier and faster', 'super state machines', 'projected, not measured',
     'https://www.linkedin.com/company/atto-foundation/', 'gha-indie-worker', 'bretelle-co', 'cloudflared',
     'Spectre', 'href="/quiz/"', 'More things to work on']) assert.ok(html.includes(phrase), phrase);
+});
+
+test('every compile time bar adds up to 100% and matches the table', () => {
+  const bars = [...html.matchAll(/<div class="bar" role="img" aria-label="([^"]+)">(.*?)<\/div>/g)];
+  assert.equal(bars.length, 5);
+  const rows = [...html.matchAll(/<tr><th scope="row">[^<]+<\/th>((?:<td>[0-9]+%<\/td>){5})<\/tr>/g)].map(m => [...m[1].matchAll(/([0-9]+)%/g)].map(x => Number(x[1])));
+  assert.equal(rows.length, 7);
+  bars.forEach(([, label, body], i) => {
+    const spoken = [...label.matchAll(/ ([0-9]+)%/g)].map(m => Number(m[1]));
+    assert.deepEqual(spoken, rows.map(r => r[i]));
+    assert.equal(spoken.reduce((a, b) => a + b), 100);
+    const drawn = [...body.matchAll(/class="t-[a-z]+ w([0-9]+)/g)].map(m => Number(m[1]));
+    assert.deepEqual(drawn, spoken.filter(Boolean));
+    for (const width of drawn) assert.ok(css.includes('.bar .w' + width + ' { flex-grow: ' + width + '; }'));
+  });
 });
 
 test('the public page does not expose machine details or email addresses', () => {

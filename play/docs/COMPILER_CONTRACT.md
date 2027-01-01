@@ -26,18 +26,19 @@ compiler.
 
 The candidate compiler receipt identifies guest ABI `atto.browser.guest.v2` and
 compiler ABI 2. The SHA-pinned release is built from the merged `atto-lang/atto-source.rs`
-commit `7e2700230773467f4b744f7987b59ac4013c6510`
-(tree `24c1637b1a9341431db8bb86862cffc8b851e9cf`, Rust 1.85.1). It is built with `CARGO_PROFILE_RELEASE_OPT_LEVEL=z`;
-[`BUILD_RECEIPT.md`](../BUILD_RECEIPT.md) has the full command. Clean rebuilds on macOS and Linux reproduce
-**4,047,374 bytes** with SHA-256
-`090b71eaa584e0be2df5e5c74ba85654e75c59946c8bef28829e0f7875613655`.
+commit `b3c7e1e01efb25c144b6b7069a2d548505441ef6`
+(tree `9424e42473b33a83abce9712c20ca51d8fa22cf6`, Rust 1.85.1). It is built with `CARGO_PROFILE_RELEASE_OPT_LEVEL=z`
+and then made smaller with the optimizer pinned in `.github/wasm-opt`;
+[`BUILD_RECEIPT.md`](../BUILD_RECEIPT.md) has the full commands. Clean rebuilds on macOS and Linux reproduce
+**3,586,656 bytes** with SHA-256
+`ed47a3f91b6dfecb88b52484ba8ea200d9cbb5ec821a4f16bda3d4ca5474d635`.
 
 **Compiler byte budget.** atto-source.rs `main` no longer fits the former 1 MiB
-cap even at `opt-level = z`, and each admitted language feature grows it. The
+cap even when it is optimized for size, and each admitted language feature grows it. The
 release scripts therefore give `public/atto_compiler.wasm` its own bounded
 budget of **4 MiB** (`MAX_COMPILER_BYTES` in `.github/scripts/package-playground.mjs`);
 every other release asset keeps the 1 MiB cap. As served by GitHub Pages this
-artifact is about 1.1 MiB gzip. The browser still refuses any compiler whose
+artifact is about 1.2 MiB gzip. The browser still refuses any compiler whose
 bytes do not match `src/compiler-pin.js`.
 
 The artifact remains subject to independent SHA-256 approval and the protected
