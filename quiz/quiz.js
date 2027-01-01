@@ -5,7 +5,7 @@
 const invocationNote = "\n\n* A logical invocation stack records one call to an actor’s receive handler, including its arguments, local variables, nested calls and where to resume. If the handler pauses, that information stays with the call even if a different worker thread resumes it.";
 const questions = [
   {
-    level: "Easy",
+    level: "Easy", topic: "actors",
     prompt: "What are the basic differences between an Atto actor and an Atto task?",
     correct: ["An actor keeps private state and receives messages through a mailbox", "A task does one piece of work and produces a result"],
     alternatives: ["A task has a mailbox where other code can send it messages", "Every actor needs its own operating-system thread"],
@@ -20,7 +20,7 @@ const questions = [
 | Good for | Cart | Price lookup |`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "actors",
     prompt: "A shop must remember what is in a customer’s cart from one request to the next. Should the cart be an actor or a task?",
     correct: ["An actor, because it keeps its private state between messages"],
     alternatives: ["A task, because its mailbox stores the items", "A task, because it keeps running after it returns its result"],
@@ -30,7 +30,7 @@ const questions = [
 - **GetTotal message** → _same Cart handles it_ → total includes the saved item`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "actors",
     prompt: "Checkout needs to look up one exchange rate and then use it. Nothing has to be remembered afterwards. Which is the simpler fit?",
     correct: ["A task that looks up the rate and returns it"],
     alternatives: ["An actor that stays alive after the lookup to wait for more messages", "A supervisor that restarts after each lookup"],
@@ -40,7 +40,7 @@ const questions = [
 - **Finished lookup** → _await_ → exchange rate`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "actors",
     prompt: "How does other code get an answer from an Atto task, and how does it get one from an Atto actor?",
     correct: ["Await the task to get its result", "Send the actor a request message and wait for its reply"],
     alternatives: ["Read the actor’s private fields through its ActorRef", "Send a message to the task’s mailbox"],
@@ -50,7 +50,7 @@ const questions = [
 - **Actor** → _send a request_ → reply message`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "actors",
     prompt: "When does an Atto task end, and when does an Atto actor end?",
     correct: ["A task ends when its work returns, fails or is cancelled", "An actor can handle many messages until it is stopped or fails"],
     alternatives: ["An actor ends after it handles its first message", "A task waits for another job after it returns"],
@@ -60,7 +60,7 @@ const questions = [
 - **Actor lifetime** → _message handled_ → ready for the next message`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "actors",
     prompt: "A Cart actor starts a task to calculate shipping. The task needs the cart’s weight, which is part of Cart’s private state. What should Cart do?",
     correct: ["Read the weight and give the task its own copy"],
     alternatives: ["Give the task a reference it can use to change Cart’s state", "Let the task read Cart’s fields through an ActorRef"],
@@ -70,7 +70,7 @@ const questions = [
 - **Shipping task** → _return the price_ → Cart updates its own state`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "actors",
     prompt: "An app must resize 50 photos and show how many are finished. Which parts of this design use Atto tasks and actors well?",
     correct: ["Use tasks to resize the photos, with a limit on how many run at once", "Let one actor own the finished count and receive a message after each photo"],
     alternatives: ["Let all 50 tasks change one ordinary variable at the same time", "Start 50 actors that all write to the same private count"],
@@ -80,7 +80,7 @@ const questions = [
 - **Finished image** → _message to the counter actor_ → count goes up by one`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "actors",
     prompt: "A child task fails with an error nobody handles, and in another part of the program an actor fails. Who finds out in Atto’s design?",
     correct: ["The task’s failure goes to the parent scope that started it", "The actor’s failure goes to its supervisor, which can start a replacement"],
     alternatives: ["Both failures are ignored unless the program checks a log", "Every failed task is restarted automatically"],
@@ -90,7 +90,7 @@ const questions = [
 - **Failed actor** → _report_ → supervisor`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "actors",
     prompt: "What memory belongs to an Atto actor, and what belongs to a running Atto task?",
     correct: ["An actor owns a private heap that lasts from one message to the next", "A task has its own logical call stack for local variables and the next step to run"],
     alternatives: ["All tasks share one call stack", "Every actor can write to every other actor’s heap"],
@@ -100,7 +100,7 @@ const questions = [
 - **Task** → _remember where this job is_ → own logical call stack`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "languages",
     prompt: "Swift and Atto both have actors. What is similar, and what is different?",
     correct: ["Both make actors part of the language", "Both can let an actor start other work while an earlier call or message is waiting", "Swift code calls an actor’s methods with await, while Atto code sends a message to an ActorRef"],
     alternatives: ["Swift gives every actor a separate heap"],
@@ -110,7 +110,7 @@ const questions = [
 - **Atto caller** → _send to an ActorRef_ → actor’s mailbox`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "languages",
     prompt: "A Java team uses Akka for actors. How does that differ from writing actors in Atto?",
     correct: ["Akka is a library added to Java or Scala, while actors are part of the Atto language", "Java allows an Akka message to contain an object that both actors can change, while Atto’s compiler is designed to reject that"],
     alternatives: ["Akka gives every actor its own Java Virtual Machine", "Atto actors can only communicate by sharing memory"],
@@ -120,7 +120,7 @@ const questions = [
 - **Atto** → _keep actor state private_ → rule the compiler is designed to check`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "languages",
     prompt: "Elixir and Atto both use message passing. Which statements are true?",
     correct: ["Both keep one process’s or actor’s state private from the others", "Elixir runs on the BEAM virtual machine, while Atto aims to compile programs ahead of time", "An Elixir mailbox can hold any kind of value, while Atto is designed to check message types when compiling"],
     alternatives: ["Elixir processes normally change each other’s variables directly"],
@@ -130,7 +130,7 @@ const questions = [
 - **Atto message** → _check type while compiling_ → accepted, or a compiler error`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "languages",
     prompt: "Two requests add to the same page-view count at the same time. How does an ordinary Java field compare with state inside an Atto actor?",
     correct: ["In Java, two threads can overwrite each other’s update unless you use a lock or an atomic type", "In Atto, a critical-write lets only one handler change the actor’s count at a time"],
     alternatives: ["Java makes count++ safe across threads automatically", "In Atto, each request changes the count directly from outside the actor"],
@@ -140,7 +140,7 @@ const questions = [
 - **Two Atto handlers** → _write one at a time_ → 9, both counted`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "languages",
     prompt: "A function starts background work and returns without waiting for it. Compare a Go goroutine with an Atto task whose handle is discarded using do nb. What happens to the work?",
     correct: ["The goroutine keeps running on its own unless your code tells it to stop or the program exits", "The Atto task still belongs to its parent scope, which cannot finish until the task has ended"],
     alternatives: ["Go cancels the goroutine as soon as the function returns", "Atto lets the task run forever with nobody responsible for it"],
@@ -150,7 +150,7 @@ const questions = [
 - **Atto scope reaches its end** → _task still running_ → wait, or cancel first`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "languages",
     prompt: "A customer lookup might find nobody. How do Java and Atto usually represent that?",
     correct: ["A Java method can return null, and using it without checking can throw a NullPointerException", "An Atto function returns an Option, which is either Some customer or None"],
     alternatives: ["Atto returns null and expects the caller to remember to check", "The Java compiler rejects every method that might return null"],
@@ -160,7 +160,7 @@ const questions = [
 - **Atto lookup** → _nobody found_ → None`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "languages",
     prompt: "JavaScript lets you write if (count), where 0 counts as false. What do you write in Atto?",
     correct: ["A condition that is true or false, such as count > 0"],
     alternatives: ["The same thing, because 0 also counts as false in Atto", "Nothing, because Atto has no conditions"],
@@ -170,7 +170,7 @@ const questions = [
 - **Atto count of 0** → _compare it yourself_ → count > 0 is false`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "languages",
     prompt: "A program passes text to a function that expects a whole number. When do you normally find out in Python, and when in Atto?",
     correct: ["In Python, when that line runs. In Atto, when the program is compiled."],
     alternatives: ["In both languages, only after the program has been released", "In Python, when the file is saved. In Atto, when that line runs."],
@@ -180,7 +180,7 @@ const questions = [
 - **Atto** → _compile the program_ → error before it starts`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "languages",
     prompt: "TypeScript and Atto both check types before a program runs. What happens to the program next?",
     correct: ["TypeScript’s types are normally removed, and the resulting JavaScript runs in an engine such as V8", "Atto aims to use the checked types to produce native code or WebAssembly ahead of time"],
     alternatives: ["TypeScript checks every value against its type while the program runs", "Atto turns every program into JavaScript"],
@@ -190,7 +190,7 @@ const questions = [
 - **Atto** → _check, then compile_ → native code or WebAssembly`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "languages",
     prompt: "A program has finished with a block of memory. Who arranges for it to be freed in C, and who does in Atto?",
     correct: ["In C, the programmer calls free. In Atto, the compiler aims to work out where cleanup belongs."],
     alternatives: ["In both languages, a garbage collector pauses the program to find it", "In C, the compiler adds free. In Atto, the programmer must call free every time."],
@@ -200,7 +200,7 @@ const questions = [
 - **Atto** → _compiler follows ownership_ → memory released`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "languages",
     prompt: "A payment is declined, which is a failure the program should expect. Which descriptions of handling it are correct?",
     correct: ["Go usually returns an error value next to the result", "Rust usually returns a Result that is either Ok or Err", "Atto can return a Result, or throw an Error for a caller to catch"],
     alternatives: ["Rust usually throws an exception for a caller to catch"],
@@ -210,26 +210,26 @@ const questions = [
 - **Rust** → _return one value_ → Ok or Err
 - **Atto** → _return or throw_ → Result or caught Error`
   },
-  {"level":"Easy","prompt":"How do Rust actor frameworks such as Actix and Ractor differ from Atto's actor-native design?","correct":["Actix and Ractor provide actor abstractions through Rust libraries","Atto targets compiler-enforced actor-local mutable ownership domains","Both approaches can support typed messages and actor scheduling"],"alternatives":["Using Actix or Ractor automatically gives all Rust objects separate actor heaps"],"hint":"Compare language guarantees, library or runtime services, and what is actually enforced.","explanation":"Rust libraries can enforce useful API-level contracts, but ordinary Rust still permits shared memory. Atto aims to make actor ownership, message boundaries, execution effects and lifecycle semantics visible to the compiler. This may enable finer incremental compilation and compositional proofs; it does not mean libraries cannot implement isolation.","diagram":"- **Rust** → _Actix or Ractor_ → library actors\n- **Atto** → _language and compiler_ → native actors"},
-  {"level":"Easy","prompt":"How does Microsoft Orleans compare with Atto's actor model?","correct":["Orleans provides virtual actors called grains on .NET","Orleans can activate grains on demand and supports configurable persistence","Atto targets language-native actors with private mutable heaps and compiler-managed guest reclamation"],"alternatives":["Every Orleans grain has a separate heap enforced by the C# type system"],"hint":"Compare language guarantees, library or runtime services, and what is actually enforced.","explanation":"Orleans offers location-transparent virtual actors, activation and persistence through a framework. Atto aims to integrate actor ownership and execution semantics into the language, with Theatre and Fabric providing platform services. Neither automatic activation nor persistence alone establishes heap isolation or recovery correctness.","diagram":"- **.NET application** → _Orleans framework_ → virtual grains\n- **Atto program** → _native actor semantics_ → actor ownership domain"},
-  {"level":"Easy","prompt":"What do Pony and Atto have in common, and how do their memory-management designs differ?","correct":["Both make actors a fundamental language construct","Pony uses reference capabilities to constrain aliasing and message sharing","Pony uses actor-local garbage collection; Atto targets compiler-managed reclamation without tracing guest GC"],"alternatives":["Both execute multiple behaviors concurrently within each actor by default"],"hint":"Compare language guarantees, library or runtime services, and what is actually enforced.","explanation":"Pony is a genuine actor-native language, not a framework. Reference capabilities enable safe sharing and transfer; actor behaviors execute sequentially. Atto targets concurrent handlers by default with an explicit serial option and ownership-based reclamation. Both designs offer useful boundaries for reasoning, but their memory and execution contracts differ.","diagram":"- **Pony actor** → _reference capabilities and GC_ → safe actor state\n- **Atto actor** → _ownership and compiler cleanup_ → zero tracing guest GC target"},
-  {"level":"Intermediate","prompt":"Why would making Rust actor-native with Atto-style private heaps be more difficult than adding an actor library?","correct":["Existing Rust permits shared mutable memory through Arc and Mutex","Compiler, allocation, ownership and runtime contracts would need coordinated changes","Existing libraries and FFI would need compatibility rules for actor-local references"],"alternatives":["Rust lacks the ability to express typed messages or implement actor schedulers"],"hint":"Compare language guarantees, library or runtime services, and what is actually enforced.","explanation":"Rust already supports actor libraries and safe concurrency. Making private mutable actor heaps a language-level guarantee requires defining allocation domains, cross-actor ownership transfer, escape restrictions, host calls and scheduling. An opt-in actor subsystem is possible; imposing these restrictions on existing Rust code globally would be much harder. Actor boundaries could also help incremental analysis and proofs.","diagram":"- **Existing Rust** → _shared-memory contracts_ → compatibility constraints\n- **Native actor isolation** → _compiler and runtime changes_ → stronger structural boundary"},
-  {"level":"Easy","prompt":"What do Rust and Atto's target design have in common for memory management?","correct":["Both aim to reclaim owned memory without requiring a tracing garbage collector"],"alternatives":["Both require a tracing collector for every object","Both require programmers to manually free every allocation"],"hint":"Think about ownership and cleanup.","explanation":"Rust uses ownership and Drop; Atto targets compiler-managed reclamation. Neither design requires a tracing guest collector.","diagram":"- **Ownership** → _cleanup_ → reclamation\n- **Rust or Atto value** → _owner is finished_ → memory can be reclaimed"},
-  {"level":"Easy","prompt":"How does Atto's actor model differ from ordinary Rust threads?","correct":["Atto actors have private mutable heaps and communicate through typed messages"],"alternatives":["Rust threads necessarily have separate heaps","Atto actors are ordinary shared-memory threads"],"hint":"Can threads in a Rust process share an Arc?","explanation":"Rust supports safe shared memory using types such as Arc and Mutex. Atto adds actor-local ownership domains; Rust can implement actors using libraries.","diagram":"- **Actor** → _message boundary_ → private state\n- **Rust threads** → _share an Arc_ → same heap object"},
-  {"level":"Easy","prompt":"Is an actor framework built into the Rust language in the same way actors are intended to be in Atto?","correct":["No; Rust generally uses libraries for actor frameworks"],"alternatives":["Yes; every Rust struct is an actor","Yes; Rust threads are automatically supervised actors"],"hint":"Distinguish language constructs from libraries.","explanation":"Atto is actor-native by design. Rust supports actor libraries but does not make actors a core language construct.","diagram":"- **Rust** → _actor framework_ → library\n- **Atto** → _define actor_ → language construct"},
-  {"level":"Easy","prompt":"How does an ordinary Java object differ from an Atto actor?","correct":["Java objects typically share a managed heap; Atto actors own private mutable heaps"],"alternatives":["Every Java object has its own private heap","Every Atto actor must run in a separate JVM"],"hint":"Think about references between objects.","explanation":"Ordinary Java references can point into a shared heap. Atto's actor ownership boundaries constrain mutable references crossing actors.","diagram":"- **Java object** → _references_ → shared heap\n- **Atto actor** → _owns its objects_ → private mutable heap"},
-  {"level":"Easy","prompt":"What is a memory-management goal that distinguishes Atto from typical Java execution?","correct":["Compiler-managed reclamation without tracing guest garbage collection"],"alternatives":["Mandatory manual free calls for all objects","A separate tracing garbage collector for each actor"],"hint":"Think about when unreachable objects are reclaimed.","explanation":"Typical Java uses garbage collection. Atto targets ownership-based reclamation even when hosted on a managed platform; backend qualification is separate.","diagram":"- **Atto ownership** → _cleanup_ → zero tracing guest GC\n- **Java object** → _becomes unreachable_ → garbage collector reclaims it"},
-  {"level":"Easy","prompt":"Does Atto's actor-native design mean classes and interfaces are unnecessary?","correct":["No; classes and interfaces remain useful within actor-based programs"],"alternatives":["Yes; every class must be replaced by an actor","Yes; interfaces are only supported by Java"],"hint":"Consider representation versus execution boundaries.","explanation":"Classes and interfaces describe data, behavior and contracts. Actors additionally provide execution, ownership and lifecycle boundaries.","diagram":"- **Class** → _representation_ → local behavior\n- **Actor** → _execution and ownership_ → isolated state and mailbox"},
-  {"level":"Easy","prompt":"What fundamental feature do Erlang processes and Atto actors share?","correct":["Isolated process or actor state and message passing"],"alternatives":["A single mutable heap shared by every actor","A requirement for one operating-system thread per actor"],"hint":"Think about how two actors communicate.","explanation":"Erlang processes and Atto actors isolate mutable state and communicate by messages; implementations may share immutable data safely.","diagram":"- **Actor A** → _message_ → Actor B\n- **Erlang process A** → _message_ → Erlang process B"},
-  {"level":"Easy","prompt":"How does Atto's default actor execution differ from a conventional Erlang receive loop?","correct":["Atto targets concurrent handlers by default; a conventional Erlang process executes sequentially"],"alternatives":["Both require every message handler to run simultaneously","Atto actors cannot be configured for serial execution"],"hint":"Consider what happens while a handler is suspended.","explanation":"Atto supports explicit serial actors as well as concurrent actors. Erlang processes execute sequentially, though many processes run concurrently.","diagram":"- **Atto actor** → _dispatch mode_ → concurrent by default\n- **Erlang process** → _receive loop_ → one message at a time"},
-  {"level":"Easy","prompt":"What is a major difference between Atto's memory goal and ordinary Erlang process memory management?","correct":["Atto targets compiler-managed reclamation; Erlang normally garbage-collects process heaps"],"alternatives":["Erlang requires manual free calls","Atto requires tracing collection of every actor heap"],"hint":"Both isolate state, but how is memory reclaimed?","explanation":"Erlang normally uses per-process garbage collection. Atto aims for zero tracing guest GC through ownership and compiler-managed reclamation.","diagram":"- **Erlang process** → _heap cleanup_ → garbage collection\n- **Atto actor heap** → _ownership-based cleanup_ → compiler-managed reclamation"},
-  {"level":"Easy","prompt":"What is a basic difference between Node.js and Atto's intended execution model?","correct":["Node.js typically uses a JavaScript event loop per isolate; Atto targets actor-native concurrent execution"],"alternatives":["Node.js runs every JavaScript callback on its own thread","Atto requires a single global event loop"],"hint":"Think about callback execution and actor scheduling.","explanation":"Node.js can use worker threads and native thread pools. Atto's actor model makes isolated actor execution and concurrent dispatch explicit.","diagram":"- **Node.js** → _JavaScript callbacks_ → event loop\n- **Atto** → _actor handlers_ → scheduled across a thread-pool"},
-  {"level":"Easy","prompt":"How does Atto's memory goal differ from typical Node.js JavaScript execution?","correct":["Atto targets compiler-managed reclamation; JavaScript uses garbage collection"],"alternatives":["Node.js requires explicit free for every object","Atto uses the V8 garbage collector for every actor"],"hint":"Think about object lifetime.","explanation":"V8 manages JavaScript objects with garbage collection. Atto's target is zero tracing guest GC, independent of host implementation.","diagram":"- **JavaScript object** → _lifetime_ → GC\n- **Atto value** → _ownership_ → compiler-managed cleanup"},
-  {"level":"Easy","prompt":"Can both Node.js and Atto handle other work while waiting for network I/O?","correct":["Yes; asynchronous I/O can allow other work to proceed"],"alternatives":["No; Node.js always blocks its event loop on network I/O","No; Atto must dedicate a blocked thread to every request"],"hint":"Think about waiting without occupying a thread.","explanation":"Both can support nonblocking I/O; Atto additionally targets explicit suspension contracts and actor-local ownership.","diagram":"- **Network request** → _suspend or callback_ → other work\n- **Network reply** → _resume or callback_ → finish the request"},
-  {"level":"Easy","prompt":"How does an ordinary Go goroutine differ from an Atto actor?","correct":["An actor owns a private mutable heap; goroutines can share process memory"],"alternatives":["Every goroutine has a private heap","Atto actors cannot communicate by messages"],"hint":"Distinguish a stack from a heap.","explanation":"Go goroutines have their own stacks but may share heap objects. Atto adds an actor ownership boundary.","diagram":"- **Goroutine** → _references_ → shared heap\n- **Atto actor** → _ownership boundary_ → private mutable heap"},
-  {"level":"Easy","prompt":"What compilation goal distinguishes Atto from typical CPython execution?","correct":["Atto targets ahead-of-time compilation of guest programs"],"alternatives":["Atto requires interpreting guest source at runtime","CPython normally compiles all programs directly to native machine code ahead of time"],"hint":"Think about when executable code is produced.","explanation":"CPython normally executes bytecode in a virtual machine; Atto targets AOT guest execution across supported backends.","diagram":"- **Atto source** → _AOT compiler_ → executable\n- **Python source** → _CPython bytecode_ → virtual machine runs it"},
+  {"level":"Easy","topic":"languages","prompt":"How do Rust actor frameworks such as Actix and Ractor differ from Atto's actor-native design?","correct":["Actix and Ractor provide actor abstractions through Rust libraries","Atto targets compiler-enforced actor-local mutable ownership domains","Both approaches can support typed messages and actor scheduling"],"alternatives":["Using Actix or Ractor automatically gives all Rust objects separate actor heaps"],"hint":"Compare language guarantees, library or runtime services, and what is actually enforced.","explanation":"Rust libraries can enforce useful API-level contracts, but ordinary Rust still permits shared memory. Atto aims to make actor ownership, message boundaries, execution effects and lifecycle semantics visible to the compiler. This may enable finer incremental compilation and compositional proofs; it does not mean libraries cannot implement isolation.","diagram":"- **Rust** → _Actix or Ractor_ → library actors\n- **Atto** → _language and compiler_ → native actors"},
+  {"level":"Easy","topic":"languages","prompt":"How does Microsoft Orleans compare with Atto's actor model?","correct":["Orleans provides virtual actors called grains on .NET","Orleans can activate grains on demand and supports configurable persistence","Atto targets language-native actors with private mutable heaps and compiler-managed guest reclamation"],"alternatives":["Every Orleans grain has a separate heap enforced by the C# type system"],"hint":"Compare language guarantees, library or runtime services, and what is actually enforced.","explanation":"Orleans offers location-transparent virtual actors, activation and persistence through a framework. Atto aims to integrate actor ownership and execution semantics into the language, with Theatre and Fabric providing platform services. Neither automatic activation nor persistence alone establishes heap isolation or recovery correctness.","diagram":"- **.NET application** → _Orleans framework_ → virtual grains\n- **Atto program** → _native actor semantics_ → actor ownership domain"},
+  {"level":"Easy","topic":"languages","prompt":"What do Pony and Atto have in common, and how do their memory-management designs differ?","correct":["Both make actors a fundamental language construct","Pony uses reference capabilities to constrain aliasing and message sharing","Pony uses actor-local garbage collection; Atto targets compiler-managed reclamation without tracing guest GC"],"alternatives":["Both execute multiple behaviors concurrently within each actor by default"],"hint":"Compare language guarantees, library or runtime services, and what is actually enforced.","explanation":"Pony is a genuine actor-native language, not a framework. Reference capabilities enable safe sharing and transfer; actor behaviors execute sequentially. Atto targets concurrent handlers by default with an explicit serial option and ownership-based reclamation. Both designs offer useful boundaries for reasoning, but their memory and execution contracts differ.","diagram":"- **Pony actor** → _reference capabilities and GC_ → safe actor state\n- **Atto actor** → _ownership and compiler cleanup_ → zero tracing guest GC target"},
+  {"level":"Intermediate","topic":"languages","prompt":"Why would making Rust actor-native with Atto-style private heaps be more difficult than adding an actor library?","correct":["Existing Rust permits shared mutable memory through Arc and Mutex","Compiler, allocation, ownership and runtime contracts would need coordinated changes","Existing libraries and FFI would need compatibility rules for actor-local references"],"alternatives":["Rust lacks the ability to express typed messages or implement actor schedulers"],"hint":"Compare language guarantees, library or runtime services, and what is actually enforced.","explanation":"Rust already supports actor libraries and safe concurrency. Making private mutable actor heaps a language-level guarantee requires defining allocation domains, cross-actor ownership transfer, escape restrictions, host calls and scheduling. An opt-in actor subsystem is possible; imposing these restrictions on existing Rust code globally would be much harder. Actor boundaries could also help incremental analysis and proofs.","diagram":"- **Existing Rust** → _shared-memory contracts_ → compatibility constraints\n- **Native actor isolation** → _compiler and runtime changes_ → stronger structural boundary"},
+  {"level":"Easy","topic":"languages","prompt":"What do Rust and Atto's target design have in common for memory management?","correct":["Both aim to reclaim owned memory without requiring a tracing garbage collector"],"alternatives":["Both require a tracing collector for every object","Both require programmers to manually free every allocation"],"hint":"Think about ownership and cleanup.","explanation":"Rust uses ownership and Drop; Atto targets compiler-managed reclamation. Neither design requires a tracing guest collector.","diagram":"- **Ownership** → _cleanup_ → reclamation\n- **Rust or Atto value** → _owner is finished_ → memory can be reclaimed"},
+  {"level":"Easy","topic":"languages","prompt":"How does Atto's actor model differ from ordinary Rust threads?","correct":["Atto actors have private mutable heaps and communicate through typed messages"],"alternatives":["Rust threads necessarily have separate heaps","Atto actors are ordinary shared-memory threads"],"hint":"Can threads in a Rust process share an Arc?","explanation":"Rust supports safe shared memory using types such as Arc and Mutex. Atto adds actor-local ownership domains; Rust can implement actors using libraries.","diagram":"- **Actor** → _message boundary_ → private state\n- **Rust threads** → _share an Arc_ → same heap object"},
+  {"level":"Easy","topic":"languages","prompt":"Is an actor framework built into the Rust language in the same way actors are intended to be in Atto?","correct":["No; Rust generally uses libraries for actor frameworks"],"alternatives":["Yes; every Rust struct is an actor","Yes; Rust threads are automatically supervised actors"],"hint":"Distinguish language constructs from libraries.","explanation":"Atto is actor-native by design. Rust supports actor libraries but does not make actors a core language construct.","diagram":"- **Rust** → _actor framework_ → library\n- **Atto** → _define actor_ → language construct"},
+  {"level":"Easy","topic":"languages","prompt":"How does an ordinary Java object differ from an Atto actor?","correct":["Java objects typically share a managed heap; Atto actors own private mutable heaps"],"alternatives":["Every Java object has its own private heap","Every Atto actor must run in a separate JVM"],"hint":"Think about references between objects.","explanation":"Ordinary Java references can point into a shared heap. Atto's actor ownership boundaries constrain mutable references crossing actors.","diagram":"- **Java object** → _references_ → shared heap\n- **Atto actor** → _owns its objects_ → private mutable heap"},
+  {"level":"Easy","topic":"languages","prompt":"What is a memory-management goal that distinguishes Atto from typical Java execution?","correct":["Compiler-managed reclamation without tracing guest garbage collection"],"alternatives":["Mandatory manual free calls for all objects","A separate tracing garbage collector for each actor"],"hint":"Think about when unreachable objects are reclaimed.","explanation":"Typical Java uses garbage collection. Atto targets ownership-based reclamation even when hosted on a managed platform; backend qualification is separate.","diagram":"- **Atto ownership** → _cleanup_ → zero tracing guest GC\n- **Java object** → _becomes unreachable_ → garbage collector reclaims it"},
+  {"level":"Easy","topic":"actors","prompt":"Does Atto's actor-native design mean classes and interfaces are unnecessary?","correct":["No; classes and interfaces remain useful within actor-based programs"],"alternatives":["Yes; every class must be replaced by an actor","Yes; interfaces are only supported by Java"],"hint":"Consider representation versus execution boundaries.","explanation":"Classes and interfaces describe data, behavior and contracts. Actors additionally provide execution, ownership and lifecycle boundaries.","diagram":"- **Class** → _representation_ → local behavior\n- **Actor** → _execution and ownership_ → isolated state and mailbox"},
+  {"level":"Easy","topic":"languages","prompt":"What fundamental feature do Erlang processes and Atto actors share?","correct":["Isolated process or actor state and message passing"],"alternatives":["A single mutable heap shared by every actor","A requirement for one operating-system thread per actor"],"hint":"Think about how two actors communicate.","explanation":"Erlang processes and Atto actors isolate mutable state and communicate by messages; implementations may share immutable data safely.","diagram":"- **Actor A** → _message_ → Actor B\n- **Erlang process A** → _message_ → Erlang process B"},
+  {"level":"Easy","topic":"languages","prompt":"How does Atto's default actor execution differ from a conventional Erlang receive loop?","correct":["Atto targets concurrent handlers by default; a conventional Erlang process executes sequentially"],"alternatives":["Both require every message handler to run simultaneously","Atto actors cannot be configured for serial execution"],"hint":"Consider what happens while a handler is suspended.","explanation":"Atto supports explicit serial actors as well as concurrent actors. Erlang processes execute sequentially, though many processes run concurrently.","diagram":"- **Atto actor** → _dispatch mode_ → concurrent by default\n- **Erlang process** → _receive loop_ → one message at a time"},
+  {"level":"Easy","topic":"languages","prompt":"What is a major difference between Atto's memory goal and ordinary Erlang process memory management?","correct":["Atto targets compiler-managed reclamation; Erlang normally garbage-collects process heaps"],"alternatives":["Erlang requires manual free calls","Atto requires tracing collection of every actor heap"],"hint":"Both isolate state, but how is memory reclaimed?","explanation":"Erlang normally uses per-process garbage collection. Atto aims for zero tracing guest GC through ownership and compiler-managed reclamation.","diagram":"- **Erlang process** → _heap cleanup_ → garbage collection\n- **Atto actor heap** → _ownership-based cleanup_ → compiler-managed reclamation"},
+  {"level":"Easy","topic":"languages","prompt":"What is a basic difference between Node.js and Atto's intended execution model?","correct":["Node.js typically uses a JavaScript event loop per isolate; Atto targets actor-native concurrent execution"],"alternatives":["Node.js runs every JavaScript callback on its own thread","Atto requires a single global event loop"],"hint":"Think about callback execution and actor scheduling.","explanation":"Node.js can use worker threads and native thread pools. Atto's actor model makes isolated actor execution and concurrent dispatch explicit.","diagram":"- **Node.js** → _JavaScript callbacks_ → event loop\n- **Atto** → _actor handlers_ → scheduled across a thread-pool"},
+  {"level":"Easy","topic":"languages","prompt":"How does Atto's memory goal differ from typical Node.js JavaScript execution?","correct":["Atto targets compiler-managed reclamation; JavaScript uses garbage collection"],"alternatives":["Node.js requires explicit free for every object","Atto uses the V8 garbage collector for every actor"],"hint":"Think about object lifetime.","explanation":"V8 manages JavaScript objects with garbage collection. Atto's target is zero tracing guest GC, independent of host implementation.","diagram":"- **JavaScript object** → _lifetime_ → GC\n- **Atto value** → _ownership_ → compiler-managed cleanup"},
+  {"level":"Easy","topic":"languages","prompt":"Can both Node.js and Atto handle other work while waiting for network I/O?","correct":["Yes; asynchronous I/O can allow other work to proceed"],"alternatives":["No; Node.js always blocks its event loop on network I/O","No; Atto must dedicate a blocked thread to every request"],"hint":"Think about waiting without occupying a thread.","explanation":"Both can support nonblocking I/O; Atto additionally targets explicit suspension contracts and actor-local ownership.","diagram":"- **Network request** → _suspend or callback_ → other work\n- **Network reply** → _resume or callback_ → finish the request"},
+  {"level":"Easy","topic":"languages","prompt":"How does an ordinary Go goroutine differ from an Atto actor?","correct":["An actor owns a private mutable heap; goroutines can share process memory"],"alternatives":["Every goroutine has a private heap","Atto actors cannot communicate by messages"],"hint":"Distinguish a stack from a heap.","explanation":"Go goroutines have their own stacks but may share heap objects. Atto adds an actor ownership boundary.","diagram":"- **Goroutine** → _references_ → shared heap\n- **Atto actor** → _ownership boundary_ → private mutable heap"},
+  {"level":"Easy","topic":"languages","prompt":"What compilation goal distinguishes Atto from typical CPython execution?","correct":["Atto targets ahead-of-time compilation of guest programs"],"alternatives":["Atto requires interpreting guest source at runtime","CPython normally compiles all programs directly to native machine code ahead of time"],"hint":"Think about when executable code is produced.","explanation":"CPython normally executes bytecode in a virtual machine; Atto targets AOT guest execution across supported backends.","diagram":"- **Atto source** → _AOT compiler_ → executable\n- **Python source** → _CPython bytecode_ → virtual machine runs it"},
   {
-    "level": "Intermediate",
+    "level": "Intermediate", "topic": "building",
     "prompt": "Why might Atto's separate actor heaps help make compilation faster, beyond package and namespace boundaries?",
     "correct": [
       "Actor boundaries add finer-grained units for incremental analysis and compilation",
@@ -244,7 +244,7 @@ const questions = [
     "diagram": "- **Package** → _namespace dependency_ → source boundary\n- **Actor** → _private heap and typed messages_ → finer analysis boundary\n- **Private edit** → _unchanged dependency contracts_ → potential reuse"
   },
   {
-    "level": "Advanced",
+    "level": "Advanced", "topic": "correctness",
     "prompt": "Why are Atto actors a particularly useful foundation for proof-based programming and formal methods?",
     "correct": [
       "Private heaps and actor-owned execution stacks constrain interference",
@@ -259,7 +259,7 @@ const questions = [
     "diagram": "- **Actor heap and stacks** → _ownership boundary_ → local proof domain\n- **Typed receive** → _state transition_ → invariant obligation\n- **Actor contracts** → _assume-guarantee composition_ → system proof obligations"
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "building",
     prompt: "A project still ships Oreslang fixtures. Which migration choices preserve compatibility?",
     correct: ["Use .atto for new files", "Keep pinned .ores fixtures intact", "Preserve published wire identifiers"],
     alternatives: ["Rename published wire identifiers along with user-facing branding"],
@@ -274,7 +274,7 @@ const questions = [
 | Runtime docs | OresVM | Keep name |`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "building",
     prompt: "Which CLI command do you type in a terminal before the build or run subcommand to build or run an Atto program?",
     correct: ["atto"],
     alternatives: ["attoc", "atto-format"],
@@ -285,7 +285,7 @@ const questions = [
 - **Formatter** → _source formatting_ → atto-format`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "building",
     prompt: "A client imports a proposed .atto.h header. What must it check before calling a native library?",
     correct: ["Target layout and calling convention", "Ownership and borrow lifetimes", "Declared effects and runtime ABI"],
     alternatives: ["The private field layout behind every opaque handle"],
@@ -295,7 +295,7 @@ const questions = [
 - **Buffer** → _who frees it?_ → ownership contract`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "building",
     prompt: "An Atto library exports a function that returns a borrowed buffer. How should the compiler generate its proposed .atto.h native header for clients without the library source?",
     correct: ["Use validated exports and the target ABI. Record how the call works, how the buffer is represented and how long the caller may use it."],
     alternatives: [
@@ -314,7 +314,7 @@ const questions = [
 | Effects | May suspend | Invalid call |`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "building",
     prompt: "Which generated files describe a library’s semantic interface under the proposals?",
     correct: [".attoh for human readers", ".attoi for tools"],
     alternatives: [".atto.h for native linking", ".atto for editable source"],
@@ -324,7 +324,7 @@ const questions = [
 - **Resolved API** → _tool input_ → .attoi`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "actors",
     prompt: "How does an Atto actor differ from an ordinary instance of a class?",
     correct: [
       "It has its own private heap",
@@ -341,7 +341,7 @@ const questions = [
 - **Scheduler** → _assigns ready actors to_ → available worker threads`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "languages",
     prompt: "Go advises, “Don’t communicate by sharing memory. Share memory by communicating.” A counter actor owns a count. Which actions follow this advice in Atto?",
     correct: [
       "A client sends an increment message to the counter’s mailbox",
@@ -366,7 +366,7 @@ const questions = [
 - **Counter** → _replies with 5_ → client receives a value`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "actors",
     prompt: "All shared actors in the same Atto VM use the same thread-pool. Cart and Checkout are both shared actors. If a worker thread runs Cart and then Checkout, what stays private to each actor?",
     correct: [
       "Each actor’s heap and the mutable data stored in it",
@@ -382,7 +382,7 @@ const questions = [
 - **Checkout** → _runs next on worker thread 1_ → uses Checkout’s heap and stack`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "recovery",
     prompt: "A supervisor manages three child actors. Which responsibilities belong to that relationship?",
     correct: ["Track the children", "Apply a restart policy after failure"],
     alternatives: ["Select recipients for group broadcasts", "Decide the dispatch order of ordinary application messages"],
@@ -392,7 +392,7 @@ const questions = [
 - **Supervisor** → _apply policy_ → restart or stop`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "recovery",
     prompt: "The Orders actor supervises two child actors, Payment and Shipping. Which data belongs in the Orders actor’s private heap?",
     correct: ["Orders’ own application data, such as its list of pending orders"],
     alternatives: ["Payment’s private payment records and Shipping’s private delivery records", "The Atto runtime’s registry of child actors supervised by Orders"],
@@ -404,7 +404,7 @@ const questions = [
 - **Atto runtime** → _tracks who supervises whom_ → child registry`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "languages",
     prompt: "A server checks 100 delivery prices at once. One version uses Atto tasks and another uses Rust tasks on the Tokio runtime. What can both versions do while waiting for network replies?",
     correct: [
       "Run many tasks on a smaller thread-pool",
@@ -421,7 +421,7 @@ const questions = [
 - **Blocking read** → _hold the thread_ → other tasks need another thread or must wait`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "languages",
     prompt: "Checkout starts a task to save a receipt and discards the handle used to wait for it. How does Atto’s proposed do nb behavior compare with dropping the JoinHandle returned by Rust’s tokio::spawn?",
     correct: [
       "In Atto, the parent scope remains responsible for the receipt task even after discarding its handle",
@@ -437,7 +437,7 @@ const questions = [
 - **Rust with Tokio** → _drop the JoinHandle_ → task can outlive the caller`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "languages",
     prompt: "Checkout needs the current cart total. Cart is an Atto actor in one implementation and an Erlang process in another. How can Checkout ask for the total in each version?",
     correct: [
       "In Atto, send a GetTotal message using Cart’s ActorRef",
@@ -455,7 +455,7 @@ const questions = [
 - **Cart** → _read its own state_ → reply with the total`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "languages",
     prompt: "A payment request arrives while an earlier request is waiting for a bank reply. Compare an Atto actor with an Erlang process running a simple loop that finishes each request before receiving the next. When can the second request start?",
     correct: [
       "An ordinary Atto actor can start the second request if its concurrency limits allow it",
@@ -473,7 +473,7 @@ const questions = [
 - **Erlang loop** → _finish the first request_ → receive the next request`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "languages",
     prompt: "Which choices distinguish Atto’s target from a typical Erlang runtime?",
     correct: ["Bounded mailboxes by default", "Compiler-managed guest reclamation"],
     alternatives: ["Message passing between actors", "Supervision of failed actors"],
@@ -483,7 +483,7 @@ const questions = [
 - **Erlang** → _memory cleanup_ → garbage collection`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "scheduling",
     prompt: "An Atto channel called orders holds up to 10 orders. All 10 slots are full, and the channel never drops an order. What happens if Checkout tries to send an 11th order using send_async or try_send?",
     correct: [
       "With orders.send_async(order), Checkout’s task can pause until a receiver takes an order and frees a slot",
@@ -507,7 +507,7 @@ const questions = [
 - **try_send** → _all 10 slots full_ → Checkout gets Full and keeps the order`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "security",
     prompt: "Two stores run in one operating-system process. Each store is a separate tenant* with its own TenantVM. Store A has a limit of four worker threads and can read only its own orders. A rush of orders arrives while Store B is quiet. What should OresVM, Atto’s trusted runtime, do to keep the stores isolated?",
     correct: [
       "Check which store is requesting a file and deny Store A access to Store B’s private orders",
@@ -527,7 +527,7 @@ const questions = [
     graphic: "tenant-process"
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "memory",
     prompt: "What does copy! do to a record with an integer and a proven immutable string?",
     correct: ["Create a fresh record", "Copy the integer by value", "Allow reuse of the string"],
     alternatives: ["Reuse the original record as the result"],
@@ -537,7 +537,7 @@ const questions = [
 - **Immutable text** → _reuse reference_ → same text`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "memory",
     prompt: "What does copy!! do when two fields point to the same owned mutable child and graph copying is supported?",
     correct: [
       "It makes a complete deep copy of the root object and every mutable object it owns, including nested objects at every depth",
@@ -554,7 +554,7 @@ const questions = [
 - **Copied fields A and B** → _both point to new child X′_ → new list with the same contents`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "memory",
     prompt: "A Car actor owns a list of planned stops. Its route planner and dashboard both need to read the list, and its navigation code sometimes adds a stop. Which borrows* of the same list does Atto allow at the same time?",
     correct: [
       "The route planner and dashboard can both hold read-only borrows of the list",
@@ -586,7 +586,7 @@ const questions = [
 | Read | Edit deep copy | Allowed |`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "actors",
     prompt: "Counter is declared with define serial actor. Its Increment handler pauses while saving the count to a database. A GetCount message arrives in Counter’s mailbox. What happens while Increment is paused?",
     correct: [
       "GetCount stays in Counter’s mailbox until the Increment handler finishes",
@@ -611,7 +611,7 @@ const questions = [
     figure: "actor"
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "actors",
     prompt: "An ordinary (non-serial) Atto actor can have up to five message handlers in progress. Under the proposed PoolSize policy, its private thread-pool has two worker threads. How many handlers can execute in parallel*, and what changes if the actor is declared serial?",
     correct: [
       "The ordinary actor can have five handlers in progress, but at most two can execute instructions at the same instant",
@@ -644,7 +644,7 @@ const questions = [
 | Untrusted actors | Separate thread-pool per tenant | Work from that tenant’s actors |`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "scheduling",
     prompt: "A function declared with suspends fnc checks a cache before fetching data over the network. Which behaviors does this declaration allow?",
     correct: [
       "On a cache hit, it may return the value immediately without suspending",
@@ -664,7 +664,7 @@ const questions = [
 - **Cache miss** → _pending I/O_ → may suspend`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "memory",
     prompt: "An Atto store creates a Cart actor for each shopper. Each Cart actor keeps its list of items in its own private heap. How does that help the compiler and runtime manage memory?",
     correct: [
       "The compiler can check for conflicting writes to one cart’s list without searching other actors’ heaps for references to that list",
@@ -681,7 +681,7 @@ const questions = [
 - **One cart shuts down** → _finish cleanup_ → release only that cart’s heap`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "recovery",
     prompt: "An Atto store runs a separate Cart actor for each shopper. Mia’s Cart actor has three items. Which operation saves a recovery point for Mia’s Cart actor alone and lets that same actor continue handling messages?",
     correct: ["checkpoint!"],
     alternatives: ["migrate!", "fork!"],
@@ -699,7 +699,7 @@ const questions = [
 - **Jo’s Cart actor** → _continue shopping_ → outside Mia’s snapshot`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "recovery",
     prompt: "A shopping cart actor runs on Host A under the actor ID Cart-42. Host A needs maintenance. What must migrate! do to move the cart to Host B?",
     correct: [
       "Transfer the cart’s state so Host B can recover the items and quantities",
@@ -721,7 +721,7 @@ const questions = [
 - **Old host** → _tries to write after handoff_ → update rejected`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "recovery",
     prompt: "An actor restarts. A reply for its previous incarnation* (generation 7) arrives after generation 8 starts. Which check prevents delivery to the replacement?",
     correct: ["Compare the reply’s generation number with the actor’s current generation number"],
     alternatives: ["Compare the actor’s logical name", "Compare the sender’s current thread"],
@@ -738,7 +738,7 @@ const questions = [
 - **Live actor** → _generation 8_ → reject old reply`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "security",
     prompt: "Two stores run in one operating-system process. Each store may read only its own orders. How can Atto keep their permissions separate?",
     correct: ["Two TenantVMs under one OresVM"],
     alternatives: ["Two actors using one tenant grant set", "Two thread-pools using one tenant identity"],
@@ -749,7 +749,7 @@ const questions = [
     graphic: "tenant-process"
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "building",
     prompt: "A cart actor can handle AddItem and RemoveItem messages. The shopper decides what to do after the app starts. How can Atto compile the app ahead of time (full AOT) without knowing which message will arrive first?",
     correct: [
       "The compiler builds both handlers before the app starts",
@@ -767,7 +767,7 @@ const questions = [
 - **First removal** → _deliver RemoveItem_ → run compiled RemoveItem handler`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "building",
     prompt: "Which units can a compiler use to limit rechecking after a local edit?",
     correct: ["A package with tracked dependencies", "A namespace with a known interface", "An actor with a typed protocol"],
     alternatives: ["A group of handlers that happened to run on one thread in a test"],
@@ -777,7 +777,7 @@ const questions = [
 - **Stable interface** → _validate cache_ → reuse eligible work`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "platforms",
     prompt: "In the ML proposal, which roles describe a calculation’s values and mathematical dependencies?",
     correct: ["Tensors hold the numeric values", "A graph records dependencies between operations"],
     alternatives: ["A device mesh specifies the mathematical order of operations", "An actor’s mailbox order defines tensor dependencies"],
@@ -787,7 +787,7 @@ const questions = [
 - **Actor** → _schedule kernel_ → numeric result`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "building",
     prompt: "You want to compile an Atto program now and run it later. Which CLI command builds the program without launching it?",
     correct: ["atto build"],
     alternatives: ["atto run", "atto format"],
@@ -803,7 +803,7 @@ const questions = [
 | 3 | Output | Artifact ready to run |`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "building",
     prompt: "You change how an Atto pricing actor calculates a discount. How should incremental compilation decide what to rebuild?",
     correct: [
       "Recheck the changed code and reuse cached work whose inputs and dependencies still match.",
@@ -826,7 +826,7 @@ const questions = [
 | Message type | Sender | Recheck |`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "memory",
     prompt: "A record contains a mutable buffer. Which choices avoid creating two writers when copying the record?",
     correct: ["Deep-copy the owned buffer", "Verify read-only sharing across all aliases"],
     alternatives: ["Copy the buffer reference into a new writable field", "Mark only the new binding read-only"],
@@ -836,7 +836,7 @@ const questions = [
 - **Detached buffer** → _duplicate bytes_ → independent writer`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "building",
     prompt: "On a backend that uses attoc, what does atto run do when you run a program from source?",
     correct: ["Use the attoc compiler to build the program from source", "Launch the compiled program after the build succeeds"],
     alternatives: ["Start an interactive source interpreter", "Attach the proposed debugger by default"],
@@ -846,7 +846,7 @@ const questions = [
 - **Successful build** → _launch the program_ → running program`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "building",
     prompt: "Which compiler project targets small actor-free CLI tools and serverless functions using Cranelift AOT?",
     correct: ["atto-source.mini"],
     alternatives: ["atto-source.llvm", "atto-source.java"],
@@ -856,7 +856,7 @@ const questions = [
 - **Mini compiler** → _Cranelift AOT_ → native artifact`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "actors",
     prompt: "An Atto auction app gives each live auction its own actor. Bidders send messages to that actor’s mailbox. Which jobs are stateful* because they need information from earlier messages?",
     correct: [
       "Decide whether a new $45 bid beats the highest bid received so far",
@@ -880,7 +880,7 @@ const questions = [
 - **Stateless** → _convert 4,500 cents to dollars_ → always $45`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "scheduling",
     prompt: "Which question does single-thread affinity answer independently of serial receive admission?",
     correct: ["Which thread may resume a handler?"],
     alternatives: ["How many receives may remain live?", "How many messages fit in the queue?"],
@@ -891,7 +891,7 @@ const questions = [
     figure: "actor"
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "security",
     prompt: "Acme and Globex run the same Atto app in one OresVM process. What does a TenantVM keep separate for each customer, and what can they share?",
     correct: [
       "Each TenantVM groups one customer’s actors, permissions and resource limits.",
@@ -919,7 +919,7 @@ const questions = [
     treeLabel: "TenantVMs in one process"
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "languages",
     prompt: "Which techniques are common to Rust and Atto’s target design?",
     correct: ["Static ownership checks", "Borrow analysis", "Ahead-of-time native compilation"],
     alternatives: ["A mandatory private heap for each actor"],
@@ -929,7 +929,7 @@ const questions = [
 - **Atto** → _actor boundary_ → additional isolation`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "memory",
     prompt: "What does rebind allow for parameter p in the borrow-default profile?",
     correct: ["Use set p <- bob; in the function body", "Change which value the local parameter denotes"],
     alternatives: ["Replace the caller’s variable", "Acquire write access to the original object"],
@@ -940,7 +940,7 @@ const questions = [
     figure: "rebind"
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "languages",
     prompt: "Which properties do Rust’s Send and Sync describe?",
     correct: ["Send permits transferring a value across threads", "Sync permits sharing a reference across threads"],
     alternatives: ["Send specifies a wire encoding", "Sync grants access to an actor heap"],
@@ -950,7 +950,7 @@ const questions = [
 - **Shared reference** → _cross a thread boundary_ → Sync`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "building",
     prompt: "Which design choices could reduce compiler work after editing one actor?",
     correct: ["Analyze private loans locally", "Reuse callers when their dependencies remain valid"],
     alternatives: ["Repeat whole-program ownership analysis for each actor", "Invalidate all callers after any private edit"],
@@ -960,7 +960,7 @@ const questions = [
 - **Stable API** → _validate callers_ → possible reuse`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "memory",
     prompt: "Which cleanup mechanisms fit the zero-GC goal for guest objects?",
     correct: [
       "Compiler-inserted cleanup at ownership boundaries",
@@ -978,7 +978,7 @@ const questions = [
 - **Actor heap** → _safe retirement_ → bulk release`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "scheduling",
     prompt: "An actor starts a child task. Which component can the operating system schedule directly?",
     correct: ["A carrier thread"],
     alternatives: ["The logical actor identity", "The task’s saved continuation"],
@@ -988,7 +988,7 @@ const questions = [
 - **Task** → _scheduled on_ → carrier thread`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "scheduling",
     prompt: "A function holds a mutex guard and calls a helper. Why does the helper’s suspension effect matter?",
     correct: ["The compiler must check whether the guard could remain live across a pause"],
     alternatives: ["A suspension transfers the guard to the next waiting task", "A pause automatically releases any live guard"],
@@ -998,7 +998,7 @@ const questions = [
 - **Released guard** → _possible pause_ → no held lock`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "correctness",
     prompt: "Which callback guarantees help a compiler account for a captured handle that can only be consumed once?",
     correct: ["A bound on the number of calls", "A rule for cleanup if the callback never runs"],
     alternatives: ["A guarantee that every call uses the same worker thread", "A guarantee that calls never overlap"],
@@ -1008,7 +1008,7 @@ const questions = [
 - **One call** → _consume handle_ → no second use`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "recovery",
     prompt: "Which checks matter before replacing a live actor implementation?",
     correct: ["Can the new code read or migrate existing state?", "Can queued messages still be handled?", "Can old invocations finish safely?"],
     alternatives: ["Will handlers keep their exact instruction addresses after every old reference retires?"],
@@ -1018,7 +1018,7 @@ const questions = [
 - **Existing state** → _validate schema_ → keep or migrate`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "platforms",
     prompt: "Which services could run as supervised infrastructure actors inside an Atto web application?",
     correct: ["An HTTP ingress actor", "A database synchronization actor"],
     alternatives: ["The operating system’s TCP stack", "An independently hosted database server"],
@@ -1028,7 +1028,7 @@ const questions = [
 - **Runtime** → _infrastructure branch_ → HTTP ingress`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "building",
     prompt: "A compiler and its editor extension share a protocol. Which needs favor keeping them in separate repositories?",
     correct: ["They have different release schedules", "Their maintainers need different write permissions"],
     alternatives: ["All changes require one atomic commit spanning both projects"],
@@ -1042,7 +1042,7 @@ const questions = [
 | Editor extension | Weekly | Editor team |`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "building",
     prompt: "A protocol change spans three repositories. Which costs arise from the split?",
     correct: ["Coordinating compatible versions", "Sequencing dependent reviews and releases"],
     alternatives: ["Choosing a field type for the protocol", "Defining the meaning of a message"],
@@ -1052,7 +1052,7 @@ const questions = [
 - **Consumer changes** → _coordinate rollout_ → compatible versions`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "building",
     prompt: "Which pairs are good candidates for sharing one repository?",
     correct: ["A compiler and helpers changed in lockstep", "SDK modules released and reviewed together"],
     alternatives: ["A public SDK and a deployment project with restricted access", "Independent tools that share only a programming language"],
@@ -1062,7 +1062,7 @@ const questions = [
 - **Different access** → _shared history_ → permission conflict`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "building",
     prompt: "What does PL abbreviate in the project name AttoPL?",
     correct: ["Programming language"],
     alternatives: ["Platform library", "Protocol layer"],
@@ -1072,7 +1072,7 @@ const questions = [
 - **PL** → _expanded name_ → programming language`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "building",
     prompt: "A compiler checks a typed message between actors with private heaps. Which facts can simplify analysis?",
     correct: ["The protocol constrains what crosses the boundary", "Private mutable references stay local"],
     alternatives: ["The receiver’s queue will stay short", "The receiver will run before the sender resumes"],
@@ -1082,7 +1082,7 @@ const questions = [
 - **Private heap** → _local references_ → smaller alias set`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "building",
     prompt: "Which dependencies must an actor-level build and upgrade system track?",
     correct: ["Message schemas", "State layout needed for replacement", "Assumptions used by callers and proofs"],
     alternatives: ["Which compiler thread handled the previous build"],
@@ -1092,7 +1092,7 @@ const questions = [
 - **State change** → _check migration_ → safe replacement`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "building",
     prompt: "Which measurements test whether actor isolation reduces incremental build work?",
     correct: ["Actors rechecked after a private edit", "Valid proof results reused", "Rebuild latency across repeated edits"],
     alternatives: ["Peak messages per second in the running service"],
@@ -1102,7 +1102,7 @@ const questions = [
 - **Repeated builds** → _time each run_ → latency distribution`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "building",
     prompt: "How do packages, namespaces, files and modules fit together in an Atto app? Use the shop example in the hint.",
     correct: [
       "shop/.atto.toml makes shop the root of an application package. That package can contain several namespaces.",
@@ -1129,7 +1129,7 @@ const questions = [
     treeLabel: "Shop package structure"
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "languages",
     prompt: "Which descriptions correctly locate modules in Rust and Atto?",
     correct: ["Rust modules form a crate-rooted tree", "Atto modules sit within package-owned namespaces"],
     alternatives: ["Each Rust module defines a separate Cargo package", "An Atto namespace can merge modules across package roots"],
@@ -1139,7 +1139,7 @@ const questions = [
 - **Atto package** → _namespace_ → module`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "building",
     prompt: "Which v3 manifest belongs in a folder meant to be imported as an SDK?",
     correct: [".atto.pkg.toml"],
     alternatives: [".atto.toml", ".atto.cli.toml"],
@@ -1149,7 +1149,7 @@ const questions = [
 - **Command** → _CLI entry_ → .atto.cli.toml`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "scheduling",
     prompt: "Suppose OresVM worker threads frequently read a shared routing table and updates are rare. How would Left-Right compare with a mutex or a reader-writer lock here?",
     correct: [
       "A single mutex around each lookup lets only one worker thread use the table at a time.",
@@ -1172,7 +1172,7 @@ const questions = [
 | Catch up | Update to B | Readers see B |`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "actors",
     prompt: "You start an Atto actor named JobRunner with three groups of spawn options. What do schedule, resources and init control, and when can the actor handle its first message?",
     correct: [
       "schedule requests how the actor runs. A parallelism limit of 2 allows up to two threads at once if policy permits.",
@@ -1195,7 +1195,7 @@ const questions = [
 | init | 42 | Starting seed |`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "security",
     prompt: "Which declarations select an execution trust domain in the proposal?",
     correct: ["shared", "isolated", "untrusted"],
     alternatives: ["serial"],
@@ -1205,7 +1205,7 @@ const questions = [
 - **Serial** → _admission_ → one live receive`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "recovery",
     prompt: "Generation N has a suspended receive during an upgrade. Which actions fit the proposed switch?",
     correct: ["Stop admitting new work to N", "Drain existing frames on N", "Migrate changed state before publishing N+1"],
     alternatives: ["Resume the suspended frame in N+1 code"],
@@ -1215,7 +1215,7 @@ const questions = [
 - **State** → _validate or migrate_ → publish N+1`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "memory",
     prompt: "In val b = copy! a, a child remains writable through an alias the compiler cannot freeze. What does the candidate copy contract require?",
     correct: ["Reject the shallow copy with E_COPY_SHALLOW_ALIAS"],
     alternatives: ["Silently switch to copy!!", "Freeze only the path through b"],
@@ -1225,7 +1225,7 @@ const questions = [
 - **Detached copy** → _explicit alternative_ → copy!! if supported`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "building",
     prompt: "Which inputs support safe reuse of a generated semantic interface?",
     correct: ["Validated .attoi metadata", "Fingerprints of the dependencies actually used"],
     alternatives: ["Manual edits to the .attoh report", "A matching file name alone"],
@@ -1235,7 +1235,7 @@ const questions = [
 - **Same declarations** → _reader report_ → .attoh`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "recovery",
     prompt: "Orders is an Atto actor that supervises a child actor called Payment. Orders’ mailbox is full of new order messages when Payment panics. How should the Atto runtime handle the failure?",
     correct: [
       "Record what went wrong in a failure report with a size limit",
@@ -1260,7 +1260,7 @@ const questions = [
 - **Payment panics** → _reserved CONTROL path_ → Orders receives the failure notice`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "actors",
     prompt: "A value is Sendable locally. What additional evidence matters before sending it to another machine?",
     correct: ["A supported serialization format", "Permission to cross the destination boundary"],
     alternatives: ["A matching pointer size on both hosts", "An agreement that both hosts use the same allocator"],
@@ -1270,7 +1270,7 @@ const questions = [
 - **Remote message** → _encode and authorize_ → wire delivery`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "building",
     prompt: "In package red-fox, which v3 choices keep names local to one file?",
     correct: ["Omit a namespace directive", "Write use file namespace;"],
     alternatives: ["Write use default namespace;", "Join a named shared namespace"],
@@ -1280,7 +1280,7 @@ const questions = [
 - **Default directive** → _package root_ → red_fox`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "memory",
     prompt: "Which mechanisms can reclaim guest resources without tracing the guest object graph?",
     correct: ["Cleanup on ownership exits", "Bulk retirement of private heaps", "A runtime ledger for outstanding handles"],
     alternatives: ["A periodic reachability scan from all guest roots"],
@@ -1290,7 +1290,7 @@ const questions = [
 - **Failed actor** → _ledger sweep_ → release handles`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "recovery",
     prompt: "Which exits should reach the proposed trusted actor retirement path?",
     correct: ["Clean stop", "Deadline cancellation", "Panic"],
     alternatives: ["A temporary pause awaiting I/O"],
@@ -1300,7 +1300,7 @@ const questions = [
 - **Pending I/O** → _save context_ → resume later`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "scheduling",
     prompt: "Which observations justify rejecting a wait under the target deadlock rules?",
     correct: ["A proven serial self-request cycle", "A mandatory wait edge that closes a known cycle"],
     alternatives: ["A queue that is empty right now", "A slow request with an external producer"],
@@ -1310,7 +1310,7 @@ const questions = [
 - **A awaits I/O** → _external producer_ → possible wake`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "scheduling",
     prompt: "A retry loop has an exit that the scheduler may never select. What can you conclude?",
     correct: ["An execution can keep retrying without progress", "A progress proof must address scheduling assumptions"],
     alternatives: ["The exit proves every run terminates", "The loop is a closed trap with no exit"],
@@ -1320,7 +1320,7 @@ const questions = [
 - **Retry** → _take exit_ → progress`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "correctness",
     prompt: "Which facts should compiler phases establish before code generation under the correctness charter?",
     correct: ["Resolved names have stable identities", "Typed operations expose effects", "Ownership analysis records moves and cleanup"],
     alternatives: ["Parser recovery placeholders count as verified expressions"],
@@ -1330,7 +1330,7 @@ const questions = [
 - **Ownership** → _track moves_ → cleanup obligations`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "correctness",
     prompt: "A solver times out while checking an array access. Which conclusions are justified?",
     correct: ["The property remains unproven", "Checked execution still needs its bounds check unless another proof applies"],
     alternatives: ["The timeout establishes an out-of-bounds access", "A required proof can be marked successful"],
@@ -1340,7 +1340,7 @@ const questions = [
 - **Checked mode** → _no proof_ → retain guard`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "memory",
     prompt: "An open resource moves from handle A to handle B via take!. Which statements hold afterward?",
     correct: ["B owns the open capability", "A can no longer use that capability"],
     alternatives: ["A keeps a usable read handle", "B starts in a new unopened state"],
@@ -1350,7 +1350,7 @@ const questions = [
 - **Transferred capability** → _arrives at B_ → B owns Open`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "correctness",
     prompt: "A client sends a state-changing unary request. Which event justifies issuing the next protocol handle?",
     correct: ["A correlated success reply after commit"],
     alternatives: ["Mailbox admission", "A timeout after transmission", "Completion of the local send"],
@@ -1360,7 +1360,7 @@ const questions = [
 - **Commit** → _matched success_ → next handle`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "scheduling",
     prompt: "A task pauses on worker thread A and resumes on worker thread B. Which parts follow it?",
     correct: ["Its logical execution identity", "Its saved continuation"],
     alternatives: ["The operating system ID of worker thread A", "The thread-local storage of worker thread A"],
@@ -1377,7 +1377,7 @@ const questions = [
 - **Worker thread B** → _restore locals_ → same task`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "languages",
     prompt: "How does a direct call to a suspending Atto function returning int differ from calling a JavaScript async function returning 3?",
     correct: ["Atto keeps the declared int result", "JavaScript returns a Promise for the value"],
     alternatives: ["Atto wraps every result in a Future", "JavaScript returns a plain number on a cache hit"],
@@ -1387,7 +1387,7 @@ const questions = [
 - **JavaScript** → _async call_ → Promise`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "memory",
     prompt: "Which changes could reduce competition for a lock on a busy heap?",
     correct: ["Keep most mutations local to its actor", "Limit carrier threads sharing the memory domain"],
     alternatives: ["Replace per-domain locks with one global lock for unrelated heaps", "Route more simultaneous writers to the same critical section"],
@@ -1397,7 +1397,7 @@ const questions = [
 - **Bounded thread-pool** → _limit contenders_ → less lock pressure`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "security",
     prompt: "A trusted host starts an untrusted plugin actor. What placement satisfies the proposal?",
     correct: ["A verified tenant sandbox with host-issued admission"],
     alternatives: ["A private thread-pool alone", "A serial actor in the trusted thread-pool"],
@@ -1407,7 +1407,7 @@ const questions = [
 - **Admitted code** → _bounded grants_ → confined execution`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "scheduling",
     prompt: "How do shared and isolated trusted actors differ in worker thread allocation?",
     correct: ["Shared actors use a common bounded thread-pool", "An isolated actor gets a private thread-pool subject to quotas"],
     alternatives: ["Isolated actors share a single private thread-pool with each other", "Shared actors require one thread per actor"],
@@ -1417,7 +1417,7 @@ const questions = [
 - **Isolated C** → _first work_ → private thread-pool C`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "scheduling",
     prompt: "Which layer should own a Left-Right implementation that allocates both replicas on the heap?",
     correct: ["alloc"],
     alternatives: ["core", "The OS integration layer of std"],
@@ -1427,7 +1427,7 @@ const questions = [
 - **Heap replicas** → _need allocation_ → alloc`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "scheduling",
     prompt: "A bounded channel closes after accepting two values. Which behavior preserves its delivery contract?",
     correct: ["Allow the receiver to drain accepted values", "Settle pending operations according to close rules"],
     alternatives: ["Discard accepted values immediately", "Keep admitting new sends until the buffer fills"],
@@ -1444,7 +1444,7 @@ const questions = [
 - **New send** → _closed channel_ → reject`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "recovery",
     prompt: "Which failure can an ordinary matching catch handle directly under the proposal?",
     correct: ["throw"],
     alternatives: ["raise", "panic"],
@@ -1455,7 +1455,7 @@ const questions = [
 - **Terminal failure** → _notify supervisor_ → panic`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "recovery",
     prompt: "An actor joins an ActorGroup. What can membership provide without a separate subscription or supervision grant?",
     correct: ["Discovery within the group", "Participation in group routing"],
     alternatives: ["A subscription to the group’s topics", "Authority to restart group members"],
@@ -1465,7 +1465,7 @@ const questions = [
 - **Topic** → _subscription_ → event delivery`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "recovery",
     prompt: "Which Theater component should define restart policy for a service tree?",
     correct: ["Director"],
     alternatives: ["Ensemble", "The mailbox admission policy"],
@@ -1475,7 +1475,7 @@ const questions = [
 - **Member joins** → _update group routing_ → Ensemble`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "recovery",
     prompt: "An application shares a process with ingress actors. Where can its declared supervision policy live?",
     correct: ["Below the runtime-created root for its domain"],
     alternatives: ["In a replacement root minted by the application", "In the ingress group’s membership list"],
@@ -1485,7 +1485,7 @@ const questions = [
 - **Application** → _install policy_ → managed subtree`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "security",
     prompt: "Which evidence can establish that a host meets the network and placement requirements of an untrusted tenant?",
     correct: ["An explicit network capability covering the endpoint", "Confirmation that the required side-channel protections are available"],
     alternatives: ["Whether another tenant already has access to the same endpoint", "Whether the guest requested the endpoint without an approved grant"],
@@ -1495,7 +1495,7 @@ const questions = [
 - **CPU placement** → _check policy_ → admit or reject`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "memory",
     prompt: "Thousands of actors run the same program. Where should the instructions they all use be stored?",
     correct: ["In a protected shareable executable image"],
     alternatives: ["In a private writable copy in each actor’s heap", "In a single writable code buffer shared across tenants"],
@@ -1515,7 +1515,7 @@ const questions = [
 | Tenant settings | Alice’s | Bob’s |`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "actors",
     prompt: "A and B are separate Atto actors running the same Counter code. A’s count starts at 4 and B’s at 9. Only A gets an Increment message, which adds 1. What are the counts after A finishes handling the message?",
     correct: ["A is 5 and B is 9"],
     alternatives: ["A is 5 and B is 10", "A and B are both 5", "A is 4 and B is 9"],
@@ -1533,7 +1533,7 @@ const questions = [
 - **Actor B** → _receives no message_ → its private count stays at 9`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "memory",
     prompt: "Actor A stops while B still runs their shared code. Which resource must remain available to B?",
     correct: ["The executable image B uses"],
     alternatives: ["A’s private actor heap", "The saved frame of A’s completed receive"],
@@ -1543,7 +1543,7 @@ const questions = [
 - **Actor B** → _still running_ → retain image`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "security",
     prompt: "Which boundary decides whether an actor may open a host file?",
     correct: ["The tenant and host capability policy"],
     alternatives: ["The actor’s heap ownership rules", "The actor’s scheduling domain alone"],
@@ -1553,7 +1553,7 @@ const questions = [
 - **Tenant policy** → _host file_ → permission check`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "actors",
     prompt: "Cart and Checkout are separate Atto actors. Cart has 3 items and stores that count 48 bytes from the start of its private heap. If Cart sends Checkout the number 48, can Checkout use it to read the count?",
     correct: ["No. Checkout receives the number 48 and must ask Cart for the count"],
     alternatives: [
@@ -1574,7 +1574,7 @@ const questions = [
 - **Send the count** → _Checkout receives 3_ → knows how many items are in Cart`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "memory",
     prompt: "A uniquely owned temporary reaches its last legal use. What lets Atto reclaim it without a tracing pass?",
     correct: ["Compiler-established lifetime and cleanup rules"],
     alternatives: ["Waiting for the enclosing actor to become idle", "Waiting for the allocating thread to exit"],
@@ -1584,7 +1584,7 @@ const questions = [
 - **Released storage** → _allocator_ → available for reuse`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "memory",
     prompt: "Which conditions support moving a buffer without copying its bytes?",
     correct: ["The sender relinquishes conflicting access", "The allocation remains valid for the receiver", "The transfer is authorized"],
     alternatives: ["Both actors happen to run on the same thread"],
@@ -1594,7 +1594,7 @@ const questions = [
 - **Receiver** → _valid storage_ → new owner`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "memory",
     prompt: "Why might moving a buffer across TenantVMs require copying the bytes into new storage?",
     correct: ["The destination may lack permission to map the source allocation", "The allocation may depend on a source-only allocator"],
     alternatives: ["The receiver runs on a different thread even though storage and permissions are compatible"],
@@ -1604,7 +1604,7 @@ const questions = [
 - **Destination** → _mapping rights_ → check authority`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "memory",
     prompt: "A sender dies during a buffer handoff. Which final outcomes preserve ownership?",
     correct: ["Commit the move to one receiver", "Reclaim the buffer once if the transfer aborts"],
     alternatives: ["Reclaim the buffer on sender exit even after a committed move", "Let both sides retain independent cleanup rights"],
@@ -1614,7 +1614,7 @@ const questions = [
 - **After commit** → _receiver owns_ → receiver releases`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "memory",
     prompt: "Two actors read a shared lookup table. What makes the sharing compatible with exclusive mutation rules?",
     correct: ["No alias can modify the published table"],
     alternatives: ["Only the two active readers have read-only aliases while a third actor can write", "The table structure is frozen but referenced entries remain writable"],
@@ -1624,7 +1624,7 @@ const questions = [
 - **Frozen table** → _reader B_ → same stable view`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "building",
     prompt: "An actor changes its private index from a list to a map. When can a client avoid recompilation?",
     correct: ["Its recorded dependencies and protocol remain valid"],
     alternatives: ["The client runs in a different process regardless of its build dependencies", "The actor keeps the same name even if its protocol changes"],
@@ -1634,7 +1634,7 @@ const questions = [
 - **Client** → _unchanged dependencies_ → reuse build`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "building",
     prompt: "You edit a private helper function that only the Cart actor can call. It now adds up prices in one pass instead of two. Checkout still sends GetTotal and receives the same total as an integer in cents. During an incremental build, what can the Atto compiler check to decide which code needs rebuilding?",
     correct: [
       "The package’s public interface, including the functions and types it exports",
@@ -1652,7 +1652,7 @@ const questions = [
 - **Different reply type** → _integer becomes a string_ → recheck Checkout`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "building",
     prompt: "An Atto process loads a native image-resizing library at startup. Why is that compatible with ahead-of-time compilation (AOT)?",
     correct: ["The library already contains machine code, so the loader only needs to make that code available to the Atto process"],
     alternatives: ["AOT allows the process to compile the library from source the first time it resizes an image", "The Atto runtime interprets the library’s source code each time it resizes an image"],
@@ -1662,7 +1662,7 @@ const questions = [
 - **Atto process starts** → _load and link the library_ → resize function ready to call`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "recovery",
     prompt: "Can OresVM load a new actor while the app is running without interpreting its code?",
     correct: ["Yes. OresVM can load a validated actor compiled ahead of time and schedule its compiled handlers."],
     alternatives: [
@@ -1677,7 +1677,7 @@ const questions = [
     graphic: "loading-map"
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "recovery",
     prompt: "An old image has no running frames but one suspended continuation. When may the host unload it?",
     correct: ["After the continuation and all other references retire"],
     alternatives: ["As soon as active CPU use drops to zero", "As soon as a replacement image loads"],
@@ -1687,7 +1687,7 @@ const questions = [
 - **Last reference** → _retires_ → unload permitted`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "recovery",
     prompt: "Two versions serve different actor instances during rollout. What must the host preserve?",
     correct: ["Routing to the intended version", "Compatible state and protocol contracts for each instance"],
     alternatives: ["Shared writable state across both schemas without conversion", "A single unversioned routing entry that cannot distinguish instances"],
@@ -1697,7 +1697,7 @@ const questions = [
 - **New instance** → _schema 2_ → version 2`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "building",
     prompt: "A client compiles without the actor implementation. What information does it need at the boundary?",
     correct: ["Message representations", "Ownership and transfer rules", "Declared effects and protocol operations"],
     alternatives: ["The order of private fields that never appear in the interface"],
@@ -1707,7 +1707,7 @@ const questions = [
 - **Receiver** → _consume value_ → agreed ownership`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "building",
     prompt: "Which benefits can independent compiler backends provide?",
     correct: ["Support for more deployment targets", "Independent results for the same conformance tests"],
     alternatives: ["Proof of language-wide equivalence from agreement on one benchmark"],
@@ -1717,7 +1717,7 @@ const questions = [
 - **Same program** → _backend B_ → compare result B`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "building",
     prompt: "Two backends emit different instructions for the same deterministic calculation. What should a parity test compare?",
     correct: ["The specified result and observable effects"],
     alternatives: ["The register numbers used", "The exact sequence of native opcodes"],
@@ -1727,7 +1727,7 @@ const questions = [
 - **Target B** → _native sequence B_ → result 42`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "actors",
     prompt: "An AddItem message is waiting in the Cart actor’s mailbox. Cart’s receive handler was compiled ahead of time and hasn’t started processing this message yet. What does OresVM, the Atto runtime, do next?",
     correct: [
       "Check whether Cart can start another handler under its concurrency and resource limits",
@@ -1752,7 +1752,7 @@ const questions = [
 - **Worker thread** → _run Cart’s receive handler_ → process AddItem`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "scheduling",
     prompt: "A task in the Checkout actor pauses while waiting for a payment reply. The Atto runtime uses the same worker thread to run another task. Where are Checkout’s order ID and the next step to run saved?",
     correct: ["In the paused Checkout task’s own logical call stack*"],
     alternatives: ["In thread-local storage tied to the original worker thread", "In the next message in Checkout’s mailbox"],
@@ -1771,7 +1771,7 @@ const questions = [
 - **Worker thread 2** → _resumes Checkout after reply_ → continues with the saved order ID`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "actors",
     prompt: "A Rust type implements Send. What else must an Atto actor bridge validate before delivering it?",
     correct: ["The destination protocol accepts the value", "The transfer preserves actor heap ownership"],
     alternatives: ["The receiving worker thread uses the sender’s thread-local allocator"],
@@ -1781,7 +1781,7 @@ const questions = [
 - **Actor transfer** → _protocol and ownership_ → delivery decision`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "actors",
     prompt: "Two receives in a concurrent actor await separate responses. What can coexist under suitable budgets?",
     correct: ["Two distinct suspended continuations", "Two pending response identities"],
     alternatives: ["One shared stack frame for both receives", "Two exclusive loans to the same field"],
@@ -1791,7 +1791,7 @@ const questions = [
 - **Request B** → _wait for B_ → continuation B`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "actors",
     prompt: "Cart is one serial actor with two messages in its mailbox. Cart starts handling AddItem on worker thread 1. Cart isn’t pinned to a particular thread. When can the Atto runtime start Cart’s RemoveItem handler on worker thread 2?",
     correct: ["After Cart finishes handling AddItem, even though RemoveItem will run on a different thread"],
     alternatives: [
@@ -1814,7 +1814,7 @@ const questions = [
     figure: "actor"
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "scheduling",
     prompt: "A filesystem call may block for seconds. Why move it to a blocking thread-pool?",
     correct: ["Keep scheduler worker threads available for runnable tasks"],
     alternatives: ["Guarantee cancellation of a running system call", "Turn the blocking API into nonblocking kernel I/O"],
@@ -1824,7 +1824,7 @@ const questions = [
 - **Scheduler thread-pool** → _ready tasks_ → continue running`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "scheduling",
     prompt: "An actor’s message handler tries to read from a socket, but no data has arrived yet. How can the runtime let the carrier thread run other work and still finish the read?",
     correct: [
       "Save where the handler paused and the local values it will need when it resumes",
@@ -1851,7 +1851,7 @@ const questions = [
 | Data arrives | Resumes with order ID 42 | Runs the next step |`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "scheduling",
     prompt: "Your compiled Atto app is the guest. OresVM, the runtime managing it, is the host. You limit the app to one worker thread, but a profiler shows several threads in the process. How is that possible?",
     correct: ["One worker thread runs the app’s actors and tasks. OresVM can use other threads for network I/O and message delivery."],
     alternatives: [
@@ -1866,7 +1866,7 @@ const questions = [
     graphic: "guest-host-map"
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "scheduling",
     prompt: "An I/O completion arrives twice after a wait slot has been reused. What should distinguish the old wake from the new one?",
     correct: ["A generation-fenced, single-use wait identity"],
     alternatives: ["The slot number alone", "The ID of the current worker thread"],
@@ -1876,7 +1876,7 @@ const questions = [
 - **Duplicate** → _spent ticket_ → ignore`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "memory",
     prompt: "A mutable borrow remains live across a suspension point. Which facts must the checker establish to allow it?",
     correct: ["The storage survives the pause", "No conflicting access can occur", "The suspension contract permits the loan"],
     alternatives: ["The task usually resumes quickly"],
@@ -1886,7 +1886,7 @@ const questions = [
 - **Other work** → _check aliases_ → no competing access`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "actors",
     prompt: "An Atto actor tracks a chess game. You want to try two different moves from the same board position and play out both games independently. Which operation lets you do that?",
     correct: ["fork!"],
     alternatives: ["checkpoint!", "migrate!"],
@@ -1897,7 +1897,7 @@ const questions = [
 - **Move state** → _continue on a new host_ → migrate!`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "recovery",
     prompt: "A deployment retains immutable versioned binaries. What can a checkpoint store to locate compatible code?",
     correct: ["A validated reference to the required artifact version"],
     alternatives: ["A pointer into the old process’s code pages", "The unversioned name of the latest build"],
@@ -1907,7 +1907,7 @@ const questions = [
 - **Restore** → _validate compatibility_ → load code`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "recovery",
     prompt: "Which choices reduce active resource use while an actor hibernates?",
     correct: ["Persist the state needed to resume", "Release idle execution resources"],
     alternatives: ["Reserve a dedicated worker thread until mail arrives", "Poll continuously for new requests"],
@@ -1917,7 +1917,7 @@ const questions = [
 - **Idle resources** → _release_ → capacity for others`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "recovery",
     prompt: "A cart hibernates with two items. A request to add a third arrives. Which steps preserve delivery and ownership?",
     correct: ["Resolve its durable identity", "Restore state under a valid ownership claim", "Deliver through the restored mailbox"],
     alternatives: ["Process the message against empty state while restoration is pending"],
@@ -1932,7 +1932,7 @@ const questions = [
 | Handle | Add one | 3 |`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "recovery",
     prompt: "An actor needs to update an order and its local audit entry together. Why use a local SQLite transaction?",
     correct: ["Commit or roll back both local changes as a unit"],
     alternatives: ["Commit the remote replica as part of the local transaction", "Guarantee that a retried request has no repeated effects"],
@@ -1942,7 +1942,7 @@ const questions = [
 - **Commit fails** → _rollback_ → neither published`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "recovery",
     prompt: "Which inputs can support a consistent backup of an active SQLite-backed actor?",
     correct: ["A coordinated database snapshot", "An ordered sequence of compatible log segments with a known base"],
     alternatives: ["Uncoordinated copies of pages taken across different commits", "Log segments with gaps after the last snapshot"],
@@ -1952,7 +1952,7 @@ const questions = [
 - **Background service** → _upload snapshot_ → remote copy`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "recovery",
     prompt: "After migration, the old host reconnects and tries to write. What stops it from overwriting newer state?",
     correct: ["The storage service rejects its obsolete ownership epoch"],
     alternatives: ["The new host has a faster clock", "The old host received a stop request"],
@@ -1962,7 +1962,7 @@ const questions = [
 - **Host B** → _current epoch 7_ → accept write`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "recovery",
     prompt: "A mailbox redelivers a request after an acknowledgment was lost. What lets recovery recognize the retry?",
     correct: ["A stable request ID", "A durable record of completed IDs"],
     alternatives: ["A fresh random ID for every retry", "The current queue position"],
@@ -1979,7 +1979,7 @@ const questions = [
 - **Retry** → _look up ID 42_ → already handled`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "recovery",
     prompt: "An actor crashes after a payment succeeds but before recording success. Which mechanisms can prevent a second charge?",
     correct: ["Reuse an idempotency key enforced by the payment service", "Use a transaction that covers the effect and its record"],
     alternatives: ["Rely on persistence of the incoming message alone", "Assign a new payment key to the retry"],
@@ -1989,7 +1989,7 @@ const questions = [
 - **Retry** → _same key K_ → prior result`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "recovery",
     prompt: "Where does Atto aim to define durable actor behavior across deployments?",
     correct: ["In portable language and runtime contracts"],
     alternatives: ["In one hosting provider’s deployment API", "In the storage format of one database engine"],
@@ -1999,7 +1999,7 @@ const questions = [
 - **Durable Objects** → _defined by_ → hosted platform`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "platforms",
     prompt: "An Atto store could handle incoming HTTP requests and save orders with helper functions inside the Checkout actor. Instead, it uses two separate actors called HttpRouter and OrderStorage. What changes when those services are actors themselves?",
     correct: [
       "HttpRouter can send requests to Checkout, and Checkout can send SaveOrder messages to OrderStorage through its mailbox",
@@ -2025,7 +2025,7 @@ const questions = [
     - Checkout actor`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "security",
     prompt: "One server hosts 1,000 tenants running the same Atto app. Why might 1,000 TenantVMs in one OresVM process use less RAM than 1,000 separate processes?",
     correct: ["Compatible tenants can reuse compiled code and some host services while keeping their writable state separate."],
     alternatives: [
@@ -2044,7 +2044,7 @@ const questions = [
 | Private state | No | Cart contents |`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "security",
     prompt: "Two stores run the same Atto checkout program in separate processes on one server. Only Store A has permission to write to Store A’s orders file. What can the two stores safely share, and what stays private?",
     correct: [
       "The operating system can keep one copy of the program’s read-only instructions in memory for both stores",
@@ -2062,7 +2062,7 @@ const questions = [
 - **Store B** → _write to A’s orders file_ → denied without permission`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "platforms",
     prompt: "Why deploy more than one OS process even when co-hosting works?",
     correct: ["Contain process-wide failures", "Meet stricter isolation requirements", "Spread services across hosts"],
     alternatives: ["Share a single process-local address space across all worker processes"],
@@ -2072,7 +2072,7 @@ const questions = [
 - **Process B** → _separate host_ → service B can continue`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "recovery",
     prompt: "An Atto store starts on Host A. Checkout sends AddItem messages to a durable cart actor named Cart-42. Later, the store adds Host B and moves Cart-42’s shard* there. Under Atto’s proposed routing design, how can Checkout keep using Cart-42 without losing saved items or letting both hosts update the cart?",
     correct: [
       "Map Cart-42 to a stable shard number from the start, even when Host A owns every shard",
@@ -2104,7 +2104,7 @@ const questions = [
 | Cart-19 | 3 | Host A | Host A |`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "recovery",
     prompt: "A team wants to replace HTTP ingress without restarting its application actors. What should it verify?",
     correct: ["The replacement accepts the existing protocol", "In-flight work has a defined handoff", "Retained state is compatible or migratable"],
     alternatives: ["The replacement will run on the same worker thread"],
@@ -2114,7 +2114,7 @@ const questions = [
 - **New ingress** → _compatible API_ → clients continue`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "platforms",
     prompt: "A deployment requests three replicas, but only two exist. Which component compares actual count with desired count?",
     correct: ["An infrastructure reconciler"],
     alternatives: ["A supervisor enforcing only a per-child restart limit", "A scheduler balancing runnable tasks"],
@@ -2124,7 +2124,7 @@ const questions = [
 - **Child failure** → _supervisor policy_ → restart decision`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "platforms",
     prompt: "An Atto photo app needs private image storage and a queue for resize jobs. How could it declare those requirements before deployment?",
     correct: ["Describe the bucket, queue and required permissions in typed declarations or validated configuration."],
     alternatives: [
@@ -2139,7 +2139,7 @@ const questions = [
     graphic: "infra-map"
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "platforms",
     prompt: "A planner must know that a service depends on a database. What does an infrastructure ontology add?",
     correct: ["Explicit resource types and relationships"],
     alternatives: ["A list of utilization readings", "A flat inventory of resource names"],
@@ -2149,7 +2149,7 @@ const questions = [
 - **Database** → _requires_ → storage`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "platforms",
     prompt: "Which responsibilities can coexist when Kubernetes hosts an Atto service?",
     correct: ["Kubernetes schedules a pod", "Atto supervises actors inside the running process"],
     alternatives: ["The actor supervisor chooses the cluster node for the pod", "Kubernetes decides the order of receives within the actor"],
@@ -2159,7 +2159,7 @@ const questions = [
 - **Process** → _supervise child_ → running actor`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "security",
     prompt: "A store runs a third-party shipping plugin as an untrusted Atto actor. It receives a package weight by message and needs to contact a shipping service. The actor already has a private heap. What else must Atto’s proposed sandbox enforce?",
     correct: [
       "The plugin’s TenantVM must block attempts to read or change memory belonging to the host or another tenant",
@@ -2177,7 +2177,7 @@ const questions = [
     graphic: "tenant-security-diagram"
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "security",
     prompt: "Which native-call behaviors would violate the confinement expected of an untrusted tenant?",
     correct: ["Accessing host files without a grant", "Reading memory outside the guest’s authorized range"],
     alternatives: ["An approved adapter rejects an operation outside the tenant’s grants", "The host validates a buffer before passing it to a library"],
@@ -2187,7 +2187,7 @@ const questions = [
 - **Raw native call** → _direct OS access_ → possible bypass`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "security",
     prompt: "An Atto reporting actor reads orders and produces a daily sales report. It has no write access. Which designs let it save reports/sales.csv while protecting every other file in the reports bucket, even if the reporting actor sends the wrong filename?",
     correct: [
       "The host grants the reporting actor write access only to reports/sales.csv",
@@ -2210,7 +2210,7 @@ const questions = [
 | Bucket-wide permission | Host allows the write | Payroll can be overwritten |`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "security",
     prompt: "An application needs signatures but should never hold the signing key. What design fits?",
     correct: ["Request scoped signing operations from a separate broker"],
     alternatives: ["Copy the key into each actor heap", "Place the key in a process-wide environment variable"],
@@ -2220,7 +2220,7 @@ const questions = [
 - **Broker** → _use private key_ → return signature`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "security",
     prompt: "What does a write-xor-execute policy prevent for one memory page?",
     correct: ["Granting write and execute permissions simultaneously"],
     alternatives: ["Mapping a page as read-only data", "Executing a sealed read-only code page"],
@@ -2230,7 +2230,7 @@ const questions = [
 - **Executable page** → _run code_ → writes disabled`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "security",
     prompt: "A host enforces read-only code mappings. Which risks still need separate controls?",
     correct: ["Information leakage through speculative execution", "Unauthorized access to data through a missing permission check"],
     alternatives: ["An ordinary store modifying instructions through the read-only mapping"],
@@ -2240,7 +2240,7 @@ const questions = [
 - **Speculative work** → _cache effects_ → possible leakage`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "security",
     prompt: "Why might policy keep two trust domains off sibling hardware threads?",
     correct: ["To reduce exposure through shared CPU resources"],
     alternatives: ["To isolate virtual address spaces without memory protection", "To prevent tenants from sharing mapped files"],
@@ -2250,7 +2250,7 @@ const questions = [
 - **Placement rule** → _separate cores_ → less sharing`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "security",
     prompt: "A host cannot enforce the sandbox required by an untrusted TenantVM. Policy allows a separate process as a fallback. What must OresVM verify before running the tenant?",
     correct: ["The fallback must satisfy every required protection. If the host cannot verify that, it must refuse to start the tenant."],
     alternatives: [
@@ -2269,7 +2269,7 @@ const questions = [
 | Allowed | Verified | Admit |`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "security",
     prompt: "Why should an operator set minimum tenant protections outside the guest program?",
     correct: ["The operator can enforce a common baseline", "Guest changes cannot silently relax host policy"],
     alternatives: ["Every application then receives identical grants", "The host can skip admission checks"],
@@ -2279,7 +2279,7 @@ const questions = [
 - **Guest request** → _checked against policy_ → bounded authority`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "correctness",
     prompt: "The correctness charter covers representation and construction. Which three pillars complete it?",
     correct: ["Transition", "Capability", "Verification"],
     alternatives: ["Deployment", "Scheduling"],
@@ -2291,7 +2291,7 @@ const questions = [
     graphic: "pillar-map"
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "correctness",
     prompt: "Why retain distinct fnc, mtd and routine contracts in compiler metadata?",
     correct: ["Callers need the applicable execution and effect rules"],
     alternatives: ["The declaration alone fixes the native calling convention on every platform", "Different callable forms always require separate thread-pools"],
@@ -2301,7 +2301,7 @@ const questions = [
 - **Call site** → _check effects_ → permitted call`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "scheduling",
     prompt: "Handler A runs on the only guest worker thread and must finish without pausing or blocking. Which helper calls could violate that requirement?",
     correct: ["Waiting for a pending asynchronous read", "Making a blocking filesystem call"],
     alternatives: ["Returning an already available scalar", "Reading an immutable local constant"],
@@ -2315,7 +2315,7 @@ const questions = [
 | Blocks | Tied up | Must wait |`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "correctness",
     prompt: "In Atto, the Checkout actor passes a callback named requestReceipt to saveOrder. The callback asks the Mail actor to email a receipt. If saveOrder’s invocation contract requires exactly one call to requestReceipt before every successful return, which bugs can the compiler catch by checking that contract?",
     correct: [
       "An early return reports success for an existing order but skips requestReceipt",
@@ -2338,7 +2338,7 @@ const questions = [
 | Two successful saves for one order | 1 per save | Yes, even if two emails arrive |`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "correctness",
     prompt: "A callback may run at most once and captures a resource. What cleanup paths must exist?",
     correct: ["Release or transfer the capture when invoked", "Release it if cancellation prevents invocation"],
     alternatives: ["Keep a spare handle for a second invocation", "Release the resource before the callback can use it"],
@@ -2348,7 +2348,7 @@ const questions = [
 - **Cancelled first** → _drop capture_ → settled`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "correctness",
     prompt: "How can Atto prevent invalid state transitions through correctness by construction and check the state machine with formal methods?",
     correct: ["Require a paid order before shipping, then check whether any sequence of allowed transitions can bypass payment."],
     alternatives: [
@@ -2363,7 +2363,7 @@ const questions = [
     graphic: "state-map"
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "correctness",
     prompt: "In Atto’s proposed Verified Core, a function called halve divides an integer by 2. Its contract says requires n >= 2 and ensures result > 0. After 100 passing tests, what must the Atto compiler still verify?",
     correct: [
       "At each call to halve, the caller supplies an integer of at least 2",
@@ -2380,7 +2380,7 @@ const questions = [
 - **Caller** → _passes 1_ → compiler rejects the call`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "correctness",
     prompt: "Which facts should ownership MIR make explicit before backend lowering?",
     correct: ["Where values move", "Where loans are live", "Which exits need cleanup"],
     alternatives: ["Final physical register assignments"],
@@ -2390,7 +2390,7 @@ const questions = [
 - **Early exit** → _live owners_ → emit cleanup`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "correctness",
     prompt: "An optimizer rewrites one loop. What would translation validation check?",
     correct: ["Whether the rewritten loop preserves the original loop’s specified behavior"],
     alternatives: ["Whether every future optimizer version is correct", "Whether this output is faster in a benchmark"],
@@ -2400,7 +2400,7 @@ const questions = [
 - **Rewritten loop** → _compare behavior_ → validation result`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "correctness",
     prompt: "What should a package proof receipt identify?",
     correct: ["The exact artifact covered", "The obligations checked", "The assumptions used"],
     alternatives: ["The latest release tag without an artifact identity"],
@@ -2410,7 +2410,7 @@ const questions = [
 - **Property** → _record evidence_ → scope of claim`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "correctness",
     prompt: "A proof relies on a dependency’s upper bound of 100. A new version allows 200. How should the build treat the receipt?",
     correct: ["Recheck proofs that relied on the old bound"],
     alternatives: ["Reuse the receipt because the function signature is unchanged", "Report a concrete out-of-bounds failure without examining any callers"],
@@ -2420,7 +2420,7 @@ const questions = [
 - **New dependency** → _maximum 200_ → recheck affected proof`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "platforms",
     prompt: "In the ML proposal, what does define mesh describe before tensors are placed?",
     correct: ["A logical arrangement of devices"],
     alternatives: ["The numerical values of a tensor", "The sequence of gradient updates"],
@@ -2430,7 +2430,7 @@ const questions = [
 - **Mesh axes** → _placement rule_ → tensor distribution`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "platforms",
     prompt: "A tensor has four rows. Which operation places two rows on each of two GPUs without duplicating any row?",
     correct: ["shard!"],
     alternatives: ["replicate!", "copy!!"],
@@ -2444,7 +2444,7 @@ const questions = [
 | Replicated | Rows 1–4 | Rows 1–4 |`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "platforms",
     prompt: "A GPU kernel returns control to the host before finishing. What must the tensor owner ensure?",
     correct: ["The buffer remains valid until device use ends", "Conflicting writes wait for the necessary synchronization"],
     alternatives: ["The host frees the buffer as soon as launch returns", "The next kernel reuses the memory immediately"],
@@ -2454,7 +2454,7 @@ const questions = [
 - **Device** → _completion confirmed_ → safe to release if unused`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "platforms",
     prompt: "How can an actor own GPU storage while keeping device memory separate from its heap?",
     correct: ["Hold a tracked capability for the allocation"],
     alternatives: ["Use the device pointer as an actor-relative offset", "Let every copy of a raw pointer release the allocation"],
@@ -2464,7 +2464,7 @@ const questions = [
 - **Retirement** → _settle device work_ → release allocation`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "platforms",
     prompt: "Which decisions support distributing an ML job across machines?",
     correct: ["Place work near suitable devices", "Use typed messages to coordinate stages", "Define tensor transfers between hosts"],
     alternatives: ["Pass a process-local tensor pointer as the complete remote payload"],
@@ -2474,7 +2474,7 @@ const questions = [
 - **Host B** → _placed kernel_ → next stage`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "platforms",
     prompt: "What role could MPI play in a supported distributed Atto training job?",
     correct: ["Transport data or perform collectives between ranks"],
     alternatives: ["Decide when to restart an actor", "Enforce Atto ownership rules on local tensor aliases"],
@@ -2484,7 +2484,7 @@ const questions = [
 - **MPI ranks** → _collective_ → combined result`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "platforms",
     prompt: "An Atto ML job needs 12 GiB of data on a GPU at once. The GPU has 8 GiB of free VRAM, the host has 64 GiB of free RAM and the SSD has 1 TiB free. Why might the job still fail?",
     correct: ["The job needs more local GPU memory than is available. Free RAM and SSD space cannot guarantee that allocation."],
     alternatives: [
@@ -2499,7 +2499,7 @@ const questions = [
     graphic: "memory-map"
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "platforms",
     prompt: "Why might an MLIR backend keep tensor operations at a high level before lowering them?",
     correct: ["Optimize tensor operations before choosing device instructions", "Reuse target-specific lowering paths"],
     alternatives: ["Fix the final register allocation before tensor fusion", "Use one device instruction sequence for all accelerators"],
@@ -2509,7 +2509,7 @@ const questions = [
 - **Lowering** → _target selection_ → device code`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "actors",
     prompt: "Which features together characterize Atto’s target execution and memory model?",
     correct: ["Ahead-of-time guest compilation", "A private heap for each actor and separate logical invocation stacks* for its active receive calls", "Static ownership with compiler-managed cleanup"],
     alternatives: ["A mandatory tracing collector for guest allocations"],
@@ -2520,7 +2520,7 @@ const questions = [
 - **Two active receive calls** → _keep separate stacks_ → each retains its own request ID`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "recovery",
     prompt: "The Checkout actor asks the Atto runtime to start a new Payment actor. The application requires an explicitly assigned supervisor, but no supervisor has been assigned to Payment. How should the runtime respond?",
     correct: ["Reject the request before Payment starts because it has no authorized supervisor"],
     alternatives: ["Automatically make Checkout the supervisor because it requested Payment", "Start Payment and wait until its first failure to assign a supervisor"],
@@ -2531,7 +2531,7 @@ const questions = [
 - **Authorized supervisor** → _runtime records the assignment_ → supervision check passes`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "recovery",
     prompt: "In Atto’s proposed lazy supervision model, a new tenant starts with no actors or supervisors. The application then asks to register Orders as its first top-level supervisor. Who creates the tenant’s root supervisor, and when?",
     correct: ["The Atto runtime creates the root when it handles the request to register Orders, before attaching Orders to the root"],
     alternatives: [
@@ -2546,7 +2546,7 @@ const questions = [
 - **Register Billing** → _runtime reuses the root_ → Billing joins Orders under the same root`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "recovery",
     prompt: "Checkout, Orders, and Payment are three separate actors. Checkout asks Orders to start Payment. Orders is Payment’s supervisor. If Payment fails, who decides whether to restart it?",
     correct: ["Orders, the assigned supervisor"],
     alternatives: ["Checkout, the actor requesting the spawn", "The first monitor to register for Payment"],
@@ -2557,7 +2557,7 @@ const questions = [
     graphic: "spawn-map"
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "recovery",
     prompt: "Which spawn forms can establish an owner under explicit assignment?",
     correct: ["Name an authorized supervisor", "Use an explicit authorized supervision scope"],
     alternatives: ["Rely on an unstated caller default", "Infer ownership from the destination mailbox"],
@@ -2567,7 +2567,7 @@ const questions = [
 - **Explicit scope** → _resolve supervisor_ → owner selected`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "recovery",
     prompt: "An actor has a monitor, a routing group and a supervisor. Which relationship grants the owning lifecycle role?",
     correct: ["The designated supervisor"],
     alternatives: ["The monitor", "The routing group"],
@@ -2577,7 +2577,7 @@ const questions = [
 - **Owner** → _apply policy_ → restart decision`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "recovery",
     prompt: "Which steps preserve supervision across migration or hot replacement?",
     correct: ["Retain the authorized owner or explicitly approve a compatible change", "Fence stale generation references"],
     alternatives: ["Let the destination’s nearest actor adopt the child implicitly", "Leave both old and new generations authorized"],
@@ -2587,7 +2587,7 @@ const questions = [
 - **Old generation** → _fence references_ → stale commands rejected`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "platforms",
     prompt: "Which outcomes make JVM and .NET targets useful to the Atto project?",
     correct: ["Access to established library ecosystems", "Feedback from developers using managed runtimes", "Evidence about how Atto contracts map to different runtimes"],
     alternatives: ["Qualification of the native backends based on managed test results"],
@@ -2597,7 +2597,7 @@ const questions = [
 - **.NET target** → _library adapters_ → .NET ecosystem`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "platforms",
     prompt: "Which library ecosystems map directly to the JVM and .NET targets?",
     correct: ["Kotlin/JVM and Scala/JVM libraries for the JVM", "C# and F# assemblies for .NET"],
     alternatives: ["Kotlin/Native binaries as JVM bytecode", "Native C++ object files as .NET assemblies"],
@@ -2607,7 +2607,7 @@ const questions = [
 - **.NET** → _managed libraries_ → C#, F#`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "platforms",
     prompt: "An Atto team meets engineers from Oracle and Microsoft about managed runtimes. What could the team reasonably ask them for?",
     correct: ["Feedback on runtime integration", "Introductions to developer communities", "A discussion about sponsorship options"],
     alternatives: ["Certification of untested backends based on a JVM demo"],
@@ -2617,7 +2617,7 @@ const questions = [
 - **Community outreach** → _new contacts_ → possible collaboration`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "platforms",
     prompt: "Why test the same managed library both inside an actor and in a host service?",
     correct: ["Check actor-local state and lifetime rules", "Check host-side service integration", "Compare callback behavior across the boundary"],
     alternatives: ["Use one successful host call to certify all actor callback paths"],
@@ -2627,7 +2627,7 @@ const questions = [
 - **Actor call** → _generation lifetime_ → actor cleanup`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "platforms",
     prompt: "When can a managed library coexist with Atto’s zero-GC guest objective?",
     correct: ["Foreign objects stay in a bounded managed runtime with explicit lifetime rules at the bridge"],
     alternatives: ["All guest objects rely on the foreign tracing collector", "Foreign references cross the bridge without ownership tracking"],
@@ -2637,7 +2637,7 @@ const questions = [
 - **Foreign values** → _managed collector_ → foreign heap`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "platforms",
     prompt: "Before two actors use one mutable foreign object, what must the bridge establish?",
     correct: ["Who owns and releases the object", "Whether concurrent access is safe", "Which actors have authority to use it"],
     alternatives: ["Whether both actors happen to run on the same worker thread during the first call"],
@@ -2647,7 +2647,7 @@ const questions = [
 - **Outstanding calls** → _track lifetime_ → defer release`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "platforms",
     prompt: "A foreign API blocks and later invokes a callback. Which measures protect the actor runtime?",
     correct: ["Declare the blocking effect", "Run the call on a suitable worker thread", "Check the actor generation before admitting the callback"],
     alternatives: ["Resume the original actor directly from any foreign thread"],
@@ -2657,7 +2657,7 @@ const questions = [
 - **Callback** → _validate generation_ → admit or reject`
   },
   {
-    level: "Advanced",
+    level: "Advanced", topic: "platforms",
     prompt: "A JVM integration test passes for one library version and one profile. What does that result support?",
     correct: ["The exercised behavior for that JVM configuration"],
     alternatives: ["The same library under an untested runtime version", "Every profile of that JVM backend", "Equivalent behavior on the native backend"],
@@ -2668,7 +2668,7 @@ const questions = [
   },
 
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "platforms",
     prompt: "You port a JVM service to a standalone WebAssembly host. Which checks establish whether the port can run?",
     correct: ["The target supports the language features in use", "The host supplies bindings for required libraries", "The module can run in the chosen host"],
     alternatives: ["The service still runs on the original JVM"],
@@ -2684,7 +2684,7 @@ const questions = [
   },
 
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "scheduling",
     prompt: "One guest worker thread is available. A handler suspends on a network reply. Which work can proceed while it waits?",
     correct: ["The host reactor can detect socket readiness", "A Mailman can decode incoming mail", "The worker thread can run another eligible handler"],
     alternatives: ["Two guest handlers can execute simultaneously on that worker thread"],
@@ -2700,7 +2700,7 @@ const questions = [
   },
 
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "memory",
     prompt: "You call choose(alice, bob) with borrowed objects. Inside choose, what changes when the function runs set p <- bob; on a rebind parameter initially pointing to Alice?",
     correct: ["The local name p now refers to Bob"],
     alternatives: ["The caller’s alice now refers to Bob", "Bob’s fields replace Alice’s fields"],
@@ -2716,7 +2716,7 @@ const questions = [
   },
 
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "correctness",
     prompt: "What does :: mark in Atto construction calls and function declarations?",
     correct: ["A virtual construction call in Cart::new()", "The start of the function body in fnc square(int x) -> int ::"],
     alternatives: ["An ordinary static member in Point.diagonal(2)", "Each namespace boundary in shop.pricing.total(cart)"],
@@ -2733,7 +2733,7 @@ const questions = [
 | Nested name | . | Select |`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "correctness",
     prompt: "In Cart::new() and Point::make(2, 3), what does Atto mean by a virtual construction method?",
     correct: ["The compiler recognizes the operation on the type and applies its construction rules. It can use the same code as ordinary construction."],
     alternatives: [
@@ -2751,7 +2751,7 @@ const questions = [
 | Struct | S::make(x) | make S(x) |`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "languages",
     prompt: "A function finishes using a temporary list. How does Atto’s memory-management goal differ from tracing garbage collection in Java or .NET?",
     correct: ["A tracing collector follows references at runtime. Atto aims to use ownership and checked borrows to plan when storage can be reclaimed."],
     alternatives: [
@@ -2770,7 +2770,7 @@ const questions = [
 | Cleanup | Lifetime over? | Execution |`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "platforms",
     prompt: "Which Atto compilers could power native Android, iOS and desktop apps?",
     correct: [
       "The Android and iOS plans use atto-source.llvm to compile Atto code ahead of time for each target.",
@@ -2789,7 +2789,7 @@ const questions = [
     graphic: "native-app-map"
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "building",
     prompt: "You edit an Atto source file and want its type and borrow checks before building or launching. Which command should you run?",
     correct: ["atto check program.atto"],
     alternatives: ["atto run program.atto", "atto format program.atto", "atto test program.atto"],
@@ -2805,7 +2805,7 @@ const questions = [
 | Format source | atto format |`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "building",
     prompt: "In the Atto Play browser playground, what happens when you compile and execute a supported program?",
     correct: ["A browser-hosted Rust compiler built for WebAssembly emits a separate guest Wasm module.", "The emitted guest module runs in a disposable browser worker thread, not on the page’s main thread.", "Network and storage access still require explicitly mediated browser capabilities."],
     alternatives: ["A server machine compiles the source with LLVM before sending the result to the browser."],
@@ -2821,7 +2821,7 @@ const questions = [
 | Browser capability | Mediates fetch or storage |`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "correctness",
     prompt: "An API returns Option<int> for a missing optional limit and Result<Config, Error> for malformed configuration. Which descriptions fit Atto’s proposed standard library?",
     correct: ["Option represents absence where absence is allowed.", "Result carries a recoverable failure and its error value.", "Portable library contracts define behavior while target adapters supply platform services."],
     alternatives: ["Malformed configuration should become an absent value so callers cannot distinguish it from a missing key."],
@@ -2837,7 +2837,7 @@ const questions = [
 | Browser storage needed | Explicit capability |`
   },
   {
-    level: "Easy",
+    level: "Easy", topic: "building",
     prompt: "A team considers targeting the proposed AttoAssembly project. Which statements describe that project?",
     correct: ["It is a portable, versioned low-level binary instruction format with explicit ownership and capability contracts.", "It requires ahead-of-time compiled execution and keeps standard WebAssembly as an independent target.", "It is an optional, experimental target rather than a mandatory shared IR or a production guarantee."],
     alternatives: ["It runs modules in an interpreter with tracing garbage collection for actor heaps."],
@@ -2853,7 +2853,7 @@ const questions = [
 | Role | Optional target |`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "building",
     prompt: "A pull request reports green CI for an Atto backend, but the jobs only ran host unit tests and the guest runs report no executed steps. What can you conclude?",
     correct: ["The host tests ran, but compiled guest behavior on that backend is not verified.", "A zero-step job is not executed, not a test pass.", "Backend claims need exact-head compiled guest runs with positive and negative cases."],
     alternatives: ["Passing host unit tests proves compiled guest programs work on every supported target."],
@@ -2869,7 +2869,7 @@ const questions = [
 | Compiled guest test | Scoped backend behavior |`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "scheduling",
     prompt: "A request scope is configured to cancel siblings on first failure. It starts two child tasks; one child fails while its sibling is still waiting for a network reply. What must happen before the scope reports completion?",
     correct: ["Stop admitting new child work and propagate cancellation to the sibling.", "Wait for owned children and required cleanup to reach a defined terminal state.", "Preserve the original failure while recording the sibling’s cancellation outcome."],
     alternatives: ["Return the first failure immediately and let the sibling continue in the background."],
@@ -2885,7 +2885,7 @@ const questions = [
 | Scope exit | Cleanup settled |`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "scheduling",
     prompt: "An order pipeline uses three bounded mailboxes, each holding at most 100 messages. Which conditions are still needed to bound total in-flight work and handle overload?",
     correct: ["Charge both message count and payload bytes.", "Account for reservations, in-service work, waiters and retries.", "Return explicit outcomes and ownership rules for rejected sends."],
     alternatives: ["The per-mailbox count limits alone guarantee bounded total memory across the pipeline."],
@@ -2901,7 +2901,7 @@ const questions = [
 | Rejection | Outcome and ownership |`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "platforms",
     prompt: "An order request slows down after crossing three actors. Each handler’s execution time looks short, but the end-to-end trace is still slow. What should actor telemetry distinguish?",
     correct: ["Queue residence in mailboxes from handler execution and dependency waits.", "Correlation and causation across the operation’s messages and tasks.", "A logical actor identity and activation generation when restarts may reuse an instance ID."],
     alternatives: ["Only process-wide CPU usage, since per-actor detail cannot explain queue wait."],
@@ -2917,7 +2917,7 @@ const questions = [
 | Generation | A replacement actor |`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "recovery",
     prompt: "An order actor commits OrderPlaced to its event log. The read-model projector has not processed it yet when a query arrives. What should the service do under Atto’s proposed durable event design?",
     correct: ["Treat the projection as possibly stale and expose its applied stream position.", "Return a defined stale or not-ready result, or use an authorized current-state path when fresh reads are required.", "Keep the committed event as the authority and make projection replay idempotent."],
     alternatives: ["Report the read model as current because the write already committed successfully."],
@@ -2933,7 +2933,7 @@ const questions = [
 | Query contract | Freshness or stale result |`
   },
   {
-    level: "Intermediate",
+    level: "Intermediate", topic: "correctness",
     prompt: "A generic macro expands a small source file into millions of nodes and tries to read the current system clock. What should Atto’s compile-time proposal require?",
     correct: ["Bound expansion steps, recursion, allocation and generated output.", "Reject undeclared ambient inputs such as the system clock so builds remain reproducible.", "Type- and ownership-check generated code through the normal compiler checks."],
     alternatives: ["Allow the expansion because AOT compilation has no runtime cost."],
@@ -2951,6 +2951,18 @@ const questions = [
 ];
 
 const $ = id => document.getElementById(id);
+const allQuestions = [...questions];
+const topicLabels = {
+  actors: "Actors and tasks",
+  languages: "Atto and other languages",
+  memory: "Memory and ownership",
+  scheduling: "Threads, waiting and channels",
+  recovery: "Supervision, upgrades and recovery",
+  security: "Tenants and security",
+  building: "Building, tools and packages",
+  correctness: "Language rules and correctness",
+  platforms: "Platforms, libraries and ML"
+};
 let i = 0;
 const history = new Map();
 
@@ -2973,11 +2985,25 @@ function saveView() {
 function shuffle(a){for(let j=a.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[a[j],a[k]]=[a[k],a[j]];}return a;}
 const difficultyLabels={Easy:"Easy / Fundamentals",Intermediate:"Medium / Intermediate",Advanced:"Hard / Advanced / Difficult"};
 const difficultyOrder=['Easy','Intermediate','Advanced'];
-function shuffleQuestions() {
-  const tiers = difficultyOrder.map(level => shuffle(questions.filter(q => q.level === level)));
-  questions.splice(0, questions.length, ...tiers.flat());
+const inTopic = topic => allQuestions.filter(q => topic === "all" || q.topic === topic);
+// Fill questions with a random set for this round, easiest first.
+function chooseQuestions(topic = "all", length = "all") {
+  const pool = shuffle(inTopic(topic));
+  const picked = length === "all" ? pool : pool.slice(0, Number(length));
+  questions.splice(0, questions.length, ...difficultyOrder.flatMap(level => picked.filter(q => q.level === level)));
 }
-shuffleQuestions();
+function showPlan() {
+  const available = inTopic($("topic").value).length, wanted = $("length").value;
+  const count = wanted === "all" ? available : Math.min(available, Number(wanted));
+  $("plan").textContent = "This quiz will have " + count + " questions, easiest first.";
+}
+for (const [topic, label] of Object.entries({all: "All topics", ...topicLabels})) {
+  $("topic").add(new Option(label + " (" + inTopic(topic).length + ")", topic));
+}
+$("topic").addEventListener("change", showPlan);
+$("length").addEventListener("change", showPlan);
+showPlan();
+chooseQuestions();
 
 // Render known language constructs as inline code, without parsing HTML.
 function formatCode(node,text){
@@ -3257,13 +3283,13 @@ $("next").addEventListener("click", () => {
 $("retry").addEventListener("click", () => {
   i = 0;
   history.clear();
-  shuffleQuestions();
   $("result").hidden = true;
   $("welcome").hidden = false;
   $("start").focus();
 });
 
 $("start").addEventListener("click", () => {
+  chooseQuestions($("topic").value, $("length").value);
   $("welcome").hidden = true;
   $("game").hidden = false;
   show();
