@@ -226,6 +226,9 @@ export function guestImports(module, out, actors = null, actorEmit = null, { sta
 
 /** Map a guest trap to a language-level message using the exported panic_code. */
 export function describePanic(instance, error) {
+  // A host error (an actor limit) carries its own code. A running task also
+  // has panic_code set to 7, so the host error comes first.
+  if (typeof error?.message === 'string' && /^E_[A-Z_]+: /.test(error.message)) return error.message;
   const code = instance.exports.panic_code?.value ?? 0;
   if (code === 1) return 'E_PANIC: integer overflow';
   if (code === 2) return 'E_PANIC: division by zero';
@@ -238,7 +241,5 @@ export function describePanic(instance, error) {
   if (code === 9) return 'E_PANIC: an expected value was missing';
   if (code === 10) return 'E_PANIC: array index out of range';
   if (error instanceof RangeError) return 'E_PANIC: stack exhausted (recursion too deep)';
-  // host capability errors (actor limits) already carry their own code
-  if (typeof error?.message === 'string' && /^E_[A-Z_]+: /.test(error.message)) return error.message;
   return `E_RUNTIME: ${error.message}`;
 }
