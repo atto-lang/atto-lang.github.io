@@ -7,8 +7,8 @@ description: "How atto deploy ships one actor into running processes: what Erlan
 
 # Rapid Deployment Through Hot-Swappable Actors
 
-**Technical Papers · Paper 69 · Version 0.10 · 31 December 2026**  
-**Status:** Partly implemented. `atto deploy` can load, ramp, promote and roll back an actor version in running native processes compiled by the LLVM or Cranelift backend, on one machine or several, by hand or as an automatic canary. The runtime underneath it (versioned code routes, canary cohorts, state migration, automatic canary control and operation receipts) is tested in one process on the LLVM, Cranelift, Java and .NET backends. A promoted version can survive a restart. Signed artifacts, one canary decision across processes and durable receipts are not implemented yet. See [Implementation status](#implementation-status-december-2026). The prior-art sections describe other systems as documented by their maintainers.
+**Technical Papers · Paper 69 · Version 0.11 · 31 December 2026**  
+**Status:** Partly implemented. `atto deploy` can load, ramp, promote and roll back an actor version in running native processes compiled by the LLVM or Cranelift backend, on one machine or several, by hand or as an automatic canary. The runtime underneath it (versioned code routes, canary cohorts, state migration, automatic canary control and operation receipts) is tested in one process on the LLVM, Cranelift, Java and .NET backends. A promoted version can survive a restart. Signed artifacts and durable receipts are not implemented yet. See [Implementation status](#implementation-status-december-2026). The prior-art sections describe other systems as documented by their maintainers.
 
 ## Summary
 
@@ -67,11 +67,13 @@ $ atto deploy canary --cohort Worker --source crew.atto --compiler atto-llvm \
 
 These compilers write no manifest of the state layout. The process compares the state and message types itself when the version is staged, and refuses what does not fit. A failed receive, start or migration counts against the canary.
 
-The process can also run the rollout itself. `atto deploy canary --steps 1,10,50,100 --samples 500 --step-timeout 120` raises the share step by step. Each step needs 500 good messages in time. A failed message, an actor that the host's health check rejects, or a step that runs out of time rolls the version back. The canary continues if the operator's command stops, and it covers one process.
+The process can also run the rollout itself. `atto deploy canary --steps 1,10,50,100 --samples 500 --step-timeout 120` raises the share step by step. Each step needs 500 good messages in time. A failed message, an actor that the host's health check rejects, or a step that runs out of time rolls the version back. The canary continues if the operator's command stops.
 
 One command can change several processes (atto-deploy.rs #12). It first checks that all of them answer and run the same versions, then changes them one at a time and stops at the first failure. Running it again finishes the rest. A rollback goes to all of them at once and does not wait for one that hangs.
 
 The processes can be on other machines: `--socket web1:/run/quotes/deploy.sock` reaches them through SSH. The operator logs in as the user that runs the process, and the control socket itself never listens on a network. If the connection breaks, the command logs in again and repeats the same operation ID, so the change still runs at most once. The test uses a real SSH server, but on one computer; it does not cover a slow or lossy network.
+
+A canary can also run in several processes as one decision (atto-deploy.rs #17, llvm #2770). All processes run the same step. Each counts its own messages and then waits, and the command starts the next step when every process has passed. One process that rolls back takes the version back from all of them. If the command dies, every process rolls back by itself when its step runs out of time. One case remains: a process can fail while the last step is already being promoted in another. The command then reports how each process ended, and the operator decides which version to keep. The tests run up to three real processes on one computer.
 
 A promoted version survives a restart if the host gives the endpoint a private directory (llvm #2693). Staging copies the image there, and promoting records it by SHA-256. The next process starts its actors from that image if the bytes still match. Three rules keep this safe:
 
@@ -84,7 +86,6 @@ The test kills real processes with `SIGKILL` and restarts them. It does not cove
 Not implemented yet:
 
 - The command form in Section 1, which finds the processes from a service name, works out which actors a change affects, and signs the result. Today the operator names the source file and the sockets.
-- One canary decision for several processes.
 - Receipts and actor state that survive a restart. Only the promoted code does.
 - The control socket on Java and .NET.
 - Java Native Image.
