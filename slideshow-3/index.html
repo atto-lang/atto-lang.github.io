@@ -42,10 +42,10 @@
 <section id="slide-3" class="dense" aria-labelledby="title-3">
 <p class="eyebrow">ATTO / 03 · EPIPHANY 1</p>
 <h1 id="title-3" tabindex="-1">For fast compilation, actors can only help</h1>
-<p class="lead">A boundary is a place where the compiler can stop rebuilding. Atto has <mark>three</mark>.</p>
+<p class="lead">Actor boundaries can make <mark>borrow checking easier and faster</mark>, and <mark>rebuilds smaller</mark>.</p>
 <figure class="figure"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 232" role="img" aria-labelledby="bound-title bound-desc">
 <title id="bound-title">Three nested boundaries</title>
-<desc id="bound-desc">A package named shop contains two namespaces, orders and billing. Orders contains the actors Cart and Checkout. Billing contains the actors Invoice and Refund. Cart's private code was edited, so only Cart is rebuilt. The other three actors are reused.</desc>
+<desc id="bound-desc">A package named shop contains two namespaces, orders and billing. Orders contains the actors Cart and Checkout. Billing contains the actors Invoice and Refund. Cart's private code was edited, so only Cart is borrow-checked and rebuilt. The checks and compiled code of the other three actors are reused.</desc>
 <g font-family="system-ui,sans-serif" font-size="15" fill="#eef4ff">
 <rect x="4" y="4" width="892" height="224" rx="12" fill="#0b1322" stroke="#3a4e70" stroke-width="2"/>
 <text x="22" y="30" fill="#93a7c8">package shop</text>
@@ -55,14 +55,19 @@
 <text x="474" y="70" fill="#b9d7ff">namespace billing</text>
 <g text-anchor="middle">
 <rect x="38" y="86" width="186" height="108" rx="8" fill="#3a1620" stroke="#ff4d5e" stroke-width="3"/>
-<text x="131" y="120" font-weight="700">actor Cart</text><text x="131" y="146" fill="#ff8a95">private code edited</text><text x="131" y="172" font-weight="700">rebuild</text>
+<text x="131" y="120" font-weight="700">actor Cart</text><text x="131" y="146" fill="#ff8a95">private code edited</text><text x="131" y="172" font-weight="700">borrow-check, rebuild</text>
 <rect x="240" y="86" width="186" height="108" rx="8" fill="#05070d" stroke="#3a4e70"/>
-<text x="333" y="120" font-weight="700">actor Checkout</text><text x="333" y="146" fill="#93a7c8">same messages</text><text x="333" y="172" fill="#7ee2a8">reuse</text>
+<text x="333" y="120" font-weight="700">actor Checkout</text><text x="333" y="146" fill="#93a7c8">same messages</text><text x="333" y="172" fill="#7ee2a8">reuse check and code</text>
 <rect x="474" y="86" width="186" height="108" rx="8" fill="#05070d" stroke="#3a4e70"/>
-<text x="567" y="120" font-weight="700">actor Invoice</text><text x="567" y="172" fill="#7ee2a8">reuse</text>
+<text x="567" y="120" font-weight="700">actor Invoice</text><text x="567" y="172" fill="#7ee2a8">reuse check and code</text>
 <rect x="676" y="86" width="186" height="108" rx="8" fill="#05070d" stroke="#3a4e70"/>
-<text x="769" y="120" font-weight="700">actor Refund</text><text x="769" y="172" fill="#7ee2a8">reuse</text>
+<text x="769" y="120" font-weight="700">actor Refund</text><text x="769" y="172" fill="#7ee2a8">reuse check and code</text>
 </g></g></svg></figure>
+<div class="cards">
+<div class="card red"><span class="tag">EASIER BORROW CHECKING</span><h3>A borrow cannot leave its actor</h3><p>To check Cart, the compiler needs the messages Checkout uses, but never its private code.</p></div>
+<div class="card red"><span class="tag">FASTER BORROW CHECKING</span><h3>Each actor can be checked on its own</h3><p>Check many actors at the same time, and skip the ones that did not change.</p></div>
+<div class="card blue"><span class="tag">FASTER INCREMENTAL COMPILATION</span><h3>There is one more place to stop</h3><p>Most languages can stop a rebuild at a package or a namespace. Atto adds actors.</p></div>
+</div>
 <div class="table-wrap" tabindex="0" role="region" aria-label="Three boundaries for incremental compilation"><table class="data-table">
 <thead><tr><th scope="col">Boundary</th><th scope="col">What it separates</th><th scope="col">Others can reuse their work if</th></tr></thead>
 <tbody>
@@ -70,13 +75,43 @@
 <tr><th scope="row">Namespace</th><td>Names</td><td>The names they use still mean the same thing</td></tr>
 <tr><th scope="row">Actor</th><td>Memory</td><td>The messages it accepts and sends are unchanged</td></tr>
 </tbody></table></div>
-<p class="callout"><b>STATUS</b>This is a design. Reusing work per actor is not built yet, and we have no measured speedup.</p>
-<div class="context"><h2 class="context-title">Why “only help”?</h2><p>Many languages have packages and namespaces. Two namespaces can still share an object that changes, so a check in one may depend on the other. Actors share no mutable memory, which gives the compiler a third place to stop. When it cannot stop there, it falls back to the other two.</p><p>It helps rebuilds most. A first build still compiles everything. A program that is one big actor gains little, and copying code from one actor into another ties their rebuilds together. More in <a href="/whitepapers/71-actor-boundary-law.html">white paper 71</a>.</p></div>
+<p class="callout"><b>STATUS</b>Our spec already says that borrows stay inside an actor. Reusing work per actor is not built yet, and we have no measured speedup.</p>
+<div class="context"><h2 class="context-title">Why “only help”?</h2><p>Two namespaces can still share an object that changes, so a borrow check in one may depend on the other. Actors share no mutable memory, so that question ends at the actor. When the compiler cannot stop there, it falls back to the other two boundaries.</p><p>It helps rebuilds most. A first build still compiles everything, though it could check actors at the same time. A program that is one big actor gains little, and copying code from one actor into another ties their rebuilds together. More in <a href="/whitepapers/71-actor-boundary-law.html">white paper 71</a>.</p></div>
 </section>
 
 <section id="slide-4" class="dense" aria-labelledby="title-4">
-<p class="eyebrow">ATTO / 04 · EPIPHANY 2</p>
-<h1 id="title-4" tabindex="-1">For proofs, actors are super state machines</h1>
+<p class="eyebrow">ATTO / 04 · WHERE COMPILE TIME GOES</p>
+<h1 id="title-4" tabindex="-1">Borrow checking is a small slice</h1>
+<p class="lead">In a first Rust build, <mark>machine code takes the most time</mark>. That is where a faster compiler has the most to gain.</p>
+<div class="time-chart">
+<ul class="legend"><li><i class="t-read"></i>Read the code</li><li><i class="t-types"></i>Type checking</li><li><i class="t-borrow"></i>Borrow checking</li><li><i class="t-other"></i>Other checks, saving results</li><li><i class="t-lower"></i>Prepare generic code</li><li><i class="t-machine"></i>Machine code</li><li><i class="t-link"></i>Linking</li></ul>
+<div class="bar-head"><h2>rustc <small>measured</small></h2><span>Total work</span></div>
+<div class="bar-row"><span class="bar-name">First build</span><div class="bar" role="img" aria-label="First build: read the code 3%, type checking 10%, borrow checking 8%, other checks, saving results 8%, prepare generic code 31%, machine code 37%, linking 3%"><i class="t-read w3 thin" title="Read the code: 3%"></i><i class="t-types w10" title="Type checking: 10%">10%</i><i class="t-borrow w8 thin" title="Borrow checking: 8%">8%</i><i class="t-other w8 thin" title="Other checks, saving results: 8%">8%</i><i class="t-lower w31" title="Prepare generic code: 31%">31%</i><i class="t-machine w37" title="Machine code: 37%">37%</i><i class="t-link w3 thin" title="Linking: 3%"></i></div><span class="bar-total">1×</span></div>
+<div class="bar-row"><span class="bar-name">After editing one function</span><div class="bar" role="img" aria-label="After editing one function: read the code 18%, type checking 8%, borrow checking 0%, other checks, saving results 34%, prepare generic code 17%, machine code 2%, linking 21%"><i class="t-read w18" title="Read the code: 18%">18%</i><i class="t-types w8 thin" title="Type checking: 8%">8%</i><i class="t-other w34" title="Other checks, saving results: 34%">34%</i><i class="t-lower w17" title="Prepare generic code: 17%">17%</i><i class="t-machine w2 thin" title="Machine code: 2%"></i><i class="t-link w21" title="Linking: 21%">21%</i></div><span class="bar-total">0.17×</span></div>
+<div class="bar-row"><span class="bar-name">First optimized build</span><div class="bar" role="img" aria-label="First optimized build: read the code 0%, type checking 2%, borrow checking 1%, other checks, saving results 2%, prepare generic code 5%, machine code 90%, linking 0%"><i class="t-types w2 thin" title="Type checking: 2%"></i><i class="t-borrow w1 thin" title="Borrow checking: 1%"></i><i class="t-other w2 thin" title="Other checks, saving results: 2%"></i><i class="t-lower w5 thin" title="Prepare generic code: 5%">5%</i><i class="t-machine w90" title="Machine code: 90%">90%</i></div><span class="bar-total">6.7×</span></div>
+<div class="bar-head projected"><h2>attoc <small>projected, not measured</small></h2></div>
+<div class="bar-row"><span class="bar-name">First build</span><div class="bar" role="img" aria-label="First build: read the code 4%, type checking 11%, borrow checking 8%, other checks, saving results 9%, prepare generic code 29%, machine code 35%, linking 4%"><i class="t-read w4 thin" title="Read the code: 4%">4%</i><i class="t-types w11" title="Type checking: 11%">11%</i><i class="t-borrow w8 thin" title="Borrow checking: 8%">8%</i><i class="t-other w9 thin" title="Other checks, saving results: 9%">9%</i><i class="t-lower w29" title="Prepare generic code: 29%">29%</i><i class="t-machine w35" title="Machine code: 35%">35%</i><i class="t-link w4 thin" title="Linking: 4%">4%</i></div><span class="bar-total">0.86×</span></div>
+<div class="bar-row"><span class="bar-name">After editing one actor</span><div class="bar" role="img" aria-label="After editing one actor: read the code 16%, type checking 5%, borrow checking 4%, other checks, saving results 29%, prepare generic code 13%, machine code 16%, linking 17%"><i class="t-read w16" title="Read the code: 16%">16%</i><i class="t-types w5 thin" title="Type checking: 5%">5%</i><i class="t-borrow w4 thin" title="Borrow checking: 4%">4%</i><i class="t-other w29" title="Other checks, saving results: 29%">29%</i><i class="t-lower w13" title="Prepare generic code: 13%">13%</i><i class="t-machine w16" title="Machine code: 16%">16%</i><i class="t-link w17" title="Linking: 17%">17%</i></div><span class="bar-total">0.19×</span></div>
+</div>
+<p class="chart-note">Each bar is 100% of that build. Total work compares it with rustc’s first build.</p>
+<details class="chart-data"><summary>Show every number</summary><div class="table-wrap" tabindex="0" role="region" aria-label="Share of compile time by task"><table class="data-table">
+<thead><tr><th scope="col">Task</th><th scope="col">rustc, first build</th><th scope="col">rustc, after editing one function</th><th scope="col">rustc, first optimized build</th><th scope="col">attoc, first build</th><th scope="col">attoc, after editing one actor</th></tr></thead>
+<tbody>
+<tr><th scope="row">Read the code</th><td>3%</td><td>18%</td><td>0%</td><td>4%</td><td>16%</td></tr>
+<tr><th scope="row">Type checking</th><td>10%</td><td>8%</td><td>2%</td><td>11%</td><td>5%</td></tr>
+<tr><th scope="row">Borrow checking</th><td>8%</td><td>0%</td><td>1%</td><td>8%</td><td>4%</td></tr>
+<tr><th scope="row">Other checks, saving results</th><td>8%</td><td>34%</td><td>2%</td><td>9%</td><td>29%</td></tr>
+<tr><th scope="row">Prepare generic code</th><td>31%</td><td>17%</td><td>5%</td><td>29%</td><td>13%</td></tr>
+<tr><th scope="row">Machine code</th><td>37%</td><td>2%</td><td>90%</td><td>35%</td><td>16%</td></tr>
+<tr><th scope="row">Linking</th><td>3%</td><td>21%</td><td>0%</td><td>4%</td><td>17%</td></tr>
+<tr><th scope="row">Total work</th><td>1×</td><td>0.17×</td><td>6.7×</td><td>0.86×</td><td>0.19×</td></tr>
+</tbody></table></div></details>
+<p class="callout"><b>TAKEAWAY</b>After a small edit, rustc rechecks almost no borrows, because it already reuses work for each function. Reusing whole actors would only about match that. To beat it, Atto also has to reuse work inside an actor, save less between builds, or link faster.</p>
+<div class="context"><h2 class="context-title">Where the numbers come from</h2><p><strong>rustc:</strong> we timed three of our own Rust tools on one Mac, three times each, with a nightly compiler from November 2026. It made machine code on one thread so the times add up. Other programs will differ.</p><p><strong>attoc:</strong> we started from the rustc times and assumed the same cost for each check, 20% less work to generate code (<a href="https://goals.rust-lang.org/2025h2/production-ready-cranelift.html">Rust’s figure for Cranelift</a>), and one of ten equal actors rebuilt. Reading and linking stay at full cost, and saving results costs what it costs rustc.</p></div>
+</section>
+<section id="slide-5" class="dense" aria-labelledby="title-5">
+<p class="eyebrow">ATTO / 05 · EPIPHANY 2</p>
+<h1 id="title-5" tabindex="-1">For proofs, actors are super state machines</h1>
 <p class="lead">Formal methods already work on state machines. <mark>An actor is one</mark>, and its boundary keeps everyone else out of its state.</p>
 <figure class="figure"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 190" role="img" aria-labelledby="sm-title sm-desc">
 <title id="sm-title">An Order actor as a state machine</title>
@@ -114,16 +149,16 @@
 <div class="context"><h2 class="context-title">What is still hard</h2><p>An Atto actor can start a second message while the first is paused, unless it is declared <code>serial</code>. So the rule has to hold at every pause, not just at the end of a message.</p><p>Correct actors can still make a broken system. Two of them can wait for each other forever. Deadlock and lost messages need a proof about the whole system. More in <a href="/whitepapers/71-actor-boundary-law.html">white paper 71</a>.</p></div>
 </section>
 
-<section id="slide-5" class="statement" aria-labelledby="title-5">
-<p class="eyebrow">ATTO / 05 · LINKEDIN</p>
-<h1 id="title-5" tabindex="-1">Follow the Atto Foundation</h1>
+<section id="slide-6" class="statement" aria-labelledby="title-6">
+<p class="eyebrow">ATTO / 06 · LINKEDIN</p>
+<h1 id="title-6" tabindex="-1">Follow the Atto Foundation</h1>
 <p class="lead">When you get a chance, please follow our LinkedIn page.</p>
 <p><a class="cta big-link" href="https://www.linkedin.com/company/atto-foundation/">linkedin.com/company/atto-foundation</a></p>
 </section>
 
-<section id="slide-6" class="dense" aria-labelledby="title-6">
-<p class="eyebrow">ATTO / 06 · TESTING LOCALLY</p>
-<h1 id="title-6" tabindex="-1">Testing on our own machines</h1>
+<section id="slide-7" class="dense" aria-labelledby="title-7">
+<p class="eyebrow">ATTO / 07 · TESTING LOCALLY</p>
+<h1 id="title-7" tabindex="-1">Testing on our own machines</h1>
 <p class="lead">We already have two projects for this, and <mark>both are running on Alex’s Mac</mark>. Our atto-lang repositories do not use them yet.</p>
 <figure class="figure"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 214" role="img" aria-labelledby="ci-title ci-desc">
 <title id="ci-title">How jobs and web pages reach the Mac</title>
@@ -152,9 +187,9 @@
 <div class="context"><h2 class="context-title">Do we need a tunnel?</h2><p>Not for running jobs. The runner calls out to GitHub, so nothing has to reach in. We need cloudflared only for pages that people open from outside.</p><p><strong>Discussion:</strong> Which repository should go first? Who has a machine that could be the second one?</p></div>
 </section>
 
-<section id="slide-7" class="dense" aria-labelledby="title-7">
-<p class="eyebrow">ATTO / 07 · SPECTRE</p>
-<h1 id="title-7" tabindex="-1">Spectre: a wrong guess leaves a trace</h1>
+<section id="slide-8" class="dense" aria-labelledby="title-8">
+<p class="eyebrow">ATTO / 08 · SPECTRE</p>
+<h1 id="title-8" tabindex="-1">Spectre: a wrong guess leaves a trace</h1>
 <p class="lead">A CPU does not like to wait, so it guesses what comes next and starts early. It undoes a wrong guess, but <mark>not what the guess loaded into the cache</mark>.</p>
 <div class="split">
 <div>
@@ -185,9 +220,9 @@
 <div class="context"><h2 class="context-title">Background</h2><p>Spectre was made public in January 2018 and was shown to work on Intel, AMD and ARM processors. The program has no bug in the usual sense: its check is correct, and it never uses the secret in its real results.</p><p>This is variant 1, “bounds check bypass”. Variant 2 trains the CPU to guess the wrong destination for an indirect jump, so it briefly runs code of the attacker’s choosing. Source: <a href="https://spectreattack.com/">spectreattack.com</a>.</p></div>
 </section>
 
-<section id="slide-8" class="dense" aria-labelledby="title-8">
-<p class="eyebrow">ATTO / 08 · SPECTRE AND ATTO</p>
-<h1 id="title-8" tabindex="-1">Why Spectre matters to us</h1>
+<section id="slide-9" class="dense" aria-labelledby="title-9">
+<p class="eyebrow">ATTO / 09 · SPECTRE AND ATTO</p>
+<h1 id="title-9" tabindex="-1">Why Spectre matters to us</h1>
 <p class="lead">We want many tenants in one process. In principle, Spectre can read <mark>anything in the same process</mark>, whatever our compiler checked.</p>
 <div class="cards two">
 <div class="card blue"><span class="tag">PRIVATE HEAPS STOP</span><h3>Ordinary code reading another actor’s memory</h3><p>By design, the compiler rejects it or a check stops it while the program runs.</p></div>
@@ -205,9 +240,9 @@
 <div class="context"><h2 class="context-title">Sources and discussion</h2><p>The V8 team tried software fixes and decided that they could not keep up. Their advice is to move sensitive data out of the process. <a href="https://v8.dev/blog/spectre">V8: a year with Spectre</a> · <a href="https://developers.cloudflare.com/workers/reference/security-model/">Cloudflare Workers security model</a>.</p><p><strong>Discussion:</strong> When should OresVM give a tenant its own process? Always for untrusted code, or only when the tenant holds secrets?</p></div>
 </section>
 
-<section id="slide-9" class="dense" aria-labelledby="title-9">
-<p class="eyebrow">ATTO / 09 · QUIZ TOGETHER</p>
-<h1 id="title-9" tabindex="-1">Quiz: actors and rebuilds</h1>
+<section id="slide-10" class="dense" aria-labelledby="title-10">
+<p class="eyebrow">ATTO / 10 · QUIZ TOGETHER</p>
+<h1 id="title-10" tabindex="-1">Quiz: actors and rebuilds</h1>
 <p class="lead">Say your answer out loud before we open it. Some questions have more than one right answer.</p>
 <div class="quiz-pair">
 <div class="quiz-q">
@@ -225,9 +260,9 @@
 </div>
 </section>
 
-<section id="slide-10" class="dense" aria-labelledby="title-10">
-<p class="eyebrow">ATTO / 10 · QUIZ TOGETHER</p>
-<h1 id="title-10" tabindex="-1">Quiz: proofs and sandboxes</h1>
+<section id="slide-11" class="dense" aria-labelledby="title-11">
+<p class="eyebrow">ATTO / 11 · QUIZ TOGETHER</p>
+<h1 id="title-11" tabindex="-1">Quiz: proofs and sandboxes</h1>
 <div class="quiz-pair">
 <div class="quiz-q">
 <h2>QUESTION 3 · INTERMEDIATE</h2>
@@ -245,9 +280,9 @@
 <p><a class="cta big-link" href="/quiz/">Keep going: atto-lang.github.io/quiz</a></p>
 </section>
 
-<section id="slide-11" class="dense" aria-labelledby="title-11">
-<p class="eyebrow">ATTO / 11 · MORE TO WORK ON</p>
-<h1 id="title-11" tabindex="-1">More things to work on</h1>
+<section id="slide-12" class="dense" aria-labelledby="title-12">
+<p class="eyebrow">ATTO / 12 · MORE TO WORK ON</p>
+<h1 id="title-12" tabindex="-1">More things to work on</h1>
 <p class="lead">Thirteen areas need people. <mark>Which one do you want?</mark></p>
 <div class="work">
 <div class="card red"><span class="tag">LANGUAGE</span><ul>
@@ -276,6 +311,6 @@
 </section>
 
 </main>
-<footer><button id="prev" type="button">← Previous</button><output id="count" aria-live="polite">1 / 11</output><progress id="progress" value="1" max="11" aria-label="Slide progress"></progress><button id="next" type="button">Next →</button><button id="full" type="button">Fullscreen</button></footer>
+<footer><button id="prev" type="button">← Previous</button><output id="count" aria-live="polite">1 / 12</output><progress id="progress" value="1" max="12" aria-label="Slide progress"></progress><button id="next" type="button">Next →</button><button id="full" type="button">Fullscreen</button></footer>
 </body>
 </html>
