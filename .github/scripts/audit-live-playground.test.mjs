@@ -521,6 +521,19 @@ test('comparison directory route must match reviewed HTML bytes and MIME', async
   }
 });
 
+test('team slideshow route and every file it loads must match reviewed bytes and MIME', async () => {
+  const records=[];
+  await auditLivePlayground(fixture({records}));
+  const assets=PUBLICATION_ASSETS.filter(name=>name.startsWith('slideshow/')).map(name=>'/'+name);
+  assert.ok(assets.includes('/slideshow/index.html'));
+  for (const path of ['/slideshow/',...assets]) {
+    assert.ok(records.includes(PUBLIC_ORIGIN+path),path);
+    const type=path==='/slideshow/'?'text/html':contentType(path);
+    for (const response of [respond('stale',200,type),respond('missing',404,'text/plain'),respond(files.get(path==='/slideshow/'?'/slideshow/index.html':path),200,'application/octet-stream')])
+      await shouldFail(fixture({overrides:{[path]:response}}),/NOT_CERTIFIED/);
+  }
+});
+
 test('both exact create URLs accept distinct reviewed HTML or query-preserving canonical redirects', async () => {
   const project=files.get('/play/create/index.html');
   const custom=files.get('/play/index.html');
