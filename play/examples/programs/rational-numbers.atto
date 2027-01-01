@@ -3,7 +3,7 @@
 // Numerics • exact fractions
 fnc quotient(int a, int b): int {
   if b <= 0 do return 0; fi
-  return a / b;
+  return Integer.div_trunc(a, b);
 }
 
 fnc gcd(int a, int b): int {

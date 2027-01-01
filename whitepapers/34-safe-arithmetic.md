@@ -35,7 +35,11 @@ A signed integer addition near its maximum representable value must follow the l
 - **Checking the optimiser.** Alive2 checks LLVM optimisations for correctness, and it has found many miscompilations. Csmith (PLDI 2011) found hundreds of bugs in GCC and LLVM by generating random C programs without undefined behaviour and comparing compilers.
 - **Why it matters.** Ariane 5 flight 501 (1996) was lost when converting a 64-bit floating-point value to a 16-bit signed integer overflowed in software reused from Ariane 4.
 
-Atto defines overflow per operation (checked by default, with explicit wrapping and saturating forms) and checks shift amounts against 0..63. A failed checked operation is an ordinary error (`ArithmeticOverflowError`, or `DivisionByZeroError` for division), which `try`/`catch` or `trap!` can handle. It is not a panic (language/numeric-semantics-v1; rs #2460). The checked-arithmetic examples run with identical host references on Java (#3550), Rust (#1880) and LLVM (#2120), and 12 verification-condition certificates are checked independently.
+Atto defines overflow per operation (checked by default, with explicit wrapping and saturating forms) and checks shift amounts against 0..63. A failed checked operation is an ordinary error (`ArithmeticOverflowError`, or `DivisionByZeroError` for division), which `try`/`catch` or `trap!` can handle. `/` on two `int` values gives a `double`, so it never fails: `1 / 0` is infinity. Whole-number division is `Integer.div_trunc(a, b)`, and that is the operation that reports a zero divisor or an overflow. None of these errors is a panic (language/numeric-semantics-v1; rs #2460).
+
+The division rule dates from 31 December 2026. The Java, .NET and Rust compilers return the `double`. LLVM and Cranelift have no general `double` yet and reject `/` on two `int` values at compile time. The Graal backend still truncates and has to be updated.
+
+The checked-arithmetic examples run with identical host references on Java (#3550), Rust (#1880) and LLVM (#2120), and 12 verification-condition certificates are checked independently.
 
 ## Design requirements
 

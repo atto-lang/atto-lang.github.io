@@ -28,16 +28,16 @@ test('checked division runs with a proven divisor in both editor APIs', async ()
   assert.equal(html.split('value="preview/' + key + '"').length - 1, 1);
   assert.equal(release.split("'examples/preview/" + key + ".atto'").length - 1, 1);
   assert.match(source, /^\/\/ LANGUAGE PREVIEW — compiles and runs/);
-  assert.match(source, /return numerator \/ 2;/);
-  assert.match(source, /return \(numerator \+ 1\) \/ 2;/);
+  assert.match(source, /return Integer\.div_trunc\(numerator, 2\);/);
+  assert.match(source, /return Integer\.div_trunc\(numerator \+ 1, 2\);/);
   assert.match(source, /val positive: int = half\(5\)/);
   assert.match(source, /val negative: int = half\(-5\)/);
   const compiler = await createCompiler(await readFile(new URL('public/atto_compiler.wasm', root)));
   for (const compile of [s => compiler.compile(s), s => compiler.compileProject([['main.atto', s]])]) {
     // Even safe call sites cannot stand in for a proof about a general divisor.
     for (const expr of ['numerator', '(numerator + 1)']) {
-      const unsafe = 'fnc quotient(int numerator, int denominator): int { return ' + expr +
-        ' / denominator; } pub fnc main(): int { return quotient(-5, 2); }';
+      const unsafe = 'fnc quotient(int numerator, int denominator): int { return Integer.div_trunc(' + expr +
+        ', denominator); } pub fnc main(): int { return quotient(-5, 2); }';
       const result = compile(unsafe);
       assert.equal(result.ok, false);
       assert.equal(Object.hasOwn(result, 'wasm'), false);
@@ -51,8 +51,8 @@ test('checked division runs with a proven divisor in both editor APIs', async ()
   assert.match(source, /1 <<< 63/);
   assert.match(source, /Xor\(true, false\)/);
   assert.match(source, /\^ checked;/);
-  for (const negative of ['explicit floating operands', 'checked fault',
-    '0..63', 'Boolean XOR', 'NEVER infix XOR', 'not shift']) {
+  for (const negative of ['`/` keeps the fraction', 'checked fault',
+    '0..63', 'NEVER infix XOR', 'not shift']) {
     assert.ok(source.includes(negative), negative);
   }
   assert.match(canonicalTrap, /trap checked_id\(5\)/);
@@ -77,19 +77,18 @@ test('pinned Rust/Wasm compiler must reject obsolete semantics and execute the c
   // violates one contract. A single early caret failure must not hide a
   // second, potentially dangerous masked-shift or integer-division bug.
   const forbidden = [
-    // Current merged spec: signed int/int truncates toward zero. For this
-    // pinned profile, typed ordinary-error division is not qualified.
-    // A later profile with exact typed-error guest receipts needs its own gate.
+    // int / int gives a fraction, so it is not an int. Whole-number division
+    // is Integer.div_trunc, which needs a divisor proven safe in this profile.
+    ['a quotient with a fraction is not an int',
+      'pub fnc main(): int { return 7 / 2; }'],
     ['literal zero divisor must fail closed in this pinned profile',
-      'pub fnc main(): int { return 7 / 0; }'],
+      'pub fnc main(): int { return Integer.div_trunc(7, 0); }'],
     ['literal signed division overflow must fail closed in this pinned profile',
-      'pub fnc main(): int { return -9223372036854775808 / -1; }'],
+      'pub fnc main(): int { return Integer.div_trunc(-9223372036854775808, -1); }'],
     ['unproved divisor must fail closed in this pinned profile',
-      'fnc divide(int x, int y): int { return x / y; } pub fnc main(): int { return divide(7, 0); }'],
+      'fnc divide(int x, int y): int { return Integer.div_trunc(x, y); } pub fnc main(): int { return divide(7, 0); }'],
     ['single infix caret is not integer XOR',
       'pub fnc main(): int { return 12 ^ 10; }'],
-    ['boolean double caret is not XOR',
-      'pub fnc main(): int { val b = true ^^ false; return 42; }'],
     ['shift count 64 must not silently become count 0',
       'pub fnc main(): int { return 1 <<< 64; }'],
     ['negative shift count must not silently become count 63',
@@ -108,12 +107,16 @@ test('pinned Rust/Wasm compiler must reject obsolete semantics and execute the c
   }
 
   const canonical = [
-    ['signed literal quotient truncates toward zero', 'pub fnc main(): int { return 7 / 2; }', 3n],
-    ['negative dividend truncates toward zero', 'pub fnc main(): int { return -7 / 2; }', -3n],
-    ['negative divisor truncates toward zero', 'pub fnc main(): int { return 7 / -2; }', -3n],
-    ['two negative operands yield a positive quotient', 'pub fnc main(): int { return -7 / -2; }', 3n],
-    ['signed minimum divided by one', 'pub fnc main(): int { return -9223372036854775808 / 1; }', -9223372036854775808n],
-    ['integer quotient stays exact beyond binary64 precision', 'pub fnc main(): int { return 9007199254740993 / 1; }', 9007199254740993n],
+    ['signed literal quotient truncates toward zero', 'pub fnc main(): int { return Integer.div_trunc(7, 2); }', 3n],
+    ['negative dividend truncates toward zero', 'pub fnc main(): int { return Integer.div_trunc(-7, 2); }', -3n],
+    ['negative divisor truncates toward zero', 'pub fnc main(): int { return Integer.div_trunc(7, -2); }', -3n],
+    ['two negative operands yield a positive quotient', 'pub fnc main(): int { return Integer.div_trunc(-7, -2); }', 3n],
+    ['signed minimum divided by one', 'pub fnc main(): int { return Integer.div_trunc(-9223372036854775808, 1); }', -9223372036854775808n],
+    ['integer quotient stays exact beyond binary64 precision', 'pub fnc main(): int { return Integer.div_trunc(9007199254740993, 1); }', 9007199254740993n],
+    ['the slash operator keeps the fraction',
+      'pub fnc main(): int { val half = 7 / 2; if half eq 3.5 do return 1; fi return 0; }', 1n],
+    ['boolean double caret is exclusive or',
+      'pub fnc main(): int { if true ^^ false do return 1; fi return 0; }', 1n],
     ['prefix ^ returns from the callable',
       'pub fnc main(): int { ^ 42; }', 42n],
     ['integer ^^ is bitwise XOR',

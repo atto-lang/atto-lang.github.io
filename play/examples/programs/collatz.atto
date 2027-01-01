@@ -7,7 +7,7 @@ fnc steps(int start): int {
   let count = 0;
   while n > 1 do
     if (n & 1) eq 0 do
-      set n <- n / 2;
+      set n <- Integer.div_trunc(n, 2);
     else
       set n <- 3 * n + 1;
     fi

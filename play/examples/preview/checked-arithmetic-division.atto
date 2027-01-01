@@ -5,11 +5,11 @@
 // The browser compiler rejects an unproved divisor until it can deliver
 // both ordinary errors. Check each intermediate result in signed i64.
 fnc half(int numerator): int {
-  return numerator / 2;
+  return Integer.div_trunc(numerator, 2);
 }
 
 fnc increment_then_half(int numerator): int {
-  return (numerator + 1) / 2;
+  return Integer.div_trunc(numerator + 1, 2);
 }
 
 pub fnc main(): int {
@@ -26,10 +26,11 @@ pub fnc main(): int {
   return 1;
 }
 
-// Use explicit floating operands for a fractional result.
+// `/` keeps the fraction: 5 / 2 is 2.5.
+// true ^^ false and true xor false both mean Boolean exclusive or.
 // INVALID: val overflow: int = 9223372036854775807 + 1; // checked fault.
 // INVALID: val masked: int = 1 <<< 64; // shift count must be 0..63.
-// INVALID: val xor_bool = true ^^ false; // Boolean XOR is Xor(bool,bool).
+// INVALID: val whole: int = 5 / 2; // a fraction is not an int.
 // INVALID: return 12 ^ 10; // ^ is return, NEVER infix XOR.
 // INVALID: 8 << 2; // << is typed channel/stream I/O, not shift.
 // Profiles lacking both typed division error paths must reject unproved inputs.

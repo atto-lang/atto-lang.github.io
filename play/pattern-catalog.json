@@ -561,37 +561,40 @@
         {
           "id": "array-of-structs",
           "title": "Array of structs (AoS)",
-          "description": "Move the first particle along x and read its updated coordinate through a column view.",
-          "expected": 15,
-          "stdout": "",
+          "description": "Move balls through a corridor and bounce them off both walls. Each step reads and writes every field of one ball.",
+          "expected": 5,
+          "stdout": "ball 0 at 14, bounces 1\nball 1 at 7, bounces 2\nball 2 at 9, bounces 2\n",
           "exercise": {
-            "from": "x += 5",
-            "to": "x += 8",
-            "expected": 18
+            "from": "val wall = 20",
+            "to": "val wall = 12",
+            "expected": 8,
+            "stdout": "ball 0 at 2, bounces 2\nball 1 at 1, bounces 3\nball 2 at 7, bounces 3\n"
           }
         },
         {
           "id": "struct-of-arrays",
           "title": "Struct of arrays (SoA)",
-          "description": "Apply a velocity correction to the second particle and inspect the velocity column.",
-          "expected": 7,
-          "stdout": "",
+          "description": "Find what a warehouse must reorder and what it costs. Each pass reads only the columns it needs.",
+          "expected": 245,
+          "stdout": "units in stock 115\nreorder 18 of 102\nreorder 25 of 104\nreorder 4 of 105\ncost 245\n",
           "exercise": {
-            "from": "velocity += 3",
-            "to": "velocity += 6",
-            "expected": 10
+            "from": "val target = 30",
+            "to": "val target = 20",
+            "expected": 85,
+            "stdout": "units in stock 115\nreorder 8 of 102\nreorder 15 of 104\ncost 85\n"
           }
         },
         {
           "id": "array-of-struct-of-arrays",
           "title": "Array of structures of arrays (AoSoA)",
-          "description": "Read the first particle in the partially filled second block.",
-          "expected": 28,
-          "stdout": "",
+          "description": "Mix two audio tracks in blocks of four samples. The last block is only half full.",
+          "expected": 96,
+          "stdout": "block of 4 sums to 50\nblock of 2 sums to 46\narray index outside logical length\n",
           "exercise": {
-            "from": "columns.x[4]",
-            "to": "columns.x[3]",
-            "expected": 4
+            "from": "val gain = 2",
+            "to": "val gain = 3",
+            "expected": 117,
+            "stdout": "block of 4 sums to 60\nblock of 2 sums to 57\narray index outside logical length\n"
           }
         },
         {
@@ -1133,7 +1136,7 @@
       {
         "id": "interpreter",
         "path": "play/examples/patterns/interpreter.atto",
-        "blob": "d24f9c7d7666558872271f17c9e70ae7471a3372"
+        "blob": "b0eac45a314319ddc73b346758755ed2ec0a9824"
       },
       {
         "id": "iterator",
@@ -1163,7 +1166,7 @@
       {
         "id": "strategy",
         "path": "play/examples/patterns/strategy.atto",
-        "blob": "a3ba3060568a5921ac97996e922d42651786f354"
+        "blob": "865111e4d9686fcb56eb92c2d5380a88e6cbfb42"
       },
       {
         "id": "template-method",
@@ -1243,7 +1246,7 @@
       {
         "id": "unfold",
         "path": "play/examples/patterns/unfold.atto",
-        "blob": "d5a9f96c67728a91049a26b3dcaf33d663790248"
+        "blob": "dfa16af63c63a19d7caf2e983f6d71afa04edf17"
       },
       {
         "id": "memoization",
@@ -1268,17 +1271,17 @@
       {
         "id": "array-of-structs",
         "path": "play/examples/patterns/array-of-structs.atto",
-        "blob": "529e7f44e79496c4cb48ec2146db9c68f587e787"
+        "blob": "d97ed34edf21ec0e242671880c6bb4092c8133d4"
       },
       {
         "id": "struct-of-arrays",
         "path": "play/examples/patterns/struct-of-arrays.atto",
-        "blob": "5b39e5e1916103c538b383ddffdc7cdf4e455cb9"
+        "blob": "2954f6037cf1ddb03afc1350164e4baea5841c79"
       },
       {
         "id": "array-of-struct-of-arrays",
         "path": "play/examples/patterns/array-of-struct-of-arrays.atto",
-        "blob": "c5710a6aa1781825fa8811a72d092a0705777e84"
+        "blob": "20490d8a638c586eaab9729d530513458facc622"
       },
       {
         "id": "entity-component-system",
@@ -1288,7 +1291,7 @@
       {
         "id": "data-pipeline",
         "path": "play/examples/patterns/data-pipeline.atto",
-        "blob": "560e9250d47a4a04cf890179dddc165dda5b49da"
+        "blob": "1ce0df136aa04cc94f2160871fa641976d9994f4"
       },
       {
         "id": "spectator",
@@ -1348,7 +1351,7 @@
       {
         "id": "cqrs",
         "path": "play/examples/patterns/cqrs.atto",
-        "blob": "00fba0129486d89a79a3e8351603c9276cc13636"
+        "blob": "dc059c71c87709d1d2c5eaca954e8f01d6c4ada1"
       },
       {
         "id": "event-sourcing",
@@ -1407,7 +1410,7 @@
     "workflow_repository": "gha-indie-worker-test/atto-ci-public",
     "workflow_run": 53059924188,
     "workflow_job": 164302167357,
-    "compiler_sha256": "8bbd20e31d49e33c887ae093e0693110881f56e113904996e4e27f161f5b8827",
+    "compiler_sha256": "00f02aabdee1e37f374992e48b8eca794e9ff21c99c62c23ba8ee83133727656",
     "must_execute": [
       "singleton",
       "prototype",

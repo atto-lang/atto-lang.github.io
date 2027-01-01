@@ -14,10 +14,10 @@ fnc raw(int index): int {
   end;
 }
 fnc plausible(int fahrenheit): bool { return fahrenheit > -60 && fahrenheit < 140; }
-fnc celsius(int fahrenheit): int { return (fahrenheit - 32) * 5 / 9; }
+fnc celsius(int fahrenheit): int { return Integer.div_trunc((fahrenheit - 32) * 5, 9); }
 fnc average(int sum, int count): int {
   if count <= 0 do return 0; fi
-  return sum / count;
+  return Integer.div_trunc(sum, count);
 }
 
 pub fnc main(): int {
