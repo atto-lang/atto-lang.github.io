@@ -1,4 +1,4 @@
-/** The three slide decks under a real keyboard, and links to one slide.
+/** The four slide decks under a real keyboard, and links to one slide.
  * The checks in .github/scripts drive these scripts through a fake DOM. */
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,7 +9,8 @@ import { ENGINES, launch, startSite } from './harness.mjs';
 const DECKS = [
   { path: '/deck/', slides: '.slide[data-slide]', counter: '.slide-count', previous: '#previous', next: '#next', hash: n => '#/' + n },
   { path: '/slideshow/', slides: 'main section', counter: '#count', previous: '#prev', next: '#next', hash: n => '#slide-' + n },
-  { path: '/slideshow-2/', slides: 'main section', counter: '#count', previous: '#prev', next: '#next', hash: n => '#slide-' + n }
+  { path: '/slideshow-2/', slides: 'main section', counter: '#count', previous: '#prev', next: '#next', hash: n => '#slide-' + n },
+  { path: '/slideshow-3/', slides: 'main section', counter: '#count', previous: '#prev', next: '#next', hash: n => '#slide-' + n }
 ];
 let site;
 before(async () => { site = await startSite(); });
@@ -76,6 +77,23 @@ for (const engine of ENGINES) for (const deck of DECKS) {
       await page.goto(site.base + deck.path + wrong);
       await expectSlide(page, deck, slide, 'for ' + wrong);
     }
+  });
+}
+
+for (const engine of ENGINES) {
+  test(engine + ' /slideshow-3/: Space opens a quiz answer and stays on the slide', async t => {
+    const deck = DECKS.find(d => d.path === '/slideshow-3/');
+    const { page } = await open(t, engine, deck);
+    const answers = page.locator('main details');
+    assert.ok(await answers.count() > 0);
+    const slide = await answers.first().evaluate(node =>
+      [...document.querySelectorAll('main section')].indexOf(node.closest('section')) + 1);
+    for (let i = 1; i < slide; i++) await page.click(deck.next);
+    await expectSlide(page, deck, slide);
+    await answers.first().locator('summary').focus();
+    await page.keyboard.press('Space');
+    assert.ok(await answers.first().evaluate(node => node.open), 'answer opens');
+    await expectSlide(page, deck, slide, 'after Space');
   });
 }
 

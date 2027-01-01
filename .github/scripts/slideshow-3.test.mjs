@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, statSync } from 'node:fs';
+import { Script } from 'node:vm';
+import { PUBLICATION_ASSETS, MAX_ASSET_BYTES } from './package-playground.mjs';
+
+const read = name => readFileSync(new URL('../../slideshow-3/' + name, import.meta.url), 'utf8');
+const html = read('index.html');
+const css = read('slideshow.css');
+const js = read('slideshow.js');
+
+test('slideshow-3 is an exact allowlisted asset set', () => {
+  const assets = PUBLICATION_ASSETS.filter(x => x.startsWith('slideshow-3/'));
+  assert.deepEqual(assets, ['slideshow-3/index.html', 'slideshow-3/slideshow.css', 'slideshow-3/slideshow.js']);
+  for (const name of assets) {
+    const size = statSync(new URL('../../' + name, import.meta.url)).size;
+    assert.ok(size > 0 && size <= MAX_ASSET_BYTES, name + ' size ' + size);
+  }
+});
+
+test('slides are numbered, labelled and match the footer', () => {
+  const ids = [...html.matchAll(/<section id="slide-([0-9]+)"/g)].map(m => Number(m[1]));
+  assert.ok(ids.length > 1);
+  assert.deepEqual(ids, ids.map((_, i) => i + 1));
+  for (const i of ids) {
+    assert.ok(html.includes('aria-labelledby="title-' + i + '"'));
+    assert.ok(html.includes('<h1 id="title-' + i + '" tabindex="-1">'));
+    assert.ok(html.includes('ATTO / ' + String(i).padStart(2, '0') + ' '));
+  }
+  assert.ok(html.includes('>1 / ' + ids.length + '</output>'));
+  assert.ok(html.includes('max="' + ids.length + '"'));
+});
+
+test('the agenda topics are present', () => {
+  for (const phrase of ['Happy New Year', 'alex@atto-lang.org', 'actors can only help', 'super state machines',
+    'https://www.linkedin.com/company/atto-foundation/', 'gha-indie-worker', 'bretelle-co', 'cloudflared',
+    'Spectre', 'href="/quiz/"', 'More things to work on']) assert.ok(html.includes(phrase), phrase);
+});
+
+test('the public page does not expose machine details', () => {
+  assert.doesNotMatch(html, /127\.0\.0\.1|localhost|\/Users\/|tunnel: |trycloudflare/i);
+});
+
+test('the page keeps the release security boundary', () => {
+  assert.match(html, /default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'/);
+  assert.equal([...html.matchAll(/<script\b/gi)].length, 1);
+  assert.doesNotMatch(html, /\sstyle=|<[^>]+\bon[a-z]+\s*=|<iframe\b|<object\b|<embed\b|javascript\s*:/i);
+  assert.doesNotMatch(css, /@import\b|url\s*\(/i);
+  assert.doesNotMatch(js, /\beval\s*\(|\bFunction\s*\(|\bfetch\s*\(|XMLHttpRequest|WebSocket|innerHTML\s*=|document\.write|\bimport\s*\(/);
+  assert.ok(Buffer.byteLength(js) <= 16384);
+  assert.doesNotThrow(() => new Script(js, { filename: 'slideshow-3/slideshow.js' }));
+});

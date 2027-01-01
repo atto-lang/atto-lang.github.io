@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>AttoLang · Slideshow 3 — Happy New Year</title>
+<link rel="canonical" href="https://atto-lang.org/slideshow-3/">
+<link rel="stylesheet" href="./slideshow.css">
+<script src="./slideshow.js" defer></script>
+</head>
+<body>
+<header><a href="/"><img src="/assets/atto-logo-blue.png" width="32" height="32" alt=""> AttoLang</a><span>SLIDESHOW 3 · TEAM MEETING · NEW YEAR 2027</span><a href="/slideshow-2/">Slideshow 2 →</a></header>
+<main id="slides">
+
+<section id="slide-1" class="statement" aria-labelledby="title-1">
+<p class="eyebrow">ATTO / 01 · WELCOME</p>
+<h1 id="title-1" tabindex="-1">Happy New Year<span class="dot">!</span></h1>
+<p class="lead">Any questions or thoughts before we start?</p>
+<div class="cards">
+<div class="card red"><span class="tag">ATTO</span><h3>What should we finish first in 2027?</h3></div>
+<div class="card blue"><span class="tag">LANGUAGES</span><h3>What have you seen in another language that we should borrow?</h3></div>
+<div class="card blue"><span class="tag">AI</span><h3>Where did AI save you time, and where did it waste it?</h3></div>
+</div>
+</section>
+
+<section id="slide-2" aria-labelledby="title-2">
+<p class="eyebrow">ATTO / 02 · GEMINI ACCOUNT</p>
+<h1 id="title-2" tabindex="-1">We have a Gemini account</h1>
+<p class="lead">It is on <strong>alex@atto-lang.org</strong>, so we can share AI access, including Gemini Carbon.</p>
+<h2>To settle today</h2>
+<ul class="points">
+<li><span class="hot">Who</span> needs access first?</li>
+<li><span class="hot">What</span> will you use it for?</li>
+<li><span class="hot">How</span> do we share it? Inviting each person is safer than passing one password around.</li>
+</ul>
+<p class="callout"><b>REMINDER</b>Keep passwords and API keys out of chat and out of our repositories. Name the exact model you used in your commits and pull requests.</p>
+</section>
+
+<section id="slide-3" class="dense" aria-labelledby="title-3">
+<p class="eyebrow">ATTO / 03 · EPIPHANY 1</p>
+<h1 id="title-3" tabindex="-1">For fast compilation, actors can only help</h1>
+<p class="lead">A boundary is a place where the compiler can stop rebuilding. Atto has <mark>three</mark>.</p>
+<figure class="figure"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 232" role="img" aria-labelledby="bound-title bound-desc">
+<title id="bound-title">Three nested boundaries</title>
+<desc id="bound-desc">A package named shop contains two namespaces, orders and billing. Orders contains the actors Cart and Checkout. Billing contains the actors Invoice and Refund. Cart's private code was edited, so only Cart is rebuilt. The other three actors are reused.</desc>
+<g font-family="system-ui,sans-serif" font-size="15" fill="#eef4ff">
+<rect x="4" y="4" width="892" height="224" rx="12" fill="#0b1322" stroke="#3a4e70" stroke-width="2"/>
+<text x="22" y="30" fill="#93a7c8">package shop</text>
+<rect x="22" y="44" width="420" height="168" rx="10" fill="#12203a" stroke="#83b9ff"/>
+<text x="38" y="70" fill="#b9d7ff">namespace orders</text>
+<rect x="458" y="44" width="420" height="168" rx="10" fill="#12203a" stroke="#83b9ff"/>
+<text x="474" y="70" fill="#b9d7ff">namespace billing</text>
+<g text-anchor="middle">
+<rect x="38" y="86" width="186" height="108" rx="8" fill="#3a1620" stroke="#ff4d5e" stroke-width="3"/>
+<text x="131" y="120" font-weight="700">actor Cart</text><text x="131" y="146" fill="#ff8a95">private code edited</text><text x="131" y="172" font-weight="700">rebuild</text>
+<rect x="240" y="86" width="186" height="108" rx="8" fill="#05070d" stroke="#3a4e70"/>
+<text x="333" y="120" font-weight="700">actor Checkout</text><text x="333" y="146" fill="#93a7c8">same messages</text><text x="333" y="172" fill="#7ee2a8">reuse</text>
+<rect x="474" y="86" width="186" height="108" rx="8" fill="#05070d" stroke="#3a4e70"/>
+<text x="567" y="120" font-weight="700">actor Invoice</text><text x="567" y="172" fill="#7ee2a8">reuse</text>
+<rect x="676" y="86" width="186" height="108" rx="8" fill="#05070d" stroke="#3a4e70"/>
+<text x="769" y="120" font-weight="700">actor Refund</text><text x="769" y="172" fill="#7ee2a8">reuse</text>
+</g></g></svg></figure>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Three boundaries for incremental compilation"><table class="data-table">
+<thead><tr><th scope="col">Boundary</th><th scope="col">What it separates</th><th scope="col">Others can reuse their work if</th></tr></thead>
+<tbody>
+<tr><th scope="row">Package</th><td>Code we ship and version</td><td>The exported functions and types are unchanged</td></tr>
+<tr><th scope="row">Namespace</th><td>Names</td><td>The names they use still mean the same thing</td></tr>
+<tr><th scope="row">Actor</th><td>Memory</td><td>The messages it accepts and sends are unchanged</td></tr>
+</tbody></table></div>
+<p class="callout"><b>STATUS</b>This is a design. Reusing work per actor is not built yet, and we have no measured speedup.</p>
+<div class="context"><h2 class="context-title">Why “only help”?</h2><p>Many languages have packages and namespaces. Two namespaces can still share an object that changes, so a check in one may depend on the other. Actors share no mutable memory, which gives the compiler a third place to stop. When it cannot stop there, it falls back to the other two.</p><p>It helps rebuilds most. A first build still compiles everything. A program that is one big actor gains little, and copying code from one actor into another ties their rebuilds together. More in <a href="/whitepapers/71-actor-boundary-law.html">white paper 71</a>.</p></div>
+</section>
+
+<section id="slide-4" class="dense" aria-labelledby="title-4">
+<p class="eyebrow">ATTO / 04 · EPIPHANY 2</p>
+<h1 id="title-4" tabindex="-1">For proofs, actors are super state machines</h1>
+<p class="lead">Formal methods already work on state machines. <mark>An actor is one</mark>, and its boundary keeps everyone else out of its state.</p>
+<figure class="figure"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 190" role="img" aria-labelledby="sm-title sm-desc">
+<title id="sm-title">An Order actor as a state machine</title>
+<desc id="sm-desc">The Order actor starts Unpaid. A Pay message moves it to Paid. A Ship message moves it from Paid to Shipped. A direct step from Unpaid to Shipped is crossed out, because the proof shows it can never happen.</desc>
+<g font-family="system-ui,sans-serif" font-size="16" fill="#eef4ff" text-anchor="middle">
+<rect x="4" y="4" width="892" height="182" rx="14" fill="#0b1322" stroke="#83b9ff" stroke-width="2" stroke-dasharray="7 6"/>
+<text x="24" y="30" text-anchor="start" fill="#b9d7ff">actor Order</text>
+<rect x="70" y="52" width="170" height="54" rx="27" fill="#12203a" stroke="#83b9ff" stroke-width="2"/><text x="155" y="85">Unpaid</text>
+<rect x="365" y="52" width="170" height="54" rx="27" fill="#12203a" stroke="#83b9ff" stroke-width="2"/><text x="450" y="85">Paid</text>
+<rect x="660" y="52" width="170" height="54" rx="27" fill="#12203a" stroke="#83b9ff" stroke-width="2"/><text x="745" y="85">Shipped</text>
+<g fill="none" stroke="#7ee2a8" stroke-width="3"><path d="M240 79H357M347 72L358 79L347 86"/><path d="M535 79H652M642 72L653 79L642 86"/></g>
+<text x="299" y="66" fill="#7ee2a8">Pay</text><text x="594" y="66" fill="#7ee2a8">Ship</text>
+<path d="M155 106V150H745V114M738 124L745 113L752 124" fill="none" stroke="#ff4d5e" stroke-width="2" stroke-dasharray="6 5"/>
+<rect x="300" y="134" width="300" height="32" rx="6" fill="#0b1322"/><text x="450" y="156" fill="#ff8a95">✗ Ship before Pay: prove it cannot happen</text>
+</g></svg></figure>
+<div class="split">
+<div>
+<h2>Prove a rule in two steps</h2>
+<ol class="steps">
+<li>The rule holds in the starting state.</li>
+<li>If it held before a message, it still holds after it.</li>
+</ol>
+<p>Then it holds after any number of messages.</p>
+</div>
+<div>
+<h2>Why “super”?</h2>
+<ul class="points compact">
+<li>It has its own memory, so its state can be much more than a name like “Paid”.</li>
+<li>It has a mailbox, so we know where messages arrive.</li>
+<li>It can pause in the middle of a message and carry on later.</li>
+</ul>
+</div>
+</div>
+<p class="callout"><b>STATUS</b>We have early Lean proofs about a hand-written model of actors. Nothing is proved yet about our compilers or the running code.</p>
+<div class="context"><h2 class="context-title">What is still hard</h2><p>An Atto actor can start a second message while the first is paused, unless it is declared <code>serial</code>. So the rule has to hold at every pause, not just at the end of a message.</p><p>Correct actors can still make a broken system. Two of them can wait for each other forever. Deadlock and lost messages need a proof about the whole system. More in <a href="/whitepapers/71-actor-boundary-law.html">white paper 71</a>.</p></div>
+</section>
+
+<section id="slide-5" class="statement" aria-labelledby="title-5">
+<p class="eyebrow">ATTO / 05 · LINKEDIN</p>
+<h1 id="title-5" tabindex="-1">Follow the Atto Foundation</h1>
+<p class="lead">When you get a chance, please follow our LinkedIn page.</p>
+<p><a class="cta big-link" href="https://www.linkedin.com/company/atto-foundation/">linkedin.com/company/atto-foundation</a></p>
+</section>
+
+<section id="slide-6" class="dense" aria-labelledby="title-6">
+<p class="eyebrow">ATTO / 06 · TESTING LOCALLY</p>
+<h1 id="title-6" tabindex="-1">Testing on our own machines</h1>
+<p class="lead">We already have two projects for this, and <mark>both are running on Alex’s Mac</mark>. Our atto-lang repositories do not use them yet.</p>
+<figure class="figure"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 214" role="img" aria-labelledby="ci-title ci-desc">
+<title id="ci-title">How jobs and web pages reach the Mac</title>
+<desc id="ci-desc">Top row: the IndieBuild runner on the Mac asks GitHub for a job, runs it in a fresh container, and reports the result to GitHub. No tunnel is needed. Bottom row: a visitor's request goes to Cloudflare, then through a cloudflared tunnel to a web app on the Mac.</desc>
+<g font-family="system-ui,sans-serif" font-size="15" fill="#eef4ff" text-anchor="middle">
+<rect x="480" y="4" width="416" height="206" rx="12" fill="#0b1322" stroke="#3a4e70" stroke-width="2" stroke-dasharray="7 6"/><text x="688" y="28" fill="#93a7c8">the Mac</text>
+<rect x="250" y="42" width="160" height="58" rx="8" fill="#12203a" stroke="#83b9ff"/><text x="330" y="76">GitHub Actions</text>
+<rect x="500" y="42" width="170" height="58" rx="8" fill="#12203a" stroke="#ff4d5e" stroke-width="2"/><text x="585" y="66">Runner</text><text x="585" y="87" font-size="13" fill="#93a7c8">gha-indie-worker</text>
+<rect x="716" y="42" width="164" height="58" rx="8" fill="#12203a" stroke="#ff4d5e" stroke-width="2"/><text x="798" y="66">Fresh container</text><text x="798" y="87" font-size="13" fill="#93a7c8">one per job</text>
+<rect x="10" y="134" width="160" height="58" rx="8" fill="#12203a" stroke="#83b9ff"/><text x="90" y="168">Visitor</text>
+<rect x="250" y="134" width="160" height="58" rx="8" fill="#12203a" stroke="#83b9ff"/><text x="330" y="168">Cloudflare</text>
+<rect x="500" y="134" width="170" height="58" rx="8" fill="#12203a" stroke="#ff4d5e" stroke-width="2"/><text x="585" y="158">cloudflared</text><text x="585" y="179" font-size="13" fill="#93a7c8">tunnel</text>
+<rect x="716" y="134" width="164" height="58" rx="8" fill="#12203a" stroke="#ff4d5e" stroke-width="2"/><text x="798" y="158">Web app</text><text x="798" y="179" font-size="13" fill="#93a7c8">status page, Bretelle</text>
+<g fill="none" stroke="#83b9ff" stroke-width="2"><path d="M418 71H492M427 65L417 71L427 77M483 65L493 71L483 77"/><path d="M670 71H708M699 65L709 71L699 77"/><path d="M170 163H242M233 157L243 163L233 169"/><path d="M410 163H492M483 157L493 163L483 169"/><path d="M670 163H708M699 157L709 163L699 169"/></g>
+<text x="90" y="76" fill="#b9d7ff" font-weight="700">1 · Run a job</text><text x="90" y="122" fill="#b9d7ff" font-weight="700">2 · Show a page</text>
+</g></svg></figure>
+<div class="table-wrap" tabindex="0" role="region" aria-label="What works today"><table class="data-table">
+<thead><tr><th scope="col">Checked 31 December 2026</th><th scope="col">State</th><th scope="col">Detail</th></tr></thead>
+<tbody>
+<tr><th scope="row"><a href="https://github.com/gha-indie-worker">gha-indie-worker</a><br>runs GitHub Actions jobs</th><td class="ok">Working</td><td>Real jobs from its own repositories ran on the Mac and passed this week. Results are on <a href="https://builds.indiebuild.dev">builds.indiebuild.dev</a>.</td></tr>
+<tr><th scope="row"><a href="https://github.com/bretelle-co">bretelle-co</a><br>hosts an app from a laptop</th><td class="ok">Working</td><td><a href="https://bretelle.multiapp.fyi">bretelle.multiapp.fyi</a> is served from the Mac through a cloudflared tunnel.</td></tr>
+<tr><th scope="row">atto-lang repositories</th><td class="no">Not connected</td><td>None of them are on the runner’s list of allowed repositories.</td></tr>
+<tr><th scope="row">A second machine</th><td class="no">Not set up</td><td>If the Mac sleeps or goes offline, jobs wait and the apps are down.</td></tr>
+</tbody></table></div>
+<p class="callout info"><b>NEXT STEP</b>Connect one private atto-lang repository and compare its results with GitHub’s own machines. Public repositories need more care, because a stranger’s pull request could run code on our Mac.</p>
+<div class="context"><h2 class="context-title">Do we need a tunnel?</h2><p>Not for running jobs. The runner calls out to GitHub, so nothing has to reach in. We need cloudflared only for pages that people open from outside.</p><p><strong>Discussion:</strong> Which repository should go first? Who has a machine that could be the second one?</p></div>
+</section>
+
+<section id="slide-7" class="dense" aria-labelledby="title-7">
+<p class="eyebrow">ATTO / 07 · SPECTRE</p>
+<h1 id="title-7" tabindex="-1">Spectre: a wrong guess leaves a trace</h1>
+<p class="lead">A CPU does not like to wait, so it guesses what comes next and starts early. It undoes a wrong guess, but <mark>not what the guess loaded into the cache</mark>.</p>
+<div class="split">
+<div>
+<pre class="code" data-lang="c" data-title="victim.c · correct code that still leaks"><code>if (i &lt; length) {            // the safety check
+  secret = data[i];          // one byte, 0 to 255
+  temp = probe[secret * 4096];
+}</code></pre>
+<figure class="figure"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 176" role="img" aria-labelledby="probe-title probe-desc">
+<title id="probe-title">Timing each slot of the probe array</title>
+<desc id="probe-desc">Eight bars show how long it takes to read slots 80 to 87 of the probe array. Seven are slow because they come from main memory. Slot 83 is fast because it is already in the cache, so the secret byte is 83, the letter S. The picture is an illustration, not a measurement.</desc>
+<g font-family="system-ui,sans-serif" font-size="14" fill="#93a7c8" text-anchor="middle">
+<text x="8" y="16" text-anchor="start">Time to read each slot of probe</text>
+<g fill="#24314a"><rect x="14" y="34" width="40" height="100"/><rect x="67" y="30" width="40" height="104"/><rect x="120" y="36" width="40" height="98"/><rect x="226" y="32" width="40" height="102"/><rect x="279" y="35" width="40" height="99"/><rect x="332" y="31" width="40" height="103"/><rect x="385" y="34" width="40" height="100"/></g>
+<rect x="173" y="110" width="40" height="24" fill="#ff4d5e"/><text x="193" y="102" fill="#ff8a95" font-weight="700">fast</text>
+<text x="34" y="152">80</text><text x="87" y="152">81</text><text x="140" y="152">82</text><text x="193" y="152" fill="#eef4ff" font-weight="700">83</text><text x="246" y="152">84</text><text x="299" y="152">85</text><text x="352" y="152">86</text><text x="405" y="152">87</text>
+<text x="193" y="171" fill="#ff8a95">the secret is 83, “S”</text>
+</g></svg></figure>
+</div>
+<ol class="steps">
+<li><strong>Train.</strong> Run the code many times with a valid <code>i</code>. The CPU learns that the check usually passes.</li>
+<li><strong>Trick.</strong> Empty the cache, then pass an <code>i</code> that is far too big, pointing at someone’s secret.</li>
+<li><strong>Guess.</strong> <code>length</code> is slow to load, so the CPU assumes the check will pass and reads the secret early.</li>
+<li><strong>Trace.</strong> It also reads one slot of <code>probe</code>. The secret decides which slot, and that slot is now in the cache.</li>
+<li><strong>Undo.</strong> The check fails, and the CPU throws the results away. The slot stays in the cache.</li>
+<li><strong>Time it.</strong> The attacker reads all 256 slots. The fast one gives away the secret. Repeat for the next byte.</li>
+</ol>
+</div>
+<div class="context"><h2 class="context-title">Background</h2><p>Spectre was made public in January 2018 and was shown to work on Intel, AMD and ARM processors. The program has no bug in the usual sense: its check is correct, and it never uses the secret in its real results.</p><p>This is variant 1, “bounds check bypass”. Variant 2 trains the CPU to guess the wrong destination for an indirect jump, so it briefly runs code of the attacker’s choosing. Source: <a href="https://spectreattack.com/">spectreattack.com</a>.</p></div>
+</section>
+
+<section id="slide-8" class="dense" aria-labelledby="title-8">
+<p class="eyebrow">ATTO / 08 · SPECTRE AND ATTO</p>
+<h1 id="title-8" tabindex="-1">Why Spectre matters to us</h1>
+<p class="lead">We want many tenants in one process. In principle, Spectre can read <mark>anything in the same process</mark>, whatever our compiler checked.</p>
+<div class="cards two">
+<div class="card blue"><span class="tag">PRIVATE HEAPS STOP</span><h3>Ordinary code reading another actor’s memory</h3><p>By design, the compiler rejects it or a check stops it while the program runs.</p></div>
+<div class="card red"><span class="tag">PRIVATE HEAPS DO NOT STOP</span><h3>The CPU reading it during a wrong guess</h3><p>The CPU guesses past the check, and the cache gives the answer away.</p></div>
+</div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Defences against Spectre"><table class="data-table">
+<thead><tr><th scope="col">Defence</th><th scope="col">What it does</th><th scope="col">Limit</th></tr></thead>
+<tbody>
+<tr><th scope="row">Separate processes</th><td>Keeps secrets out of the attacker’s address space</td><td>Costs more memory per tenant. Chrome chose this for web sites</td></tr>
+<tr><th scope="row">Compiler hardening</th><td>Makes a wrong guess read a harmless value</td><td>Slower code, and it does not cover every variant</td></tr>
+<tr><th scope="row">No precise clock</th><td>Makes the cache hard to time</td><td>Attackers can repeat the attack until a coarse clock is enough</td></tr>
+<tr><th scope="row">Watch and move</th><td>Cloudflare Workers moves suspicious code to its own process</td><td>Slows an attack down. Cloudflare does not call it a complete fix</td></tr>
+</tbody></table></div>
+<p class="callout"><b>STATUS</b>Atto has a written design for this, and none of it has been tested. Until it has, tenants who do not trust each other should not share a process.</p>
+<div class="context"><h2 class="context-title">Sources and discussion</h2><p>The V8 team tried software fixes and decided that they could not keep up. Their advice is to move sensitive data out of the process. <a href="https://v8.dev/blog/spectre">V8: a year with Spectre</a> · <a href="https://developers.cloudflare.com/workers/reference/security-model/">Cloudflare Workers security model</a>.</p><p><strong>Discussion:</strong> When should OresVM give a tenant its own process? Always for untrusted code, or only when the tenant holds secrets?</p></div>
+</section>
+
+<section id="slide-9" class="dense" aria-labelledby="title-9">
+<p class="eyebrow">ATTO / 09 · QUIZ TOGETHER</p>
+<h1 id="title-9" tabindex="-1">Quiz: actors and rebuilds</h1>
+<p class="lead">Say your answer out loud before we open it. Some questions have more than one right answer.</p>
+<div class="quiz-pair">
+<div class="quiz-q">
+<h2>QUESTION 1 · EASY</h2>
+<p>A and B are separate Atto actors running the same Counter code. A’s count starts at 4 and B’s at 9. Only A gets an Increment message, which adds 1. What are the counts after A finishes handling the message?</p>
+<ol><li>A is 5 and B is 10</li><li>A is 5 and B is 9</li><li>A and B are both 5</li><li>A is 4 and B is 9</li></ol>
+<details><summary>Show the answer</summary><p><strong>B.</strong> Both actors run the same code, but each keeps its own count in its private heap. B got no message, so it stays at 9.</p></details>
+</div>
+<div class="quiz-q">
+<h2>QUESTION 2 · EASY</h2>
+<p>You edit a private helper function that only the Cart actor can call. It now adds up prices in one pass instead of two. Checkout still sends GetTotal and receives the same total as an integer in cents. During an incremental build, what can the Atto compiler check to decide which code needs rebuilding?</p>
+<ol><li>The package’s public interface, including the functions and types it exports</li><li>Which worker thread ran Cart during the last checkout</li><li>The namespace containing Cart, to see whether the names other code uses still refer to the same definitions</li><li>How many GetTotal messages are waiting in Cart’s mailbox</li><li>Cart’s message protocol, including the GetTotal request and the type of its reply</li></ol>
+<details><summary>Show the answer</summary><p><strong>A, C and E.</strong> These are the three boundaries from earlier. Checkout relies on Cart’s messages, not its private helper, so its compiled code can be reused if everything it depends on still matches.</p></details>
+</div>
+</div>
+</section>
+
+<section id="slide-10" class="dense" aria-labelledby="title-10">
+<p class="eyebrow">ATTO / 10 · QUIZ TOGETHER</p>
+<h1 id="title-10" tabindex="-1">Quiz: proofs and sandboxes</h1>
+<div class="quiz-pair">
+<div class="quiz-q">
+<h2>QUESTION 3 · INTERMEDIATE</h2>
+<p>How can Atto prevent invalid state transitions through correctness by construction and check the state machine with formal methods?</p>
+<ol><li>Store the status in an enum. Listing valid states automatically rules out invalid transitions.</li><li>Test one successful payment and shipment. That proves every path through the state machine is safe.</li><li>Require a paid order before shipping, then check whether any sequence of allowed transitions can bypass payment.</li><li>Let any order ship and use a type check afterward to detect an unpaid shipment.</li></ol>
+<details><summary>Show the answer</summary><p><strong>C.</strong> Types can enforce the rule where the code ships an order. Formal methods can check that no path in the model gets around it.</p></details>
+</div>
+<div class="quiz-q">
+<h2>QUESTION 4 · EASY</h2>
+<p>A store runs a third-party shipping plugin as an untrusted Atto actor. It receives a package weight by message and needs to contact a shipping service. The actor already has a private heap. What else must Atto’s proposed sandbox enforce?</p>
+<ol><li>The plugin’s TenantVM must block attempts to read or change memory belonging to the host or another tenant</li><li>Giving the plugin its own worker thread is enough to prevent it from reading the store’s memory</li><li>The plugin must request network access through Atto’s SocketBroker, which checks that the host has granted permission to contact the shipping service</li><li>The plugin can open a socket directly through the operating system if it knows the shipping service’s address</li></ol>
+<details><summary>Show the answer</summary><p><strong>A and C.</strong> A private heap says which data belongs to the actor. The sandbox has to enforce it, and a trusted part of the host has to approve network access. Follow-up: would A be enough against Spectre?</p></details>
+</div>
+</div>
+<p><a class="cta big-link" href="/quiz/">Keep going: atto-lang.github.io/quiz</a></p>
+</section>
+
+<section id="slide-11" class="dense" aria-labelledby="title-11">
+<p class="eyebrow">ATTO / 11 · MORE TO WORK ON</p>
+<h1 id="title-11" tabindex="-1">More things to work on</h1>
+<p class="lead">Thirteen areas need people. <mark>Which one do you want?</mark></p>
+<div class="work">
+<div class="card red"><span class="tag">LANGUAGE</span><ul>
+<li><a href="https://github.com/atto-lang/atto-common-source">Core library</a><span>The standard code every Atto program can use</span></li>
+<li><a href="https://github.com/atto-lang/atto-borrow-checker.rs">Borrow checker</a><span>Who owns a value, and who may use it</span></li>
+<li><a href="https://github.com/atto-lang/atto-static-analysis.rs">Static analysis</a><span>Find mistakes without running the program</span></li>
+</ul></div>
+<div class="card blue"><span class="tag">SEE WHAT A PROGRAM DOES</span><ul>
+<li><a href="https://github.com/atto-lang/atto-debugger.rs">Debugger</a><span>Attach to a running program</span></li>
+<li><a href="https://github.com/atto-lang/atto-profiler.rs">Profiler</a><span>Where the time and memory go</span></li>
+<li><a href="https://github.com/atto-lang/atto-tracer.rs">Tracing</a><span>Follow a message from actor to actor</span></li>
+<li><a href="https://github.com/atto-lang/atto-coverage.rs">Coverage</a><span>Which code the tests reach</span></li>
+</ul></div>
+<div class="card blue"><span class="tag">EVERYDAY TOOLS</span><ul>
+<li><a href="https://github.com/atto-lang/atto-index.rs">Indexer</a><span>Find definitions and uses quickly</span></li>
+<li><a href="https://github.com/atto-lang/atto-lsp.rs">IDE integrations</a><span>Language server, plus <a href="https://github.com/atto-lang/atto-vscode">VS Code</a></span></li>
+<li><a href="https://github.com/zed-pkg">zed-pkg</a><span>The package manager</span></li>
+</ul></div>
+<div class="card red"><span class="tag">RUNTIME AND INFRA</span><ul>
+<li><a href="https://github.com/atto-lang/atto-spec/blob/main/spec/13-supervisor-hierarchies.md">Supervisor APIs</a><span>Start, watch and restart actors</span></li>
+<li><a href="https://github.com/atto-lang/atto-spec/blob/main/spec/tenant-vm-terminology.md">TenantVM design</a><span>Keep tenants apart in one process</span></li>
+<li><a href="https://github.com/atto-lang/atto-deploy.rs">Infra planning</a><span>How we deploy and where it runs</span></li>
+</ul></div>
+</div>
+<p class="callout info"><b>BEFORE WE FINISH</b>Pick one area each, and name one small thing you will finish by the next meeting.</p>
+</section>
+
+</main>
+<footer><button id="prev" type="button">← Previous</button><output id="count" aria-live="polite">1 / 11</output><progress id="progress" value="1" max="11" aria-label="Slide progress"></progress><button id="next" type="button">Next →</button><button id="full" type="button">Fullscreen</button></footer>
+</body>
+</html>
