@@ -37,7 +37,10 @@ test('the browser reproduces every committed vector exactly', () => {
 test('plain-language queries find the relevant example', () => {
   for (const [query, id] of [['undo a change', 'patterns/command'], ['stop calling a failing service', 'programs/circuit-breaker'],
     ['chess queens puzzle', 'programs/n-queens'], ['tree of nested parts', 'patterns/composite'], ['mortgage', 'programs/loan-schedule'],
-    ['wrap an incompatible interface', 'patterns/adapter'], ['conway', 'programs/game-of-life']])
+    ['wrap an incompatible interface', 'patterns/adapter'], ['conway', 'programs/game-of-life'],
+    ['shortest path in a maze', 'programs/breadth-first-search'], ['sort numbers in place', 'programs/quicksort'],
+    ['fewest coins', 'programs/coin-change'], ['most urgent item first', 'programs/priority-queue'],
+    ['matrix multiplication', 'programs/matrix-multiply'], ['jobs that depend on each other', 'programs/task-order']])
     assert.ok(top(query).includes(id), `${query}: ${top(query)}`);
 });
 
