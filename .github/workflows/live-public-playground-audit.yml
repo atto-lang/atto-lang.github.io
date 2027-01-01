@@ -82,8 +82,5 @@ jobs:
       - name: Execute read-only production asset, digest, MIME, route and exposure audit
         env:
           EXPECTED_SOURCE_SHA: ${{ steps.deployed.outputs.sha }}
-        run: |
-          # The committed compiler receipt is the release pin, as in the deploy workflow.
-          ATTO_PUBLIC_COMPILER_SHA256="$(jq -er .compiler_sha256 play/public/atto_compiler.receipt.json)"
-          export ATTO_PUBLIC_COMPILER_SHA256
-          node .github/scripts/audit-live-playground.mjs
+          ATTO_PUBLIC_COMPILER_SHA256: ${{ vars.ATTO_PUBLIC_COMPILER_SHA256 }}
+        run: node .github/scripts/audit-live-playground.mjs

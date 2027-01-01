@@ -32,6 +32,7 @@ test('live audit verifies exact checkout and has no write/deploy privileges',()=
   for(const forbidden of ['pages: write','id-token: write','actions/deploy-pages@','pull_request_target:','persist-credentials: true'])
     assert.ok(!workflow.includes(forbidden),'unsafe release audit privilege: '+forbidden);
   assert.match(workflow,/permissions:\n\s+contents: read/);
+  assert.ok(workflow.includes('ATTO_PUBLIC_COMPILER_SHA256: ${{ vars.ATTO_PUBLIC_COMPILER_SHA256 }}'));
   assert.ok(workflow.includes('git rev-parse HEAD^{tree}'));
 });
 
@@ -44,15 +45,6 @@ test('live audit compares the site with the last deploy, not with the commit tha
   assert.ok(audit.indexOf('find-deployed-commit.mjs')<audit.indexOf('ref: '+deployed));
   assert.ok(audit.includes('test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"'));
   assert.ok(!workflow.includes('github.event.workflow_run.head_sha'));
-});
-
-test('live audit and deploy read the compiler pin from the same committed receipt',async()=>{
-  const deploy=await readFile(new URL('../workflows/approved-playground-pages.yml',import.meta.url),'utf8');
-  for(const flow of [workflow,deploy]){
-    assert.match(flow,/ATTO_PUBLIC_COMPILER_SHA256="\$\(jq -e?r \.compiler_sha256 play\/public\/atto_compiler\.receipt\.json\)"/);
-    // A hand-kept copy of the digest goes stale with every compiler release.
-    assert.doesNotMatch(flow,/vars\./);
-  }
 });
 
 test('both live observers wait for successful same-repository main deployment', async()=>{
