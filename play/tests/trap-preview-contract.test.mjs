@@ -1,56 +1,73 @@
+// trap! on the pinned compiler, checked against atto-spec chapter 07.
+// The two examples themselves run in pinned-preview-admission.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createCompiler } from '../src/compiler.js';
+import { guestImports } from '../src/guest.js';
 
-const source = readFileSync(new URL('../examples/preview/trap.atto', import.meta.url), 'utf8');
+const compiler = await createCompiler(readFileSync(new URL('../public/atto_compiler.wasm', import.meta.url)));
 
-function bodyOf(name) {
-  const pattern = new RegExp(`^fnc ${name}\\([^\\n]+\\): void \\{([\\s\\S]*?)^\\}`, 'm');
-  const match = source.match(pattern);
-  assert.ok(match, `missing ${name} function`);
-  return match[1];
+function run(source) {
+  const built = compiler.compile(source);
+  assert.equal(built.ok, true, JSON.stringify(built.diagnostics) + '\n' + source);
+  const module = new WebAssembly.Module(built.wasm);
+  const out = { text: '', truncated: false };
+  const host = guestImports(module, out);
+  const instance = new WebAssembly.Instance(module, host.imports);
+  host.bind(instance);
+  const value = instance.exports.main();
+  return { stdout: out.text, value };
 }
 
-test('trap is applied at call sites and wraps Result in Option without flattening', () => {
-  assert.match(source, /fnc checked_id\(int id\): Result<int, String>/);
-  assert.match(source, /val Option<Result<int, String>> success = trap checked_id\(5\);/);
-  assert.match(source, /val Option<Result<int, String>> invalid = trap checked_id\(-1\);/);
-  assert.match(source, /Some\(Err\(/);
-  assert.doesNotMatch(source, /trap fnc checked_id/);
-});
+const DECLARATIONS = `
+fnc number(bool ok): int { if ok do return 7; fi throw! new Error("no number"); }
+fnc checked(bool ok): Result<int, Error> { if ok do return Ok(8); fi return Err(new Error("refused")); }
+fnc lookup(bool ok): Option<int> { if ok do return Some(9); fi return None; }
+fnc show(Result<int, Error> outcome): void {
+  match outcome over
+    on Ok(value) -> { stdio.println(value); }
+    on Err(problem) -> { stdio.println(problem.message); }
+  end
+  return;
+}
+`;
 
-test('the Result handler only matches Ok and Err', () => {
-  assert.match(source, /fnc print_checked\(Result<int, String> outcome\): void/);
-  const body = bodyOf('print_checked');
-  assert.match(body, /on Ok\(id\)/);
-  assert.match(body, /on Err\(message\)/);
-  assert.doesNotMatch(body, /on (?:Some|None)\b/);
-});
+for (const trap of ['trap!', 'trap']) {
+  test(trap + ' gives one Result for a value, a Result, an Option and a thrown Error', () => {
+    const calls = ['number', 'checked', 'lookup'].flatMap(name => [name + '(true)', name + '(false)']);
+    const { stdout } = run(DECLARATIONS +
+      'pub fnc main(): int {\n' + calls.map(call => '  show(' + trap + ' ' + call + ');\n').join('') + '  return 0;\n}');
+    assert.equal(stdout, '7\nno number\n8\nrefused\n9\nvalue is None\n');
+  });
 
-test('the Option handler unwraps Some before passing Result to print_checked', () => {
-  assert.match(source, /fnc print_trapped\(Option<Result<int, String>> outcome\): void/);
-  const body = bodyOf('print_trapped');
-  assert.match(body, /on Some\(result\) -> \{ print_checked\(result\); \}/);
-  assert.match(body, /on None ->/);
-  assert.doesNotMatch(body, /on (?:Ok|Err)\b/);
-  assert.match(source, /print_trapped\(success\);/);
-  assert.match(source, /print_trapped\(invalid\);/);
-  assert.doesNotMatch(source, /print_checked\((?:success|invalid)\)/);
-});
+  test(trap + ' never gives an Option', () => {
+    const built = compiler.compile(DECLARATIONS +
+      'pub fnc main(): int { val Option<int> r = ' + trap + ' number(true); return 0; }');
+    assert.equal(built.ok, false);
+    assert.match(JSON.stringify(built.diagnostics), /E_TYPE/);
+  });
 
-test('trap captures a thrown Error as None but never treats Err as a throw', () => {
-  assert.match(source, /fnc checked_or_throw\(int id\): Result<int, String>/);
-  assert.match(source, /if id eq 13 do\s+throw Error\("unexpected id"\);/);
-  assert.match(source, /return checked_id\(id\);/);
-  assert.match(source, /val Option<Result<int, String>> thrown = trap checked_or_throw\(13\);/);
-  assert.match(source, /print_trapped\(thrown\);/);
-  assert.match(source, /on None -> \{ stdio\.println\("an ordinary throw was caught"\); \}/);
-  assert.doesNotMatch(source, /on Err\([^\n]*\) -> \{\s*throw/);
-});
+  test(trap + ' does not catch raise', () => {
+    const { stdout, value } = run(`
+fnc escalate(): int raises(Error) { raise! new Error("raised"); }
+fnc trapped(): int raises(Error) {
+  val Result<int, Error> r = ${trap} escalate();
+  stdio.println("caught");
+  return 1;
+}
+pub fnc main(): int {
+  recover |err, cursor| -> { stdio.println(err.message); return 2; };
+  return trapped();
+}`);
+    assert.equal(stdout, 'raised\n');
+    assert.equal(value, 2n);
+  });
+}
 
+const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
 test('published guest ABI receipt and trap release documentation agree on v2', () => {
-  const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
   const receipt = JSON.parse(read('public/atto_compiler.receipt.json'));
   const docs = read('docs/COMPILER_CONTRACT.md');
   const runner = read('src/runner-worker.js');
@@ -58,7 +75,9 @@ test('published guest ABI receipt and trap release documentation agree on v2', (
 
   assert.equal(receipt.guest_abi, 'atto.browser.guest.v2',
     'guest ABI upgrades require independent host review');
-  assert.match(docs, /candidate compiler receipt identifies guest ABI `atto\.browser\.guest\.v2`/);
+  assert.match(docs, /The candidate compiler receipt identifies guest ABI `atto\.browser\.guest\.v2`/);
+  assert.match(docs, /GitHub PR, successful staging or merged source commit is not proof of deployment/i,
+    'documented candidate must not be portrayed as approved for public deployment');
   assert.ok(docs.includes('atto.browser.guest.v2'));
   assert.doesNotMatch(docs, /currently shipped v1 runner|receipt pinned here explicitly identifies guest ABI/);
   assert.match(runner, /requireGuestAbiV2\(module\)/,

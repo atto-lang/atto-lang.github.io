@@ -122,37 +122,17 @@ test('boolean samples never advertise comma/pipe as logical AND/OR', async () =>
   }
 });
 
-test('legacy pinned trap preview retains exact historical Option<Result> executable behavior', async () => {
-  const source = await read('examples/preview/trap.atto');
+test('both trap! previews are in the picker with their purpose', async () => {
   const html = await read('index.html');
-  assert.match(html, /<option value="preview\/trap">trap — legacy Option behavior \(pinned compiler only\)<\/option>/);
-  assert.doesNotMatch(html, /Trap \/ fatal fault/);
-  assert.match(source, /fnc checked_id\(int id\): Result<int, String>/);
-  assert.doesNotMatch(source, /\btrap\s+fnc\b/);
-  assert.match(source, /fnc print_checked\(Result<int, String> outcome\)/);
-  assert.match(source, /fnc print_trapped\(Option<Result<int, String>> outcome\)/);
-  assert.match(source, /on Some\(result\) -> \{ print_checked\(result\); \}/);
-  assert.match(source, /print_trapped\(success\)/);
-  assert.match(source, /print_trapped\(invalid\)/);
-  assert.doesNotMatch(source, /print_checked\((?:success|invalid)\)/);
-  assert.match(source, /Option<Result<int, String>> success = trap checked_id\(5\)/);
-  assert.match(source, /Option<Result<int, String>> invalid = trap checked_id\(-1\)/);
-  assert.match(source, /Option<Result<int, String>> thrown = trap checked_or_throw\(13\)/);
-  assert.match(source, /throw Error\("unexpected id"\)/);
-  assert.match(source, /print_trapped\(thrown\)/);
-  assert.match(source, /return Err\("id must be nonnegative"\)/);
-  assert.match(source, /return Ok\(id\)/);
-  assert.match(source, /match outcome over/);
-  assert.match(source, /on Some\(result\)/);
-  assert.match(source, /on None/);
-  assert.match(source, /on Ok\(id\)/);
-  assert.match(source, /on Err\(message\)/);
-  assert.match(source, /Some\(Ok\(5\)\)/);
-  assert.match(source, /Some\(Err\(/);
-  assert.match(source, /an ordinary throw was caught/);
-  assert.match(source, /raise, panic and cancellation bypass trap/);
-  assert.doesNotMatch(source, /\btrap\s+["']/);
-  assert.doesNotMatch(source, /fatal fault|guest trap boundary/i);
+  assert.match(html, /<option value="preview\/trap">trap! — turn a thrown Error into a Result<\/option>/);
+  assert.match(html, /<option value="preview\/trap-result">trap! — missing values and a default<\/option>/);
+  assert.doesNotMatch(html, /legacy Option behavior/);
+  for (const name of ['trap', 'trap-result']) {
+    const source = await read('examples/preview/' + name + '.atto');
+    assert.match(source, /= trap! \w+\(/, name);
+    assert.doesNotMatch(source.replace(/^\s*\/\/.*$/gm, ''), /\btrap\s+\w/, name + ': new code writes trap!');
+    assert.equal(profile.preview.find(x => x.name === name)?.expect, 'exec', name);
+  }
 });
 
 
@@ -705,25 +685,6 @@ test('named built-ins support scoped using, timeout, and await in the browser pr
     name: 'use-using-with', expect: 'exec', return: '0', stdout: 'span retained over suspension\n'
   });
   assert.match(html, /<option value="preview\/use-using-with">Scoped resource across await<\/option>/);
-});
-
-test('canonical trap-result stays syntax-only while published trap retains its exact executable oracle', async () => {
-  const canonical = await read('examples/preview/trap-result.atto');
-  const legacy = await read('examples/preview/trap.atto');
-  const html = await read('index.html');
-  assert.match(canonical, /^\/\/ SYNTAX PREVIEW/);
-  assert.match(canonical, /Result<int, Error> success = trap checked_id\(5\)/);
-  assert.match(canonical, /Result<int, Error> invalid = trap checked_id\(-1\)/);
-  assert.match(canonical, /Result<int, Error> plain = trap count_or_throw\(7\)/);
-  assert.match(canonical, /throw! Error\("unexpected id"\)/);
-  assert.match(canonical, /E_TRAP_ERROR_JOIN/);
-  assert.doesNotMatch(canonical, /val Option<Result</);
-  assert.match(canonical, /Result<Option<int>, Error> absent = trap optional_id\(false\)/);
-  assert.match(canonical, /Result<int, Error> thrown = trap checked_or_throw\(13\)/);
-  assert.match(legacy, /Option<Result<int, String>> success = trap checked_id\(5\)/);
-  assert.match(html, /value="preview\/trap-result"/);
-  assert.equal(profile.preview.find(x => x.name === 'trap-result')?.expect, 'preview-only');
-  assert.equal(profile.preview.find(x => x.name === 'trap')?.expect, 'exec');
 });
 
 test('deferred-final Account identity has a pinned exact guest oracle', async () => {

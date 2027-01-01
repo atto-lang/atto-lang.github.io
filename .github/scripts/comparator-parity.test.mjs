@@ -17,15 +17,23 @@ function verify(x){
   assert.equal(x.schema,'atto.comparator.parity-candidates.v1');
   assert.equal(x.source.repository,'atto-lang/atto-lang.github.io');
   assert.match(x.source.commit,sha);assert.match(x.source.tree,sha);
-  assert.equal(x.source.commit,'074efca745ac0dd2d02b01a63e82959780e67a5a');
-  assert.equal(x.source.tree,'4ecac7094dbc79a1ebae62557f030a1933b7d27b');
-  assert.equal(x.source.profile_blob,'a949bfb9c41d63e391f7f8aa574c00e449741056');
+  assert.equal(x.source.commit,'67285e5a5b86bb3b49809192648feb7f295e1ac9');
+  assert.equal(x.source.tree,'54e1008948b9185540d8f780fb923c7b4ae5b50e');
+  assert.equal(x.source.profile_blob,'fed03b7d8ca9e8db6ec3c7a5d6818e197333f6e9');
   assert.equal(x.source.profile_blob,blob(read('play/example-backend-profile.json')));
   assert.equal(blob(historicalProfileBytes),'6b46b728aca62a0ba882c2f89b4545886b384141');
   const prior = historicalProfile.preview.filter(p=>p.expect==='exec');
   const live = profile.preview.filter(p=>p.expect==='exec');
-  assert.equal(live.length,75);
-  assert.deepEqual(live.filter(p=>prior.some(old=>old.name===p.name)),prior,
+  assert.equal(live.length,76);
+  // The old trap example showed a rule the spec does not have: trap gives a Result.
+  // Its replacement is the only reviewed change to a historical result.
+  const reviewed = prior.map(old=>{
+    if(old.name!=='trap')return old;
+    assert.equal(old.return,'7');
+    assert.equal(old.stdout,'5\nid must be nonnegative\nan ordinary throw was caught\n');
+    return {...old,return:'3',stdout:'5\nid must not be negative\nid 13 is reserved\n8\nno ids left\n'};
+  });
+  assert.deepEqual(live.filter(p=>prior.some(old=>old.name===p.name)),reviewed,
     'preserve every historical executable oracle when extending the corpus');
   assert.deepEqual(x.browser_compiler,{source_head:receipt.source_head,source_tree:receipt.source_tree,compiler_sha256:receipt.compiler_sha256,target:receipt.target});
   assert.deepEqual(x.backends.map(b=>b.id).sort(),names);

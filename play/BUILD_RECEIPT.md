@@ -5,14 +5,14 @@ This is a human-readable **candidate integration** receipt for `atto-lang/atto-l
 ## Pinned browser compiler artifact
 
 - Source repository: `atto-lang/atto-source.rs`
-- Source commit: `b3c7e1e01efb25c144b6b7069a2d548505441ef6`
-- Exact source tree: `9424e42473b33a83abce9712c20ca51d8fa22cf6`
+- Source commit: `bc682c631d0523e5aa8354070c4b74e49c61db7e`
+- Exact source tree: `25ac2c4c7fd467e362574987b70dcf6e766111c2`
 - Toolchain: `rustc 1.85.1 (4eb161250 2025-03-15)`
 - Target: `wasm32-unknown-unknown`
 - Compiler ABI: `2`; guest ABI: `atto.browser.guest.v2`; project ABI: `1`
 - Binary: `play/public/atto_compiler.wasm`
-- Binary size: `3586656` bytes
-- Binary SHA-256: `ed47a3f91b6dfecb88b52484ba8ea200d9cbb5ec821a4f16bda3d4ca5474d635`
+- Binary size: `3731782` bytes
+- Binary SHA-256: `379a1940b0bf61f5aa069d3f9dec68495f8501f4e1d22df651f8d0eba8b4f894`
 
 The browser verifies the published compiler bytes against `play/src/compiler-pin.js` and the structured receipt. A mismatch must fail closed, not fall back to a JavaScript language evaluator or a canned output.
 
@@ -28,12 +28,13 @@ node --stack-size=8000 .github/wasm-opt/node_modules/binaryen/bin/wasm-opt -Oz -
 
 The first command runs in the compiler's repository. The paths in the other two are from this repository, except for the compiler file.
 
-Without the optimizer the build is 4,268,114 bytes (SHA-256 `2acfcc01baba4ab4e148b00f0d8ec79860cec5152457dd8088221c0bef13caaf`), which is over the 4 MiB budget. The optimizer is `binaryen` 134.0.0, pinned with its hash in `.github/wasm-opt/package-lock.json`. It gave the same bytes on macOS and in a Linux container. Both compilers gave the same output and the same error text for the 1,847 `.atto` files in the compiler's repository, for WebAssembly and for JavaScript output.
+Without the optimizer the build is 4,440,608 bytes (SHA-256 `cb8ce4979fdc04316e67917faebb0106f62b987179fb5c005de851d93f814c36`), which is over the 4 MiB budget. The optimizer is `binaryen` 134.0.0, pinned with its hash in `.github/wasm-opt/package-lock.json`. It gave the same bytes on macOS and in a Linux container. Both compilers gave the same output and the same error text for the 1,906 `.atto` files in the compiler's repository, for WebAssembly and for JavaScript output.
 
 What changed for Play users:
 
-- A bad array index always stops the program with "array index out of range". Before, `catch` could handle a bad write to an array of up to 32 elements.
-- Imports can start at the package root, and extension methods work on `string` and across the files of a package.
+- `trap` and `trap!` both give a `Result`. Before, plain `trap` gave an `Option` and `trap!` was refused.
+- `trap!` on an `Option` gives its plain value, or an `Err` when there is none.
+- Messages to actors can wait (`await`) inside a receive.
 
 ## Previous project ABI v1 release qualification
 

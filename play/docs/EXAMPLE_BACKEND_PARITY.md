@@ -13,7 +13,7 @@ compiler and executes generated guest Wasm where applicable.
 
 - `public/atto_compiler.receipt.json` is the only authoritative identity for
   the shipped browser compiler. At this audit it names Rust source HEAD
-  `b3c7e1e01efb25c144b6b7069a2d548505441ef6`, compiler ABI 2, and guest
+  `bc682c631d0523e5aa8354070c4b74e49c61db7e`, compiler ABI 2, and guest
   ABI `atto.browser.guest.v2`. Tests re-read the receipt; this prose is
   historical, **not** a live source pin.
 - The page compiles in a compiler Web Worker. A separate **tenant** Web Worker
@@ -35,8 +35,8 @@ compiler and executes generated guest Wasm where applicable.
 | Executable browser-v2 compatibility | actors, enums | Runtime uses v2 actor ABI; enum spelling tracks an LLVM design form not established in Java |
 | Expected guest panic | overflow | Checked signed-i64 overflow, never a silent wrap |
 | Expected compilation rejection | error | Immutable `val` reassignment must produce a diagnostic **and no guest artifact** |
-| Executable language examples (**Language showcase** menu) | 75 of 156 `examples/preview/*.atto` source files (`expect: "exec"`) | Pinned compiler and guest execution with exact stdout and return oracles under `pinned-preview-admission.test.mjs`. Format stays disabled. |
-| **Unqualified previews** | The other 81 `examples/preview/*.atto` files | Admission requires positioned diagnostics and no artifact, or a deliberate executable profile promotion backed by exact guest oracles; Format stays disabled |
+| Executable language examples (**Language showcase** menu) | 76 of 156 `examples/preview/*.atto` source files (`expect: "exec"`) | Pinned compiler and guest execution with exact stdout and return oracles under `pinned-preview-admission.test.mjs`. Format stays disabled. |
+| **Unqualified previews** | The other 80 `examples/preview/*.atto` files | Admission requires positioned diagnostics and no artifact, or a deliberate executable profile promotion backed by exact guest oracles; Format stays disabled |
 
 Conditional-return is an executable candidate under the unchanged browser compiler pin. Hosted CI on bd1011ffe33efbfe71dcf9ddb32805e799e5627c executed the scalar and complete gallery oracles; the updated catalog requires full release qualification. Other compiler parity is not claimed.
 
@@ -74,7 +74,7 @@ per-actor OS/Worker isolation from that example.
 | `borrow!`, `copy!`, `take!`, `share!` | Use unary prefix syntax (`borrow! mut owner`), reject conflicting loans, use-after-take, escapes and suspension across unpinned loans; no C-style pointer `&`/`*` syntax | Rust draft [#139](https://github.com/atto-lang/atto-source.rs/pull/139), browser pin unchanged |
 | `define state`, critical leases | Sealed access, multiple readers vs exclusive writer, no unsafe suspension/escaped references, guaranteed release and tenant ownership | Rust draft [#138](https://github.com/atto-lang/atto-source.rs/pull/138) proves only Worker-local synchronous class state; general shared-state runtime unproved |
 | Traits and diamond inheritance | Require explicit override for ambiguous inherited members; reject conflicts and wrong signatures; avoid implicit C3 or first-parent resolution | Rust draft [#137](https://github.com/atto-lang/atto-source.rs/pull/137) with executed subset, still not public |
-| `trap`, Option/Result, exceptions | Ordinary `throw` can become `None`; never swallow `raise`, `panic`, cancellation or fatal traps. Do not flatten `Option<Result<...>>`. Java's `trap fnc` callable modifier and Atto candidate's `trap expr` are **different surfaces** requiring a canonical spec decision | Restricted Rust candidate; public preview disabled |
+| `trap`, Option/Result, exceptions | `trap!` and `trap` give one `Result<T, Error>`: a thrown `Error` and a `None` become `Err`, an existing `Result<T, Error>` is unchanged. They never catch `raise`, `panic`, cancellation or fatal traps. Java's `trap fnc` callable modifier is a different form | Runs in the browser for `int`, `bool`, `float`, `string` and `void` |
 | Actors, pipelines and supervisor CONTROL | Typed, bounded, ownership-safe mailboxes; distinct actor state; faithful escalation and cleanup; supervisor CONTROL must not be lost among ordinary messages | Browser-v2 actor subset only; higher-level pipeline/supervision previews stay gated |
 | Generators, async, stdio, channels | Exhaustion and cancellation cleanup exactly once, no escaped borrowed state, bounded scheduling; blocking I/O must follow scheduler contract | Partial draft/native proofs, not public full parity |
 | Modules, symbols, match and patterns | Nominal/structural type rules, deterministic exhaustive matching, import visibility, ownership and no invalid silent lowering | Feature-by-feature fixtures required before promotion |

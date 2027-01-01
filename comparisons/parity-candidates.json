@@ -3,14 +3,14 @@
   "snapshot_date": "2027-01-01",
   "source": {
     "repository": "atto-lang/atto-lang.github.io",
-    "commit": "074efca745ac0dd2d02b01a63e82959780e67a5a",
-    "tree": "4ecac7094dbc79a1ebae62557f030a1933b7d27b",
-    "profile_blob": "a949bfb9c41d63e391f7f8aa574c00e449741056"
+    "commit": "67285e5a5b86bb3b49809192648feb7f295e1ac9",
+    "tree": "54e1008948b9185540d8f780fb923c7b4ae5b50e",
+    "profile_blob": "fed03b7d8ca9e8db6ec3c7a5d6818e197333f6e9"
   },
   "browser_compiler": {
-    "source_head": "b3c7e1e01efb25c144b6b7069a2d548505441ef6",
-    "source_tree": "9424e42473b33a83abce9712c20ca51d8fa22cf6",
-    "compiler_sha256": "ed47a3f91b6dfecb88b52484ba8ea200d9cbb5ec821a4f16bda3d4ca5474d635",
+    "source_head": "bc682c631d0523e5aa8354070c4b74e49c61db7e",
+    "source_tree": "25ac2c4c7fd467e362574987b70dcf6e766111c2",
+    "compiler_sha256": "379a1940b0bf61f5aa069d3f9dec68495f8501f4e1d22df651f8d0eba8b4f894",
     "target": "wasm32-unknown-unknown"
   },
   "backends": [
@@ -391,9 +391,16 @@
     {
       "name": "trap",
       "path": "play/examples/preview/trap.atto",
-      "blob": "0dba8a3913bbe57c498b851e5934cc29a691d89c",
-      "return": "7",
-      "stdout": "5\nid must be nonnegative\nan ordinary throw was caught\n"
+      "blob": "6b60d6e293fa630ad476d7553c866c491facaa99",
+      "return": "3",
+      "stdout": "5\nid must not be negative\nid 13 is reserved\n8\nno ids left\n"
+    },
+    {
+      "name": "trap-result",
+      "path": "play/examples/preview/trap-result.atto",
+      "blob": "6a5ad5e3bdb3d8029157eb9cd39377234c471b0c",
+      "return": "4",
+      "stdout": "upload\n6\ndownload\nlimit is too large\nsync\nvalue is None\n"
     },
     {
       "name": "defer-recover",
@@ -405,7 +412,7 @@
     {
       "name": "result-option",
       "path": "play/examples/preview/result-option.atto",
-      "blob": "110c51663eb85678b6bae74fc0f1f032360d4573",
+      "blob": "49ffbfb35139ceacb12b1e15e536664f1c929f46",
       "return": "0",
       "stdout": "8080\n"
     },

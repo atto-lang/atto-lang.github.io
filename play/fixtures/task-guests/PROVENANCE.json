@@ -1,38 +1,38 @@
 {
   "note": "atto.task.v1 guest fixtures generated from the pinned Rust/Wasm compiler through createCompiler(). These fixtures are restricted to tests.",
-  "compiler_source": "atto-source.rs b3c7e1e01efb25c144b6b7069a2d548505441ef6, tree 9424e42473b33a83abce9712c20ca51d8fa22cf6",
-  "compiler_sha256": "ed47a3f91b6dfecb88b52484ba8ea200d9cbb5ec821a4f16bda3d4ca5474d635",
-  "compiler_bytes": 3586656,
+  "compiler_source": "atto-source.rs bc682c631d0523e5aa8354070c4b74e49c61db7e, tree 25ac2c4c7fd467e362574987b70dcf6e766111c2",
+  "compiler_sha256": "379a1940b0bf61f5aa069d3f9dec68495f8501f4e1d22df651f8d0eba8b4f894",
+  "compiler_bytes": 3731782,
   "guests": {
     "tasks-async": {
       "source": "examples/preview/tasks-async.atto",
       "source_sha256": "dcbbc952d5b2ab2f4e133d75e82833f36dae9908f185e2953d804a5a2cf163d6",
-      "wasm_sha256": "cf6b50ac72261577a6321b6abf17286a1f57cbd357b2166124c0ea040b5ac831",
-      "bytes": 3096
+      "wasm_sha256": "eef47fbf97478d1ff467ca5b622e52565e973fda92682c98022e6ebe8c5fae67",
+      "bytes": 2411
     },
     "timers-sleep": {
       "source": "examples/preview/timers-sleep.atto",
       "source_sha256": "f8c9a826b66bbfe2186ed2b340d0f63d234b08aca5ed8cfc472fd6a70e50ded0",
-      "wasm_sha256": "cdfb8a7e92ec0ffd92fc28c78df8de06cfe1a98a246f6140715e691aab7191dd",
-      "bytes": 2820
+      "wasm_sha256": "31bbfed08075da64e9c7cd4a01e48c51f08b10c80dd9d11a60702f9ec15b9c78",
+      "bytes": 2174
     },
     "borrow-suspension": {
       "source": "examples/preview/borrow-suspension.atto",
       "source_sha256": "7b15bf97c02508b283ee4b7beb326ce0c4edb728f481165ad67ab67fb57d3ffe",
-      "wasm_sha256": "5c8aadb322157bb77ee447eab33d3cde4ef0799ea43174ddd833845bef3578d9",
-      "bytes": 2754
+      "wasm_sha256": "0632c7c2a5d009aa7499f0db90b029c668a29d749a702f25d2f362e30574279d",
+      "bytes": 2014
     },
     "interleaving": {
       "source": "fixtures/task-guests/interleaving.atto",
       "source_sha256": "4547e1c3b3f2a66833f14df7b8453122cd521e9e238a52880905a14b49c7986e",
-      "wasm_sha256": "64ddc8a475053404b34de5bd44413ccb47b8ee4f4fe494089670f624468581f2",
-      "bytes": 6507
+      "wasm_sha256": "1be29353f35e7d4bcf1ca990184b3fe7586bae7f93d75118bcd238f6711a1124",
+      "bytes": 6373
     },
     "actors-interleave": {
       "source": "fixtures/task-guests/actors-interleave.atto",
       "source_sha256": "3683d86fe5a6df6078ef265f0d6e279fbf29e70944e450db25063ae65b7e1aec",
-      "wasm_sha256": "457d2fe2d359e79e7fbe7fdb313c0c73ba6875b08f9c05a9c09f6fa6d0fe653a",
-      "bytes": 3228
+      "wasm_sha256": "87f1379051e98417cd6f07d3c7afa78632b014be557848a177dc9dede6788a5a",
+      "bytes": 2488
     }
   }
 }

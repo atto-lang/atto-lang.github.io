@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="75 executable AttoLang showcase programs, compiled and run as WebAssembly in your browser.">
+  <meta name="description" content="76 executable AttoLang showcase programs, compiled and run as WebAssembly in your browser.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="theme-color" content="#0b1020">
   <title>Executable Showcase · AttoLang</title>
@@ -21,7 +21,7 @@
     <div class="intro showcase-intro">
       <div class="eyebrow"><span class="pulse"></span> REAL RUST COMPILER · REAL WASM GUESTS</div>
       <h1>Code that <em>actually runs.</em></h1>
-      <p>These <strong>75 language programs</strong> compile with the exact SHA-pinned Atto Rust/Wasm browser compiler. Choose Compile &amp; execute to load the unchanged Atto source and run the generated guest WebAssembly in a disposable Worker. The output shown here is the expected test oracle, not a prerecorded execution.</p>
+      <p>These <strong>76 language programs</strong> compile with the exact SHA-pinned Atto Rust/Wasm browser compiler. Choose Compile &amp; execute to load the unchanged Atto source and run the generated guest WebAssembly in a disposable Worker. The output shown here is the expected test oracle, not a prerecorded execution.</p>
       <p class="showcase-caveat">This showcase is limited to the pinned browser compiler. It does not establish Java, LLVM, .NET or other backend parity. Unsupported design previews remain separately labeled in the playground and never generate a fake guest.</p>
     </div>
     <section class="showcase-section" aria-labelledby="group-1">
@@ -452,10 +452,16 @@
           <div class="showcase-actions"><a data-example="preview/conditional-return" href="../?example=preview%2Fconditional-return&amp;run=1">Compile &amp; execute</a><a href="../examples/preview/conditional-return.atto">View Atto source</a></div>
         </article>
         <article class="showcase-card">
-          <h3>trap keyword — catch throws / Option / Result</h3>
-          <p class="showcase-oracle">Expected main() → <code>7</code></p>
-          <p class="showcase-output"><span>STDOUT</span> 5 ↵ id must be nonnegative ↵ an ordinary throw was caught</p>
+          <h3>trap! — turn a thrown Error into a Result</h3>
+          <p class="showcase-oracle">Expected main() → <code>3</code></p>
+          <p class="showcase-output"><span>STDOUT</span> 5 ↵ id must not be negative ↵ id 13 is reserved ↵ 8 ↵ no ids left</p>
           <div class="showcase-actions"><a data-example="preview/trap" href="../?example=preview%2Ftrap&amp;run=1">Compile &amp; execute</a><a href="../examples/preview/trap.atto">View Atto source</a></div>
+        </article>
+        <article class="showcase-card">
+          <h3>trap! — missing values and a default</h3>
+          <p class="showcase-oracle">Expected main() → <code>4</code></p>
+          <p class="showcase-output"><span>STDOUT</span> upload ↵ 6 ↵ download ↵ limit is too large ↵ sync ↵ value is None</p>
+          <div class="showcase-actions"><a data-example="preview/trap-result" href="../?example=preview%2Ftrap-result&amp;run=1">Compile &amp; execute</a><a href="../examples/preview/trap-result.atto">View Atto source</a></div>
         </article>
         <article class="showcase-card">
           <h3>defer / recover — raise and escaped throw</h3>

@@ -86,7 +86,6 @@ export const FORBIDDEN = Object.freeze([
   '/play/tests/program-library-idb.test.mjs',
   '/play/src/recovery-lab.js',
   '/play/tests/recovery-lab-server.mjs',
-  '/play/tests/trap-result-preview-contract.test.mjs',
   '/play/tests/override-annotation-preview.test.mjs',
   '/play/tests/rx-interop-preview.test.mjs',
   '/play/tests/saved-programs.test.mjs',

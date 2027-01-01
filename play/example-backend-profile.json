@@ -459,12 +459,14 @@
     {
       "name": "trap",
       "expect": "exec",
-      "return": "7",
-      "stdout": "5\nid must be nonnegative\nan ordinary throw was caught\n"
+      "return": "3",
+      "stdout": "5\nid must not be negative\nid 13 is reserved\n8\nno ids left\n"
     },
     {
       "name": "trap-result",
-      "expect": "preview-only"
+      "expect": "exec",
+      "return": "4",
+      "stdout": "upload\n6\ndownload\nlimit is too large\nsync\nvalue is None\n"
     },
     {
       "name": "defer-recover",
