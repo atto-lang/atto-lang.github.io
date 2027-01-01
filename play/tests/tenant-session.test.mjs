@@ -6,7 +6,7 @@ import { createCompiler } from '../src/compiler.js';
 import { createTenantSession, createTenantRegistry } from '../node/tenant-session.mjs';
 
 const compiler = await createCompiler(await readFile(new URL('../public/atto_compiler.wasm', import.meta.url)));
-const COUNTERS = `define actor Counter as
+const COUNTERS = `define serial actor Counter as
   let int total = 0;
   receive(ActorMail<int> mail): void {
     self.total = self.total + mail.value;
@@ -90,7 +90,7 @@ test('registry prevents duplicates and enforces cross-tenant and stale ActorRefs
 });
 
 test('non-cooperative actor is terminated on deadline without affecting another tenant', async () => {
-  const spin = compile(`define actor Spin as
+  const spin = compile(`define serial actor Spin as
     receive(ActorMail<int> mail): void { loop { } }
   end
   pub fnc main(): int { val a = spawn Spin(); return 0; }`);
@@ -134,13 +134,13 @@ test('tenant session validates inputs before constructing workers', () => {
 
 
 test('persistent Node TenantVM preserves healthy sibling after actor panic and refuses dead handle', async () => {
-  const wasm = compile(`define actor Crash as
+  const wasm = compile(`define serial actor Crash as
     receive(ActorMail<int> mail): void {
       stdio.println(mail.value * 9223372036854775807);
       return;
     }
   end
-  define actor Healthy as
+  define serial actor Healthy as
     let int total = 0;
     receive(ActorMail<int> mail): void {
       self.total = self.total + mail.value;
