@@ -18,7 +18,7 @@ The browser verifies the published compiler bytes against `play/src/compiler-pin
 
 At runtime, **one disposable tenant Web Worker** hosts the tenant's actor execution boundary. Actor instances receive separate private `WebAssembly.Instance` objects, not a dedicated Web Worker per actor. These restrictions are part of the pinned guest-v2 host profile; they are not proof of hostile-tenant isolation across all native backends.
 
-OWNER APPROVAL PENDING for this exact SHA-256. Build it from the source commit, then run the pinned optimizer:
+The owner approved publishing this exact SHA-256 on 2027-01-01. Build it from the source commit, then run the pinned optimizer:
 
 ```sh
 CARGO_PROFILE_RELEASE_OPT_LEVEL=z cargo +1.85.1 rustc --locked --offline --release --lib --target wasm32-unknown-unknown -- -C link-arg=--max-memory=67108864
