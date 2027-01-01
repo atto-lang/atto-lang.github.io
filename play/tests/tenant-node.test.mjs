@@ -6,7 +6,7 @@ import { createCompiler } from '../src/compiler.js';
 import { runTenantWasm } from '../node/tenant-vm.mjs';
 
 const compiler = await createCompiler(await readFile(new URL('../public/atto_compiler.wasm', import.meta.url)));
-const SOURCE = `define actor Counter as
+const SOURCE = `define serial actor Counter as
   let int total = 0;
   receive(ActorMail<int> mail): void {
     self.total = self.total + mail.value;
@@ -61,7 +61,7 @@ test('Node tenant admission rejects malformed ids and untrusted Wasm', () => {
 });
 
 test('a looping tenant is terminated on deadline without affecting the next tenant', async () => {
-  const looping = compiler.compile(`define actor Spin as
+  const looping = compiler.compile(`define serial actor Spin as
     receive(ActorMail<int> mail): void { loop { } }
   end
   pub fnc main(): int { val a = spawn Spin(); a.send(1); return 0; }`);

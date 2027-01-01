@@ -216,7 +216,7 @@ test('opt-z bitwise browser compiler produces guest 188 and fails closed on inva
     read('public/atto_compiler.receipt.json').then(JSON.parse)
   ]);
   assert.equal(receipt.source_tree, '48ae8d2b22184e41fb709955f6ce860524aa789d');
-  assert.equal(receipt.compiler_sha256, 'eefe7eb262cce5cbc855651e30ff475d84036dbee23b2afe11b104c62019940c');
+  assert.equal(receipt.compiler_sha256, '8bbd20e31d49e33c887ae093e0693110881f56e113904996e4e27f161f5b8827');
   assert.ok(wasm.byteLength <= MAX_COMPILER_BYTES, 'pinned public compiler release size limit');
   assert.match(source, /0b101100/);
   assert.match(source, />>>/);

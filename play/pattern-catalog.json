@@ -1406,7 +1406,7 @@
     "source_commit": "98bbfbfa88f49d0785c4236c88cca501f6a41f58",
     "workflow_run": 48991568672,
     "workflow_job": 150687105560,
-    "compiler_sha256": "eefe7eb262cce5cbc855651e30ff475d84036dbee23b2afe11b104c62019940c",
+    "compiler_sha256": "8bbd20e31d49e33c887ae093e0693110881f56e113904996e4e27f161f5b8827",
     "must_execute": [
       "singleton",
       "prototype",
