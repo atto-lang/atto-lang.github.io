@@ -196,6 +196,9 @@ test('documented compiler panic codes 4-6 are language panics, but unknown traps
   assert.equal(describePanic(instance(8), unreachable), 'E_PANIC: shift distance outside 0 to 63');
   assert.equal(describePanic(instance(9), unreachable), 'E_PANIC: an expected value was missing');
   assert.equal(describePanic(instance(10), unreachable), 'E_PANIC: array index out of range');
+  // While a task runs, panic_code is 7 already. A host error keeps its own message.
+  const limit = new Error('E_ACTOR_LIMIT: at most 16 actors per run');
+  assert.equal(describePanic(instance(7), limit), limit.message);
   assert.equal(describePanic(instance(0), unreachable), 'E_RUNTIME: unreachable',
     'raw unreachable without an ABI panic code must never be misclassified as stack exhaustion');
   assert.equal(describePanic(instance(99), unreachable), 'E_RUNTIME: unreachable',
