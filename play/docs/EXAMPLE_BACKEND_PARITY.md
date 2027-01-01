@@ -60,9 +60,8 @@ It checks a little-endian round trip and returns the reversed byte order.
 The upload example combines core byte limits, alloc generation checks and
 std compute admission without opening a device.
 
-The actor sample is deliberately marked **legacy compatibility**, because
-direct `self.total` access is not the canonical sealed actor-state contract.
-Do not infer shared state, RW-lock fairness, asynchronous cancellation, or
+The actor sample reads and writes its state through `self.handle_state`, like
+every actor. Do not infer shared state, RW-lock fairness, asynchronous cancellation, or
 per-actor OS/Worker isolation from that example.
 
 ## Cross-backend semantics to preserve when implementing each preview

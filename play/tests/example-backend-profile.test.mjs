@@ -117,7 +117,7 @@ test('UI, catalog and static deployment allowlist agree with the support profile
 test('the legacy actor and Boolean examples do not claim cross-backend parity', async () => {
   const actor = await read('examples/actors.atto');
   assert.match(actor, /one Web Worker; each actor has a distinct Wasm instance/);
-  assert.match(actor, /not canonical sealed actor-state syntax/);
+  assert.match(actor, /Every actor reads and writes its state through handle_state/);
   assert.doesNotMatch(actor, /each spawned actor runs in its own Web Worker/);
   const conditions = await read('examples/conditions.atto');
   assert.match(conditions, /\^\^ for integer XOR/);

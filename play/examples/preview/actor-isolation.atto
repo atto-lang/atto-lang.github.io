@@ -1,14 +1,13 @@
 // LANGUAGE PREVIEW — compiles and runs in this browser playground.
 // Runs on the pinned Rust/Wasm compiler; Java/LLVM parity is not claimed.
 // Each counter has private Wasm memory in the same tenant worker.
-// A serial actor handles one message at a time, so it may use self.total
-// directly. Any other actor uses self.handle_state.
-// See the mutable-state preview for the sealed state syntax.
+// Every actor reads and writes its state through self.handle_state,
+// including a serial actor, which handles one message at a time.
 define serial actor Counter as
   let int total = 0;
   receive(ActorMail<int> mail): void {
-    self.total = self.total + mail.value;
-    stdio.println(self.total);
+    self.handle_state(critical-write |s| -> { s.total = s.total + mail.value; });
+    stdio.println(self.handle_state(critical-read |s| -> s.total));
     return;
   }
 end

@@ -30,7 +30,7 @@
     },
     "actors-interleave": {
       "source": "fixtures/task-guests/actors-interleave.atto",
-      "source_sha256": "45f42ccf2aa11df222d1c6204664de1080b187a589acf2297f93ab67f8d7a36b",
+      "source_sha256": "3683d86fe5a6df6078ef265f0d6e279fbf29e70944e450db25063ae65b7e1aec",
       "wasm_sha256": "457d2fe2d359e79e7fbe7fdb313c0c73ba6875b08f9c05a9c09f6fa6d0fe653a",
       "bytes": 3228
     }
