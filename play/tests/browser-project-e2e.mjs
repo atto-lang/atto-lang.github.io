@@ -668,7 +668,7 @@ try {
   await until("document.querySelector('#project-file-status').textContent==='Saved in this browser.'", 'save renamed layout');
   const renamedLayout = await paths();
   await send('Page.reload');
-  await until("document.querySelector('#project-file-status').textContent.includes('Restored')",'restore renamed layout');
+  await until("document.querySelector('#project-file-status')?.textContent.includes('Restored')",'restore renamed layout');
   assert.deepEqual(await paths(), renamedLayout);
   assert.match(await js("document.querySelector('#file-0').value"),/from "\.\.\/lib\/util\/offset\.atto"/);
   console.log('PASS: rename, move and delete rewrite imports, keep ids ordered, run, and restore');

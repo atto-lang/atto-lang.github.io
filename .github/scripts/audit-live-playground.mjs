@@ -23,6 +23,7 @@ export const FORBIDDEN = Object.freeze([
   '/play/tests/actor-pipe-v3-wasm.test.mjs',
   '/play/tests/actor-pipeline-v3-candidate-gate.test.mjs',
   '/play/tests/actor-wasm32-isolation.test.mjs',
+  '/play/tests/actor-waiting-receives.test.mjs',
   '/play/tests/browser-e2e.mjs',
   '/play/tests/browser-project-e2e.mjs',
   '/play/tests/project-compiler-candidate.mjs',

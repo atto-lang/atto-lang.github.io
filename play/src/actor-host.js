@@ -11,10 +11,13 @@
  * control lanes require a later guest ABI. A host-only Node session can keep
  * v2 actors alive across multiple externally admitted mailbox turns.
  */
-import { appendCapped, describePanic, guestImports, pipeGuestAbi, stdoutAdmissionBudget } from './guest.js';
+import { appendCapped, describePanic, guestImports, pipeGuestAbi, stdoutAdmissionBudget, waitingReceives } from './guest.js';
+import { taskGuest } from './ores-vm.js';
 
 export const MAX_ACTORS = 16;
 export const MAX_MAILBOX = 10_000;
+/** Waiting messages of one ordinary actor. A serial actor has at most one. */
+export const MAX_LIVE_RECEIVES = 32;
 const I64_MIN = -(2n ** 63n), I64_MAX = 2n ** 63n - 1n;
 const YIELD_EVERY = 32;
 // Reclaim consumed FIFO entries *during* long drains, not only on return.
@@ -30,6 +33,8 @@ export function createActorHost({ module, names, out, persistent = false }) {
   if (!Array.isArray(names) || !names.length) throw new Error('actor host needs an actor table');
   if (!out || typeof out.text !== 'string' || typeof out.truncated !== 'boolean') throw new TypeError('actor host needs an output sink');
   const pipeV3 = pipeGuestAbi(module);
+  const profiles = waitingReceives(module);
+  let tasks = null; // the OresVM scheduler, which runs receives that can wait
   const actors = [];
   let closed = false, draining = false, initialized = false, admissionClosed = false;
   // OresVM Mailman turns deliver mail while main's tasks are suspended.
@@ -58,6 +63,9 @@ export function createActorHost({ module, names, out, persistent = false }) {
     actors.push({
       ref, type, name: names[type], mailbox: [], cursor: 0, acknowledged: 0, sent: 0,
       instance: null, failed: false, previous: null, next: null,
+      // Messages that run as tasks, and how many of them may be live at once.
+      live: 0, owner: null,
+      maxLive: !profiles?.[type].waits ? 0 : profiles[type].serial ? 1 : MAX_LIVE_RECEIVES,
       output: { text: '', truncated: false, stdoutAdmission: stdoutAdmissionBudget(out) }
     });
     return ref;
@@ -149,6 +157,8 @@ export function createActorHost({ module, names, out, persistent = false }) {
   // completed and cannot mutate the actor registry further.
   const recordFault = (a, message) => {
       a.failed = true;
+      a.live = 0;
+      if (a.owner) tasks.dropOwner(a.owner); // its other waiting messages
       // Keep output the actor printed before failing, then reset its buffer.
       appendCapped(out, a.output.text);
       if (a.output.truncated) out.truncated = true;
@@ -215,6 +225,29 @@ export function createActorHost({ module, names, out, persistent = false }) {
     initialized = true;
   }
 
+  const canStart = a => a.maxLive === 0 || a.live < a.maxLive;
+
+  function flush(a) {
+    appendCapped(out, a.output.text);
+    if (a.output.truncated) out.truncated = true;
+    a.output.text = '';
+    a.output.truncated = false;
+  }
+
+  /** Start one message as a task. Its turns run on the OresVM scheduler. */
+  function startReceive(a, value, sequence) {
+    if (!tasks) throw new Error('E_ACTOR: a receive that waits needs the OresVM');
+    a.owner ??= {
+      guest: taskGuest(a.instance),
+      done: () => { a.live--; },
+      turned: () => { if (closed) return; checkActorMemory(a); flush(a); },
+      fault: error => { if (!closed && !a.failed) recordFault(a, describePanic(a.instance, error)); },
+    };
+    const handle = a.instance.exports.atto_actor_receive(a.type, value, BigInt(sequence));
+    tasks.startReceive(a.owner.guest, handle, a.owner);
+    a.live++;
+  }
+
   // One Mailman round: at most one mail per actor, so one busy actor cannot
   // starve another. Returns whether any mail was delivered. Synchronous:
   // `counter.yields` collects how many event-loop yields an async caller owes.
@@ -222,7 +255,7 @@ export function createActorHost({ module, names, out, persistent = false }) {
       let progress = false;
       for (const a of actors) {
         if (closed) break;
-        if (a.failed || a.cursor >= a.mailbox.length) continue;
+        if (a.failed || a.cursor >= a.mailbox.length || !canStart(a)) continue;
         progress = true;
         const { sequence, value } = a.mailbox[a.cursor];
         if (sequence !== a.acknowledged + a.cursor) {
@@ -234,7 +267,8 @@ export function createActorHost({ module, names, out, persistent = false }) {
         try {
           if (activeTurn !== null) throw new Error('E_PIPE_AUTH: nested actor turn');
           activeTurn = { source: a.ref, values: [] };
-          a.instance.exports.actor_receive(a.type, value, BigInt(sequence));
+          if (a.maxLive) startReceive(a, value, sequence);
+          else a.instance.exports.actor_receive(a.type, value, BigInt(sequence));
           checkActorMemory(a);
           if (pipeV3) commitTurn(a);
         } catch (error) {
@@ -326,8 +360,8 @@ export function createActorHost({ module, names, out, persistent = false }) {
     }
   }
 
-  return { spawn, send, link, sendExternal, drain, pump, close,
-    get hasMail() { return !closed && !draining && actors.some(a => !a.failed && (a.instance === null || a.cursor < a.mailbox.length)); },
+  return { spawn, send, link, sendExternal, drain, pump, close, attach: scheduler => { tasks = scheduler; },
+    get hasMail() { return !closed && !draining && actors.some(a => !a.failed && (a.instance === null || (a.cursor < a.mailbox.length && canStart(a)))); },
     get count() { return actors.length; },
     get memoryBytes() {
       return actors.reduce((sum, a) => sum + (a.instance?.exports.memory?.buffer.byteLength ?? 0), 0);
