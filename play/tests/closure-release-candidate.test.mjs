@@ -33,7 +33,7 @@ test('recorded private candidate cannot replace public compiler without approval
   assert.match(staged.guest_sha256, /^[a-f0-9]{64}$/);
   assert.equal(staged.compiler_abi, published.compiler_abi);
   assert.equal(staged.guest_abi, published.guest_abi);
-  assert.equal(published.source_tree, 'd72e49347faac4996f5a43c7fb61d4e99624fa22');
+  assert.equal(published.source_tree, 'c41f5d2ab933baecb4f15c0fb43335cde02287a0');
   assert.notEqual(staged.source_tree, published.source_tree, 'private closure snapshot is not the published source tree');
   assert.notEqual(staged.candidate_compiler_sha256, published.compiler_sha256);
   assert.equal(sha256(read('public/atto_compiler.wasm')), published.compiler_sha256,

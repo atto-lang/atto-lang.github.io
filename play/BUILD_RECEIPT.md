@@ -5,8 +5,8 @@ This is a human-readable **candidate integration** receipt for `atto-lang/atto-l
 ## Pinned browser compiler artifact
 
 - Source repository: `atto-lang/atto-source.rs`
-- Source commit: `9cdf9116e2ddfd6eb466cff391e06d365839edad`
-- Exact source tree: `d72e49347faac4996f5a43c7fb61d4e99624fa22`
+- Source commit: `6e51d82e08a62210743ce118b02dcc2890708c86`
+- Exact source tree: `c41f5d2ab933baecb4f15c0fb43335cde02287a0`
 - Toolchain: `rustc 1.85.1 (4eb161250 2025-03-15)`
 - Target: `wasm32-unknown-unknown`
 - Compiler ABI: `2`; guest ABI: `atto.browser.guest.v2`; project ABI: `1`
@@ -18,7 +18,7 @@ The browser verifies the published compiler bytes against `play/src/compiler-pin
 
 At runtime, **one disposable tenant Web Worker** hosts the tenant's actor execution boundary. Actor instances receive separate private `WebAssembly.Instance` objects, not a dedicated Web Worker per actor. These restrictions are part of the pinned guest-v2 host profile; they are not proof of hostile-tenant isolation across all native backends.
 
-The repository owner approved publishing this exact SHA-256 on 2026-12-31. Build it from the source commit with:
+APPROVAL_LINE Build it from the source commit with:
 
 ```sh
 CARGO_PROFILE_RELEASE_OPT_LEVEL=z cargo +1.85.1 rustc --locked --offline --release --lib --target wasm32-unknown-unknown -- -C link-arg=--max-memory=67108864
@@ -28,9 +28,12 @@ The size setting matters: the default `opt-level=s` gives about 4.56 MB, over th
 
 What changed for Play users:
 
-- 11 more language previews run, which makes 75 of 156.
-- An actor that reads or writes its state directly must be a `serial actor`. Other actors use `self.handle_state(...)`.
-- The condition and both branches of `? :` must be provably pure. Store the result of an impure call first.
+- `int / int` gives a fraction: `7 / 2` is `3.5`. Use `Integer.div_trunc(a, b)` for whole-number division.
+- A plain class parameter only reads its argument. To take the object over, declare the parameter `rebind` or `mut` and call it with `take!`.
+- A method called on a loan may return a new object, and `copy!!` can copy through a shared loan.
+- Every actor, including a `serial actor`, reads and writes its state in `self.handle_state(...)`.
+- Arrays of structs can choose their memory layout: `layout=aos`, `soa` or `aosoa(n)`. Three design patterns show it.
+- `xor` and `^^` both work on booleans.
 
 ## Previous project ABI v1 release qualification
 

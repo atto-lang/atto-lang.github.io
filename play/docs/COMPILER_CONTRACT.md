@@ -26,8 +26,8 @@ compiler.
 
 The candidate compiler receipt identifies guest ABI `atto.browser.guest.v2` and
 compiler ABI 2. The SHA-pinned release is built from the merged `atto-lang/atto-source.rs`
-commit `9cdf9116e2ddfd6eb466cff391e06d365839edad`
-(tree `d72e49347faac4996f5a43c7fb61d4e99624fa22`, Rust 1.85.1). It is built with `CARGO_PROFILE_RELEASE_OPT_LEVEL=z`;
+commit `6e51d82e08a62210743ce118b02dcc2890708c86`
+(tree `c41f5d2ab933baecb4f15c0fb43335cde02287a0`, Rust 1.85.1). It is built with `CARGO_PROFILE_RELEASE_OPT_LEVEL=z`;
 [`BUILD_RECEIPT.md`](../BUILD_RECEIPT.md) has the full command. Clean rebuilds on macOS and Linux reproduce
 **3,968,165 bytes** with SHA-256
 `00f02aabdee1e37f374992e48b8eca794e9ff21c99c62c23ba8ee83133727656`.

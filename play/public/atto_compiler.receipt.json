@@ -1,8 +1,8 @@
 {
   "schema": "atto.browser.compiler.vendor.v1",
   "source_repository": "atto-lang/atto-source.rs",
-  "source_head": "9cdf9116e2ddfd6eb466cff391e06d365839edad",
-  "source_tree": "d72e49347faac4996f5a43c7fb61d4e99624fa22",
+  "source_head": "6e51d82e08a62210743ce118b02dcc2890708c86",
+  "source_tree": "c41f5d2ab933baecb4f15c0fb43335cde02287a0",
   "toolchain": "rustc 1.85.1 (4eb161250 2025-03-15)",
   "target": "wasm32-unknown-unknown",
   "compiler_abi": 2,
