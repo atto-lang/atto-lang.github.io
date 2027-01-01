@@ -3,14 +3,14 @@
   "snapshot_date": "2026-12-31",
   "source": {
     "repository": "atto-lang/atto-lang.github.io",
-    "commit": "0a5b581ec5b318eaacea069cb8a05bdde96a292c",
-    "tree": "3fc3823d0b935acdb82919ce63dce7c456b9fad4",
+    "commit": "4866f88c10a27a12fb4a9a993e054551bc497c92",
+    "tree": "648974f9a8cfca9e2c213aa06e9e782887d6a2b9",
     "profile_blob": "a949bfb9c41d63e391f7f8aa574c00e449741056"
   },
   "browser_compiler": {
-    "source_head": "cf381f1cfbcc413597c4538d8c4aff789dca5a7a",
-    "source_tree": "3c9f10047966f7caf07e678b15cf965b33da5b37",
-    "compiler_sha256": "8bbd20e31d49e33c887ae093e0693110881f56e113904996e4e27f161f5b8827",
+    "source_head": "6e51d82e08a62210743ce118b02dcc2890708c86",
+    "source_tree": "c41f5d2ab933baecb4f15c0fb43335cde02287a0",
+    "compiler_sha256": "00f02aabdee1e37f374992e48b8eca794e9ff21c99c62c23ba8ee83133727656",
     "target": "wasm32-unknown-unknown"
   },
   "backends": [
@@ -496,7 +496,7 @@
     {
       "name": "checked-arithmetic-division",
       "path": "play/examples/preview/checked-arithmetic-division.atto",
-      "blob": "2ad617bcce0639c2aabff8a0f6c43745d6d6a8f0",
+      "blob": "587b1cd805eee3063e48385acd499979a85e5e1b",
       "return": "42",
       "stdout": ""
     },

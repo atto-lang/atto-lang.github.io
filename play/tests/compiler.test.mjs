@@ -128,7 +128,9 @@ test('invalid programs fail closed and never return wasm', () => {
     [main('  return 42;') + ' malicious', 'E_TOPLEVEL'],
     [main('  return 9223372036854775808;'), 'E_INTEGER_RANGE'],
     // Division must be statically proven safe (nonzero, no MIN / -1).
-    [main('  val z = 0;\n  return 1 / z;'), 'E_UNSUPPORTED'],
+    [main('  val z = 0;\n  return Integer.div_trunc(1, z);'), 'E_UNSUPPORTED'],
+    // int / int gives a fraction.
+    [main('  return 7 / 2;'), 'E_TYPE'],
     [main('  if 1 do\n    return 1;\n  fi\n  return 0;'), 'E_TYPE'],
     [main('  return 0;') + '\u0000', 'E_NUL'],
     ['fnc helper(): int { return 1; }', 'E_ENTRY'],
@@ -371,7 +373,7 @@ test('published backend documentation follows the pinned guest-v2 receipt and wo
 });
 
 test('statically proven checked division truncates toward zero', async () => {
-  for (const [body, want] of [['return 7 / 2;', 3n], ['val a = -7;\n  return a / 2;', -3n]]) {
+  for (const [body, want] of [['return Integer.div_trunc(7, 2);', 3n], ['val a = -7;\n  return Integer.div_trunc(a, 2);', -3n]]) {
     const r = compiler.compile(main('  ' + body));
     assert.equal(r.ok, true, JSON.stringify(r.diagnostics));
     const module = await WebAssembly.compile(r.wasm);
