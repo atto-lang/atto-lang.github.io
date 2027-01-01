@@ -9,6 +9,7 @@ const PIPE_V3 = new Set(['actor_link', 'actor_emit']);
 // Granted only to the tenant's main instance, never to actor instances.
 const STATE = new Set(['state_register', 'state_enter', 'state_leave']);
 const ALLOWED_EXPORTS = new Set(['main', 'panic_code', 'memory', 'actor_init', 'actor_receive']);
+const WAITING_RECEIVE = 'atto_actor_receive';
 export const MAX_ACTOR_TYPES = 256;
 const ACTOR_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,127}$/;
 
@@ -62,6 +63,35 @@ export function appendAdmitted(out, text) {
   // Synchronous admission, not OS/terminal readiness or a typed Result ABI.
   out.text += text;
   budget.used += text.length;
+}
+
+/** One byte per actor type from a custom section: vec(0 | 1), or null. */
+function actorFlags(module, section, count) {
+  const sections = WebAssembly.Module.customSections(module, section);
+  if (!sections.length) return null;
+  const bytes = new Uint8Array(sections[0]);
+  const prefix = count < 128 ? [count] : [count & 127 | 128, count >> 7];
+  if (sections.length !== 1 || bytes.length !== prefix.length + count || prefix.some((b, i) => bytes[i] !== b)) {
+    throw new Error(`Guest section ${section} malformed`);
+  }
+  const flags = [...bytes.subarray(prefix.length)];
+  if (flags.some(f => f > 1)) throw new Error(`Guest section ${section} malformed`);
+  return flags.map(f => f === 1);
+}
+
+/** Which actor types handle mail as tasks that can wait (atto-source.rs
+ *  docs/TASK_ABI_V1.md, "Receives that wait"), or null if none do. */
+export function waitingReceives(module) {
+  const exported = WebAssembly.Module.exports(module).find(e => e.name === WAITING_RECEIVE);
+  const present = WebAssembly.Module.customSections(module, 'atto.actor_suspends.v1').length > 0;
+  if (!exported && !present) return null;
+  const names = actorNames(module);
+  const waits = actorFlags(module, 'atto.actor_suspends.v1', names.length);
+  const serial = actorFlags(module, 'atto.actor_modes', names.length);
+  if (exported?.kind !== 'function' || !waits?.includes(true) || !serial || !taskGuestExports(module) || pipeGuestAbi(module)) {
+    throw new Error('E_TASK_ABI: incomplete waiting receive profile');
+  }
+  return waits.map((w, type) => ({ waits: w, serial: serial[type] }));
 }
 
 /** Actor type names from the `atto.actors` custom section (vec(name)), or
@@ -157,7 +187,8 @@ export function guestImports(module, out, actors = null, actorEmit = null, { sta
   const exports = WebAssembly.Module.exports(module);
   const main = exports.find(e => e.name === 'main');
   const taskAbi = taskGuestExports(module);
-  const allowed = name => ALLOWED_EXPORTS.has(name) || taskAbi?.includes(name);
+  const waits = waitingReceives(module) !== null;
+  const allowed = name => ALLOWED_EXPORTS.has(name) || taskAbi?.includes(name) || (waits && name === WAITING_RECEIVE);
   const entry = taskAbi ? exports.find(e => e.name === 'atto_task_main') : main;
   if (!entry || entry.kind !== 'function' || (taskAbi && main) || exports.some(e => !allowed(e.name))) {
     throw new Error('Guest export contract mismatch');

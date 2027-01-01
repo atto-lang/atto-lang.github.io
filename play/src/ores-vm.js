@@ -91,7 +91,7 @@ export function taskGuest(instance) {
 /** Actor Mailmen of an actor host as one macro-loop lane: each turn is one
  *  fair round (at most one mail per actor) while main's tasks are live. */
 export function actorMailmanLane(host) {
-  return { hasWork: () => host.hasMail, turn: () => host.pump() };
+  return { hasWork: () => host.hasMail, turn: () => host.pump(), attach: scheduler => host.attach(scheduler) };
 }
 
 /**
@@ -124,6 +124,7 @@ export function createOresVM({
     lanes: [mailmanLane, ...lanes],
     maxLiveTasks, maxTurns, turnsPerSlice, yieldSlice, trace,
   });
+  for (const lane of lanes) lane.attach?.(scheduler);
   let closed = false;
 
   const finish = outcome => {

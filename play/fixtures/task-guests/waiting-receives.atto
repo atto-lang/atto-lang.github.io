@@ -1,0 +1,55 @@
+// Two actors wait inside receive. Queue is serial, so it finishes one message
+// before it starts the next. Pool is ordinary, so its messages overlap.
+susp fnc twice(int x): int {
+    await sleeper(20);
+    return x * 2;
+}
+
+define serial actor Queue as
+    let String log = "";
+
+    susp receive(ActorMail<int> mail): void {
+        val String name = mail.value == 1 ? "a" : "b";
+        val String before = self.handle_state(critical-read |s| -> s.log);
+        val String started = before + "<" + name;
+        self.handle_state(critical-write |s| -> { s.log = started; });
+        val int pause = mail.value == 1 ? 60 : 5;
+        await sleeper(pause);
+        val String now = self.handle_state(critical-read |s| -> s.log);
+        val String ended = now + name + ">";
+        self.handle_state(critical-write |s| -> { s.log = ended; });
+        if mail.value == 2 { stdio.println("queue " + ended); }
+        return;
+    }
+end
+
+define actor Pool as
+    let String log = "";
+    let int total = 0;
+
+    susp receive(ActorMail<int> mail): void {
+        val String name = mail.value == 1 ? "a" : "b";
+        val String before = self.handle_state(critical-read |s| -> s.log);
+        val String started = before + "<" + name;
+        self.handle_state(critical-write |s| -> { s.log = started; });
+        val int pause = mail.value == 1 ? 150 : 5;
+        await sleeper(pause);
+        val int doubled = await twice(mail.value);
+        val String now = self.handle_state(critical-read |s| -> s.log);
+        val String ended = now + name + ">";
+        self.handle_state(critical-write |s| -> { s.log = ended; s.total = s.total + doubled; });
+        if mail.value == 1 {
+            stdio.print("pool " + ended + " ");
+            stdio.println(self.handle_state(critical-read |s| -> s.total));
+        }
+        return;
+    }
+end
+
+pub susp fnc main(): int {
+    val queue = spawn Queue();
+    val pool = spawn Pool();
+    queue.send(1); queue.send(2);
+    pool.send(1); pool.send(2);
+    return 7;
+}

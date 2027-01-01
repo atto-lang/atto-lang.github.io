@@ -60,15 +60,15 @@ export function createScheduler({
   const futures = new Set(); // ids the guest may await (SPAWN results only)
   const ready = [];          // FIFO of task ids; CALL children jump the queue
 
-  function admit(handle, kind, parent) {
+  function admit(handle, kind, parent, { guest: of = guest, owner = null } = {}) {
     if (typeof handle !== 'bigint' || handle === 0n) {
       throw new TaskFault('E_TASK_ABI: guest returned an invalid task frame handle');
     }
     if (live >= maxLiveTasks) throw new TaskFault(`E_TASK_LIMIT: at most ${maxLiveTasks} live tasks per tenant`);
     const id = nextId++;
     tasks.set(id, {
-      id, handle, kind, parent, state: 'ready', wake: 0n, waiters: [],
-      epoch: guest.wakeEpoch?.(handle),
+      id, handle, kind, parent, guest: of, owner, state: 'ready', wake: 0n, waiters: [],
+      epoch: of.wakeEpoch?.(handle),
       awaiting: null, result: undefined, timer: null,
     });
     live++;
@@ -82,7 +82,7 @@ export function createScheduler({
     live--;
     const handle = task.handle;
     task.handle = 0n;
-    guest.close(handle); // the frame is recycled; the result lives on host-side
+    task.guest.close(handle); // the frame is recycled; the result lives on host-side
     for (const { id, epoch } of task.waiters) {
       const waiter = tasks.get(id);
       if (waiter?.state !== 'waiting' || waiter.awaiting !== task.id || waiter.epoch !== epoch) continue;
@@ -94,6 +94,35 @@ export function createScheduler({
     task.waiters.length = 0;
     // A CALL child is never observable as a Future: forget it at once.
     if (!futures.has(task.id) && task.kind !== 'root') tasks.delete(task.id);
+    if (task.kind === 'receive') task.owner.done();
+  }
+
+  /**
+   * Run one message of an actor as a task of that actor's own guest instance.
+   * owner: { done(), turned(), fault(error) }, shared by all tasks of the actor.
+   * A fault ends every task of that owner and no other task.
+   */
+  function startReceive(receiveGuest, handle, owner) {
+    if (closed) throw new TaskFault('E_TASK: scheduler closed');
+    ready.push(admit(handle, 'receive', 0, { guest: receiveGuest, owner }));
+  }
+
+  /** Forget every task of a failed actor instance. */
+  function dropOwner(owner) {
+    for (const task of [...tasks.values()]) {
+      if (task.owner !== owner) continue;
+      if (task.timer !== null) reactor.cancel(task.timer.op);
+      if (task.state !== 'done') live--;
+      // The instance is undefined after a trap: its frames are never closed.
+      task.state = 'done';
+      task.handle = 0n;
+      tasks.delete(task.id);
+    }
+  }
+
+  function failOwner(owner, error) {
+    dropOwner(owner);
+    owner.fault(error);
   }
 
   function makeReady(task, wake, front = false) {
@@ -113,6 +142,17 @@ export function createScheduler({
   }
 
   function turn(task) {
+    if (!task.owner) { step(task); return; }
+    try {
+      step(task);
+      task.owner.turned();
+    } catch (error) {
+      failOwner(task.owner, error);
+    }
+  }
+
+  function step(task) {
+    const { guest, owner } = task;
     task.state = 'running';
     const wake = task.wake;
     task.wake = 0n;
@@ -125,7 +165,7 @@ export function createScheduler({
         settle(task, guest.result(task.handle));
         return;
       case TASK_STATUS.CALL: {
-        const childId = admit(guest.request(task.handle), 'call', task.id);
+        const childId = admit(guest.request(task.handle), 'call', task.id, { guest, owner });
         const child = tasks.get(childId);
         task.state = 'waiting';
         task.awaiting = childId;
@@ -151,6 +191,7 @@ export function createScheduler({
       }
       case TASK_STATUS.SPAWN:
       case TASK_STATUS.DETACH: {
+        if (owner) throw new TaskFault('E_TASK: an actor message cannot start tasks');
         const detached = status === TASK_STATUS.DETACH;
         const childId = admit(guest.request(task.handle), detached ? 'detached' : 'task', task.id);
         if (!detached) futures.add(childId);
@@ -179,7 +220,12 @@ export function createScheduler({
       const timer = task?.timer;
       if (task?.state !== 'sleeping' || !timer || timer.op !== event.op || timer.epoch !== task.epoch) continue;
       task.timer = null;
-      if (event.failure) throw new TaskFault(String(event.failure));
+      if (event.failure) {
+        const error = new TaskFault(String(event.failure));
+        if (!task.owner) throw error;
+        failOwner(task.owner, error);
+        continue;
+      }
       makeReady(task, event.value ?? 0n);
     }
   }
@@ -254,7 +300,7 @@ export function createScheduler({
     closed = true;
     for (const task of tasks.values()) {
       if (task.timer !== null) reactor.cancel(task.timer.op);
-      if (task.handle !== 0n) { try { guest.close(task.handle); } catch { /* trapped guest */ } }
+      if (task.handle !== 0n) { try { task.guest.close(task.handle); } catch { /* trapped guest */ } }
       task.handle = 0n;
     }
     tasks.clear();
@@ -264,7 +310,7 @@ export function createScheduler({
   }
 
   return {
-    run, start, runSlice, outcome, close,
+    run, start, runSlice, outcome, close, startReceive, dropOwner,
     get liveTasks() { return live; },
     get turns() { return turns; },
   };

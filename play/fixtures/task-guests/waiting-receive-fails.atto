@@ -1,0 +1,32 @@
+// Bad overflows while its first message is still waiting. Good is not affected.
+define actor Bad as
+    let int seen = 0;
+
+    susp receive(ActorMail<int> mail): void {
+        val int pause = mail.value == 1 ? 40 : 5;
+        await sleeper(pause);
+        val int big = 9223372036854775807;
+        if mail.value == 2 { stdio.println("bad stops"); stdio.println(big + mail.value); }
+        stdio.println("never printed");
+        return;
+    }
+end
+
+define serial actor Good as
+    let int seen = 0;
+
+    susp receive(ActorMail<int> mail): void {
+        await sleeper(80);
+        self.handle_state(critical-write |s| -> { s.seen = s.seen + mail.value; });
+        stdio.println(self.handle_state(critical-read |s| -> s.seen));
+        return;
+    }
+end
+
+pub susp fnc main(): int {
+    val bad = spawn Bad();
+    val good = spawn Good();
+    bad.send(1); bad.send(2);
+    good.send(3); good.send(4);
+    return 0;
+}
