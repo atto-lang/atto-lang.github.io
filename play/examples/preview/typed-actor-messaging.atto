@@ -7,7 +7,7 @@
 define actor Thermometer receives int sends never as
   receive(ActorMail<int> mail): void {
     // Integer division truncates toward zero.
-    val fahrenheit = (mail.value * 9) / 5 + 32;
+    val fahrenheit = Integer.div_trunc(mail.value * 9, 5) + 32;
     stdio.println(fahrenheit);
     return;
   }
