@@ -8,7 +8,7 @@ fnc smaller(int a, int b): int {
   return b;
 }
 // Interest is 10 percent per step, rounded down.
-fnc interest(int balance): int { return balance / 10; }
+fnc interest(int balance): int { return Integer.div_trunc(balance, 10); }
 
 fnc grow(int balance, int payment, int steps): int {
   if balance <= 0 do return steps; fi

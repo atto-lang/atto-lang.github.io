@@ -5,7 +5,7 @@ fnc weekday(int year, int month, int day): int {
   // January and February count as months 13 and 14 of the previous year.
   val y = month < 3 ? year - 1 : year;
   val m = month < 3 ? month + 12 : month;
-  val h = day + 13 * (m + 1) / 5 + y + y / 4 - y / 100 + y / 400;
+  val h = day + Integer.div_trunc(13 * (m + 1), 5) + y + Integer.div_trunc(y, 4) - Integer.div_trunc(y, 100) + Integer.div_trunc(y, 400);
   // Zeller counts from Saturday. Shift so that 0 is Sunday.
   return Integer.mod(h + 6, 7);
 }

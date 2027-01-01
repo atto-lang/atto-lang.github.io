@@ -19,7 +19,7 @@ fnc digit(int d): string {
 fnc to_text(int n): string {
   if n < 0 do return "-" + to_text(-n); fi
   if n < 10 do return digit(n); fi
-  return to_text(n / 10) + digit(Integer.mod(n, 10));
+  return to_text(Integer.div_trunc(n, 10)) + digit(Integer.mod(n, 10));
 }
 
 pub fnc main(): int {
