@@ -15,8 +15,7 @@ const job = name => {
 
 test('only canonical main can build or deploy, even from a manual dispatch', () => {
   const guard = "    if: github.ref == 'refs/heads/main' && github.repository == 'atto-lang/atto-lang.github.io'";
-  assert.ok(job('deploy').includes(guard), 'deploy job must be main-only');
-  assert.ok(job('build-and-test').includes(guard), 'build job must be main-only');
+  assert.ok(job('build-test-deploy').includes(guard), 'the deploy job must be main-only');
   assert.equal((workflow.match(/uses: actions\/deploy-pages@/g) || []).length, 1);
 });
 
@@ -26,12 +25,13 @@ test('every push to main builds, tests and deploys; no manual release inputs', (
   assert.match(on, /^  push:\n    branches: \[main\]$/m);
   assert.match(on, /^  workflow_dispatch:$/m);
   assert.doesNotMatch(on, /approved_compiler_sha256|confirm_public_disclosure|pull_request/);
-  assert.match(job('deploy'), /needs: build-and-test/);
+  // One job means one wait for a hosted runner.
+  assert.deepEqual(workflow.slice(workflow.indexOf('\njobs:\n')).match(/^  [a-z-]+:$/gm), ['  build-test-deploy:']);
   assert.match(workflow, /cancel-in-progress: false/);
 });
 
 test('deploy only happens after the full test suite and staged-release verification', () => {
-  const build = job('build-and-test');
+  const build = job('build-test-deploy');
   for (const step of [
     'node --test .github/scripts/*.test.mjs',
     'node --test play/architecture/tests/*.test.mjs',
@@ -47,18 +47,25 @@ test('deploy only happens after the full test suite and staged-release verificat
   assert.ok(build.indexOf('node .github/scripts/verify-staged-release.mjs') <
     build.indexOf('actions/upload-pages-artifact'), 'verify staged release before upload');
   assert.match(build, /uses: actions\/upload-pages-artifact@[0-9a-f]{40}[\s\S]*path: _site/);
-  assert.doesNotMatch(build, /(pages|id-token|contents): write/);
+  assert.ok(build.indexOf('actions/upload-pages-artifact') < build.indexOf('uses: actions/deploy-pages@'),
+    'deploy only what was verified and uploaded');
+  // A failed step must stop the job, or the site could publish untested files.
+  assert.doesNotMatch(build, /continue-on-error|if: always\(\)|if: failure\(\)|\|\| true/);
 });
 
 test('the committed compiler receipt is the release pin for staging and live checks', () => {
   const pin = 'jq -r .compiler_sha256 play/public/atto_compiler.receipt.json';
-  assert.match(job('build-and-test'), /export APPROVED_COMPILER_SHA256="\$\(jq -r \.compiler_sha256 play\/public\/atto_compiler\.receipt\.json\)"/);
-  assert.ok(job('deploy').includes(pin));
+  assert.match(job('build-test-deploy'), /export APPROVED_COMPILER_SHA256="\$\(jq -r \.compiler_sha256 play\/public\/atto_compiler\.receipt\.json\)"/);
+  assert.equal(job('build-test-deploy').split(pin).length, 3, 'staging and the live check both use the pin');
   assert.doesNotMatch(workflow, /vars\.ATTO_PUBLIC_COMPILER_SHA256/);
 });
 
-test('Pages write and identity token are confined to the deploy job, followed by a live check', () => {
-  const deploy = job('deploy');
+test('the deploy job can publish Pages but not write the repository, and ends with a live check', () => {
+  const deploy = job('build-test-deploy');
+  assert.match(workflow, /^permissions:\n  contents: read$/m);
+  assert.doesNotMatch(workflow, /contents: write/);
+  // The identity token is visible to every step, so nothing here may install packages.
+  assert.doesNotMatch(deploy, /npm (ci|i|install)\b|\bnpx\b|pip install|curl /);
   assert.match(deploy, /permissions:\n      contents: read\n      actions: read\n      pages: write\n      id-token: write/);
   assert.match(deploy, /environment:\n      name: github-pages/);
   assert.equal((workflow.match(/uses: actions\/deploy-pages@/g) || []).length, 1);
