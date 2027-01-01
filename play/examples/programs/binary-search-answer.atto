@@ -20,7 +20,7 @@ pub fnc main(): int {
   let low = 10;
   let high = 55;
   while low < high do
-    val middle = low + (high - low) / 2;
+    val middle = low + Integer.div_trunc(high - low, 2);
     if days_needed(middle) <= days do
       set high <- middle;
     else

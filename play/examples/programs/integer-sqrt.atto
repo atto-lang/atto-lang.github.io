@@ -5,7 +5,7 @@ fnc isqrt(int n): int {
   let low = 0;
   let high = n + 1;
   while high - low > 1 do
-    val middle = low + (high - low) / 2;
+    val middle = low + Integer.div_trunc(high - low, 2);
     if middle * middle <= n do
       set low <- middle;
     else

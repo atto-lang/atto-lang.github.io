@@ -31,7 +31,7 @@ end
 
 fnc power(int n): Matrix {
   if n eq 1 do return new Matrix(1, 1, 1, 0); fi
-  val half = power(n / 2);
+  val half = power(Integer.div_trunc(n, 2));
   val square = half.squared();
   if (n & 1) eq 0 do return square; fi
   return square.times(new Matrix(1, 1, 1, 0));
