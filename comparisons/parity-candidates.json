@@ -3,8 +3,8 @@
   "snapshot_date": "2026-12-31",
   "source": {
     "repository": "atto-lang/atto-lang.github.io",
-    "commit": "46c55d1d9851a9e21214a5dfabcbfc0f96a9082a",
-    "tree": "f0a66f0e727bb91299ba286ccfe6721d9a405613",
+    "commit": "c4ed5d79b25cd86ec73c88ecd03a8db3184e3775",
+    "tree": "05a775e2350833fd271b0c3ad97e75d2d8e75e2d",
     "profile_blob": "a949bfb9c41d63e391f7f8aa574c00e449741056"
   },
   "browser_compiler": {
@@ -496,7 +496,7 @@
     {
       "name": "checked-arithmetic-division",
       "path": "play/examples/preview/checked-arithmetic-division.atto",
-      "blob": "5f9121c228fbc7b38b159c9de808aa97add721e7",
+      "blob": "2ad617bcce0639c2aabff8a0f6c43745d6d6a8f0",
       "return": "42",
       "stdout": ""
     },
