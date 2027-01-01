@@ -32,17 +32,28 @@ test('live audit verifies exact checkout and has no write/deploy privileges',()=
   for(const forbidden of ['pages: write','id-token: write','actions/deploy-pages@','pull_request_target:','persist-credentials: true'])
     assert.ok(!workflow.includes(forbidden),'unsafe release audit privilege: '+forbidden);
   assert.match(workflow,/permissions:\n\s+contents: read/);
-  assert.ok(workflow.includes('EXPECTED_SOURCE_SHA: ${{ github.event_name == \'workflow_run\' && github.event.workflow_run.head_sha || github.sha }}'));
   assert.ok(workflow.includes('ATTO_PUBLIC_COMPILER_SHA256: ${{ vars.ATTO_PUBLIC_COMPILER_SHA256 }}'));
   assert.ok(workflow.includes('git rev-parse HEAD^{tree}'));
+});
+
+test('live audit compares the site with the last deploy, not with the commit that started the audit',()=>{
+  const audit=workflow.split('  live-http-audit:')[1];
+  const deployed='${{ steps.deployed.outputs.sha }}';
+  assert.match(audit,/id: deployed\n(?:.*\n){1,4}\s+run: node \.github\/scripts\/find-deployed-commit\.mjs/);
+  for(const use of ['ref: ','EXPECTED_SHA: ','EXPECTED_SOURCE_SHA: '])
+    assert.ok(audit.includes(use+deployed),use);
+  assert.ok(audit.indexOf('find-deployed-commit.mjs')<audit.indexOf('ref: '+deployed));
+  assert.ok(audit.includes('test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"'));
+  assert.ok(!workflow.includes('github.event.workflow_run.head_sha'));
 });
 
 test('both live observers wait for successful same-repository main deployment', async()=>{
   const observation=await readFile(new URL('../workflows/public-pages-observation.yml',import.meta.url),'utf8');
   for(const flow of [workflow,observation]){
     assert.doesNotMatch(flow,/^  push:/m);
-    for(const required of ['Build, test and deploy the public AttoLang site','types: [completed]', "github.event.workflow_run.event == 'push'", "github.event.workflow_run.event == 'workflow_dispatch'", "github.event.workflow_run.head_branch == 'main'", "github.event.workflow_run.conclusion == 'success'", 'github.event.workflow_run.head_repository.full_name == github.repository','github.event.workflow_run.head_sha'])
+    for(const required of ['Build, test and deploy the public AttoLang site','types: [completed]', "github.event.workflow_run.event == 'push'", "github.event.workflow_run.event == 'workflow_dispatch'", "github.event.workflow_run.head_branch == 'main'", "github.event.workflow_run.conclusion == 'success'", 'github.event.workflow_run.head_repository.full_name == github.repository'])
       assert.ok(flow.includes(required),required);
+    assert.ok(flow.includes(flow===observation?'github.event.workflow_run.head_sha':'steps.deployed.outputs.sha'));
     assert.doesNotMatch(flow,/pages: write|id-token: write|pull_request_target:/);
   }
 });
