@@ -9,8 +9,8 @@ const compiler = await createCompiler(await readFile(new URL('../public/atto_com
 const COUNTERS = `define serial actor Counter as
   let int total = 0;
   receive(ActorMail<int> mail): void {
-    self.total = self.total + mail.value;
-    stdio.println(self.total);
+    self.handle_state(critical-write |s| -> { s.total = s.total + mail.value; });
+    stdio.println(self.handle_state(critical-read |s| -> s.total));
     return;
   }
 end
@@ -143,8 +143,8 @@ test('persistent Node TenantVM preserves healthy sibling after actor panic and r
   define serial actor Healthy as
     let int total = 0;
     receive(ActorMail<int> mail): void {
-      self.total = self.total + mail.value;
-      stdio.println(self.total);
+      self.handle_state(critical-write |s| -> { s.total = s.total + mail.value; });
+      stdio.println(self.handle_state(critical-read |s| -> s.total));
       return;
     }
   end
