@@ -1,73 +1,47 @@
-// SYNTAX PREVIEW — canonical Result trap; not executable with the pinned browser compiler.
-// Canonical trap captures ordinary throw! as Result, never as Option.
-// For a Result<T, Error> operand, trap preserves Ok(T) and Err(Error) directly:
-// it does not produce Result<Result<T, Error>, Error> or Option<Result<T, Error>>.
-// For an Option<T> operand, trap produces Result<Option<T>, Error>; None remains data.
-// A caught throw! retains its original Error value, rather than dropping it.
-// raise!, panic!, cancellation, and fatal host/Wasm traps bypass trap.
-// The pinned executable "trap" demo is a historical Option-returning ABI, not this rule.
+// LANGUAGE PREVIEW — compiles and runs in this browser playground.
+// Runs on the pinned Rust/Wasm compiler; Java/LLVM parity is not claimed.
+// Load a retry limit from settings. Each setting can be missing or too large.
+//
+// trap! also turns a missing value into an Err, so one Result covers both:
+//   Some(value)   Ok(value)
+//   None          Err with the message "value is None"
 
-fnc checked_id(int id): Result<int, Error> {
-  if id < 0 do
-    return Err(Error("id must be nonnegative"));
+// A setting that is not in the file gives None.
+fnc setting(int key): Option<int> {
+  if key eq 1 do return Some(3); fi
+  if key eq 2 do return Some(900); fi
+  return None;
+}
+
+// Doubles the limit for slow networks, up to 1000.
+fnc doubled(int limit): int throws(Error) {
+  if limit > 500 do
+    throw! new Error("limit is too large");
   fi
-  return Ok(id);
+  return limit + limit;
 }
 
-fnc checked_or_throw(int id): Result<int, Error> throws(Error) {
-  if id eq 13 do
-    throw! Error("unexpected id");
-  fi
-  return checked_id(id);
+// Stops at the first failure and keeps its Error.
+fnc slow_network_limit(int key): Result<int, Error> {
+  val Result<int, Error> found = trap! setting(key);
+  val int limit = found?;
+  return trap! doubled(limit);
 }
 
-fnc count_or_throw(int count): int throws(Error) {
-  if count < 0 do
-    throw! Error("negative count");
-  fi
-  return count;
-}
-
-fnc optional_id(bool present): Option<int> {
-  if !present do
-    return None;
-  fi
-  return Some(8080);
-}
-
-// There is no outer Some/None layer and no nested Result to unwrap.
-fnc print_trapped(Result<int, Error> outcome): void {
-  match outcome over
-    on Ok(id) -> { stdio.println(id); }
-    on Err(error) -> { stdio.println("an Error was returned or caught"); }
-  end
-  return;
-}
-
-fnc print_optional(Result<Option<int>, Error> outcome): void {
-  match outcome over
-    on Ok(Some(id)) -> { stdio.println(id); }
-    on Ok(None) -> { stdio.println("not found"); }
-    on Err(error) -> { stdio.println("operation failed"); }
+fnc describe(string name, int key): void {
+  stdio.println(name);
+  match slow_network_limit(key) over
+    on Ok(limit) -> { stdio.println(limit); }
+    on Err(problem) -> { stdio.println(problem.message); }
   end
   return;
 }
 
 pub fnc main(): int {
-  val Result<int, Error> success = trap checked_id(5);
-  val Result<int, Error> invalid = trap checked_id(-1);
-  val Result<int, Error> thrown = trap checked_or_throw(13);
-  val Result<int, Error> plain = trap count_or_throw(7);
-  val Result<Option<int>, Error> absent = trap optional_id(false);
+  describe("upload", 1);     // 6
+  describe("download", 2);   // too large to double
+  describe("sync", 3);       // not set
 
-  print_trapped(success);  // Ok(5)
-  print_trapped(invalid);  // Err(Error("id must be nonnegative")): returned data.
-  print_trapped(thrown);   // Err(Error("unexpected id")): captured throw!.
-  print_trapped(plain);    // Ok(7): ordinary scalar is wrapped once.
-  print_optional(absent); // Ok(None): returned absence is not an exception.
-  return 7;
+  // A default replaces the failure when its reason does not matter.
+  return slow_network_limit(3).unwrap_or(4);
 }
-
-// With Result<int, String>, the compiler must first prove a lossless join of
-// String and thrown Error. Otherwise reject trap with E_TRAP_ERROR_JOIN,
-// without silently coercing String to Error or emitting a guest.

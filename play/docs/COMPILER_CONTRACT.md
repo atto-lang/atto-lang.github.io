@@ -26,12 +26,12 @@ compiler.
 
 The candidate compiler receipt identifies guest ABI `atto.browser.guest.v2` and
 compiler ABI 2. The SHA-pinned release is built from the merged `atto-lang/atto-source.rs`
-commit `b3c7e1e01efb25c144b6b7069a2d548505441ef6`
-(tree `9424e42473b33a83abce9712c20ca51d8fa22cf6`, Rust 1.85.1). It is built with `CARGO_PROFILE_RELEASE_OPT_LEVEL=z`
+commit `bc682c631d0523e5aa8354070c4b74e49c61db7e`
+(tree `25ac2c4c7fd467e362574987b70dcf6e766111c2`, Rust 1.85.1). It is built with `CARGO_PROFILE_RELEASE_OPT_LEVEL=z`
 and then made smaller with the optimizer pinned in `.github/wasm-opt`;
 [`BUILD_RECEIPT.md`](../BUILD_RECEIPT.md) has the full commands. Clean rebuilds on macOS and Linux reproduce
-**3,586,656 bytes** with SHA-256
-`ed47a3f91b6dfecb88b52484ba8ea200d9cbb5ec821a4f16bda3d4ca5474d635`.
+**3,731,782 bytes** with SHA-256
+`379a1940b0bf61f5aa069d3f9dec68495f8501f4e1d22df651f8d0eba8b4f894`.
 
 **Compiler byte budget.** atto-source.rs `main` no longer fits the former 1 MiB
 cap even when it is optimized for size, and each admitted language feature grows it. The
@@ -45,7 +45,7 @@ The artifact remains subject to independent SHA-256 approval and the protected
 Pages release; a
 GitHub PR, successful staging or merged source commit is not proof of deployment.
 
-**Executable language examples (75 of 156 language previews).** The pinned compiler
+**Executable language examples (76 of 156 language previews).** The pinned compiler
 compiles and the tenant Worker executes these programs. `example-backend-profile.json`
 is the only list: each entry marked `exec` has an exact stdout and return value, and
 `tests/pinned-preview-admission.test.mjs` runs every one. `state-containers` uses the
@@ -58,7 +58,7 @@ working. Compile and Execute work; Format and Check format remain disabled until
 pinned formatter can parse them. This is browser-executable subset support, **not** a
 claim of Java/LLVM/.NET or full-language parity.
 
-The other 81 previews are syntax only. The compiler rejects them with positioned
+The other 80 previews are syntax only. The compiler rejects them with positioned
 diagnostics and produces no artifact. `lambdas-advanced.atto` keeps the broad lambda
 design; the executable `lambdas.atto` covers only bounded, nonescaping direct calls.
 
@@ -91,13 +91,20 @@ A WebAssembly engine trap inside the compiler instance would leave its state und
 
 The `Account` program in `examples/preview/classes-deferred-final.atto` now compiles to a valid guest with the candidate SHA-pinned Rust/Wasm compiler. It is admitted only with an exact executable oracle: `main()` returns `42` and stdout is `Account{id=7, balance=100}\n125\n`. The protected PR gate executes that guest and compares both outputs; acceptance of the syntax alone is insufficient. This is **not** certification of general deferred-`final` single-assignment semantics, native parity, or independent public artifact approval. Keep the existing starter `examples/classes.atto` unchanged until separate semantic/negative tests and the normal compiler release gates are satisfied.
 
-## Canonical trap-to-Result migration (not yet published)
+## `trap!` gives a Result
 
-The normative [trap-to-Result contract](https://github.com/atto-lang/atto-spec/blob/main/language/trap-result-v1.md) supersedes the earlier `trap`-to-`Option` experiments. A normal `T` produces `Result<T, Error>`; an existing `Result<T,E>` remains one `Result<T,E'>` with checked error joining; `Option<T>` produces `Result<Option<T>, Error>`. Caught ordinary `throw Error` becomes `Err(Error)`, not `None`. `raise`, `panic`, cancellation, and fatal host conditions bypass `trap`.
+`trap! expr` and plain `trap expr` mean the same ([atto-spec chapter 07](https://github.com/atto-lang/atto-spec/blob/main/spec/07-errors-and-failure.md)). The operand runs once:
 
-**Picker presentation:** The historical executable `trap` preset is explicitly labeled **legacy Option**. The canonical `trap-result` preset is labeled **Result contract (preview only)** and demonstrates `Result<T,Error>` without an outer Option or nested Result, including an `Option<T>` success payload. Its `throw!` spelling also follows the staged exception-control syntax; it remains a source-only preview until the pinned toolchain can execute it. The page deliberately does not reinterpret legacy compiler bytes as Result semantics.
+| Operand | Result |
+| --- | --- |
+| a value, or `Some(value)` | `Ok(value)` |
+| `None` | `Err` with the message "value is None" |
+| a thrown `Error` | `Err` with that same `Error` |
+| an existing `Result<T, Error>` | unchanged |
 
-**Publication boundary:** The publicly pinned browser compiler currently executes the older Option-returning `examples/preview/trap.atto` source, backed by an executable oracle. That pinned behavior is historically accurate but **does not conform** to the new language contract. The separate `examples/preview/trap-result.atto` file is a **syntax-only proposal** and must not be marked executable until the compiler, runner, conformance suite, Wasm guest tests, and public release admission are approved together. Historical candidate receipts and published hashes are evidence of older behavior, never proof of the new Result contract. Do not alter pinned compiler bytes or silently run a compiler that lowers the obsolete contract.
+`raise`, `panic`, cancellation and fatal host conditions pass through. The browser compiler takes operands of type `int`, `bool`, `float`, `string` and `void`. It refuses `trap!` of a `Result<int, string>`, because no error type can hold both errors yet.
+
+The examples `examples/preview/trap.atto` and `examples/preview/trap-result.atto` run in the browser. Earlier compilers gave an `Option` for plain `trap`. Programs that still expect one get a type error.
 
 ## Language subset
 
@@ -417,8 +424,6 @@ The actor-pipeline dropdown sample illustrates two **proposed actor composition*
 Here `pipe` is a keyword for linking actors, while single `|` has the same actor-composition meaning in this context; neither is boolean OR or the function pipeline operator `|>`. Both examples spawn separate Parse → Validate → Sink chains: the symbolic `|` pipeline receives 41 and should print 42; the keyword `pipe` pipeline receives 42 and should print 43. These distinct values make the intended outputs individually identifiable but do not establish either compiler or runtime conformance. Order across the two *independent* pipelines is not specified. FIFO applies within each mailbox, not as a promise of global ordering. Send admission, backpressure, failure propagation, lifecycle and completion semantics must be verified on a runtime that actually implements actor pipelines. The pinned browser compiler currently implements only direct actor `spawn` and `send`, not `emit` forwarding or either actor-composition spelling; these samples remain non-executable previews. The cosmetic editor highlights `pipe`, but highlighting and source-only tests are not compiler conformance.
 
 ### Source-only language previews (additional examples)
-
-The **trap expression** preview demonstrates caller-side `trap checked_id(5)`, not the invalid `trap "message"` statement and not a required `trap fnc` declaration. A regular `fnc checked_id(...): Result<int, String>` returns a `Result` normally; `trap checked_id(...)` wraps **the whole expression** in `Option<Result<int, String>>`. Normal `Ok` and `Err` values yield `Some(Ok(...))` and `Some(Err(...))` respectively. The separate `trap checked_or_throw(13)` call demonstrates an ordinary `throw Error(...)` crossing a helper boundary and becoming the outer `None`; `raise`, `panic`, cancellation and fatal host failures bypass `trap`. No automatic flattening and no implicit `Err` → `None` conversion are permitted. An `unwrap()` panic on `Err` or `None` also bypasses `trap`.
 
 ### Bounded channel + task completion (preview-only)
 
