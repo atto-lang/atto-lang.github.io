@@ -36,7 +36,7 @@ The design vocabulary used by AttoLang includes:
 
 - `rt take`: transfer ownership into a new context.
 - `rt borrow`: grant temporary access under a borrow contract.
-- `rt share`: use an explicitly shared ownership form.
+- `share!`: use an explicitly shared ownership form.
 - `rt copy`: make a copy where the type and operation permit it.
 
 These operations need normative rules for aliasing, lifetime, mutability, failure, and interaction with asynchronous suspension. The spelling alone is not a proof of safety. A compiler must reject invalid uses and the runtime must enforce any remaining dynamic boundary checks.

@@ -27,8 +27,8 @@ are retained for backward compatibility during migration.
 
 ## Local development
 
-This archived copy no longer has its `package-lock.json`, so `npm ci` does not work
-here. The lockfile is still in the archived
+This archived copy no longer has its `package.json` or `package-lock.json`, so the npm
+commands below do not work here. Both files are still in the archived
 [original repository](https://github.com/ores-truffle-oreslang/ores-truffle-oreslang.github.io).
 
 Requires Node.js 22.20.0 or newer.
