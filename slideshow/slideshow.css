@@ -86,6 +86,7 @@ h1 {
   letter-spacing: -.04em;
   margin: .45em 0 .3em;
   max-width: 22ch;
+  overflow-wrap: break-word;
 }
 h1:focus { outline: none; }
 h1 .accent, .red { color: var(--red); }
