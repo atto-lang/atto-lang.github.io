@@ -5,18 +5,32 @@ This is a human-readable **candidate integration** receipt for `atto-lang/atto-l
 ## Pinned browser compiler artifact
 
 - Source repository: `atto-lang/atto-source.rs`
-- Source commit: `b66761aa5fa12b1b2fd11194641a936b194d1b4c`
-- Exact source tree: `48ae8d2b22184e41fb709955f6ce860524aa789d`
+- Source commit: `cf381f1cfbcc413597c4538d8c4aff789dca5a7a`
+- Exact source tree: `3c9f10047966f7caf07e678b15cf965b33da5b37`
 - Toolchain: `rustc 1.85.1 (4eb161250 2025-03-15)`
 - Target: `wasm32-unknown-unknown`
 - Compiler ABI: `2`; guest ABI: `atto.browser.guest.v2`; project ABI: `1`
 - Binary: `play/public/atto_compiler.wasm`
-- Binary size: `3173953` bytes
-- Binary SHA-256: `eefe7eb262cce5cbc855651e30ff475d84036dbee23b2afe11b104c62019940c`
+- Binary size: `3909933` bytes
+- Binary SHA-256: `8bbd20e31d49e33c887ae093e0693110881f56e113904996e4e27f161f5b8827`
 
 The browser verifies the published compiler bytes against `play/src/compiler-pin.js` and the structured receipt. A mismatch must fail closed, not fall back to a JavaScript language evaluator or a canned output.
 
 At runtime, **one disposable tenant Web Worker** hosts the tenant's actor execution boundary. Actor instances receive separate private `WebAssembly.Instance` objects, not a dedicated Web Worker per actor. These restrictions are part of the pinned guest-v2 host profile; they are not proof of hostile-tenant isolation across all native backends.
+
+The repository owner approved publishing this exact SHA-256 on 2026-12-31. Build it from the source commit with:
+
+```sh
+CARGO_PROFILE_RELEASE_OPT_LEVEL=z cargo +1.85.1 rustc --locked --offline --release --lib --target wasm32-unknown-unknown -- -C link-arg=--max-memory=67108864
+```
+
+The size setting matters: the default `opt-level=s` gives about 4.56 MB, over the 4 MiB release budget. Output and diagnostics were identical between the two settings for 1,931 `.atto` files. Two clean builds on macOS and one on Linux gave the same bytes. The [qualification run](https://github.com/gha-indie-worker-test/atto-ci-public/actions/runs/53059924188) built it on Linux and ran the Play catalog in Chromium.
+
+What changed for Play users:
+
+- 11 more language previews run, which makes 75 of 156.
+- An actor that reads or writes its state directly must be a `serial actor`. Other actors use `self.handle_state(...)`.
+- The condition and both branches of `? :` must be provably pure. Store the result of an impure call first.
 
 ## Previous project ABI v1 release qualification
 

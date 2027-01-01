@@ -21,14 +21,16 @@ const compilerModule = await WebAssembly.compile(candidate ?? await readFile(res
 const expectLocations = WebAssembly.Module.exports(compilerModule).some(e=>e.name==='project_error_file_v1' && e.kind==='function');
 const expectTransitive = expectProject && WebAssembly.Module.exports(compilerModule).some(e=>e.name==='compile_project_transitive_v1' && e.kind==='function');
 const expectPackage = WebAssembly.Module.exports(compilerModule).some(e=>e.name==='compile_project_package_v1' && e.kind==='function');
-const expectGroupedImports = process.env.ATTO_EXPECT_GROUPED_IMPORTS === '1';
+// The public pin must support all of these. A candidate opts in by variable.
+const requires = name => !candidate || process.env[name] === '1';
+const expectGroupedImports = requires('ATTO_EXPECT_GROUPED_IMPORTS');
 if (expectGroupedImports) assert.ok(expectPackage, 'grouped local imports require the package compiler');
-const expectBrowserConstructs = process.env.ATTO_EXPECT_BROWSER_CONSTRUCTS === '1';
+const expectBrowserConstructs = requires('ATTO_EXPECT_BROWSER_CONSTRUCTS');
 // A compiler that links module, namespace, fnc and class imports in one
-// package program (atto-source.rs #1923). Older pins must keep the button off.
-const expectAllImportKinds = process.env.ATTO_EXPECT_ALL_IMPORT_KINDS === '1';
-if (expectAllImportKinds) assert.ok(candidate && expectPackage, 'all import kinds qualification requires the package candidate');
-if (expectBrowserConstructs) assert.ok(candidate && expectPackage, 'language construct qualification requires the package candidate');
+// package program (atto-source.rs #1923). Older candidates must keep the button off.
+const expectAllImportKinds = requires('ATTO_EXPECT_ALL_IMPORT_KINDS');
+if (expectAllImportKinds) assert.ok(expectPackage, 'all import kinds require the package compiler');
+if (expectBrowserConstructs) assert.ok(expectPackage, 'new language constructs require the package compiler');
 // Candidate-only qualification does not change admission on the public pin.
 const galleryCases = process.env.ATTO_EXPECT_COLLECTION_GALLERY === '1' ? [
   ['immutable-vector-const', 9],
@@ -276,25 +278,14 @@ try {
         expectedOutput['preview/' + name] = stdout;
       }
     }
-    // Only the deployed digest has the old package-selector limitation.
-    const digest = candidate ? createHash('sha256').update(candidate).digest('hex') : receipt.compiler_sha256;
-    const denied = new Set(digest === 'eefe7eb262cce5cbc855651e30ff475d84036dbee23b2afe11b104c62019940c'
-      ? ['preview/use-using-with', 'preview/with-scoped-deadlines'] : []);
     let executions = 0;
     for (const [name, expected] of Object.entries(labs)) {
       const source = await readFile(resolve(root, 'examples', name + '.atto'), 'utf8');
-      // Keep the exact source for Play, including the two inputs whose package
-      // selectors only the deployed project compiler must reject.
       playCases.push({name, source, expected, stdout: expectedOutput[name] ?? ''});
       await editSource('file-0', source);
       assert.equal(await js("document.querySelector('#project-output').textContent"), '', name);
       await js("document.querySelector('#run-project').click()");
       await until("['success','error'].includes(document.querySelector('#project-status').dataset.state)", name);
-      if (denied.has(name)) {
-        assert.equal(await js("document.querySelector('#project-status').dataset.state"), 'error', name);
-        assert.match(await js("document.querySelector('#project-output').textContent"), /^E_UNSUPPORTED: explicit package selector/, name);
-        continue;
-      }
       executions++;
       assert.equal(await js("document.querySelector('#project-output').textContent"), (expectedOutput[name] ?? '') + 'main() → ' + expected, name);
       if (name === 'patterns/abstract-factory') {
@@ -309,8 +300,8 @@ try {
     }
     await editSource('file-0', starter);
     assert.equal(playCases.length, Object.keys(labs).length);
-    assert.equal(executions, playCases.length - denied.size);
-    console.log('PASS: Create executed ' + executions + ' Play examples and checked ' + denied.size + ' expected diagnostics');
+    assert.equal(executions, playCases.length);
+    console.log('PASS: Create executed ' + executions + ' Play examples');
     assert.equal(await js(`(() => {
       const files = [...document.querySelectorAll('[data-project-file]')];
       for (const file of files) {

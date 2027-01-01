@@ -13,7 +13,7 @@ compiler and executes generated guest Wasm where applicable.
 
 - `public/atto_compiler.receipt.json` is the only authoritative identity for
   the shipped browser compiler. At this audit it names Rust source HEAD
-  `b66761aa5fa12b1b2fd11194641a936b194d1b4c`, compiler ABI 2, and guest
+  `cf381f1cfbcc413597c4538d8c4aff789dca5a7a`, compiler ABI 2, and guest
   ABI `atto.browser.guest.v2`. Tests re-read the receipt; this prose is
   historical, **not** a live source pin.
 - The page compiles in a compiler Web Worker. A separate **tenant** Web Worker
@@ -35,18 +35,19 @@ compiler and executes generated guest Wasm where applicable.
 | Executable browser-v2 compatibility | actors, enums | Runtime uses v2 actor ABI; enum spelling tracks an LLVM design form not established in Java |
 | Expected guest panic | overflow | Checked signed-i64 overflow, never a silent wrap |
 | Expected compilation rejection | error | Immutable `val` reassignment must produce a diagnostic **and no guest artifact** |
-| Executable language examples (**Language showcase** menu) | 64 of 156 `examples/preview/*.atto` source files (`expect: "exec"`) | Pinned compiler and guest execution with exact stdout and return oracles under `pinned-preview-admission.test.mjs`. Format stays disabled. |
-| **Unqualified previews** | The other 92 `examples/preview/*.atto` files | Admission requires positioned diagnostics and no artifact, or a deliberate executable profile promotion backed by exact guest oracles; Format stays disabled |
+| Executable language examples (**Language showcase** menu) | 75 of 156 `examples/preview/*.atto` source files (`expect: "exec"`) | Pinned compiler and guest execution with exact stdout and return oracles under `pinned-preview-admission.test.mjs`. Format stays disabled. |
+| **Unqualified previews** | The other 81 `examples/preview/*.atto` files | Admission requires positioned diagnostics and no artifact, or a deliberate executable profile promotion backed by exact guest oracles; Format stays disabled |
 
 Conditional-return is an executable candidate under the unchanged browser compiler pin. Hosted CI on bd1011ffe33efbfe71dcf9ddb32805e799e5627c executed the scalar and complete gallery oracles; the updated catalog requires full release qualification. Other compiler parity is not claimed.
 
-The six focused type previews (`Dyn<T>`, `Box<T>`, `Arc<T>`, proposed
+The five focused type previews (`Box<T>`, `Arc<T>`, proposed
 `Sends<T>`, `Atomic<T>`, and `Weak<T>`/`Pin<T>`) are **syntax-only**, with
 explicit invalid examples. Their constructors, dynamic-dispatch representation,
 sender-capability projections, refcount lifecycle and cross-tenant admission
 have **no verified public browser/compiler contract**. In particular,
 `Sends<T>` is a design candidate distinct from `Send`/`Sendable` bounds,
-`Serializable`, and an actor declaration's `sends` clause. All six remain in the syntax picker.
+`Serializable`, and an actor declaration's `sends` clause. All five remain in the syntax picker. Owned
+`Dyn<T>` runs in Play with one implementing class per interface.
 
 Three of the eight ownership tutorials run in Play. They cover suspension
 boundaries, freezing a scalar and cloning a flat object. The five remaining

@@ -75,7 +75,7 @@ test('every published language preview reaches the pinned compiler and never fab
   // print the exact stdout and return the exact value. Every other preview
   // must still be rejected with a positioned diagnostic and no artifact.
   const oracle = new Map(profile.preview.filter(x => x.expect === 'exec').map(x => [x.name, x]));
-  assert.equal(oracle.size, 64, 'executable preview count changed: update the oracle deliberately');
+  assert.equal(oracle.size, 75, 'executable preview count changed: update the oracle deliberately');
   for (const name of previewNames) {
     await t.test(name, async () => {
       const path = 'examples/preview/' + name + '.atto';
@@ -215,8 +215,8 @@ test('opt-z bitwise browser compiler produces guest 188 and fails closed on inva
     readFile(new URL('public/atto_compiler.wasm', root)),
     read('public/atto_compiler.receipt.json').then(JSON.parse)
   ]);
-  assert.equal(receipt.source_tree, '48ae8d2b22184e41fb709955f6ce860524aa789d');
-  assert.equal(receipt.compiler_sha256, 'eefe7eb262cce5cbc855651e30ff475d84036dbee23b2afe11b104c62019940c');
+  assert.equal(receipt.source_tree, '3c9f10047966f7caf07e678b15cf965b33da5b37');
+  assert.equal(receipt.compiler_sha256, '8bbd20e31d49e33c887ae093e0693110881f56e113904996e4e27f161f5b8827');
   assert.ok(wasm.byteLength <= MAX_COMPILER_BYTES, 'pinned public compiler release size limit');
   assert.match(source, /0b101100/);
   assert.match(source, />>>/);

@@ -27,7 +27,7 @@ const required = {
 };
 
 // Each executable example has an exact guest oracle in the browser profile.
-const executable = new Set(['susp-shorthand', 'timers-sleep', 'caret-return', 'typeof-operator', 'typed-actor-messaging']);
+const executable = new Set(['susp-shorthand', 'timers-sleep', 'caret-return', 'typeof-operator', 'typed-actor-messaging', 'optional-omittable', 'generic-defaults']);
 
 test('expanded language previews are explicitly unverified and contain documented negative cases', async () => {
   for (const [name, tokens] of Object.entries(required)) {

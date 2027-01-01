@@ -1,10 +1,11 @@
-// SYNTAX PREVIEW — NOT browser-lowered by the currently pinned compiler.
-// Proposed owned Dyn<T> candidate: one verified local implementing class only.
+// LANGUAGE PREVIEW — compiles and runs in this browser playground.
+// Runs on the pinned Rust/Wasm compiler; Java/LLVM parity is not claimed.
+// Proposed owned Dyn<T>: this compiler allows one local implementing class.
 // Multi-implementation dynamic dispatch still requires an approved runtime ABI.
 // Dyn<T> is a proposed type-erased, interface-constrained value; it is NOT Any,
 // reflection, an unchecked cast, or permission to bypass a TenantVM boundary.
 // General dynamic dispatch requires validated method tables and provenance;
-// the first compiler candidate uses restricted monomorphic devirtualization.
+// with one implementing class, this compiler calls its method directly.
 // Erasure does not confer Sendable or Serializable.
 //
 // Checked `as Dyn<I>` erases a live owner after `take!`; it is never a

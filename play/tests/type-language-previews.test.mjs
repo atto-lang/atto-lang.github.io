@@ -4,16 +4,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
-const names = ["dyn-interfaces","box-ownership","arc-sharing","sends-capabilities","atomic-ordering","weak-pin-lifetimes"];
+const names = ["box-ownership","arc-sharing","sends-capabilities","atomic-ordering","weak-pin-lifetimes"];
 const tokens = {
-  "dyn-interfaces": [
-    "Dyn<Printable>",
-    "take! concrete",
-    "interface Printable",
-    "INVALID: concrete.describe()",
-    "not arbitrary access",
-    "TenantVM"
-  ],
   "box-ownership": [
     "Box<int>",
     "borrow! owner",
@@ -79,7 +71,7 @@ test('focused type previews are wired into the diagnostic-only catalog and prote
   }
 });
 
-test('Dyn/Box/Arc/Sends/Atomic/Weak/Pin previews retain safety constraints', async () => {
+test('Box/Arc/Sends/Atomic/Weak/Pin previews retain safety constraints', async () => {
   for (const name of names) {
     const source = await read('examples/preview/' + name + '.atto');
     assert.match(source, /^\/\/ SYNTAX PREVIEW — NOT browser-lowered/);

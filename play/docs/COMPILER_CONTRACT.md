@@ -26,57 +26,40 @@ compiler.
 
 The candidate compiler receipt identifies guest ABI `atto.browser.guest.v2` and
 compiler ABI 2. The SHA-pinned release is built from the merged `atto-lang/atto-source.rs`
-commit `619d450ab10077a85c9123cfb0b3564e2a967603` (merge of PR #861)
-(tree `866ed96a8ff57c9651508360cea7bc1c3efd6692`, Rust 1.85.1). It includes the `atto.task.v1` susp/await/task lowering
-from PR #842 (docs/TASK_ABI_V1.md in that repository), bounded local `Pointer<int>` from PR #419,
-and statement-leading `^ value;` return from PR #861 (atto-spec #151).
-It is built with `CARGO_PROFILE_RELEASE_OPT_LEVEL=z` and the CI recipe
-`cargo rustc --release --lib --target wasm32-unknown-unknown --crate-type cdylib -- -C link-arg=--max-memory=67108864`;
-two independent clean rebuilds reproduce **2,078,928 bytes** with SHA-256
-`8511ffb428c21a21b63fec0f091d449b9c4880180e23a7b2978318a5610fc887`.
+commit `cf381f1cfbcc413597c4538d8c4aff789dca5a7a`
+(tree `3c9f10047966f7caf07e678b15cf965b33da5b37`, Rust 1.85.1). It is built with `CARGO_PROFILE_RELEASE_OPT_LEVEL=z`;
+[`BUILD_RECEIPT.md`](../BUILD_RECEIPT.md) has the full command. Clean rebuilds on macOS and Linux reproduce
+**3,909,933 bytes** with SHA-256
+`8bbd20e31d49e33c887ae093e0693110881f56e113904996e4e27f161f5b8827`.
 
 **Compiler byte budget.** atto-source.rs `main` no longer fits the former 1 MiB
 cap even at `opt-level = z`, and each admitted language feature grows it. The
 release scripts therefore give `public/atto_compiler.wasm` its own bounded
 budget of **4 MiB** (`MAX_COMPILER_BYTES` in `.github/scripts/package-playground.mjs`);
 every other release asset keeps the 1 MiB cap. As served by GitHub Pages this
-artifact is about 0.35 MiB gzip. The browser still refuses any compiler whose
+artifact is about 1.1 MiB gzip. The browser still refuses any compiler whose
 bytes do not match `src/compiler-pin.js`.
 
 The artifact remains subject to independent SHA-256 approval and the protected
 Pages release; a
 GitHub PR, successful staging or merged source commit is not proof of deployment.
 
-**Executable language examples (25 of 62 language previews).** The pinned compiler compiles
-and the tenant Worker executes these examples, each with an exact stdout and
-return oracle in `example-backend-profile.json` that
-`tests/pinned-preview-admission.test.mjs` executes: bitwise, boolean-operators,
-borrow-checking, callable-body-styles, classes-deferred-final, closures-functors, data-shapes,
-defer-recover, diamond-inheritance, fib-match, function-pipeline, generators, guard,
-lambdas, lexical-scope-pure, match-types-is, match-values, modules, result-option,
-result-option-end, routine, state-containers, traits-interfaces, trap and
-visibility-modifiers. The oracle equals atto-source.rs's independent
-`tests/playground-preview-audit.mjs` oracle for the original independently audited subset. `state-containers`
-uses the Worker-local state lease ABI v1 (`src/state-runtime.js`, granted to
-the tenant's main instance only, never to actor instances).
+**Executable language examples (75 of 156 language previews).** The pinned compiler
+compiles and the tenant Worker executes these programs. `example-backend-profile.json`
+is the only list: each entry marked `exec` has an exact stdout and return value, and
+`tests/pinned-preview-admission.test.mjs` runs every one. `state-containers` uses the
+Worker-local state lease ABI v1 (`src/state-runtime.js`, granted to the tenant's main
+instance only, never to actor instances).
 
-These 25 verified programs are now presented under the regular **Examples** picker
-section, not under a preview-only section. Their checked-in source files keep
-`examples/preview/` paths to preserve the exact compiler/source oracle and
-release allowlist during this UI graduation. Compile and Execute work; Format
-and Check format remain disabled until the pinned formatter can parse them.
-This is browser-executable subset support, **not** a claim of Java/LLVM/.NET
-or full-language parity. The other 37 remain explicitly syntax-only previews. The broad
-`lambdas` design source is retained as `lambdas-advanced.atto`; the executable
-`lambdas.atto` covers only bounded nonescaping direct-call lambdas.
-Higher-order arguments, returned closures and wildcard lambdas still reject.
+The picker shows them under **Language showcase — executable in browser**. Their source
+files stay in `examples/preview/` so the source pins and the release allowlist keep
+working. Compile and Execute work; Format and Check format remain disabled until the
+pinned formatter can parse them. This is browser-executable subset support, **not** a
+claim of Java/LLVM/.NET or full-language parity.
 
-The remaining 37 previews (suspends/task/await, channels, actor state and
-pipelines, supervisors, effects, general lambdas, ownership
-containers, namespaces/imports, rx, NIO, mutexes, use/using/with) are still
-rejected with positioned diagnostics and no artifact. As of 2026-11-16 the
-Java reference executes 7 of the 42 previews as written and the LLVM backend
-admits none, so these remaining previews have no backend to match yet.
+The other 81 previews are syntax only. The compiler rejects them with positioned
+diagnostics and produces no artifact. `lambdas-advanced.atto` keeps the broad lambda
+design; the executable `lambdas.atto` covers only bounded, nonescaping direct calls.
 
 This pin does not support general actor-to-actor source messages or resumable
 suspensions. A future v3 compiler/runner upgrade must be tested

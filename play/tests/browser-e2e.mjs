@@ -1471,7 +1471,7 @@ try {
   assert.match(s.output,/^main sent 5 messages\n1\n3\n6\n10\n15\nmain\(\) → 0/);
   assert.match(s.output,/1 actor in one tenant worker/);
   ok('define actor: mail is delivered FIFO to actor state inside its tenant worker');
-  const counter='define actor Counter as\n  let int total = 0;\n  receive(ActorMail<int> mail): void {\n    self.total = self.total + mail.value;\n    stdio.println(mail.sequence * 1000 + self.total);\n    return;\n  }\nend\n';
+  const counter='define serial actor Counter as\n  let int total = 0;\n  receive(ActorMail<int> mail): void {\n    self.total = self.total + mail.value;\n    stdio.println(mail.sequence * 1000 + self.total);\n    return;\n  }\nend\n';
   await source(counter+'pub fnc main(): int {\n  val a = spawn Counter();\n  val b = spawn Counter();\n  a.send(1);\n  b.send(10);\n  a.send(2);\n  b.send(20);\n  return 3;\n}');
   s=await run('success','main() → 3');
   {
@@ -1700,24 +1700,19 @@ try {
   }, 'collection preview query cannot autorun');
   ok('collection preview deep link fails closed without guest Wasm or executable output');
 
-  // Harden the whole immutable collection group against query-controlled
-  // capability escalation: source previews are selectable by hand but a
-  // ?example=...&run=1 URL must NEVER compile/execute them automatically.
-  for (const slug of [
-    'immutable-vector-const', 'immutable-vector-updates',
-    'immutable-vector-rebinding', 'immutable-list',
-    'immutable-map-set', 'immutable-collection-pipelines'
-  ]) {
-    await navigate(base + '?example=preview%2F' + slug + '&run=1');
-    await poll(async () => {
+  for (const name of ['immutable-vector-const', 'immutable-vector-updates', 'immutable-vector-rebinding',
+    'immutable-list', 'immutable-map-set', 'immutable-collection-pipelines', 'dyn-interfaces',
+    'ifnot-unless-guard', 'result-explicit-capture', 'optional-omittable', 'generic-defaults']) {
+    const fixture = previewOracle.get(name);
+    await navigate(base + '?example=preview/' + name + '&run=1');
+    const completed = await poll(async () => {
       const state = await view();
-      const selected = await js("document.querySelector('#example')?.value");
-      return selected === 'hello' && state?.kind === 'neutral'
-        && state.bytes === '—' && state.downloadDisabled
-        && !state.output?.includes('main() →') ? state : null;
-    }, 'immutable preview ' + slug + ' must never autorun');
+      return state?.kind === 'success' && !state.runDisabled ? state : null;
+    }, name + ' compiled browser guest');
+    assert.equal(await js("document.querySelector('#example').value"), 'preview/' + name);
+    assert.ok(completed.output.startsWith(fixture.stdout + 'main() → ' + fixture.return + '\n'), name);
   }
-  ok('all six immutable collection previews cannot be elevated to executable deep links');
+  ok('collection, Dyn, conditional, Option and generic examples run from a link with exact output');
 
   await navigate(base + '?example=preview/actor-pipeline&run=1');
   await poll(async () => {

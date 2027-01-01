@@ -1,9 +1,8 @@
-// Source and publication gates for immutable collection syntax previews.
-// This DOES NOT certify guest execution; pinned-preview-admission.test.mjs
-// independently requires real compiler rejection (no guest artifact).
+// Source, publication and execution checks for the immutable collection examples.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { checkInvalidLines, checkRuns, pinned } from './promoted-preview-checks.mjs';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 const names = [
@@ -55,10 +54,9 @@ const expected = {
   ],
 };
 
-test('six immutable-collection examples teach exact proposed const, ownership and functional semantics', async t => {
+test('six immutable-collection examples teach exact const, ownership and functional semantics', async t => {
   for (const name of names) await t.test(name, async () => {
     const source = await read('examples/preview/' + name + '.atto');
-    assert.match(source, /^\/\/ SYNTAX PREVIEW — NOT browser-lowered by the pinned public compiler\./);
     assert.match(source, /pub fnc main\(\): int \{/);
     assert.ok(source.includes('// INVALID:'), name + ': requires explicit negative examples');
     assert.ok(new TextEncoder().encode(source).length < 4096, name + ': keep editor share-size budget');
@@ -90,10 +88,8 @@ test('immutable examples appear exactly once in guarded picker, profile, and rel
     assert.equal(inventory.filter(x => x === name).length, 1, name + ' catalog');
     assert.equal(release.split("'examples/preview/" + name + ".atto'").length - 1, 1,
       name + ' release allowlist');
-    assert.deepEqual(profile.preview.filter(x => x.name === name),
-      [{ name, expect: 'preview-only' }], name + ' pinned compiler boundary');
-    assert.ok(!runnable.includes(id), name + ' must never be autorun');
-    assert.ok(ledger.includes(name), name + ' missing explicit unsupported ledger');
+    assert.equal(profile.preview.filter(x => x.name === name).length, 1, name + ' profile');
+    assert.ok(runnable.includes(id), name + ' runs from a link');
   }
   const total = profile.preview.length;
   const executable = profile.preview.filter(x => x.expect === 'exec').map(x => 'preview/' + x.name);
@@ -112,33 +108,11 @@ test('private source tests are denied by audited public publication surface', as
 });
 
 
-test('all six immutable syntax previews fail closed against the EXACT published compiler and allow recovery', async t => {
-  const { createCompiler } = await import('../src/compiler.js');
-  const wasm = await readFile(new URL('../public/atto_compiler.wasm', import.meta.url));
-  const receipt = JSON.parse(await read('public/atto_compiler.receipt.json'));
-  const { createHash } = await import('node:crypto');
-  assert.equal(wasm.byteLength, receipt.compiler_bytes, 'public compiler bytes drifted');
-  assert.equal(createHash('sha256').update(wasm).digest('hex'), receipt.compiler_sha256,
-    'never validate previews against an unreviewed candidate compiler');
-  const compiler = await createCompiler(wasm);
-  const recovery = 'pub fnc main(): int { return 42; }';
-  const knownGood = compiler.compile(recovery);
-  assert.equal(knownGood.ok, true, 'baseline guest must compile');
-  assert.ok(WebAssembly.validate(knownGood.wasm));
+test('all six immutable collection examples run, and refuse their documented invalid lines', async t => {
+  const invalid = { 'immutable-vector-const': 4, 'immutable-vector-updates': 3, 'immutable-vector-rebinding': 4,
+    'immutable-list': 3, 'immutable-map-set': 2, 'immutable-collection-pipelines': 1 };
   for (const name of names) await t.test(name, async () => {
-    const source = await read('examples/preview/' + name + '.atto');
-    const invalid = compiler.compile(source);
-    assert.equal(invalid.ok, false,
-      name + ' unexpectedly became runnable: require a separately reviewed oracle and release');
-    assert.equal(Object.hasOwn(invalid, 'wasm'), false,
-      name + ' emitted a guest despite the syntax-only contract');
-    assert.match(invalid.diagnostics?.[0]?.message ?? '', /^E_[A-Z0-9_]+:/,
-      name + ' must provide a compiler diagnostic, not simulated success');
-    assert.ok(invalid.diagnostics[0].line >= 1 && invalid.diagnostics[0].column >= 1,
-      name + ': diagnostic must identify a source position');
-    const recovered = compiler.compile(recovery);
-    assert.equal(recovered.ok, true, name + ' corrupted the next compile');
-    assert.deepEqual(recovered.wasm, knownGood.wasm,
-      name + ' changed the bytes of a subsequent valid guest');
+    checkInvalidLines(name, await checkRuns(name), invalid[name]);
+    assert.ok(pinned.compile('pub fnc main(): int { return 42; }').ok, 'the compiler still works after refusals');
   });
 });

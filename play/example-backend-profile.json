@@ -314,7 +314,9 @@
     },
     {
       "name": "dyn-interfaces",
-      "expect": "preview-only"
+      "expect": "exec",
+      "return": "0",
+      "stdout": "hello\n"
     },
     {
       "name": "box-ownership",
@@ -402,7 +404,9 @@
     },
     {
       "name": "ifnot-unless-guard",
-      "expect": "preview-only"
+      "expect": "exec",
+      "return": "42",
+      "stdout": ""
     },
     {
       "name": "lambdas",
@@ -506,7 +510,9 @@
     },
     {
       "name": "result-explicit-capture",
-      "expect": "preview-only"
+      "expect": "exec",
+      "return": "42",
+      "stdout": "bad\n"
     },
     {
       "name": "result-patterns-typed",
@@ -536,7 +542,9 @@
     },
     {
       "name": "optional-omittable",
-      "expect": "preview-only"
+      "expect": "exec",
+      "return": "0",
+      "stdout": "Hello, guest\nHello, stranger\nHello, Atto\n"
     },
     {
       "name": "susp-shorthand",
@@ -556,7 +564,9 @@
     },
     {
       "name": "generic-defaults",
-      "expect": "preview-only"
+      "expect": "exec",
+      "return": "42",
+      "stdout": ""
     },
     {
       "name": "collection-factories",
@@ -666,27 +676,39 @@
     },
     {
       "name": "immutable-vector-const",
-      "expect": "preview-only"
+      "expect": "exec",
+      "return": "9",
+      "stdout": ""
     },
     {
       "name": "immutable-vector-updates",
-      "expect": "preview-only"
+      "expect": "exec",
+      "return": "139",
+      "stdout": ""
     },
     {
       "name": "immutable-vector-rebinding",
-      "expect": "preview-only"
+      "expect": "exec",
+      "return": "10",
+      "stdout": ""
     },
     {
       "name": "immutable-list",
-      "expect": "preview-only"
+      "expect": "exec",
+      "return": "3",
+      "stdout": ""
     },
     {
       "name": "immutable-map-set",
-      "expect": "preview-only"
+      "expect": "exec",
+      "return": "60",
+      "stdout": ""
     },
     {
       "name": "immutable-collection-pipelines",
-      "expect": "preview-only"
+      "expect": "exec",
+      "return": "14",
+      "stdout": ""
     },
     {
       "name": "struct-record-pair-entry",
