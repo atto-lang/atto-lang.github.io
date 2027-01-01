@@ -67,11 +67,8 @@ test('every internal link points at a published file and an existing section', a
   assert.deepEqual([...dead], []);
 });
 
-// Bug: at 375px wide /contributing/ lays out 439px wide, so phones scroll sideways.
-const OVERFLOWS = new Set(['/contributing/']);
 for (const path of PAGES) {
-  test('fits a 375px phone without sideways scrolling: ' + path,
-    { todo: OVERFLOWS.has(path) && 'known layout bug: page is wider than the screen' }, async t => {
+  test('fits a 375px phone without sideways scrolling: ' + path, async t => {
       const browser = await launch(ENGINES[0]);
       t.after(() => browser.close());
       const page = await browser.newPage({ viewport: { width: 375, height: 800 } });
