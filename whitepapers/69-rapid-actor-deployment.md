@@ -77,6 +77,8 @@ $ atto deploy canary --cohort Worker --source crew.atto --compiler atto-llvm \
 
 These compilers write no manifest of the state layout. The process compares the state and message types itself when the version is staged, and refuses what does not fit. A failed receive, start or migration counts against the canary.
 
+`atto deploy changed --from old.atto --source new.atto` names the actor types that differ between two versions of such a program (atto-deploy.rs #30). It compiles both with `atto-llvm`, also for Cranelift programs, and compares everything that the code of each type can reach, so a change in a shared function names every type that uses it. In doubt it reports a type as changed: an edit that makes `main` larger usually names all of them. It compares two source files and does not check what a process runs.
+
 The process can also run the rollout itself. `atto deploy canary --steps 1,10,50,100 --samples 500 --step-timeout 120` raises the share step by step. Each step needs 500 good messages in time. A failed message, an actor that the host's health check rejects, or a step that runs out of time rolls the version back. The canary continues if the operator's command stops.
 
 One command can change several processes (atto-deploy.rs #12). It first checks that all of them answer and run the same versions, then changes them one at a time and stops at the first failure. Running it again finishes the rest. A rollback goes to all of them at once and does not wait for one that hangs.
@@ -103,7 +105,7 @@ Two limits remain. Only staging needs a key, so anyone who can reach the control
 
 Not implemented yet:
 
-- The command form in Section 1, which works out which actors a change affects. Today the operator names the actor type and its source file or image.
+- The command form in Section 1. `atto deploy changed` names the affected actors for LLVM and Cranelift programs, but the operator still deploys each type by name and chooses the order.
 - Receipts that survive a restart. Actor state survives only for saved actors.
 - `--source` for Java and .NET programs.
 - Java Native Image for actors. Tenants can be deployed to in Graal isolates (graal #77).
