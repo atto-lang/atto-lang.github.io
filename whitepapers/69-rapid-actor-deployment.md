@@ -36,7 +36,7 @@ What runs today, in a single process:
 |---|---|---|
 | LLVM (native) | Per-type ABI descriptor; code route switched at the next turn; leases on old code; canary cohorts; supervisor restart onto the routed version; derived state migration with a byte budget; automatic canary controller; operation receipts; image loading only when its SHA-256 matches the expected digest; `on_start` once per incarnation (restart runs it again, upgrade and rollback do not) | llvm #2145, #2146, #2254, #2492, #2514, #2660, #2664, #2671 |
 | Java | Code route for compiled source actors with derived migration; canary cohorts over real `.atto` guests; automatic canary controller; operation receipts | java #3934, #3947, #4078, #4083 |
-| .NET | Code route over adopt/migrate; canary cohorts; hot upgrade between `.atto` actor versions linked ahead of time; automatic canary controller; operation receipts | net #1263, #1265, #1273, #1276, #1350, #1351 |
+| .NET | Code route over adopt/migrate; canary cohorts; hot upgrade between `.atto` actor versions linked ahead of time; automatic canary controller; operation receipts; image loading by SHA-256 without a JIT; live upgrade of a single general actor with declared state migration, on the JIT runtime only | net #1263, #1265, #1273, #1276, #1350, #1351, #1369, #1383 |
 | LLVM and Cranelift, programs with general actors | One shared native runtime, so a program of either compiler can load images built by the other. Live upgrade and rollback of a single actor; rollout by share of one actor type; declared state migration; automatic canary; `atto deploy` with one cohort per actor type | llvm #2678, #2680, #2735, #2741, #2751; cranelift #1216, #1224, #1245 |
 | Rust | Compile-time upgrade check only (rs #2453). No live upgrade | — |
 
@@ -88,7 +88,7 @@ Not implemented yet:
 - Receipts and actor state that survive a restart. Only the promoted code does.
 - The control socket on Java and .NET.
 - Java Native Image.
-- Compiled .NET actors that crash or restart mid-rollout.
+- A test of compiled .NET actors that crash or restart during a rollout.
 - Certification of any backend against the UPGRADE-01..06 conformance cases.
 
 ## 1. What `atto deploy` does
@@ -250,7 +250,7 @@ Each Atto backend uses a different loading mechanism, and not all of them can su
 |---|---|---|
 | Java (JVM) | One class loader per artifact | Unloading depends on the loader becoming unreachable |
 | .NET (JIT) | One collectible `AssemblyLoadContext` per artifact | Unloading is cooperative and easily blocked |
-| .NET NativeAOT | Switch between actor versions linked into the binary ahead of time (net #1276, tested in #1354) | Cannot load new code, so a version not in the binary needs an ordinary release |
+| .NET NativeAOT | A native library built from the actor's source, loaded only when its SHA-256 matches (net #1369), or a switch between versions linked into the binary (net #1276, tested in #1354) | Linux and macOS only, and not for general actors, whose images need the JIT (net #1383). No operator command loads an image yet. The garbage collector unloads it once nothing refers to it |
 | LLVM (native) | `dlopen` of a position-independent artifact with private symbols, only after its SHA-256 matches the expected digest (llvm #2664) | Unsafe to `dlclose` while a lease or frame references its code; retained by default |
 | Wasm | New module instance with explicit imports | Easiest isolation; memory is per instance, so state crossing instances is copied |
 | Static embedded / hard real-time | Not supported | No dynamic code loading; ship prelinked alternatives or reflash |
