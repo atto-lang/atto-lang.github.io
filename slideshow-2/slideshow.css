@@ -52,7 +52,8 @@ header::after {
 }
 header span { color: var(--muted); font-size: .75rem; letter-spacing: .18em; }
 header a { display: flex; align-items: center; gap: .5rem; text-decoration: none; color: var(--text); font-weight: 600; }
-header a:last-child { color: var(--blue); font-weight: 500; }
+header a:last-child, .decks a { color: var(--blue); font-weight: 500; }
+.decks { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .25rem 1rem; }
 footer { border-top: 1px solid var(--line); flex-wrap: wrap; }
 a { color: var(--blue); }
 a:hover { color: var(--blue-2); }
