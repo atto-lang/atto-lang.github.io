@@ -24,7 +24,7 @@ OWNER APPROVAL PENDING for this exact SHA-256. Build it from the source commit w
 CARGO_PROFILE_RELEASE_OPT_LEVEL=z cargo +1.85.1 rustc --locked --offline --release --lib --target wasm32-unknown-unknown -- -C link-arg=--max-memory=67108864
 ```
 
-The size setting matters: the default `opt-level=s` gives about 4.56 MB, over the 4 MiB release budget. Output and diagnostics were identical between the two settings for 1,931 `.atto` files. Two builds on macOS, one of them from clean, and one on Linux gave the same bytes. The Linux build is [this run](https://github.com/gha-indie-worker-test/atto-ci-public/actions/runs/53093836732).
+The size setting matters: the default `opt-level=s` is over the 4 MiB release budget. Output and diagnostics were identical between the two settings for 1,931 `.atto` files when this was compared for compiler `6e51d82e`; it was not repeated here. Two builds on macOS in separate directories and one on Linux gave the same bytes. The Linux build is [this run](https://github.com/gha-indie-worker-test/atto-ci-public/actions/runs/53093836732).
 
 What changed for Play users:
 
