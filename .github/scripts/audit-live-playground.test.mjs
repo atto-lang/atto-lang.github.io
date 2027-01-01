@@ -135,8 +135,14 @@ test('manifest missing, stale, malformed or unallowlisted fails closed',async()=
   await shouldFail(fixture({overrides:{
     '/release-manifest.json':respond('{ invalid json content }',200,'application/json')
   }}),/Unexpected end|JSON/);
-  await shouldFail(fixture({manifest:{...base,source_commit:'b'.repeat(40)}}));
-  await shouldFail(fixture({manifest:{...base,compiler_sha256:'b'.repeat(64)}}));
+  await shouldFail(fixture({manifest:{...base,source_commit:'b'.repeat(40)}}),
+    new RegExp('release claims: source_commit is b{40}, expected '+SHA));
+  await shouldFail(fixture({manifest:{...base,compiler_sha256:'b'.repeat(64)}}),
+    new RegExp('release claims: compiler_sha256 is b{64}, expected '+COMPILER));
+  for (const claim of ['source_commit','compiler_sha256']) for (const bad of [undefined,null,7,'::error::injected'])
+    await shouldFail(fixture({manifest:{...base,[claim]:bad}}),new RegExp('release claims: '+claim+' is malformed, expected '));
+  for (const shape of [{schema:2},{assets:null},{assets:[]}])
+    await shouldFail(fixture({manifest:{...base,...shape}}),/release claims: unknown manifest shape/);
   const extra=structuredClone(base);extra.assets['play/tests/secret.js']={size:1,sha256:'a'.repeat(64)};
   await shouldFail(fixture({manifest:extra}));
   const missing=structuredClone(base);delete missing.assets['play/index.html'];
