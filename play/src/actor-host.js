@@ -11,7 +11,7 @@
  * control lanes require a later guest ABI. A host-only Node session can keep
  * v2 actors alive across multiple externally admitted mailbox turns.
  */
-import { appendCapped, describePanic, guestImports, pipeGuestAbi, stdoutAdmissionBudget, waitingReceives } from './guest.js';
+import { appendCapped, describePanic, guestImports, mailKinds, pipeGuestAbi, stdoutAdmissionBudget, waitingReceives } from './guest.js';
 import { taskGuest } from './ores-vm.js';
 
 export const MAX_ACTORS = 16;
@@ -27,6 +27,13 @@ const MAILBOX_COMPACT_BATCH = 512;
 // ABI v2 class/string memory is fixed to 1 MiB. This is a post-call
 // accounting guard, NOT a substitute for pre-instantiation memory admission.
 export const MAX_ACTOR_LINEAR_BYTES = 1 << 20;
+// Text and enums with fields travel as bytes (atto-source.rs docs/BYTE_MAIL_V1.md).
+// The last page of the fixed 1 MiB memory is the inbox of an instance.
+export const MAX_MAIL_BYTES = 1 << 16;
+const INBOX = MAX_ACTOR_LINEAR_BYTES - MAX_MAIL_BYTES;
+/** Bytes of mail that may wait for one actor, and for all actors of a program. */
+export const MAX_MAILBOX_BYTES = 1 << 20;
+export const MAX_WAITING_BYTES = 4 << 20;
 
 export function createActorHost({ module, names, out, persistent = false }) {
   if (!(module instanceof WebAssembly.Module)) throw new TypeError('actor host needs a compiled guest module');
@@ -34,8 +41,10 @@ export function createActorHost({ module, names, out, persistent = false }) {
   if (!out || typeof out.text !== 'string' || typeof out.truncated !== 'boolean') throw new TypeError('actor host needs an output sink');
   const pipeV3 = pipeGuestAbi(module);
   const profiles = waitingReceives(module);
+  const kinds = mailKinds(module);
   let tasks = null; // the OresVM scheduler, which runs receives that can wait
   const actors = [];
+  let waitingBytes = 0;
   let closed = false, draining = false, initialized = false, admissionClosed = false;
   // OresVM Mailman turns deliver mail while main's tasks are suspended.
   let pumping = false, firstFault = null;
@@ -61,7 +70,7 @@ export function createActorHost({ module, names, out, persistent = false }) {
     if (actors.length >= MAX_ACTORS) throw new Error(`E_ACTOR_LIMIT: at most ${MAX_ACTORS} actors per run`);
     const ref = actors.length;
     actors.push({
-      ref, type, name: names[type], mailbox: [], cursor: 0, acknowledged: 0, sent: 0,
+      ref, type, name: names[type], mailbox: [], cursor: 0, acknowledged: 0, sent: 0, waitingBytes: 0,
       instance: null, failed: false, previous: null, next: null,
       // Messages that run as tasks, and how many of them may be live at once.
       live: 0, owner: null,
@@ -75,17 +84,41 @@ export function createActorHost({ module, names, out, persistent = false }) {
     const a = Number.isInteger(ref) ? actors[ref] : undefined;
     if (!a) throw new Error('E_ACTOR: invalid actor reference');
     if (a.failed) throw new Error('E_ACTOR_DEAD: target actor terminated');
-    if (typeof value !== 'bigint' || value < I64_MIN || value > I64_MAX) throw new Error('E_ACTOR: mail must be a signed 64-bit value');
+    const bytes = value instanceof Uint8Array ? value.length : 0;
+    if (!(value instanceof Uint8Array) && (typeof value !== 'bigint' || value < I64_MIN || value > I64_MAX)) throw new Error('E_ACTOR: mail must be a signed 64-bit value');
+    // A number would otherwise reach the guest as an offset and a length.
+    if ((kinds !== null && kinds[a.type] !== 0) !== value instanceof Uint8Array) throw new Error(`E_MAIL_ABI: wrong kind of mail for actor ${label(a)}`);
+    if (bytes > MAX_MAIL_BYTES) throw new Error(`E_MAIL_ABI: a message has at most ${MAX_MAIL_BYTES} bytes`);
     if (a.mailbox.length - a.cursor >= MAX_MAILBOX) {
       throw new Error(`E_MAILBOX_FULL: actor ${label(a)} already has ${MAX_MAILBOX} messages`);
     }
+    if (a.waitingBytes + bytes > MAX_MAILBOX_BYTES) {
+      throw new Error(`E_MAILBOX_FULL: more than ${MAX_MAILBOX_BYTES} bytes wait for actor ${label(a)}`);
+    }
+    if (waitingBytes + bytes > MAX_WAITING_BYTES) {
+      throw new Error(`E_MAILBOX_FULL: more than ${MAX_WAITING_BYTES} bytes of mail wait in this program`);
+    }
     if (!Number.isSafeInteger(a.sent + 1)) throw new Error('E_ACTOR_LIMIT: mailbox sequence exhausted');
-    a.mailbox.push({ sequence: a.sent++, value });
+    // The sender reuses its memory after this call, so the queue needs a copy.
+    a.mailbox.push({ sequence: a.sent++, value: value instanceof Uint8Array ? value.slice() : value });
+    a.waitingBytes += bytes;
+    waitingBytes += bytes;
+  }
+
+  function releaseBytes(a, bytes) {
+    a.waitingBytes -= bytes;
+    waitingBytes -= bytes;
   }
 
   function send(ref, value) {
     assertOpen();
     admit(ref, value);
+  }
+
+  function sendBytes(ref, bytes) {
+    assertOpen();
+    if (!(bytes instanceof Uint8Array)) throw new Error('E_MAIL_ABI: bytes required');
+    admit(ref, bytes);
   }
 
   // Proposed v3 guest ABI only. Topology is constructed by main before
@@ -172,6 +205,7 @@ export function createActorHost({ module, names, out, persistent = false }) {
       // even in a one-shot tenant whose healthy siblings may continue for a
       // long time. Preserve the monotonic sequence watermark across lifetime.
       a.mailbox.length = 0;
+      releaseBytes(a, a.waitingBytes);
       a.acknowledged = a.sent;
       a.cursor = 0;
       if (firstFault === null) firstFault = `${message} in actor ${label(a)}`;
@@ -189,6 +223,9 @@ export function createActorHost({ module, names, out, persistent = false }) {
       throw new Error('E_ACTOR_PROTOCOL: guest actor exports missing');
     }
     checkActorMemory(a);
+    if (kinds !== null && a.instance.exports.memory?.buffer.byteLength !== MAX_ACTOR_LINEAR_BYTES) {
+      throw new Error('E_MAIL_ABI: byte mail needs a memory of 16 pages');
+    }
     a.instance.exports.actor_init(a.type);
     checkActorMemory(a);
   }
@@ -248,6 +285,21 @@ export function createActorHost({ module, names, out, persistent = false }) {
     a.live++;
   }
 
+  function receive(a, value, sequence) {
+    if (a.maxLive) startReceive(a, value, sequence);
+    else a.instance.exports.actor_receive(a.type, value, BigInt(sequence));
+  }
+
+  /** The guest copies the message out of its inbox before the call returns,
+   *  also when the receive waits, so the next one can use the inbox at once.
+   *  After a trap the whole instance is dropped. */
+  function receiveBytes(a, bytes, sequence) {
+    const inbox = new Uint8Array(a.instance.exports.memory.buffer, INBOX, bytes.length);
+    inbox.set(bytes);
+    receive(a, BigInt(INBOX) << 32n | BigInt(bytes.length), sequence);
+    inbox.fill(0);
+  }
+
   // One Mailman round: at most one mail per actor, so one busy actor cannot
   // starve another. Returns whether any mail was delivered. Synchronous:
   // `counter.yields` collects how many event-loop yields an async caller owes.
@@ -267,8 +319,11 @@ export function createActorHost({ module, names, out, persistent = false }) {
         try {
           if (activeTurn !== null) throw new Error('E_PIPE_AUTH: nested actor turn');
           activeTurn = { source: a.ref, values: [] };
-          if (a.maxLive) startReceive(a, value, sequence);
-          else a.instance.exports.actor_receive(a.type, value, BigInt(sequence));
+          if (value instanceof Uint8Array) {
+            a.mailbox[a.cursor].value = null; // delivered entries stay queued for a while, their bytes do not
+            releaseBytes(a, value.length);
+            receiveBytes(a, value, sequence);
+          } else receive(a, value, sequence);
           checkActorMemory(a);
           if (pipeV3) commitTurn(a);
         } catch (error) {
@@ -357,10 +412,12 @@ export function createActorHost({ module, names, out, persistent = false }) {
     for (const a of actors) {
       a.instance = null;
       a.mailbox.length = 0;
+      a.waitingBytes = 0;
     }
+    waitingBytes = 0;
   }
 
-  return { spawn, send, link, sendExternal, drain, pump, close, attach: scheduler => { tasks = scheduler; },
+  return { spawn, send, sendBytes, link, sendExternal, drain, pump, close, attach: scheduler => { tasks = scheduler; },
     get hasMail() { return !closed && !draining && actors.some(a => !a.failed && (a.instance === null || (a.cursor < a.mailbox.length && canStart(a)))); },
     get count() { return actors.length; },
     get memoryBytes() {

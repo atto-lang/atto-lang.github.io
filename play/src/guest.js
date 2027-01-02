@@ -4,6 +4,8 @@ import { taskGuestExports } from './ores-vm.js';
 export const STDOUT_LIMIT = 64 * 1024;
 const PRINT = new Set(['print_i64', 'print_bool', 'print_str', 'print_newline', 'print_f64']);
 const ACTOR = new Set(['actor_spawn', 'actor_send']);
+const SEND_BYTES = 'actor_send_bytes';
+const MAIL_BYTES = 'atto.mail_bytes.v1';
 const PIPE_V3 = new Set(['actor_link', 'actor_emit']);
 // Worker-local state lease ABI v1 (atto-source.rs docs/STATE_GUEST_LEASE_ABI_V1.md).
 // Granted only to the tenant's main instance, never to actor instances.
@@ -68,8 +70,8 @@ export function appendAdmitted(out, text) {
   budget.used += text.length;
 }
 
-/** One byte per actor type from a custom section: vec(0 | 1), or null. */
-function actorFlags(module, section, count) {
+/** One byte per actor type from a custom section: vec(0..max), or null. */
+function actorBytes(module, section, count, max) {
   const sections = WebAssembly.Module.customSections(module, section);
   if (!sections.length) return null;
   const bytes = new Uint8Array(sections[0]);
@@ -77,9 +79,21 @@ function actorFlags(module, section, count) {
   if (sections.length !== 1 || bytes.length !== prefix.length + count || prefix.some((b, i) => bytes[i] !== b)) {
     throw new Error(`Guest section ${section} malformed`);
   }
-  const flags = [...bytes.subarray(prefix.length)];
-  if (flags.some(f => f > 1)) throw new Error(`Guest section ${section} malformed`);
-  return flags.map(f => f === 1);
+  const values = [...bytes.subarray(prefix.length)];
+  if (values.some(v => v > max)) throw new Error(`Guest section ${section} malformed`);
+  return values;
+}
+const actorFlags = (module, section, count) => actorBytes(module, section, count, 1)?.map(f => f === 1) ?? null;
+
+/** What the mail of each actor type is (atto-source.rs docs/BYTE_MAIL_V1.md):
+ *  0 a number, 1 text, 2 an enum with fields. Null if all mail is numbers. */
+export function mailKinds(module) {
+  const sends = WebAssembly.Module.imports(module).some(imp => imp.module === 'atto' && imp.name === SEND_BYTES);
+  if (!sends && !WebAssembly.Module.customSections(module, MAIL_BYTES).length) return null;
+  const kinds = actorBytes(module, MAIL_BYTES, actorNames(module).length, 2);
+  // An emitted value is always a number, so a pipeline cannot carry bytes.
+  if (!kinds?.some(k => k !== 0) || pipeGuestAbi(module)) throw new Error('E_MAIL_ABI: incomplete byte mail profile');
+  return kinds;
 }
 
 /** Which actor types handle mail as tasks that can wait (atto-source.rs
@@ -165,6 +179,7 @@ export function usesStateLeases(module) {
  *  createStateRuntime(); only a module given one may import state_*. */
 export function guestImports(module, out, actors = null, actorEmit = null, { state = null } = {}) {
   const pipeV3 = pipeGuestAbi(module);
+  const byteMail = mailKinds(module) !== null;
   if (state) {
     // Defense in depth: direct host callers must not bypass the Worker's
     // complete, actor-free lifecycle admission. Grant exactly three named
@@ -183,7 +198,7 @@ export function guestImports(module, out, actors = null, actorEmit = null, { sta
   for (const imp of WebAssembly.Module.imports(module)) {
     if (imp.module !== 'atto' || imp.kind !== 'function' ||
         !(PRINT.has(imp.name) || ACTOR.has(imp.name) || (pipeV3 && PIPE_V3.has(imp.name)) ||
-          (state && STATE.has(imp.name)))) {
+          (byteMail && imp.name === SEND_BYTES) || (state && STATE.has(imp.name)))) {
       throw new Error(`Guest import not granted: ${imp.module}.${imp.name}`);
     }
   }
@@ -213,6 +228,13 @@ export function guestImports(module, out, actors = null, actorEmit = null, { sta
     print_f64: value => write(javaDouble(value)),
     actor_spawn: actors ? type => actors.spawn(type) : denied,
     actor_send: actors ? (ref, value) => actors.send(ref, value) : denied,
+    // `packed` is offset << 32 | length in this instance's memory. The host
+    // copies the bytes before this call returns.
+    [SEND_BYTES]: actors ? (ref, packed) => {
+      const word = BigInt.asUintN(64, packed), offset = Number(word >> 32n), length = Number(word & 0xffffffffn);
+      if (!memory || offset + length > memory.buffer.byteLength) throw new Error('E_MAIL_ABI: mail outside guest memory');
+      actors.sendBytes(ref, new Uint8Array(memory.buffer, offset, length));
+    } : denied,
     // main may create topology before actor mail is drained; actor instances
     // never receive linking authority. The emit closure is bound to the
     // currently executing actor and cannot designate another actor source.

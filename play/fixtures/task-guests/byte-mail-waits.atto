@@ -1,0 +1,26 @@
+// Messages that wait keep their own text, although all arrive through one inbox.
+define enum Step { Wait, Go { by: int, note: String } }
+
+fnc show(Step s): String {
+  return match s over on Step.Wait -> "wait", on Step.Go { by, note } -> note end;
+}
+
+define actor Slow as
+  susp receive(ActorMail<String> mail): void { await sleeper(5); stdio.println(mail.value); }
+end
+
+define actor SlowStep as
+  susp receive(ActorMail<Step> mail): void { await sleeper(5); stdio.println(show(mail.value)); }
+end
+
+pub susp fnc main(): int {
+  val a = spawn Slow();
+  val b = spawn SlowStep();
+  a.send("the first and longest text");
+  a.send("second");
+  a.send("");
+  a.send("fourth");
+  b.send(Step.Go { by: 1, note: "go" });
+  b.send(Step.Wait);
+  return 0;
+}

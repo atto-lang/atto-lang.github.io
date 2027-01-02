@@ -1,0 +1,18 @@
+{
+  "note": "Compiled with attoc from atto-source.rs. Used only in tests.",
+  "compiler_source": "atto-source.rs 43c436b11aba2c33764658aa8a2267ac1adb7f87",
+  "guests": {
+    "byte-mail-text": {
+      "source_sha256": "03ca0f96a3a38dbb4beab7e38d021ded85e60ef6dda7767ff3c488b00193ced9",
+      "wasm_sha256": "5bde28e64519854c34caf73f014d79d03469a093cb499f7669defbb5e5d7db7e"
+    },
+    "byte-mail-enum": {
+      "source_sha256": "ea5122bfabdf7bf8ae2408efa21cae1ec6bce0d51ee1177ff9f494cae9ff7e45",
+      "wasm_sha256": "cd40d7a24208fe9dd188c2d335140e1c934ab40473db1e32830a29042b154b02"
+    },
+    "byte-mail-waits": {
+      "source_sha256": "18eaf506c1ae771a91c564900244974a3333f8dc858ac18638ce99760b7ba39a",
+      "wasm_sha256": "f96e5c14ebb489b80605083f1fe6100004d1f5494d2a909da2cc8b19a7a075dc"
+    }
+  }
+}
