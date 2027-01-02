@@ -72,7 +72,7 @@ test('PR validation is read-only and the legacy required check mirrors its resul
   assert.match(validation,/permissions:\n      contents: read\n/);
   assert.doesNotMatch(validation,/      pages: write|      id-token: write/);
   assert.doesNotMatch(workflow,/pull_request_target:/);
-  assert.match(workflow,/  verify-public-artifact:\n    needs: build-test-security\n    if: always\(\)/);
+  assert.match(workflow,/  verify-public-artifact:\n    needs: build-test-security\n    if: always\(\) && !cancelled\(\)/);
   assert.match(workflow,/PR_GATE_RESULT/);
   assert.match(workflow,/test "\$PR_GATE_RESULT" = "success"/);
 });

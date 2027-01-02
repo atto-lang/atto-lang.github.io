@@ -1,0 +1,21 @@
+rs	valid-counter	0	compiled
+rs	exclusive	0	compiled
+rs	read-only	1	input.atto: 5:2: E_BORROW: shared borrow cannot mutate a field
+rs	type	1	input.atto: 17:10: E_TYPE: ActorRef.send mailbox value has type bool but 'Counter' receives int
+rs	undeclared	1	input.atto: 7:10: E_EFFECT: critical-write requires 'using state.write' on this receive or method
+rs	wrong-guard	1	input.atto: 7:10: E_STATE_BORROW: critical-read is by-value s.field only; block scopes cannot request a write lease
+rs	unknown-field	1	input.atto: 8:18: E_UNBOUND: actor 'Counter' has no field 'price'
+cranelift	valid-counter	0	compiled
+cranelift	exclusive	0	compiled
+cranelift	read-only	1	orescranelift: E_NOMINAL_SOURCE: E_BORROW: a readonly loan cannot acquire exclusive authority in callable change
+cranelift	type	1	orescranelift: E_NOMINAL_SOURCE: type mismatch: expected Int, found Bool in callable main
+cranelift	undeclared	1	orescranelift: E_NOMINAL_SOURCE: critical state loan lacks the declared effect in callable $actor_0
+cranelift	wrong-guard	1	orescranelift: E_NOMINAL_SOURCE: state write requires an exclusive critical-write loan in callable $actor_0
+cranelift	unknown-field	1	orescranelift: E_NOMINAL_SOURCE: unknown actor state field in callable $actor_0
+llvm	valid-counter	0	compiled
+llvm	exclusive	0	compiled
+llvm	read-only	1	E_NOMINAL_SOURCE: E_BORROW: a readonly loan cannot acquire exclusive authority in callable change
+llvm	type	1	E_NOMINAL_SOURCE: type mismatch: expected Int, found Bool in callable main
+llvm	undeclared	1	E_NOMINAL_SOURCE: critical state loan lacks the declared effect in callable $actor_0
+llvm	wrong-guard	1	E_NOMINAL_SOURCE: state write requires an exclusive critical-write loan in callable $actor_0
+llvm	unknown-field	1	E_NOMINAL_SOURCE: unknown actor state field in callable $actor_0

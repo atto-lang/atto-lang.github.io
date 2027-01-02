@@ -137,6 +137,10 @@ await c.add(SECOND)`]
     stop();
     const lang=$("peer").value, a=Number($("one").value), b=Number($("two").value);
     const [note,source]=examples[lang];
+    for(const card of document.querySelectorAll("[data-task-peer]")) card.hidden=card.dataset.taskPeer!==lang;
+    $("task-out").textContent="";
+    $("task-run").onclick=()=>execute("task",$("task-source").textContent,"6");
+    $("task-stop").onclick=stop;
     $("peer-name").textContent=lang+" · expected "+a+" then "+(a+b);
     $("peer-code").textContent=source.replace("FIRST",a).replace("SECOND",b);
     $("atto-example").textContent=counter("a.send("+a+");\n  a.send("+b+");");
@@ -242,3 +246,51 @@ await c.add(SECOND)`]
   restart();
   window.addEventListener("hashchange",stop);
 })();
+
+function runProgram(source, output, complete) {
+  let thread, deadline, finished = false;
+  function finish(text, success = false, truncated = false, value) {
+    if (finished) return;
+    finished = true;
+    clearTimeout(deadline);
+    thread?.terminate();
+    thread = null;
+    complete(text, success, truncated, value);
+  }
+  function request(stage, data) {
+    output.textContent = stage === "compiler" ? "Compiling…" : "Running…";
+    try {
+      const w = thread = new Worker("../play/src/" + stage + "-worker.js", {type:"module"});
+      deadline = setTimeout(() => finish("Time limit reached. Try a smaller program."), stage === "compiler" ? 25000 : 4000);
+      w.onerror = () => { if (w === thread) finish("Atto Play unavailable. Check your connection and retry."); };
+      w.onmessage = ({data:r}) => {
+        if (thread !== w) return;
+        clearTimeout(deadline);
+        w.terminate();
+        if (!r.ok) return finish(r.diagnostics?.[0]?.message || r.message || "Could not run this program.");
+        if (stage === "compiler") return request("runner", {wasm:r.wasm});
+        finish(r.stdout.trim(), true, r.truncated, r.value);
+      };
+      w.postMessage(data);
+    } catch {
+      finish("This browser could not start Atto Play.");
+    }
+  }
+  request("compiler", {source});
+  return () => finish("Stopped.");
+}
+
+function predictionResult(source, guess, actual) {
+  if (guess === actual) return "Prediction matched";
+  // A change to any send or handler invalidates these example-specific orders.
+  const cases = [
+    ["a.send(6);\n  b.send(1);", ["6\n1","1\n6"], "A prints 6 and B prints 1. Either actor can run first."],
+    ["a.send(4);\n  b.send(9);\n  a.send(1);", ["4\n9\n5","4\n5\n9","9\n4\n5"], "A must print 4 before 5. B can print 9 at any point."]
+  ];
+  for (const [mail,orders,reason] of cases) {
+    if(source !== counter("val b = spawn Counter();\n  " + mail)) continue;
+    if(!orders.includes(actual)) return "Unexpected actor output. " + reason;
+    return (orders.includes(guess) ? "Valid prediction, different schedule. " : "Check the message order. ") + reason + "\nThis run printed";
+  }
+  return "Actual output differs";
+}

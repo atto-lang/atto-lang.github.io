@@ -1,0 +1,63 @@
+name: Quiz compiler conformance
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * 2'
+permissions:
+  contents: read
+jobs:
+  programs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [rust, graphs, forge, java, net]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: site
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Install the native code toolchain
+        if: matrix.backend == 'graphs'
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal
+          echo 'RUSTUP_TOOLCHAIN=1.99.1' >> "$GITHUB_ENV"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang-22
+          printf '%s\n' LLVM_CLANG=clang-22 CLANG=clang-22 CXX=clang++-22 >> "$GITHUB_ENV"
+      - name: Install the pinned GraalVM JDK
+        if: matrix.backend == 'java'
+        run: |
+          cd "$RUNNER_TEMP"
+          curl --fail --show-error --silent --location --retry 3 https://download.oracle.com/graalvm/25/archive/graalvm-jdk-25.0.4_linux-x64_bin.tar.gz -o graal.tar.gz
+          echo "76007c309f821aaf435bce63162ea0395587fc77350801c81643fe7feea37276  graal.tar.gz" | sha256sum --check
+          mkdir jdk
+          tar -xzf graal.tar.gz --strip-components=1 -C jdk
+          echo "JAVA_HOME=$RUNNER_TEMP/jdk" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/jdk/bin" >> "$GITHUB_PATH"
+      - name: Select the installed .NET 10 SDK
+        if: matrix.backend == 'net'
+        run: |
+          dotnet --list-sdks | grep '^10\.'
+          echo "DOTNET_ROOT=$(dirname "$(readlink -f "$(command -v dotnet)")")" >> "$GITHUB_ENV"
+      - name: Compile and run unchanged examples
+        working-directory: site
+        run: bash .github/scripts/quiz-proof/check-backend.sh "${{ matrix.backend }}"
+      - name: Record revisions and observed outputs
+        if: always() && !cancelled()
+        working-directory: site
+        run: |
+          test -s observations/revisions.tsv
+          {
+            echo '### Quiz compiler results'
+            for file in observations/*; do
+              echo "#### ${file##*/}"
+              echo '```text'
+              cat "$file"
+              echo '```'
+            done
+          } >> "$GITHUB_STEP_SUMMARY"

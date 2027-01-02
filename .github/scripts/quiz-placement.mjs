@@ -1,5 +1,5 @@
 // Run with Playwright against the repository root or the staged site.
-import {chromium} from 'playwright';
+import {chromium,firefox,webkit} from 'playwright';
 import assert from 'node:assert/strict';
 
 const cases = [
@@ -20,19 +20,26 @@ const cases = [
   ['How can Atto prevent invalid state', 'Intermediate', 1, '#state-map', 'PaidOrder'],
   ['An Atto photo app needs', 'Intermediate', 1, '#infra-map', 'durable queue'],
   ['An Atto ML job needs', 'Intermediate', 1, '#memory-map', '4 GiB'],
-  ['Can OresVM load a new actor', 'Intermediate', 1, '#loading-map', 'compiled handler'],
+  ['Can a backend that supports live loading', 'Intermediate', 1, '#loading-map', 'compiled handler'],
   ['Your compiled Atto app', 'Intermediate', 1, '#guest-host-map', 'Host mailbox I/O'],
   ['Which Atto compilers could power', 'Intermediate', 4, '#native-app-map', 'GraalVM Native Image'],
 ];
 
-const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+const engine=process.env.QUIZ_ENGINE || 'chromium';
+const browser = await ({chromium,firefox,webkit})[engine].launch(engine==='chromium'?{executablePath:process.env.CHROMIUM_PATH}:{});
 try {
   for (const width of [360,1200]) {
     const page = await browser.newPage({viewport:{width,height:840}});
     const errors = [];
     page.on('pageerror', err=>errors.push(err.message));
     await page.goto(new URL('/quiz/',process.env.QUIZ_ORIGIN || 'http://127.0.0.1:8173').href);
+    await page.waitForSelector('#start');
     const count = await page.evaluate(()=>questions.length);
+    await page.click('#compiler-results > summary');
+    assert.equal(await page.locator('#compiler-results details').count(),6);
+    await page.click('#compiler-results details:nth-of-type(4) summary');
+    assert.match(await page.innerText('#compiler-results'),/one carrier thread/);
+    await page.click('#compiler-results > summary');
     assert.ok(count>=237);
     assert.ok((await page.innerText('#welcome > p:not(.eyebrow)')).startsWith(count+' questions'));
     await page.selectOption('#length','all');
@@ -119,6 +126,14 @@ try {
         assert.equal(await page.textContent('#console'),'Stopped.');
       }
       if (title.startsWith('A and B are separate')) {
+        await page.fill('#guess','9\n4\n5');
+        assert.match(await execute(),/^Valid prediction, different schedule\./);
+        await page.fill('#guess','5\n4\n9');
+        assert.match(await execute(),/^Check the message order\./);
+        await page.fill('#source',(await page.inputValue('#source')).replace('a.send(1);','a.send(2);'));
+        await page.fill('#guess','9\n4\n5');
+        assert.equal(await execute(),'Actual output differs\n4\n9\n6');
+        await page.click('#restore');
         await page.click('#explanation-box summary');
         await page.click('#animate');
         await page.waitForFunction(()=>document.querySelector('#events').textContent.startsWith('Step 2'));
@@ -180,6 +195,7 @@ try {
     await page.waitForFunction(()=>document.querySelector('#scrub').value!=='0');
     await page.click('#play-ticks');
     assert.equal(await page.textContent('#play-ticks'),'Play');
+    assert.match(await page.textContent('#control-line'),/Route mail/);
     await page.click('#marbles [aria-label="Inspect tick 2"]');
     assert.match(await page.textContent('#lesson'),/A1 keeps a live slot.*B1 runs alone/);
     assert.match(await page.textContent('#memory'),/A1 .*I\/O wait until tick 4/);
@@ -331,13 +347,19 @@ try {
     await go('compare');
     await page.selectOption('#one','8');
     await page.selectOption('#two','3');
+    await page.click('#task-comparison summary');
     for(const lang of ['Rust','Erlang','Go','Java','Swift']){
       await page.selectOption('#peer',lang);
+      assert.equal(await page.locator('[data-task-peer]:visible').count(),1);
+      assert.equal(await page.locator('[data-task-peer]:visible').getAttribute('data-task-peer'),lang);
       assert.ok((await page.textContent('#peer-failure')).length>70);
       assert.match(await page.textContent('#atto-failure'),/Recover 8 before adding 3 to get 11/);
       assert.match(await page.textContent('#peer-name'),/8 then 11/);
       assert.ok((await page.textContent('#peer-code')).includes('8'));
     }
+    await page.click('#task-run');
+    await page.waitForSelector('#task-run:enabled');
+    assert.match(await page.textContent('#task-out'),/^All outputs match\.\nExpected\n6\nObserved\n6$/);
     await page.click('#compare-run');
     await page.waitForSelector('#compare-run:enabled');
     assert.match(await page.textContent('#compare-out'),/^All outputs match/);
