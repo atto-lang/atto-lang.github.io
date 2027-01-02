@@ -34,19 +34,19 @@ const lanes = {
 const moduleSource = 'export pub module Lib; define module Lib as pub fnc twice(int x): int { return x+x; } end';
 const namespaceSource = 'use namespace lib; pub fnc twice(int x): int { return x+x; }';
 const importCases = [
-  {clause:'import module Lib from "./lib.atto";', call:'Lib.twice(21)', provider:moduleSource, supported:['package']},
-  {clause:'import module Lib as L from "./lib.atto";', call:'L.twice(21)', provider:moduleSource, supported:['package']},
+  {clause:'import module Lib from "./lib.atto";', call:'Lib.twice(21)', provider:moduleSource, supported:['transitive', 'package']},
+  {clause:'import module Lib as L from "./lib.atto";', call:'L.twice(21)', provider:moduleSource, supported:['transitive', 'package']},
   {clause:'import namespace lib from "./lib.atto";', call:'lib.twice(21)', provider:namespaceSource, supported:Object.keys(lanes)},
   {clause:'import fnc twice from "./lib.atto";', call:'twice(21)', provider:namespaceSource, supported:Object.keys(lanes)},
   {clause:'import class Point from "./lib.atto";', call:'p.x', setup:'let p = new Point();',
-    provider:'use namespace lib; pub define class Point as pub int x: 42; end', supported:['package']},
+    provider:'use namespace lib; pub define class Point as pub int x: 42; end', supported:['transitive', 'package']},
   {clause:'import class (A, B), fnc (four, nine) from "./lib.atto";',
     setup:'let a = new A(); let b = new B();', call:'a.x + b.y + four() + nine()',
     provider:`use namespace lib;
       pub define class A as pub int x: 10; end
       pub define class B as pub int y: 19; end
       pub fnc four(): int { return 4; }
-      pub fnc nine(): int { return 9; }`, supported:['package']},
+      pub fnc nine(): int { return 9; }`, supported:['transitive', 'package']},
 ];
 function mustReject(result, label) {
   assert.equal(result.ok, false, label);
