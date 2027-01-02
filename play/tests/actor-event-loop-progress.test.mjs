@@ -10,7 +10,7 @@ import { createActorHost } from '../src/actor-host.js';
 const compiler = await createCompiler(await readFile(new URL('../public/atto_compiler.wasm', import.meta.url)));
 const count = 96;
 const source = `define serial actor Counter as
-  let int total = 0;
+  state { let int total = 0; }
   receive(ActorMail<int> mail): void {
     self.handle_state(critical-write |s| -> { s.total = s.total + mail.value; });
     stdio.println(self.handle_state(critical-read |s| -> s.total));
@@ -155,7 +155,7 @@ test('compiled actor panic after several yields retires its remaining DATA while
     }
   end
   define serial actor Healthy as
-    let int total = 0;
+    state { let int total = 0; }
     receive(ActorMail<int> mail): void {
       self.handle_state(critical-write |s| -> { s.total = s.total + mail.value; });
       stdio.println(self.handle_state(critical-read |s| -> s.total));
