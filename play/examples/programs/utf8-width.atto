@@ -22,8 +22,8 @@ fnc total(int rocket): Result<int, string> {
 pub fnc main(): int {
   val rocket = 128640;
   match total(rocket) over
-    on Ok(bytes) -> { return bytes; }
-    on Err(message) -> {
+    on Ok.(-> bytes) -> { return bytes; }
+    on Err.(-> message) -> {
       stdio.println(message);
       return -1;
     }

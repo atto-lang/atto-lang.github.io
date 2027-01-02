@@ -21,11 +21,11 @@ fnc price_order(int quantity, int cents): Result<int, string> {
 
 pub fnc main(): int {
   match price_order(2, 100) over
-    on Ok(total) -> {
+    on Ok.(-> total) -> {
       stdio.println("accepted");
       return total;
     }
-    on Err(message) -> {
+    on Err.(-> message) -> {
       stdio.println(message);
       return -1;
     }

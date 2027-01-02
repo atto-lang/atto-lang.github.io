@@ -1,0 +1,25 @@
+// Replay signed stock changes in order. Reject a withdrawal that would make the balance negative.
+// Expect 4. Try replacing `withdraw = 7` with `withdraw = 12` to get -1.
+// Ledger • checked event replay
+fnc apply_change(int stock, int change): Result<int, string> {
+  if stock + change < 0 do return Err("insufficient stock"); fi
+  return Ok(stock + change);
+}
+
+fnc replay(Array<int> changes): Result<int, string> {
+  let stock = 0;
+  for change in changes do
+    val next: int = apply_change(stock, change)?;
+    set stock <- next;
+  done
+  return Ok(stock);
+}
+
+pub fnc main(): int {
+  val withdraw = 7;
+  val changes = [10, -withdraw, 1];
+  match replay(changes) over
+    on Ok.(-> units) -> { return units; }
+    on Err.(-> reason) -> { stdio.println(reason); return -1; }
+  end
+}

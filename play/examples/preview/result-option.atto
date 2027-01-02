@@ -21,12 +21,12 @@ fnc optional_port(bool present): Option<int> {
 
 pub fnc main(): int {
   match validate_port(8080) over
-    on Ok(port) -> { stdio.println(port); }
-    on Err(message) -> { stdio.println(message); }
+    on Ok.(-> port) -> { stdio.println(port); }
+    on Err.(-> message) -> { stdio.println(message); }
   end
   // Match arms produce values; only the explicit return exits main.
   return match optional_port(false) over
-    on Some(port) -> port,
+    on Some.(-> port) -> port,
     on None -> 0
   end;
 }

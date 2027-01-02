@@ -37,8 +37,8 @@ fnc next_id(int id): int throws(Error) {
 // One match handles every kind of failure, and the message is still there.
 fnc report(Result<int, Error> outcome): int {
   match outcome over
-    on Ok(id) -> { stdio.println(id); return 0; }
-    on Err(problem) -> { stdio.println(problem.message); return 1; }
+    on Ok.(-> id) -> { stdio.println(id); return 0; }
+    on Err.(-> problem) -> { stdio.println(problem.message); return 1; }
   end
 }
 

@@ -1,38 +1,37 @@
 // DESIGN PATTERN — pinned browser guest
-// Memoization — Count the routes through a street grid. Remembering the previous row replaces thousands of repeated calls with a few additions.
-// The slow version recomputes the same crossings. Both versions must agree.
+// Memoization — Count the routes through a street grid. Save each crossing's route count so other paths can reuse it.
+// Every route starts by moving one block south or east. On an edge there is only one way home.
 // Expect 126. Try replacing `val east = 4;` with `val east = 3;` to get 56.
 
 fnc slow(int south, int east): int {
   if south eq 0 || east eq 0 do return 1; fi
   return slow(south - 1, east) + slow(south, east - 1);
 }
-fnc slow_calls(int south, int east): int {
+
+fnc routes(mut Array<int> cache, int width, int south, int east): int {
   if south eq 0 || east eq 0 do return 1; fi
-  return 1 + slow_calls(south - 1, east) + slow_calls(south, east - 1);
+  // Slot zero counts cache misses. Each remaining slot stores one subproblem.
+  val cell = (south - 1) * width + east;
+  if cache[cell] > 0 do return cache[cell]; fi
+  val down = routes(borrow! cache, width, south - 1, east);
+  val across = routes(borrow! cache, width, south, east - 1);
+  cache[cell] = down + across;
+  cache[0] = cache[0] + 1;
+  return cache[cell];
 }
 
 pub fnc main(): int {
   val south = 5;
   val east = 4;
-  // One remembered value per column is enough.
-  let int a = 1;
-  let int b = 1;
-  let int c = 1;
-  let int d = 1;
-  for (let row = 1; row <= south; row++) do
-    set a <- a + 1;
-    set b <- b + a;
-    set c <- c + b;
-    set d <- d + c;
-  done
+  val cache = new Array<int>();
+  for (let cell = 0; cell <= south * east; cell++) do cache.add(0); done
+  val answer = routes(borrow! cache, east, south, east);
+  // In the slow binary recursion, each complete path is a leaf.
+  val leaves = slow(south, east);
+  guard answer eq leaves { return -1; }
   stdio.print("calls without memory ");
-  stdio.println(slow_calls(south, east));
+  stdio.println(2 * leaves - 1);
   stdio.print("additions with memory ");
-  stdio.println(south * 4);
-  val routes = slow(south, east);
-  if east eq 4 do
-    guard routes eq d { return -1; }
-  fi
-  return routes;
+  stdio.println(cache[0]);
+  return answer;
 }

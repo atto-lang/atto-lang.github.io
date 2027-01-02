@@ -144,16 +144,25 @@ test('eight applied labs reject incorrect edits and recover in each editor', asy
   }
 });
 
-test('Result guards distinguish existing values from new dotted captures', async () => {
+test('Result guards capture the payload before testing it and reject unbound names', async () => {
   const dotted = await read('examples/preview/result-explicit-capture.atto');
   const pinned = await read('examples/preview/result-guard-guest.atto');
-  assert.match(dotted, /on Err\.\(-> message\) when message == "bad"/);
+  assert.match(dotted, /on Err\.\(-> message\) when message == expected/);
   assert.match(dotted, /on Ok\.\(-> n\) -> \{ return n; \}/);
   for (const project of [false, true]) {
     const compile = s => project ? compiler.compileProject([['main.atto', s]], 0) : compiler.compile(s);
-    const unbound = compile(dotted.replaceAll('.(-> ', '.('));
-    assert.equal(unbound.ok, false);
-    assert.equal(Object.hasOwn(unbound, 'wasm'), false);
+    for (const source of [pinned, dotted]) {
+      for (const binding of ['Err.(-> message)', 'Ok.(-> n)']) {
+        assert.ok(source.includes(binding));
+        const unbound = compile(source.replace('on ' + binding, 'on ' + binding.replace('-> ', '')));
+        assert.equal(unbound.ok, false);
+        assert.equal(Object.hasOwn(unbound, 'wasm'), false);
+        assert.ok(unbound.diagnostics[0].line > 0);
+      }
+    }
+    const fallback = compile(dotted.replace('return classify(result(), "bad")', 'return classify(result(), "busy")'));
+    assert.ok(fallback.ok, JSON.stringify(fallback.diagnostics));
+    await execute(fallback.wasm, 1);
     for (const [value, expected, stdout] of [
       ['Err("bad")', 42, 'bad\n'], ['Err("busy")', 1, ''], ['Ok(17)', 17, ''],
     ]) {

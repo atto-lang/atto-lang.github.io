@@ -218,5 +218,13 @@
   "programs/checked-narrowing": "Convert a 64-bit integer to 32 bits without silent overflow",
   "programs/binary-search-answer": "Find the smallest capacity, speed or limit that meets a requirement",
   "programs/epoch-days": "Convert a calendar date to a day count or Unix time",
-  "programs/running-variance": "Compute an average and variance over a stream without keeping the data"
+  "programs/running-variance": "Compute an average and variance over a stream without keeping the data",
+  "programs/inventory-reservation": "distinguish invalid orders from shortages that can be backordered",
+  "programs/peak-window": "track maximum traffic over a sliding time window",
+  "programs/parcel-pricing": "apply a custom pricing policy to parcels with a captured rate",
+  "programs/thermostat-band": "prevent rapid switching with separate start and stop thresholds",
+  "programs/seat-bitmap": "find and mark the first free seat in a bit mask",
+  "programs/interval-conflicts": "check overlapping meetings without rejecting adjacent time slots",
+  "programs/stock-replay": "stop processing a ledger when a withdrawal exceeds stock",
+  "programs/run-lengths": "compress repeated measurements into runs of equal values"
 }

@@ -15,11 +15,11 @@ fnc read_id(int tens, int ones): Result<int,string> {
 
 pub fnc main(): int {
   match read_id(4, 12) over
-    on Ok(value) -> { return -1; }
-    on Err(reason) -> { stdio.println(reason); }
+    on Ok.(-> value) -> { return -1; }
+    on Err.(-> reason) -> { stdio.println(reason); }
   end
   return match read_id(4, 2) over
-    on Ok(value) -> value,
-    on Err(reason) -> -2
+    on Ok.(-> value) -> value,
+    on Err.(-> reason) -> -2
   end;
 }

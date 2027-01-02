@@ -1,0 +1,23 @@
+// Find the busiest three minutes. A sliding sum adds one reading and drops one at each step.
+// Expect 16. Try replacing `minutes = 3` with `minutes = 2` to get 12.
+// Monitoring • rolling peak traffic
+fnc peak(Array<int> counts, int width): Option<int> {
+  if width < 1 || width > counts.size do return None; fi
+  let total = 0;
+  let best = 0;
+  for (let i = 0; i < counts.size; i++) do
+    set total <- total + counts[i];
+    if i >= width do set total <- total - counts[i - width]; fi
+    if i + 1 >= width && total > best do set best <- total; fi
+  done
+  return Some(best);
+}
+
+pub fnc main(): int {
+  val counts = [2, 4, 7, 5, 1, 3];
+  val minutes = 3;
+  return match peak(counts, minutes) over
+    on Some.(-> hits) -> hits,
+    on None -> -1
+  end;
+}

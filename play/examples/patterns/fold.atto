@@ -1,34 +1,23 @@
 // DESIGN PATTERN — pinned browser guest
 // Fold — Reduce one list of expenses in two ways. One fold finds the total and the other finds the largest item.
-// Both folds walk the same data and differ only in how they combine two numbers.
-// Expect 101. Try replacing `on 2 -> 45,` with `on 2 -> 5,` to get 61.
+// Pass a different combining function to the same loop. An empty list returns the seed.
+// Expect 101. Try replacing `12, 30, 45, 14` with `12, 30, 5, 14` to get 61.
 
-fnc expense(int index): int {
-  return match index over
-    on 0 -> 12,
-    on 1 -> 30,
-    on 2 -> 45,
-    on _ -> 14,
-  end;
-}
-fnc larger(int a, int b): int {
-  if a > b do return a; fi
-  return b;
-}
+fnc add(int a, int b): int { return a + b; }
+fnc larger(int a, int b): int { return a > b ? a : b; }
 
-fnc total(int index, int result): int {
-  if index eq 4 do return result; fi
-  return total(index + 1, result + expense(index));
-}
-fnc largest(int index, int result): int {
-  if index eq 4 do return result; fi
-  return largest(index + 1, larger(result, expense(index)));
+fnc fold(fnc(int, int) => int combine, int seed): int {
+  let result = seed;
+  for expense in [12, 30, 45, 14] do
+    set result <- combine(result, expense);
+  done
+  return result;
 }
 
 pub fnc main(): int {
   stdio.print("largest ");
-  stdio.println(largest(0, 0));
-  val sum = total(0, 0);
+  stdio.println(fold(larger, 0));
+  val sum = fold(add, 0);
   stdio.print("total ");
   stdio.println(sum);
   return sum;

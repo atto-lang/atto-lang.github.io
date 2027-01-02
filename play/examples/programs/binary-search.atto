@@ -22,7 +22,7 @@ pub fnc main(): int {
   val years = [1957, 1972, 1985, 1991, 1995, 2009, 2015];
   val Option<int> found = find(years, 1995);
   return match<int> found over
-    on Some(position) -> position,
+    on Some.(-> position) -> position,
     on None -> -1
   end;
 }

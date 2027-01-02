@@ -23,7 +23,7 @@ fnc credit(int customer): Option<int> {
 }
 fnc shown(Option<int> amount): int {
   match amount over
-    on Some(value) -> {
+    on Some.(-> value) -> {
       stdio.println("credit approved");
       return value;
     }

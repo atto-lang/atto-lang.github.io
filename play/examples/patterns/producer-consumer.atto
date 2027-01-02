@@ -1,20 +1,27 @@
 // DESIGN PATTERN — pinned browser guest
 // Producer / consumer — Run a producer and a slower consumer over a queue with room for three items. The producer waits whenever the queue is full.
-// The queue is all that the two sides share. This model runs them in turns instead of in parallel.
+// The two sides take turns. The queue wraps around to reuse slots the consumer has freed.
 // Expect 3. Try replacing `val room = 3;` with `val room = 9;` to get 0.
 
 pub fnc main(): int {
   val room = 3;
   val items = 8;
-  let int produced = 0;
-  let int consumed = 0;
-  let int waits = 0;
-  let bool rested = false;
+  guard room > 0 { return -1; }
+  val queue = new Array<int>();
+  for (let slot = 0; slot < room; slot++) do queue.add(0); done
+  let produced = 0;
+  let consumed = 0;
+  let waits = 0;
+  let head = 0;
+  let tail = 0;
+  let rested = false;
   for (let tick = 1; consumed < items; tick++) do
-    // The producer offers one item per tick.
     if produced < items do
       if produced - consumed < room do
         set produced <- produced + 1;
+        queue[tail] = produced;
+        set tail <- tail + 1;
+        if tail eq room do set tail <- 0; fi
       else
         set waits <- waits + 1;
         stdio.print("tick ");
@@ -22,11 +29,14 @@ pub fnc main(): int {
         stdio.println(": producer waits");
       fi
     fi
-    // The consumer takes an item on every second tick.
-    if rested && consumed < produced do set consumed <- consumed + 1; fi
+    // Consume every second tick. Sequence numbers expose loss or reordering.
+    if rested && consumed < produced do
+      guard queue[head] eq consumed + 1 { return -2; }
+      set consumed <- consumed + 1;
+      set head <- head + 1;
+      if head eq room do set head <- 0; fi
+    fi
     set rested <- !rested;
   done
-  // Every item arrived exactly once.
-  guard produced eq consumed { return -1; }
   return waits;
 }

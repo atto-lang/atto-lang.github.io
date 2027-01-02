@@ -11,7 +11,7 @@ fnc area(Option<int> width, Option<int> length): Option<int> {
 
 fnc show(string room, Option<int> result): int {
   match result over
-    on Some(value) -> {
+    on Some.(-> value) -> {
       stdio.print(room + ": ");
       stdio.println(value);
       return value;

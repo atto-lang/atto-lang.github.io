@@ -6,13 +6,13 @@
 
 Each example has a second input. Run the original, change the indicated expression in the code and run it again. For example, the abstract factory switches from touch controls to compact controls. The same two rows need 112 pixels in one family and 64 in the other. The tests execute both variants as a file and as a project and compare the return value and printed output.
 
-The singleton example scopes one instance to the program entry point. The higher-order example passes an object with a call method. The partial application example captures a rate in a local lambda. These are bounded examples of sharing, callback dispatch and argument binding.
+The singleton example scopes one instance to the program entry point. The retry loop accepts a named function of type `fnc(int) => bool`. The fold uses two named callbacks to reduce the same expenses by sum and maximum. The partial application example captures a rate in a local lambda. These are bounded examples of sharing, callback dispatch and argument binding.
 
 All 68 patterns run with the pinned browser compiler. Select one manually and choose Execute. Some examples use concrete receiver types where the compiler rejects interface-typed arguments. These calls use static dispatch.
 
 ## OOP — creational
 
-- [Singleton](../examples/patterns/singleton.atto) — Read the settings once and let every part of the program share them. The file is opened a single time. Intended return: `14`; stdout: `"reading the settings file\nsearch may try 3 times\ncheckout may try 3 times\nimage upload may try 3 times\nnightly backup may try 5 times\n"`.
+- [Singleton](../examples/patterns/singleton.atto) — Initialize retry settings once at startup. Four clients share the same immutable configuration. Intended return: `14`; stdout: `"initializing settings\nsearch may try 3 times\ncheckout may try 3 times\nimage upload may try 3 times\nnightly backup may try 5 times\n"`.
 - [Factory Method](../examples/patterns/factory-method.atto) — Ship parcels through depots that each make their own kind of label. The shipping steps stay the same. Intended return: `21`; stdout: `"passport by air, arrives on day 3\nmedicine by air, arrives on day 5\npiano by sea, arrives on day 13\n"`.
 - [Abstract Factory](../examples/patterns/abstract-factory.atto) — Build a list screen from a matched family of parts. A touch toolbar never ends up above compact rows. Intended return: `9`; stdout: `"compact rows: 6, unused pixels: 16\ntouch rows: 3, unused pixels: 12\n"`.
 - [Builder](../examples/patterns/builder.atto) — Assemble an HTTP request in readable steps. Sending rejects a request with no path or a GET with a body. Intended return: `2`; stdout: `"GET /orders []\nerror: GET cannot carry a body\nPOST /orders [tea]\nerror: no path\n"`.
@@ -58,7 +58,7 @@ All 68 patterns run with the pinned browser compiler. Select one manually and ch
 - [Continuation / CPS](../examples/patterns/continuation.atto) — Check a ticket order step by step. Each step is told what to do next instead of returning. Intended return: `37`; stdout: `"1. check the order: ok\n2. price the tickets: 34\n3. add the booking fee: 37\n1. check the order: nothing to buy\n"`.
 - [Fold](../examples/patterns/fold.atto) — Reduce one list of expenses in two ways. One fold finds the total and the other finds the largest item. Intended return: `101`; stdout: `"largest 45\ntotal 101\n"`.
 - [Unfold](../examples/patterns/unfold.atto) — Grow a loan repayment plan from a starting balance. Each step prints a payment and produces the next balance. Intended return: `5`; stdout: `"refused: the debt would never shrink\npay 300, left 800\npay 300, left 580\npay 300, left 338\npay 300, left 71\npay 78, left 0\n"`.
-- [Memoization](../examples/patterns/memoization.atto) — Count the routes through a street grid. Remembering the previous row replaces thousands of repeated calls with a few additions. Intended return: `126`; stdout: `"calls without memory 251\nadditions with memory 20\n"`.
+- [Memoization](../examples/patterns/memoization.atto) — Count the routes through a street grid. Save each crossing's route count so other paths can reuse it. Intended return: `126`; stdout: `"calls without memory 251\nadditions with memory 20\n"`.
 
 ## Data-oriented programming
 
@@ -106,12 +106,10 @@ All 68 patterns run with the pinned browser compiler. Select one manually and ch
 
 Run `npm --prefix play test` and real Chromium E2E (`npm --prefix play run test:e2e`). Record exact source and compiler digests, guest return/stdout, negative tests, and independent backend evidence before any promotion. Keep these teaching examples out of the executable showcase and autorun allowlist. Deployment requires the repository's reviewed Pages release process.
 
-## Result payloads in the two compiler versions
+## Explicit payload capture
 
-The [runnable guard](../examples/preview/result-guard-guest.atto) follows the published compiler and the [conformance fixture](https://github.com/atto-lang/atto-platform-conformance/blob/e7e54c22e4e5a7bf34206443f20f1619b47a085d/fixtures/adt-guard-v1/pass/adt-result-err-guard.atto). It uses `on Err(message)` to introduce a name.
+The [runnable guard](../examples/preview/result-guard-guest.atto) and [explicit capture example](../examples/preview/result-explicit-capture.atto) both bind payloads with `on Err.(-> message)` and `on Ok.(-> n)`. The guard can read the new binding. The [explicit binding proposal](https://github.com/atto-lang/atto-spec/pull/767) reserves `Err.(message)` for comparison with an existing value. The pinned compiler does not support this comparison. Construct values with `Err("bad")` or `Ok(17)`.
 
-The [explicit capture preview](../examples/preview/result-explicit-capture.atto) uses the [proposed explicit binding grammar](https://github.com/atto-lang/atto-spec/pull/767). Use `on Err.(-> message)` to introduce a name and `on Ok.(-> n)` to bind the success value. A bare identifier inside the dotted form compares with an existing value in that proposal. Construct values with `Err("bad")` or `Ok(17)`.
-
-Run `node --test tests/browser-labs.test.mjs` from the play directory. Set `ATTO_EXPLICIT_CAPTURE_WASM` to a candidate compiler supporting explicit bindings to exercise all three match paths in file and project mode. Set `ATTO_LAB_ATTOC` to the native compiler built at the published receipt's source commit to compare guest bytes for every lab and pattern, including each suggested edit.
+Run `node --test tests/browser-labs.test.mjs tests/pattern-depth.test.mjs` from the play directory. Both guard examples exercise the matched error, fallback error and success paths in file and project mode. Set `ATTO_LAB_ATTOC` to the native compiler built at the published receipt's source commit to compare guest bytes for every lab and pattern, including each suggested edit.
 
 The eight additional labs reference their source fixtures in comments. They were checked against [atto-spec](https://github.com/atto-lang/atto-spec/tree/6c0d0d0c635c2bd10efd3206b806289c95d13928) and [atto-platform-conformance](https://github.com/atto-lang/atto-platform-conformance/tree/e7e54c22e4e5a7bf34206443f20f1619b47a085d). Each demonstrates the bounded syntax available to the published compiler.

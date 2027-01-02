@@ -1,0 +1,33 @@
+// Keep the heater in its last mode between two thresholds to avoid rapid switching.
+// Expect 2. Try replacing `cold = 18` with `cold = 16` to get 1.
+// Sensors • thermostat state transitions
+define enum Mode as
+  Idle
+  Heating
+end
+
+fnc heating(Mode mode, int degrees, int cold): bool {
+  match mode over
+    on Mode.Idle -> { return degrees <= cold; }
+    on Mode.Heating -> { return degrees < 21; }
+  end
+}
+
+pub fnc main(): int {
+  val cold = 18;
+  val samples = [18, 19, 20, 21, 20, 16, 19];
+  let active = false;
+  let starts = 0;
+  for degrees in samples do
+    if active do
+      set active <- heating(Mode.Heating, degrees, cold);
+    else
+      set active <- heating(Mode.Idle, degrees, cold);
+      if active do
+        stdio.println(degrees);
+        set starts <- starts + 1;
+      fi
+    fi
+  done
+  return starts;
+}

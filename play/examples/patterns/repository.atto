@@ -15,7 +15,7 @@ end
 fnc restock(Products products, int id): int {
   stdio.print(id);
   match products.find(id) over
-    on Some(stock) -> {
+    on Some.(-> stock) -> {
       if stock >= 5 do
         stdio.println(": enough");
         return 0;

@@ -31,8 +31,8 @@ fnc slow_network_limit(int key): Result<int, Error> {
 fnc describe(string name, int key): void {
   stdio.println(name);
   match slow_network_limit(key) over
-    on Ok(limit) -> { stdio.println(limit); }
-    on Err(problem) -> { stdio.println(problem.message); }
+    on Ok.(-> limit) -> { stdio.println(limit); }
+    on Err.(-> problem) -> { stdio.println(problem.message); }
   end
   return;
 }

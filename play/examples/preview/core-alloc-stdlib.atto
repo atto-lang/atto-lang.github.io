@@ -47,8 +47,8 @@ fnc prepare(int size, int generation, bool permitted): Result<int, string> {
 
 fnc report(int size, int generation, bool permitted): int {
   return match prepare(size, generation, permitted) over
-    on Ok(next) -> next,
-    on Err(reason) -> -1
+    on Ok.(-> next) -> next,
+    on Err.(-> reason) -> -1
   end;
 }
 

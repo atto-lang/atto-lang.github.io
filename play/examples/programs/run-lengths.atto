@@ -1,0 +1,31 @@
+// Compress repeated samples into value and count pairs. Flush the last group when the input ends.
+// Expect 3. Try replacing `last = 7` with `last = 5` to get 2.
+// Telemetry • run-length encoding
+fnc emit_run(int value, int count): void {
+  stdio.println(value);
+  stdio.println(count);
+}
+
+fnc encode(Array<int> samples): int {
+  if samples.size == 0 do return 0; fi
+  let current = samples[0];
+  let count = 1;
+  let groups = 0;
+  for (let i = 1; i < samples.size; i++) do
+    if samples[i] != current do
+      emit_run(current, count);
+      set groups <- groups + 1;
+      set current <- samples[i];
+      set count <- 0;
+    fi
+    set count <- count + 1;
+  done
+  emit_run(current, count);
+  return groups + 1;
+}
+
+pub fnc main(): int {
+  val last = 7;
+  val samples = [2, 2, 2, 5, 5, last];
+  return encode(samples);
+}

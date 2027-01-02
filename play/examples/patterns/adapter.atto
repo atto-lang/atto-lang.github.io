@@ -21,12 +21,8 @@ define interface Payment as
 end
 define class TerminalAdapter implements Payment as
   pub pay(int total): Option<int> {
-    let dollars = 0;
-    let cents = total;
-    while cents >= 100 do
-      set cents <- cents - 100;
-      set dollars <- dollars + 1;
-    done
+    val dollars = Integer.div_trunc(total, 100);
+    val cents = total - dollars * 100;
     val terminal = new OldTerminal();
     val code = terminal.charge(dollars, cents);
     if code eq 1 do stdio.println("over the limit"); return None; fi
@@ -38,7 +34,7 @@ end
 
 fnc collected(Option<int> payment): int {
   match payment over
-    on Some(amount) -> { return amount; }
+    on Some.(-> amount) -> { return amount; }
     on None -> { return 0; }
   end
 }

@@ -6,14 +6,15 @@
 pub fnc main(): int {
   val high = 6;
   val low = 2;
+  guard low >= 0 && low < high { return -1; }
   let int depth = 0;
   let int peak = 0;
   let bool paused = false;
   for (let tick = 1; tick <= 12; tick++) do
     if !paused do set depth <- depth + 3; fi
     if depth > peak do set peak <- depth; fi
-    // The consumer takes two items per tick.
-    if depth >= 2 do set depth <- depth - 2; fi
+    // The consumer takes at most two items per tick.
+    if depth >= 2 do set depth <- depth - 2; else set depth <- 0; fi
     if !paused && depth >= high do
       set paused <- true;
       stdio.print("pause at tick ");

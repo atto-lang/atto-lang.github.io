@@ -8,14 +8,14 @@
         {
           "id": "singleton",
           "title": "Singleton",
-          "description": "Read the settings once and let every part of the program share them. The file is opened a single time.",
+          "description": "Initialize retry settings once at startup. Four clients share the same immutable configuration.",
           "expected": 14,
-          "stdout": "reading the settings file\nsearch may try 3 times\ncheckout may try 3 times\nimage upload may try 3 times\nnightly backup may try 5 times\n",
+          "stdout": "initializing settings\nsearch may try 3 times\ncheckout may try 3 times\nimage upload may try 3 times\nnightly backup may try 5 times\n",
           "exercise": {
             "from": "new Settings(3, 2)",
             "to": "new Settings(5, 2)",
             "expected": 22,
-            "stdout": "reading the settings file\nsearch may try 5 times\ncheckout may try 5 times\nimage upload may try 5 times\nnightly backup may try 7 times\n"
+            "stdout": "initializing settings\nsearch may try 5 times\ncheckout may try 5 times\nimage upload may try 5 times\nnightly backup may try 7 times\n"
           }
         },
         {
@@ -378,8 +378,8 @@
           "expected": 3,
           "stdout": "attempt 1: busy\nattempt 2: busy\nattempt 3: done\n",
           "exercise": {
-            "from": "new Upload(3)",
-            "to": "new Upload(9)",
+            "from": "retry(upload, 5)",
+            "to": "retry(offline, 5)",
             "expected": 0,
             "stdout": "attempt 1: busy\nattempt 2: busy\nattempt 3: busy\nattempt 4: busy\nattempt 5: busy\ngave up\n"
           }
@@ -482,8 +482,8 @@
           "expected": 101,
           "stdout": "largest 45\ntotal 101\n",
           "exercise": {
-            "from": "on 2 -> 45,",
-            "to": "on 2 -> 5,",
+            "from": "12, 30, 45, 14",
+            "to": "12, 30, 5, 14",
             "expected": 61,
             "stdout": "largest 30\ntotal 61\n"
           }
@@ -504,14 +504,14 @@
         {
           "id": "memoization",
           "title": "Memoization",
-          "description": "Count the routes through a street grid. Remembering the previous row replaces thousands of repeated calls with a few additions.",
+          "description": "Count the routes through a street grid. Save each crossing's route count so other paths can reuse it.",
           "expected": 126,
           "stdout": "calls without memory 251\nadditions with memory 20\n",
           "exercise": {
             "from": "val east = 4;",
             "to": "val east = 3;",
             "expected": 56,
-            "stdout": "calls without memory 111\nadditions with memory 20\n"
+            "stdout": "calls without memory 111\nadditions with memory 15\n"
           }
         }
       ]
@@ -617,8 +617,8 @@
           "expected": 20,
           "stdout": "15\n20\ndropped\n25\ndropped\n",
           "exercise": {
-            "from": "on 2 -> 999,",
-            "to": "on 2 -> 86,",
+            "from": "68, 999, 77",
+            "to": "68, 86, 77",
             "expected": 22,
             "stdout": "15\n20\n30\n25\ndropped\n"
           }
@@ -700,8 +700,8 @@
           "expected": 3012,
           "stdout": "begin weigh 3\nend weigh 3000\nbegin stack 3\nend stack 12\n",
           "exercise": {
-            "from": "run(Task.Weigh, 3)",
-            "to": "run(Task.Weigh, 2)",
+            "from": "run(\"weigh\", grams, 3)",
+            "to": "run(\"weigh\", grams, 2)",
             "expected": 2012,
             "stdout": "begin weigh 2\nend weigh 2000\nbegin stack 3\nend stack 12\n"
           }
@@ -1066,7 +1066,7 @@
       {
         "id": "singleton",
         "path": "play/examples/patterns/singleton.atto",
-        "blob": "a48221a074b77e923666ab38d0afbf5280e7ee9e"
+        "blob": "c92e94eae6d2407d9f6e176485246774a42ceeb5"
       },
       {
         "id": "factory-method",
@@ -1091,7 +1091,7 @@
       {
         "id": "adapter",
         "path": "play/examples/patterns/adapter.atto",
-        "blob": "5cb7a069107356a936f00d39588df7e21e303d67"
+        "blob": "ab65db4f786d598247b45d14171e68d690efe406"
       },
       {
         "id": "bridge",
@@ -1116,7 +1116,7 @@
       {
         "id": "flyweight",
         "path": "play/examples/patterns/flyweight.atto",
-        "blob": "e4e4224ba7817c4af0ae91133a353b2574e8833b"
+        "blob": "238db76ed21811ee744d4fea30f9bf23a13e864a"
       },
       {
         "id": "proxy",
@@ -1166,7 +1166,7 @@
       {
         "id": "strategy",
         "path": "play/examples/patterns/strategy.atto",
-        "blob": "865111e4d9686fcb56eb92c2d5380a88e6cbfb42"
+        "blob": "2ac5ca39f4b3fca61b1cf285c20560db0703b590"
       },
       {
         "id": "template-method",
@@ -1201,7 +1201,7 @@
       {
         "id": "higher-order-function",
         "path": "play/examples/patterns/higher-order-function.atto",
-        "blob": "0f290b8c3acd748b589ea79ad75f47ee812768f0"
+        "blob": "fefb4f826abf211fa48b0660a0c22014c9cc1b35"
       },
       {
         "id": "closure",
@@ -1216,17 +1216,17 @@
       {
         "id": "functor",
         "path": "play/examples/patterns/functor.atto",
-        "blob": "4b124c030448cbab44c95e9219084b1153d1a520"
+        "blob": "5ec849f567b6c476b9e28279e377adfccffc94fc"
       },
       {
         "id": "applicative",
         "path": "play/examples/patterns/applicative.atto",
-        "blob": "908290d9ad98dcaac9240db94ad9a7c7eb7c6edc"
+        "blob": "6e3acf6586f7fe07a0c5f68328631ab31659bc4f"
       },
       {
         "id": "monad",
         "path": "play/examples/patterns/monad.atto",
-        "blob": "819100caf109da7be6d3432ea24448a6f6864629"
+        "blob": "4cbabc41dd1fafd7d414896343918012f82ce6f5"
       },
       {
         "id": "lens",
@@ -1241,7 +1241,7 @@
       {
         "id": "fold",
         "path": "play/examples/patterns/fold.atto",
-        "blob": "89016f703c01809009818dac8e0a94ea02efbf08"
+        "blob": "5b1e75a99cf21875141debb668c4ab3284be389f"
       },
       {
         "id": "unfold",
@@ -1251,7 +1251,7 @@
       {
         "id": "memoization",
         "path": "play/examples/patterns/memoization.atto",
-        "blob": "9886cc0b00c3b836b8e0e21a27d8ae97f20d2ef4"
+        "blob": "37ca0231bf47a4dd458e0cf45a316901aa344498"
       },
       {
         "id": "separate-code-data",
@@ -1266,7 +1266,7 @@
       {
         "id": "schema-as-data",
         "path": "play/examples/patterns/schema-as-data.atto",
-        "blob": "d1f6978925720cf94d38120ba3fa3e9a804e361a"
+        "blob": "0ca285d2f4ca880d1b987ccdabca533ed39caeca"
       },
       {
         "id": "array-of-structs",
@@ -1286,12 +1286,12 @@
       {
         "id": "entity-component-system",
         "path": "play/examples/patterns/entity-component-system.atto",
-        "blob": "2809ed2ca03127c725dae4bc738bf9a771e6ed15"
+        "blob": "569271573ee0c0faf691bf0d4de6c2a7ceccbb3c"
       },
       {
         "id": "data-pipeline",
         "path": "play/examples/patterns/data-pipeline.atto",
-        "blob": "1ce0df136aa04cc94f2160871fa641976d9994f4"
+        "blob": "754118a716ba42d962a42f11fd917b5d39b4edbe"
       },
       {
         "id": "spectator",
@@ -1321,7 +1321,7 @@
       {
         "id": "logging-aspect",
         "path": "play/examples/patterns/logging-aspect.atto",
-        "blob": "87837a8c67719a08f1c1bf8d17ec3ce213895a6c"
+        "blob": "37662ea697548575926bd39a899ee010b05f917c"
       },
       {
         "id": "transaction-aspect",
@@ -1341,7 +1341,7 @@
       {
         "id": "repository",
         "path": "play/examples/patterns/repository.atto",
-        "blob": "a0d4c74504003f5b2bac1b2f4b180cb483368b34"
+        "blob": "312fb5c5918269b8fd89131cb1703a3c31890890"
       },
       {
         "id": "unit-of-work",
@@ -1351,7 +1351,7 @@
       {
         "id": "cqrs",
         "path": "play/examples/patterns/cqrs.atto",
-        "blob": "dc059c71c87709d1d2c5eaca954e8f01d6c4ada1"
+        "blob": "24e9b5bc1dd16662974ae8d2e0f7819143c9e394"
       },
       {
         "id": "event-sourcing",
@@ -1381,7 +1381,7 @@
       {
         "id": "producer-consumer",
         "path": "play/examples/patterns/producer-consumer.atto",
-        "blob": "ff7e58761541ff1a4531858dd913ce9e67004d34"
+        "blob": "ef3c79df8a70128bea9e5335ceca12594fdc8247"
       },
       {
         "id": "supervision",
@@ -1391,7 +1391,7 @@
       {
         "id": "backpressure",
         "path": "play/examples/patterns/backpressure.atto",
-        "blob": "1fa80838ec87fd6bdc0c6e949dc83bc5c825b739"
+        "blob": "183470fa4338400f41da19d0a689646200f4c1c9"
       },
       {
         "id": "retry",
@@ -1401,7 +1401,7 @@
       {
         "id": "circuit-breaker",
         "path": "play/examples/patterns/circuit-breaker.atto",
-        "blob": "5abf8594afa658fa384d0fe996a94f766c324df1"
+        "blob": "930e27ae3cc844a003ffca028d38a46c08dfbb8b"
       }
     ]
   },

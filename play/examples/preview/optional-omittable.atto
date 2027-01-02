@@ -6,7 +6,7 @@ fnc greet(string? name?): string {
   // Test presence before inspecting the Option payload.
   if name is omitted do return "Hello, guest"; fi
   return match<string> name over
-    on Some(value) -> "Hello, " + value,
+    on Some.(-> value) -> "Hello, " + value,
     on None -> "Hello, stranger"
   end;
 }

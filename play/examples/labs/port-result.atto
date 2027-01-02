@@ -8,7 +8,7 @@ fnc port(int n): Result<int, string> {
 
 pub fnc main(): int {
   return match port(65536) over
-    on Ok(n) -> n,
-    on Err(reason) -> 8080
+    on Ok.(-> n) -> n,
+    on Err.(-> reason) -> 8080
   end;
 }

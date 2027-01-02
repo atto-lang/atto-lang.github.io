@@ -39,3 +39,12 @@ test('published examples use set for rebinding and do for imperative return bran
     assert.doesNotMatch(code, /\bthen\s+(?:return|set)\b/, name);
   }
 });
+
+test('runnable Result and Option examples mark new payload bindings explicitly', async () => {
+  for (const [name] of await cases()) {
+    const source = await readFile(new URL('../examples/' + name + '.atto', import.meta.url), 'utf8');
+    const code = source.replace(/"(?:\\.|[^"\\])*"|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, ' ');
+    assert.doesNotMatch(code, /\bon\s+(?:Ok|Err|Some)\s*\.?\s*\(\s*[a-zA-Z]\w*\s*\)/,
+      name + ' needs .(-> name) for a new binding');
+  }
+});
