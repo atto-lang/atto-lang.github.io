@@ -1,0 +1,40 @@
+// Each kind of payment carries its own data, and match must handle every kind.
+// Expect 42. Try replacing `fee: 2` with `fee: 5` to get 45.
+// Enums with data • kinds of payment
+// Remove one of the arms to see the compiler refuse the program.
+define enum Payment {
+  Cash,
+  Card { fee: int },
+  Voucher { code: String, worth: int }
+}
+
+fnc print_kind(Payment payment): void {
+  do match payment over
+    on Cash -> { stdio.print("cash"); }
+    on Card { fee } -> { stdio.print("card with a fee of "); stdio.print(fee); }
+    on Voucher { code } -> { stdio.print("voucher "); stdio.print(code); }
+  end
+}
+
+// What the customer still has to pay for a price.
+fnc amount_due(Payment payment, int price): int {
+  return match payment over
+    on Cash -> price,
+    on Card { fee } -> price + fee,
+    on Voucher { worth } -> worth > price ? 0 : price - worth
+  end;
+}
+
+fnc pay(Payment payment, int price): int {
+  val due = amount_due(payment, price);
+  print_kind(payment);
+  stdio.print(": ");
+  stdio.println(due);
+  return due;
+}
+
+pub fnc main(): int {
+  return pay(Payment.Cash, 20)
+    + pay(Payment.Card { fee: 2 }, 20)
+    + pay(Payment.Voucher { code: "NEW10", worth: 20 }, 20);
+}

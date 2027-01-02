@@ -1,0 +1,40 @@
+// A formula is a tree of enum values. One function computes it, another one prints it.
+// Expect 42. Try replacing `Expr.Multiply { left: take! sum` with `Expr.Add { left: take! sum` to get 13.
+// Enums with data • expression tree
+define enum Expr {
+  Number { value: int },
+  Add { left: Expr, right: Expr },
+  Multiply { left: Expr, right: Expr }
+}
+
+fnc compute(Expr expr): int {
+  return match expr over
+    on Number { value } -> value,
+    on Add { left, right } -> compute(left) + compute(right),
+    on Multiply { left, right } -> compute(left) * compute(right)
+  end;
+}
+
+fnc print_expr(Expr expr): void {
+  do match expr over
+    on Number { value } -> { stdio.print(value); }
+    on Add { left, right } -> { print_pair(left, " + ", right); }
+    on Multiply { left, right } -> { print_pair(left, " * ", right); }
+  end
+}
+
+fnc print_pair(Expr left, String between, Expr right): void {
+  stdio.print("(");
+  print_expr(left);
+  stdio.print(between);
+  print_expr(right);
+  stdio.print(")");
+}
+
+pub fnc main(): int {
+  val sum = Expr.Add { left: Expr.Number { value: 2 }, right: Expr.Number { value: 5 } };
+  val formula = Expr.Multiply { left: take! sum, right: Expr.Number { value: 6 } };
+  print_expr(formula);
+  stdio.println("");
+  return compute(formula);
+}

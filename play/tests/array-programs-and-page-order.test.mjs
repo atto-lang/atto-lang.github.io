@@ -69,6 +69,11 @@ test('Run comes before the code, and programs that run come before previews', as
 
 test('the showcase link gives the number of programs in the showcase', async () => {
   const html = String(await read('index.html')), showcase = String(await read('showcase/index.html'));
+  const programs = showcase.split('<article').length - 1;
   const shown = html.match(/(\d+) tested browser programs/);
-  assert.equal(Number(shown?.[1]), showcase.split('<article').length - 1);
+  assert.equal(Number(shown?.[1]), programs);
+  const home = String(await read('../index.html'));
+  const stated = [...home.matchAll(/(\d+) runnable browser program/g)].map(m => Number(m[1]));
+  assert.ok(stated.length > 0);
+  assert.deepEqual(stated, stated.map(() => programs));
 });
