@@ -6,6 +6,7 @@ on:
       - '.github/wasm-opt/**'
       - 'play/tests/project-compiler-candidate.mjs'
       - 'play/tests/browser-project-e2e.mjs'
+      - 'play/tests/project-zip-download.mjs'
       - 'play/create/**'
       - 'play/examples/**'
       - 'play/example-backend-profile.json'

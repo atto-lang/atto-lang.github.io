@@ -4,6 +4,7 @@
 import { createServer } from 'node:http';
 import { mkdir, readFile, stat, mkdtemp, rm } from 'node:fs/promises';
 import { resolve, extname, sep, join } from 'node:path';
+import { waitForProjectZip } from './project-zip-download.mjs';
 import { tmpdir } from 'node:os';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -573,14 +574,7 @@ try {
   await mkdir(downloads);
   await send('Page.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
   await js("document.querySelector('#download-project').click()");
-  let zip;
-  for (let attempt = 0; attempt < 100 && !zip; attempt++) {
-    zip = await readFile(join(downloads,'atto-project.zip')).catch(error => {
-      if (error.code !== 'ENOENT') throw error;
-    });
-    if (!zip) await sleep(100);
-  }
-  assert.ok(zip,'ZIP download did not complete');
+  const zip = await waitForProjectZip(() => readFile(join(downloads,'atto-project.zip')));
   const entries = [];
   let offset = 0;
   while (zip.readUInt32LE(offset) === 0x04034b50) {
