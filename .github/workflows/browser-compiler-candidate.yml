@@ -21,9 +21,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
-      COMPILER_HEAD: b1ea7b5d70d5e8cfd7f1425d2ea4543a4b3ff4fa
-      COMPILER_TREE: 36f27e9474bc7c84f9b6c3d39aab41d646185727
-      ATTO_RUST_WASM_SHA256: 6ecf5dc62d3d552cef518ad57acb47bd3d5b49010a1ed60735d02e3076bc6818
+      COMPILER_HEAD: 154e8d34507f44560a64294e1c8909f4e72bc536
+      COMPILER_TREE: ef0699d3988613775c3d67f00a605f6c745a9d84
+      ATTO_RUST_WASM_SHA256: fad66d6cd84232cf85d98d488a299c2075ad8858c9e549425f4cd4ed7d599218
       # Optimise for size: the default profile is over the release budget.
       CARGO_PROFILE_RELEASE_OPT_LEVEL: z
       ATTO_EXPECT_GROUPED_IMPORTS: '1'

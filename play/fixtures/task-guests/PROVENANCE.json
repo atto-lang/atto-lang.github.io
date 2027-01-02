@@ -1,8 +1,8 @@
 {
   "note": "atto.task.v1 guest fixtures generated from the pinned Rust/Wasm compiler through createCompiler(). These fixtures are restricted to tests.",
-  "compiler_source": "atto-source.rs b1ea7b5d70d5e8cfd7f1425d2ea4543a4b3ff4fa, tree 36f27e9474bc7c84f9b6c3d39aab41d646185727",
-  "compiler_sha256": "6ecf5dc62d3d552cef518ad57acb47bd3d5b49010a1ed60735d02e3076bc6818",
-  "compiler_bytes": 3846495,
+  "compiler_source": "atto-source.rs 154e8d34507f44560a64294e1c8909f4e72bc536, tree ef0699d3988613775c3d67f00a605f6c745a9d84",
+  "compiler_sha256": "fad66d6cd84232cf85d98d488a299c2075ad8858c9e549425f4cd4ed7d599218",
+  "compiler_bytes": 3871031,
   "guests": {
     "tasks-async": {
       "source": "examples/preview/tasks-async.atto",
