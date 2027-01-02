@@ -1,0 +1,13 @@
+// Search the middle of a route and convert a relative index back to a route index.
+// Expect 3. Try replacing `stop = 9` with `stop = 7` to get -1.
+import module slice from core.slice;
+import module option from core.option;
+
+pub fnc main(): int {
+  val route = [7, 2, 5, 9, 7];
+  val stop = 9;
+  val start = 1;
+  val index = option.unwrap_or(slice.find_int(route, start, 3, stop), -1);
+  guard index >= 0 { return -1; }
+  return start + index;
+}

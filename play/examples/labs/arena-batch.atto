@@ -1,0 +1,14 @@
+// Measure unused arena capacity after packing three aligned messages.
+// Expect 1. Try replacing `capacity = 24` with `capacity = 32` to get 9.
+import module arena from alloc.arena;
+
+pub fnc main(): int {
+  val capacity = 24;
+  let cursor = 0;
+  for bytes in [5, 6, 7] do
+    val next = arena.advance(cursor, capacity, bytes, 4);
+    guard next > cursor { return -1; }
+    set cursor <- next;
+  done
+  return arena.remaining(cursor, capacity);
+}

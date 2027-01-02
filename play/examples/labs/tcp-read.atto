@@ -1,0 +1,9 @@
+// Decode an empty TCP read as idle or end of stream.
+// Expect 0. Try replacing `eof = false` with `eof = true` to get 2.
+import module tcp_policy from core.tcp_policy;
+
+pub fnc main(): int {
+  val eof = false;
+  // A zero-byte read alone cannot tell us whether to poll again.
+  return tcp_policy.tcp_read_state(0, eof, false);
+}

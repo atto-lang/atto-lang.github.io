@@ -1,0 +1,17 @@
+// Record events until a trace buffer is full and count the remaining drops.
+// Expect 2. Try replacing `capacity = 3` with `capacity = 5` to get 0.
+import module perf_policy from core.perf_policy;
+
+pub fnc main(): int {
+  val capacity = 3;
+  let occupied = 1;
+  let dropped = 0;
+  for id in [1, 2, 3, 4] do
+    if perf_policy.perf_can_record(true, occupied, capacity) do
+      set occupied <- occupied + 1;
+    else
+      set dropped <- perf_policy.perf_next_dropped(dropped);
+    fi
+  done
+  return dropped;
+}

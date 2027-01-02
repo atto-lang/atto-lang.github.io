@@ -1,0 +1,11 @@
+// Choose between immediate access and joining an existing queue.
+// Expect 3. Try replacing `waiting = 2` with `waiting = 0` to get 0.
+import module sync from std.sync;
+
+pub fnc main(): int {
+  val waiting = 2;
+  // Model the queue policy without acquiring a real lock.
+  if sync.mutex_take_admissible(false, false, waiting) do return 0; fi
+  guard sync.mutex_enqueue_admissible(false, waiting, 8) { return -1; }
+  return waiting + 1;
+}

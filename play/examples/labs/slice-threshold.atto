@@ -1,0 +1,11 @@
+// Use a lower bound to find the first sorted price at or above the target.
+// Expect 1. Try replacing `target = 30` with `target = 31` to get 3.
+import module slice from core.slice;
+import module option from core.option;
+
+pub fnc main(): int {
+  val prices = [10, 30, 30, 45, 60];
+  val target = 30;
+  guard slice.is_sorted_int(prices, 0, prices.size) { return -1; }
+  return option.unwrap_or(slice.lower_bound_int(prices, 0, prices.size, target), -1);
+}

@@ -1,0 +1,13 @@
+// Check all loans have drained before resetting a frame arena.
+// Expect 32. Try replacing `loans = 0` with `loans = 1` to get 8.
+import module arena from alloc.arena;
+import module arena_lifecycle from alloc.arena_lifecycle;
+
+pub fnc main(): int {
+  val loans = 0;
+  let used = arena.advance(0, 32, 24, 8);
+  if arena_lifecycle.arena_quiescent(0, loans, 0, 0, 0) do
+    set used <- arena.reset();
+  fi
+  return arena.remaining(used, 32);
+}
