@@ -260,45 +260,39 @@ try {
     const starter = await js("document.querySelector('#file-0').value");
     const labs = JSON.parse(await readFile(new URL('./lab-cases.json', import.meta.url), 'utf8'));
     const patterns = JSON.parse(await readFile(new URL('../pattern-catalog.json', import.meta.url), 'utf8'));
-    const expectedOutput = {};
-    for (const entry of patterns.groups.flatMap(group => group.patterns)) {
-      labs['patterns/' + entry.id] = entry.expected;
-      expectedOutput['patterns/' + entry.id] = entry.stdout;
-    }
     const programs = JSON.parse(await readFile(new URL('./program-cases.json', import.meta.url), 'utf8'));
-    for (const [name, expected] of Object.entries(programs)) {
-      labs[name] = expected.return;
-      expectedOutput[name] = expected.stdout;
-    }
     const profile = JSON.parse(await readFile(new URL('../example-backend-profile.json', import.meta.url)));
-    for (const entry of profile.preview.filter(e => e.expect === 'exec')) {
-      labs['preview/' + entry.name] = entry.return;
-      expectedOutput['preview/' + entry.name] = entry.stdout;
-    }
+    const catalog = [
+      ...Object.entries(labs).map(([name, value]) => [name, value, '']),
+      ...patterns.groups.flatMap(group => group.patterns.map(p => ['patterns/' + p.id, p.expected, p.stdout])),
+      ...Object.entries(programs).map(([name, program]) => [name, program.return, program.stdout]),
+      ...profile.preview.filter(p => p.expect === 'exec').map(p => ['preview/' + p.name, p.return, p.stdout]),
+    ];
+    const cases = new Map(catalog.map(([name, value, stdout]) => [name, {value, stdout}]));
+    assert.equal(cases.size, catalog.length, 'duplicate fixture in Play catalog');
+    // Compiler candidates may replace a preview expectation or add a new one.
     if (galleryCandidate) {
       for (const [name, value, stdout = ''] of galleryCases) {
-        labs['preview/' + name] = value;
-        expectedOutput['preview/' + name] = stdout;
+        cases.set('preview/' + name, {value, stdout});
       }
     }
-    // Compare the actual shipped dashboard (including the staged Pages copy)
-    // with independent fixtures before executing every case in both editors.
     if (!candidate) {
       const dashboard = JSON.parse(await readFile(resolve(root, 'src/check-cases.json'), 'utf8'));
-      const expected = Object.entries(labs).map(([name, value]) => [name, String(value), expectedOutput[name] ?? '']);
+      const expected = catalog.map(([name, value, stdout]) => [name, String(value), stdout]);
       const byName = ([a], [b]) => a.localeCompare(b);
       assert.deepEqual(dashboard.sort(byName), expected.sort(byName), 'Play checker differs from browser cases');
+      console.log('PASS: checker matches all ' + catalog.length + ' labs, patterns, programs and previews');
     }
     let executions = 0;
-    for (const [name, expected] of Object.entries(labs)) {
+    for (const [name, {value: expected, stdout}] of cases) {
       const source = await readFile(resolve(root, 'examples', name + '.atto'), 'utf8');
-      playCases.push({name, source, expected, stdout: expectedOutput[name] ?? ''});
+      playCases.push({name, source, expected, stdout});
       await editSource('file-0', source);
       assert.equal(await js("document.querySelector('#project-output').textContent"), '', name);
       await js("document.querySelector('#run-project').click()");
       await until("['success','error'].includes(document.querySelector('#project-status').dataset.state)", name);
       executions++;
-      assert.equal(await js("document.querySelector('#project-output').textContent"), (expectedOutput[name] ?? '') + 'main() → ' + expected, name);
+      assert.equal(await js("document.querySelector('#project-output').textContent"), stdout + 'main() → ' + expected, name);
       if (name === 'patterns/abstract-factory') {
         const taller = source.replace('rows_that_fit(Kit.Touch, 160);', 'rows_that_fit(Kit.Touch, 400);');
         assert.notEqual(taller, source);
@@ -310,7 +304,7 @@ try {
       }
     }
     await editSource('file-0', starter);
-    assert.equal(playCases.length, Object.keys(labs).length);
+    assert.equal(playCases.length, cases.size);
     assert.equal(executions, playCases.length);
     console.log('PASS: Create executed ' + executions + ' Play examples');
     assert.equal(await js(`(() => {
