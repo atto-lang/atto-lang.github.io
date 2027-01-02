@@ -1041,7 +1041,7 @@ try {
   await click('compile');
   const compiledOnly = await poll(async()=>{
     const v=await view();return !v.compileDisabled&&v.kind==='success'&&
-      /\d+ bytes/.test(v.bytes)&&v.output.includes('Click Execute')?v:null;
+      /\d+ bytes/.test(v.bytes)&&v.output.includes('Select Run')?v:null;
   },'Compile-only produced real Wasm without executing');
   assert.equal(compiledOnly.downloadDisabled,false,'compile-only enables a real guest download');
   assert.equal(compiledOnly.output.includes('main() →'),false,'compile must not execute main');
@@ -1168,7 +1168,7 @@ try {
     await click('compile');
     const compiled = await poll(async () => {
       const v = await view();
-      return !v.compileDisabled && v.kind === 'success' && /\d+ bytes/.test(v.bytes) && v.output.includes('Click Execute') ? v : null;
+      return !v.compileDisabled && v.kind === 'success' && /\d+ bytes/.test(v.bytes) && v.output.includes('Select Run') ? v : null;
     }, name + ': Compile success');
     assert.equal(compiled.downloadDisabled, false, name + ': compiled guest is downloadable');
     assert.equal(compiled.output.includes('main() →'), false, name + ': compile must not execute main');
