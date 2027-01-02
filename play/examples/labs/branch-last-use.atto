@@ -1,0 +1,21 @@
+// Choose a price from the old quote and replace it after the last read.
+// Expect 17. Try replacing `discount = true` with `discount = false` to get 20.
+import module num from core.num;
+
+define class Quote as
+  pub let int price = 20;
+end
+
+pub fnc main(): int {
+  val discount = true;
+  val mut Quote quote = new Quote();
+  val old_price = borrow! quote.price;
+  let chosen = 0;
+  if discount do
+    set chosen <- num.max(old_price - 3, 0);
+  else
+    set chosen <- old_price;
+  fi
+  set quote.price <- chosen;
+  return quote.price;
+}

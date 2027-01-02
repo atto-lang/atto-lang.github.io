@@ -1,0 +1,10 @@
+// Compare the caller and generation against a mutex release receipt.
+// Expect 1. Try replacing `generation = 7` with `generation = 6` to get 0.
+import module sync from std.sync;
+
+pub fnc main(): int {
+  val generation = 7;
+  val owner = 11;
+  guard sync.mutex_release_receipt_admissible(true, owner, 11, 7, generation, false) { return 0; }
+  return 1;
+}

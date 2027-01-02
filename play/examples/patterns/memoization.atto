@@ -20,7 +20,7 @@ pub fnc main(): int {
   let int b = 1;
   let int c = 1;
   let int d = 1;
-  for (let row = 1; row <= south; row++) do
+  for (let row = 1; row <= south; set row <- row + 1) do
     set a <- a + 1;
     set b <- b + a;
     set c <- c + b;

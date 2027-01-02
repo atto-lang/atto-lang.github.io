@@ -1,0 +1,14 @@
+// Accept only the next reply sequence and ignore duplicates or gaps.
+// Expect 8. Try replacing `last = 8` with `last = 9` to get 7.
+import module sync from std.sync;
+
+pub fnc main(): int {
+  val last = 8;
+  let seen = 5;
+  for seq in [5, 6, 6, 8, 7, last] do
+    if sync.next_epoch_admissible(seen, seq) do
+      set seen <- seq;
+    fi
+  done
+  return seen;
+}

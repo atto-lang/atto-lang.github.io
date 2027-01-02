@@ -8,8 +8,8 @@ fnc steps_to_exit(Array<int> walls, int width): int {
 
   // The array is a queue: new squares go on the end, and `head` moves along it.
   val queue = [0];
-  distance[0] = 0;
-  for (let head = 0; head < queue.size; head++) do
+  distance.set(0, 0);
+  for (let head = 0; head < queue.size; set head <- head + 1) do
     val at = queue[head];
     val column = Integer.rem(at, width);
     for step in [1, -1, width, -width] do
@@ -19,7 +19,7 @@ fnc steps_to_exit(Array<int> walls, int width): int {
       if step == 1 && column == width - 1 do continue; fi
       if step == -1 && column == 0 do continue; fi
       if walls[next] == 1 || distance[next] >= 0 do continue; fi
-      distance[next] = distance[at] + 1;
+      distance.set(next, distance[at] + 1);
       queue.add(next);
     done
   done

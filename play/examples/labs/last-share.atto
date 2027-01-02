@@ -1,0 +1,19 @@
+// Track strong owners and defer destruction while a read loan is active.
+// Expect 4. Try replacing `readers = 1` with `readers = 0` to get 3.
+import module borrow_admission from core.borrow_admission;
+
+pub fnc main(): int {
+  let readers = 1;
+  let strong = 3;
+  let tick = 0;
+  while strong > 0 do
+    set tick <- tick + 1;
+    if strong == 1 && !borrow_admission.quiescent_owner(readers, false, true) do
+      guard borrow_admission.may_finish_read(readers, false, true) { return -1; }
+      set readers <- readers - 1;
+    else
+      set strong <- strong - 1;
+    fi
+  done
+  return tick;
+}

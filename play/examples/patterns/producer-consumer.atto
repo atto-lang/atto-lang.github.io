@@ -10,7 +10,7 @@ pub fnc main(): int {
   let int consumed = 0;
   let int waits = 0;
   let bool rested = false;
-  for (let tick = 1; consumed < items; tick++) do
+  for (let tick = 1; consumed < items; set tick <- tick + 1) do
     // The producer offers one item per tick.
     if produced < items do
       if produced - consumed < room do

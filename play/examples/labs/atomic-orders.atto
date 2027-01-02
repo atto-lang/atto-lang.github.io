@@ -1,0 +1,12 @@
+// Reject a compare-exchange failure order with release semantics.
+// Expect 3. Try replacing `failure = 1` with `failure = 2` to get -1.
+import module atomic from core.atomic;
+
+pub fnc main(): int {
+  // Order codes are acquire (1), release (2) and acquire-release (3).
+  // This validates the policy without accessing shared memory.
+  val success = 3;
+  val failure = 1;
+  guard atomic.valid_compare_exchange_orders(success, failure) { return -1; }
+  return success;
+}

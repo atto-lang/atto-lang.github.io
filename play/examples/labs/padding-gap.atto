@@ -1,18 +1,8 @@
 // Find the gap before the next aligned record address.
 // Expect 3. Try replacing `address = 29` with `address = 32` to get 0.
-// Adapted from atto-common-source@08944878 stdlib/core/aligned.atto for the single-file compiler.
-pub fnc valid_alignment(int alignment): bool {
-  return alignment >= 1 && alignment <= 65536 && (alignment & (alignment - 1)) == 0;
-}
-
-pub fnc padding_for(int address, int alignment): int {
-  if address < 0 || address > 2147483647 || !valid_alignment(alignment) do return -1; fi
-  val int residue = address & (alignment - 1);
-  if residue == 0 do return 0; fi
-  return alignment - residue;
-}
+import module aligned from core.aligned;
 
 pub fnc main(): int {
   val address = 29;
-  return padding_for(address, 8);
+  return aligned.padding_for(address, 8);
 }

@@ -3,7 +3,7 @@
 // Validation • CRC-8 checksum
 fnc update(int crc, int octet): int {
   let value = crc ^^ octet;
-  for (let bit = 0; bit < 8; bit++) do
+  for (let bit = 0; bit < 8; set bit <- bit + 1) do
     if (value & 128) eq 128 do
       set value <- ((value <<< 1) ^^ 7) & 255;
     else
@@ -17,7 +17,7 @@ pub fnc main(): int {
   // ASCII "123456789" is the standard check message for CRC catalogs.
   val first = 49;
   let crc = update(0, first);
-  for (let octet = 50; octet <= 57; octet++) do
+  for (let octet = 50; octet <= 57; set octet <- octet + 1) do
     set crc <- update(crc, octet);
   done
   return crc;

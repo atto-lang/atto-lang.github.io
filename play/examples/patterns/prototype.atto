@@ -1,7 +1,7 @@
 // DESIGN PATTERN — pinned browser guest
 // Prototype — Prepare two print jobs by copying a configured template instead of filling in every setting again.
 // copy!! gives each job its own state, so changing a job never changes the template.
-// Expect 62. Try replacing `poster.copies = 50` with `poster.copies = 5` to get 17.
+// Expect 62. Try replacing `set poster.copies <- 50` with `set poster.copies <- 5` to get 17.
 
 define class PrintJob as
   pub let int copies = 1;
@@ -22,19 +22,19 @@ pub fnc main(): int {
   let mut template = new PrintJob();
   block {
     val setup = borrow! mut template;
-    setup.copies = 2;
-    setup.margin = 15;
+    set setup.copies <- 2;
+    set setup.margin <- 15;
   }
   let mut handout = copy!! template;
   let mut flyer = copy!! template;
   block {
     val leaflet = borrow! mut handout;
-    leaflet.copies = 10;
+    set leaflet.copies <- 10;
   }
   block {
     val poster = borrow! mut flyer;
-    poster.copies = 50;
-    poster.colour = true;
+    set poster.copies <- 50;
+    set poster.colour <- true;
   }
   show("handout", handout.copies, handout.margin, handout.colour);
   show("flyer", flyer.copies, flyer.margin, flyer.colour);

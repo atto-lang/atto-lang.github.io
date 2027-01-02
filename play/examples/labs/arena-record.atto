@@ -1,0 +1,10 @@
+// Locate the first aligned record after a five-byte header.
+// Expect 8. Try replacing `size = 8` with `size = 9` to get -1.
+import module arena from alloc.arena;
+import module option from core.option;
+
+pub fnc main(): int {
+  val size = 8;
+  val offset = arena.place(5, 16, size, 4);
+  return option.unwrap_or(offset, -1);
+}

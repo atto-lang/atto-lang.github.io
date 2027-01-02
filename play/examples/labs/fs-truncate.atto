@@ -1,0 +1,10 @@
+// Reject a request to truncate an append-only log.
+// Expect 0. Try replacing `truncate = true` with `truncate = false` to get 1.
+import module fs_api_policy from std.fs_api_policy;
+
+pub fnc main(): int {
+  val truncate = true;
+  val append = true;
+  guard fs_api_policy.fs_open_options_valid(false, false, append, false, false, truncate) { return 0; }
+  return 1;
+}

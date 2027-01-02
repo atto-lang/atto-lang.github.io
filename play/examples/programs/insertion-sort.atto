@@ -3,12 +3,12 @@
 // Sorting • insertion sort
 // The function borrows the caller's array with `mut`, so nothing is copied.
 fnc sort(mut Array<int> hand): void {
-  for (let i = 1; i < hand.size; i++) do
+  for (let i = 1; i < hand.size; set i <- i + 1) do
     let j = i;
     while j > 0 && hand[j - 1] > hand[j] do
       val card = hand[j];
-      hand[j] = hand[j - 1];
-      hand[j - 1] = card;
+      hand.set(j, hand[j - 1]);
+      hand.set(j - 1, card);
       set j <- j - 1;
     done
   done

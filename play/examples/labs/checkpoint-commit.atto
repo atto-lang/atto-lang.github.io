@@ -1,0 +1,16 @@
+// Apply an upload checkpoint only after all expected file bytes arrive.
+// Expect 12. Try replacing `last = 3` with `last = 1` to get 4.
+import module fs_io_policy from std.fs_io_policy;
+
+pub fnc main(): int {
+  val last = 3;
+  val saved = 4;
+  let cursor = saved;
+  for written in [5, last] do
+    val remaining = 12 - cursor;
+    guard fs_io_policy.fs_io_write_step_valid(cursor, remaining, written, 12) { return saved; }
+    set cursor <- cursor + written;
+  done
+  guard cursor == 12 { return saved; }
+  return cursor;
+}

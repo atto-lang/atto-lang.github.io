@@ -11,10 +11,10 @@ end
 pub fnc main(): int {
     let mut original = new Parcel();
     val borrowed = borrow! mut original;
-    borrowed.value = 42;
+    set borrowed.value <- 42;
     let mut cloned = copy!! original;
     val writer = borrow! mut cloned;
-    writer.value = 99;
+    set writer.value <- 99;
     return original.value;
 }
 

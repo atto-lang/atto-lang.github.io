@@ -1,22 +1,8 @@
 // Count occupied seats from a bitmap with one bit per seat.
 // Expect 4. Try replacing `occupied = 45` with `occupied = 47` to get 5.
-// Adapted from atto-common-source@08944878 stdlib/core/bits.atto for the single-file compiler.
-pub fnc count_ones(int x): int {
-  if x < 0 do return 64 - count_ones_nonnegative(~x); fi
-  return count_ones_nonnegative(x);
-}
-
-fnc count_ones_nonnegative(int x): int {
-  let mut int rest = x;
-  let mut int count = 0;
-  while rest > 0 do
-    set rest <- rest & (rest - 1);
-    set count <- count + 1;
-  done
-  return count;
-}
+import module bits from core.bits;
 
 pub fnc main(): int {
   val occupied = 45;
-  return count_ones(occupied);
+  return bits.count_ones(occupied);
 }

@@ -13,7 +13,7 @@ pub fnc main(): int {
   val second = share! state;
   val before = first.with_read(|counter| -> counter.value);
   second.with_write(|mut counter| -> {
-    counter.value += 1;
+    set counter.value <- counter.value + 1;
   });
   val after = first.with_read(|counter| -> counter.value);
   // INVALID: first.value = 99; // direct write without exclusive guard

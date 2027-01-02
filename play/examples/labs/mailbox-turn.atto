@@ -1,0 +1,16 @@
+// Count mailbox messages that fit a processing budget before yielding.
+// Expect 2. Try replacing `budget = 9` with `budget = 12` to get 3.
+import namespace size_math from core.size_math;
+
+pub fnc main(): int {
+  val budget = 9;
+  let spent = 0;
+  let processed = 0;
+  // Model one turn without spawning an actor.
+  for cost in [3, 4, 5, 2] do
+    if !size_math.size_add_fits(spent, cost, budget) do return processed; fi
+    set spent <- spent + cost;
+    set processed <- processed + 1;
+  done
+  return processed;
+}

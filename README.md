@@ -191,8 +191,15 @@ Open **Check example results in this browser** below the editor and choose a
 group. Each published file is compiled as a single source and as a one-file
 Create project. The worker checks the return value and console output in each
 mode. Stopping a run leaves the editor untouched. The library column identifies
-module imports and attributed excerpts. This check makes no claim about other
-compiler backends.
+module imports and attributed excerpts. Filter the table by example title,
+library, failing editor or error type. The filters change which rows you see.
+The progress line still counts every example in the selected group.
+
+Some syntax previews describe features that the current compiler rejects.
+Choose **Try related lab** on a linked preview to open an executable example
+of the underlying operation or policy. For instance, the collections preview
+links to a lookup using two arrays. The original preview remains available
+with its diagnostic. Switching to a lab loads its source without running it.
 
 The picker includes examples intended to produce diagnostics. The checker
 lists only examples with an execution result in the lab, program, design
@@ -209,6 +216,14 @@ npm --prefix play run test:project
 Run `node play/scripts/check-native.mjs /path/to/attoc` to compare an
 explicit native compiler with all expected results. Each guest runs in a
 fresh worker with the same host imports and admission checks as Play.
+
+The compiler qualification job builds native attoc offline from the same
+verified Rust commit and tree as its Wasm build. It checks every catalog
+entry against both the return value and console output. The deployment
+suite compares the shipped dashboard with independent fixtures before
+running the examples through the real Create and Play editors in Chromium.
+Each browser test starts with an empty profile and can reuse the static
+JavaScript and Wasm bytes across disposable workers within that run.
 
 The project suite uses the real Create starter files in Chromium. To compare
 guests byte for byte, set `ATTO_LAB_ATTOC` to an absolute path to the native

@@ -15,21 +15,21 @@ mtd (Meter self) receive(ActorMail<int> mail): void {
 
 mtd (Meter mut self.state.counter) increment(): void {
   self.handle_state(critical-write |s| -> {
-    s.counter += 1;
+    set s.counter <- s.counter + 1;
   });
 }
 
 mtd (Meter mut self.state.{counter, xyz}) update_both(): void {
   self.handle_state(critical-write |s| -> {
-    s.counter += 1;
-    s.xyz = 3;
+    set s.counter <- s.counter + 1;
+    set s.xyz <- 3;
   });
 }
 
 mtd (Meter mut self.state) reset_all(): void {
   self.handle_state(critical-write |s| -> {
-    s.counter = 0;
-    s.xyz = 0;
+    set s.counter <- 0;
+    set s.xyz <- 0;
   });
 }
 

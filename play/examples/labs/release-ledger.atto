@@ -1,17 +1,9 @@
 // Reject a release larger than the live allocation before subtracting.
 // Expect 32. Try replacing `released = 48` with `released = 81` to get -1.
-// Adapted from atto-common-source@08944878 stdlib/alloc/heap.atto for the single-file compiler.
-pub fnc can_release(int used, int release_bytes): bool {
-  return release_bytes >= 0 && release_bytes <= used;
-}
-
-pub fnc after_release(int used, int release_bytes): int {
-  if !can_release(used, release_bytes) do return -1; fi
-  return used - release_bytes;
-}
+import module heap from alloc.heap;
 
 pub fnc main(): int {
   val released = 48;
-  guard can_release(80, released) { return -1; }
-  return after_release(80, released);
+  guard heap.can_release(80, released) { return -1; }
+  return heap.after_release(80, released);
 }

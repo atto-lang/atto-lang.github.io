@@ -1,0 +1,10 @@
+// Allow port zero for a local bind but require a concrete destination port.
+// Expect -1. Try replacing `peer = 0` with `peer = 443` to get 443.
+import module tcp_policy from core.tcp_policy;
+
+pub fnc main(): int {
+  val peer = 0;
+  guard tcp_policy.tcp_local_port_valid(0) { return -2; }
+  guard tcp_policy.tcp_remote_port_valid(peer) { return -1; }
+  return peer;
+}

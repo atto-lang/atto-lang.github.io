@@ -1,0 +1,12 @@
+// Model a final receive that returns data or an end marker after a channel closes.
+// Expect 42. Try replacing `read = 1` with `read = 2` to get -1.
+import module slice from core.slice;
+import module option from core.option;
+
+pub fnc main(): int {
+  // The channel has closed after two successful sends.
+  val sent = [12, 42];
+  val read = 1;
+  val next = slice.get_int(sent, 0, sent.size, read);
+  return option.unwrap_or(next, -1);
+}

@@ -12,7 +12,7 @@ fnc longest_rising(Array<int> values): int {
       val middle = low + Integer.div_trunc(high - low, 2);
       if tails[middle] < value do set low <- middle + 1; else set high <- middle; fi
     done
-    if low == tails.size do tails.add(value); else tails[low] = value; fi
+    if low == tails.size do tails.add(value); else tails.set(low, value); fi
   done
   return tails.size;
 }

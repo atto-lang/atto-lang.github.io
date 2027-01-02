@@ -1,0 +1,13 @@
+// Look up a product code in parallel arrays and handle a missing key.
+// Expect 350. Try replacing `code = 22` with `code = 27` to get -1.
+import module slice from core.slice;
+import module option from core.option;
+
+pub fnc main(): int {
+  // Parallel arrays model a tiny integer map with unique keys.
+  val codes = [14, 22, 35];
+  val prices = [110, 350, 695];
+  val code = 22;
+  val index = option.unwrap_or(slice.find_int(codes, 0, codes.size, code), -1);
+  return option.unwrap_or(slice.get_int(prices, 0, prices.size, index), -1);
+}

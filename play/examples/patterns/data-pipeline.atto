@@ -23,7 +23,7 @@ fnc average(int sum, int count): int {
 pub fnc main(): int {
   let int sum = 0;
   let int kept = 0;
-  for (let index = 0; index < 5; index++) do
+  for (let index = 0; index < 5; set index <- index + 1) do
     val reading = raw(index);
     if plausible(reading) do
       val degrees = celsius(reading);

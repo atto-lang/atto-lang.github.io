@@ -1,5 +1,5 @@
 // End the reader block before taking a mutable loan. Inspect the updated stock through a method.
-// Expect 9. Try replacing `writer.units = 9` with `writer.units = 6` to get 6.
+// Expect 9. Try replacing `set writer.units <- 9` with `set writer.units <- 6` to get 6.
 // Borrow • write after a scoped reader
 define class Stock as
   pub let int units = 12;
@@ -14,7 +14,7 @@ pub fnc main(): int {
   }
   block {
     val writer = borrow! mut stock;
-    writer.units = 9;
+    set writer.units <- 9;
   }
   return stock.count();
 }

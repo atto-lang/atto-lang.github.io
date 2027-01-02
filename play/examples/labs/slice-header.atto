@@ -1,0 +1,11 @@
+// Check for a magic number at the start of the payload after a length prefix.
+// Expect 3. Try replacing `marker = 71` with `marker = 70` to get -1.
+import module slice from core.slice;
+
+pub fnc main(): int {
+  val marker = 71;
+  val frame = [6, 80, 78, marker, 1, 2, 3];
+  val magic = [80, 78, 71];
+  guard slice.starts_with_int(frame, 1, 6, magic, 0, 3) { return -1; }
+  return frame.size - 1 - magic.size;
+}

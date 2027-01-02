@@ -1,0 +1,11 @@
+// Distinguish a quiet arena from one that has finished running its destructors.
+// Expect 1. Try replacing `dropped = 2` with `dropped = 3` to get 2.
+import module arena_lifecycle from alloc.arena_lifecycle;
+
+pub fnc main(): int {
+  val dropped = 2;
+  val complete = dropped == 3;
+  guard arena_lifecycle.arena_quiescent(0, 0, 0, 0, 0) { return 0; }
+  guard arena_lifecycle.arena_can_free(true, complete, 0, 0, 0, 0, 0) { return 1; }
+  return 2;
+}

@@ -14,7 +14,7 @@ pub fnc main(): int {
   val frozen = freeze! take! port;
   block {
     val writer = borrow! mut config;
-    writer.port = 9000;
+    set writer.port <- 9000;
   }
   stdio.println(config.port);
   return frozen;

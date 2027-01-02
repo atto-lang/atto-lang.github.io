@@ -27,13 +27,13 @@ define pub class Account as
   pub constructor(int balance) { self.balance = balance; }
 
   pub deposit(mut self, int amount): int {
-    self.balance += amount;
+    set self.balance <- self.balance + amount;
     return self.balance;
   }
 
   pub withdraw(mut self, int amount): bool {
     if (!is_allowed(self.balance, amount)) { return false; }
-    self.balance = self.balance - amount;
+    set self.balance <- self.balance - amount;
     return true;
   }
 
@@ -91,7 +91,7 @@ import fnc (next_light, seconds) from "./timing.atto";
 pub fnc main(): int {
   let light = Light.Green;
   let total = 0;
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 3; set i <- i + 1) {
     set total <- total + seconds(light);
     set light <- next_light(light);
   }
@@ -191,7 +191,7 @@ pub fnc line_price(Item item, Kind kind): int {
   pub constructor() { self.total = 0; }
 
   pub add(mut self, int price): int {
-    self.total += price;
+    set self.total <- self.total + price;
     return self.total;
   }
 

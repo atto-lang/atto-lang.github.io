@@ -1,0 +1,18 @@
+// Turn on below the lower temperature limit and stay on until the upper limit.
+// Expect 2. Try replacing `upper = 22` with `upper = 24` to get 1.
+import module cmp from core.cmp;
+
+pub fnc main(): int {
+  val upper = 22;
+  let heating = false;
+  let starts = 0;
+  for temp in [17, 19, 22, 20, 17] do
+    guard cmp.between(temp, -40, 120) { return -1; }
+    if heating && temp >= upper do set heating <- false; fi
+    if !heating && temp < 18 do
+      set heating <- true;
+      set starts <- starts + 1;
+    fi
+  done
+  return starts;
+}

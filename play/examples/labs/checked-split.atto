@@ -1,0 +1,11 @@
+// Compute the whole-number share of a bill and catch division by zero.
+// Expect 27. Try replacing `people = 4` with `people = 0` to get -1.
+import module num from core.num;
+import module option from core.option;
+
+pub fnc main(): int {
+  val people = 4;
+  val cents = 110;
+  val share = num.checked_div_trunc(cents, people);
+  return option.unwrap_or(share, -1);
+}

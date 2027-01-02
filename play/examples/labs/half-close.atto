@@ -1,0 +1,19 @@
+// Allow one write-side shutdown while preserving the ability to receive a final reply.
+// Expect 5. Try replacing `reply = 5` with `reply = 0` to get 0.
+import module tcp_policy from core.tcp_policy;
+
+pub fnc main(): int {
+  val reply = 5;
+  let closing = false;
+  for attempt in [1, 2] do
+    if tcp_policy.tcp_write_half_close_allowed(true, closing) do
+      set closing <- true;
+    else
+      guard attempt == 2 { return -1; }
+    fi
+  done
+  val state = tcp_policy.tcp_read_state(reply, reply == 0, false);
+  if state == 2 do return 0; fi
+  guard state == 1 { return -2; }
+  return reply;
+}

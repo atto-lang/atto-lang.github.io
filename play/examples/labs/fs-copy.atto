@@ -1,0 +1,11 @@
+// Check free space for a copy and reject a nonempty destination.
+// Expect 84. Try replacing `existing = 0` with `existing = 1` to get -1.
+import module fs_api_policy from std.fs_api_policy;
+
+pub fnc main(): int {
+  val existing = 0;
+  val bytes = 20;
+  val used = 64;
+  guard fs_api_policy.fs_copy_fits_budget(bytes, existing, used, 32, 96) { return -1; }
+  return used + bytes;
+}

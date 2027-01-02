@@ -8,7 +8,7 @@ fnc plain(int a, int b, int c): int {
 fnc fletcher(int a, int b, int c): int {
   let low = 0;
   let high = 0;
-  for (let i = 0; i < 3; i++) do
+  for (let i = 0; i < 3; set i <- i + 1) do
     let byte = c;
     if i eq 0 do set byte <- a; fi
     if i eq 1 do set byte <- b; fi

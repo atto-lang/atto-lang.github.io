@@ -1,0 +1,18 @@
+// Sum the x coordinates of active particles while skipping inactive entries.
+// Expect 40. Try replacing `active = 1` with `active = 0` to get 10.
+import module slice from core.slice;
+
+pub fnc main(): int {
+  // Store coordinates and activity flags in separate arrays.
+  val active = 1;
+  val x = [10, 20, 30];
+  val flags = [1, 0, active];
+  guard slice.valid_range(0, x.size, flags.size) { return -1; }
+  let sum = 0;
+  let row = 0;
+  for value in x do
+    if flags[row] == 1 do set sum <- sum + value; fi
+    set row <- row + 1;
+  done
+  return sum;
+}

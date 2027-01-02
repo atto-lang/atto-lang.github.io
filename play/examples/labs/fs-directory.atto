@@ -1,0 +1,10 @@
+// Check a directory quota before adding a nested folder path.
+// Expect 10. Try replacing `new_dirs = 3` with `new_dirs = 4` to get -1.
+import module fs_api_policy from std.fs_api_policy;
+
+pub fnc main(): int {
+  val new_dirs = 3;
+  val existing = 7;
+  guard fs_api_policy.fs_dir_quota_valid(existing, new_dirs, 10) { return -1; }
+  return existing + new_dirs;
+}
