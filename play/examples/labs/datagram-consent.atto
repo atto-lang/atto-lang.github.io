@@ -1,0 +1,17 @@
+// Send an unreliable message only when the peer advertises support.
+// Expect 0. Try replacing `peer = false` with `peer = true` to get 1.
+// Adapted from atto-common-source@08944878 stdlib/std/net/http_policy.atto for the single-file compiler.
+pub fnc quic_datagram_may_send(bool local_supported, bool peer_limit_nonzero, bool application_allows_unreliable): bool {
+  if local_supported do
+    if peer_limit_nonzero do
+      return application_allows_unreliable;
+    fi
+  fi
+  return false;
+}
+
+pub fnc main(): int {
+  val peer = false;
+  guard quic_datagram_may_send(true, peer, true) { return 0; }
+  return 1;
+}

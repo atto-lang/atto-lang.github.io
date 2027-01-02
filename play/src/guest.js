@@ -10,6 +10,9 @@ const PIPE_V3 = new Set(['actor_link', 'actor_emit']);
 const STATE = new Set(['state_register', 'state_enter', 'state_leave']);
 const ALLOWED_EXPORTS = new Set(['main', 'panic_code', 'memory', 'actor_init', 'actor_receive']);
 const WAITING_RECEIVE = 'atto_actor_receive';
+// The compiler adds this function to short array programs so that its own tests
+// can choose the index. The page runs `main` and never calls it.
+const SEQUENCE_TEST_ENTRY = '__atto_sequence_run';
 export const MAX_ACTOR_TYPES = 256;
 const ACTOR_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,127}$/;
 
@@ -189,8 +192,9 @@ export function guestImports(module, out, actors = null, actorEmit = null, { sta
   const taskAbi = taskGuestExports(module);
   const waits = waitingReceives(module) !== null;
   const allowed = name => ALLOWED_EXPORTS.has(name) || taskAbi?.includes(name) || (waits && name === WAITING_RECEIVE);
+  const inert = e => e.name === SEQUENCE_TEST_ENTRY && e.kind === 'function' && !taskAbi;
   const entry = taskAbi ? exports.find(e => e.name === 'atto_task_main') : main;
-  if (!entry || entry.kind !== 'function' || (taskAbi && main) || exports.some(e => !allowed(e.name))) {
+  if (!entry || entry.kind !== 'function' || (taskAbi && main) || exports.some(e => !allowed(e.name) && !inert(e))) {
     throw new Error('Guest export contract mismatch');
   }
   const decoder = new TextDecoder('utf-8', { fatal: true });
@@ -240,6 +244,10 @@ export function describePanic(instance, error) {
   if (code === 8) return 'E_PANIC: shift distance outside 0 to 63';
   if (code === 9) return 'E_PANIC: an expected value was missing';
   if (code === 10) return 'E_PANIC: array index out of range';
+  // A thrown Error arrives without a message: its tag is private to the guest.
+  if (typeof WebAssembly.Exception === 'function' && error instanceof WebAssembly.Exception) {
+    return 'E_UNCAUGHT: an error was thrown and nothing caught it';
+  }
   if (error instanceof RangeError) return 'E_PANIC: stack exhausted (recursion too deep)';
   return `E_RUNTIME: ${error.message}`;
 }

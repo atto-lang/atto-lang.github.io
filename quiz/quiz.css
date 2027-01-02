@@ -139,3 +139,44 @@
 .quiz .quiz-setup label { display: block; margin: 0 0 .3rem; padding: 0; border: 0; background: none; font-weight: 600; }
 .quiz-setup > div { min-width: 0; max-width: 100%; }
 .quiz-setup select { box-sizing: border-box; max-width: 100%; padding: .65rem .8rem; border: 1px solid #70849c; border-radius: 6px; background: #252b33; color: inherit; font: inherit; }
+
+.quiz label.choice-wrong { flex-wrap: wrap }
+.quiz label .choice-reason { flex-basis: 100%; margin-left: 1.6rem; color: #ffd6cf; line-height: 1.5; overflow-wrap: anywhere }
+
+.quiz .controls { display:flex; flex-wrap:wrap; gap:.5rem; margin:.7rem 0 }
+.quiz .controls button { font-size:1rem; padding:.52rem .75rem; min-height:44px }
+.quiz #animate, .quiz #run { background:#94dcff; color:#10223a; font-weight:700; min-width:5rem }
+#marble-diagram .now { background-color:#324a65; box-shadow:inset 2px 0 #89cdff,inset -2px 0 #89cdff }
+#marble-diagram th.now { color:white; border-radius:.5rem .5rem 0 0 }
+#marble-diagram .now span::before { outline:2px solid white; outline-offset:2px }
+@media (prefers-reduced-motion:no-preference) {
+  #marble-diagram .now span::before { animation:arrive .35s ease-out }
+  @keyframes arrive { from { transform:scale(.65) } to { transform:scale(1) } }
+}
+#events { color:#c1e6ff; font-size:1rem; min-height:3em }
+#practice { margin:1rem 0; border:1px solid #5c819d; border-radius:.8rem; padding:1rem; background:#202c39 }
+#practice h3,#challenge { margin:0 0 .65rem }
+#practice label { display:block; cursor:auto; background:none; border:none; padding:0; font-size:1rem }
+#practice textarea,#console { display:block; box-sizing:border-box; width:100%; background:#111c29; color:#deefff; font:1rem/1.55 ui-monospace,monospace; padding:.75rem; border:1px solid #70849c; border-radius:.45rem; resize:vertical }
+#console { color:#9ff4cc; white-space:pre-wrap; overflow-wrap:anywhere; max-height:16rem; overflow:auto }
+#console:empty { display:none }
+#practice small { color:#bbcee1 }
+
+#learning-panel { margin-top:1.4rem; border-top:1px solid #63748a }
+#points { font-weight:650; color:#9be4ff }
+#mastery { display:grid; gap:.75rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr)) }
+#mastery > div { padding:.85rem 1rem; border:1px solid #536a84; background:#202c39; border-radius:.6rem; display:grid; grid-template-columns:1fr auto; column-gap:.6rem }
+#mastery meter,#mastery small { grid-column:1 / -1 }
+#mastery meter { width:100%; height:1.25rem; align-self:end; accent-color:#85e4c4 }
+#mastery span,#misses strong { color:#96eacf }
+#learning-panel p,#rules,#progress-info,#mastery { font-size:1rem }
+#follow-note,#mastery small,#progress-info { color:#c3d2e4 }
+#progress-info { margin:1.25rem 0 }
+#learning-panel #follow,#welcome #resume { font-weight:650; background:#92dafa; color:#152236 }
+#misses details { padding:.7rem; overflow-wrap:anywhere }
+#misses h4 { margin-bottom:0 }
+#misses ul { margin-top:.3rem; padding-left:1.2rem }
+#misses p { white-space:pre-line }
+#game:not([hidden]) ~ #progress-info #clear-progress { display:none }
+#result #score { margin-bottom:.25rem }
+#game #pause,#progress-info button { background:transparent; font-size:1rem; padding:.55rem .8rem }

@@ -1,0 +1,9 @@
+// Credit the size of the old entry before deciding whether its replacement fits.
+// Expect 100. Try replacing `replacement = 30` with `replacement = 31` to get -1.
+import module byte_budget from core.byte_budget;
+
+pub fnc main(): int {
+  val replacement = 30;
+  guard byte_budget.can_replace_bytes(90, 20, replacement, 100) { return -1; }
+  return 90 - 20 + replacement;
+}

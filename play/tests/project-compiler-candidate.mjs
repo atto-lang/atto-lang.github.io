@@ -125,8 +125,8 @@ for (const [key, expected] of Object.entries(labs)) {
   const guest = await WebAssembly.instantiate(result.wasm, {});
   assert.equal(guest.instance.exports.main(), BigInt(expected), key);
 }
-assert.equal(Object.keys(labs).length, 39);
-console.log('PASS: all 39 labs executed as candidate projects');
+assert.equal(Object.keys(labs).length, 79);
+console.log(`PASS: all ${Object.keys(labs).length} labs executed as candidate projects`);
 
 const programs = JSON.parse(await readFile(new URL('./program-cases.json', import.meta.url)));
 for (const [key, expected] of Object.entries(programs)) {

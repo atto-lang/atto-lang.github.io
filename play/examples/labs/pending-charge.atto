@@ -1,0 +1,19 @@
+// Count both committed and pending bytes before accepting a new request.
+// Expect 64. Try replacing `request = 12` with `request = 13` to get -1.
+// Adapted from atto-common-source@08944878 stdlib/alloc/heap.atto for the single-file compiler.
+pub fnc can_reserve(int used, int pending, int request, int limit): bool {
+  if used < 0 || pending < 0 || request < 0 || limit < 0 do return false; fi
+  if used > limit || pending > limit - used do return false; fi
+  return request <= limit - used - pending;
+}
+
+pub fnc charged_bytes(int used, int pending, int request, int limit): int {
+  if !can_reserve(used, pending, request, limit) do return -1; fi
+  return used + pending + request;
+}
+
+pub fnc main(): int {
+  val request = 12;
+  guard can_reserve(44, 8, request, 64) { return -1; }
+  return charged_bytes(44, 8, request, 64);
+}
