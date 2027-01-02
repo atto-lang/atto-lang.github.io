@@ -43,14 +43,16 @@ test('the event-loop driver runs waiting messages too', async () => {
   assert.deepEqual(out.text.trim().split('\n').sort(), [...OVERLAP].sort());
 });
 
-test('a failing message ends the waiting messages of its own actor only', async () => {
+test('the tenant reports the actor fault and drains its serial sibling', async () => {
   const result = await runTenantWasm({ tenantId: 'waiting-fails', wasm: await guest('waiting-receive-fails'), timeoutMs: 5000 });
   assert.equal(result.ok, false);
   assert.equal(result.message, 'E_PANIC: integer overflow in actor Bad#0');
-  assert.equal(result.stdout, 'bad stops\n3\n7\n');
+  // The worker can be descheduled between arming the first and second
+  // timers. A completed message may print before the panic, never after.
+  assert.match(result.stdout, /^(?:never printed\n)?bad stops\n3\n7\n$/);
 });
 
-test('a failed actor cannot strand a sibling when all receive timers fire in one poll', async () => {
+async function checkFailure(coalesced) {
   const module = await WebAssembly.compile(await guest('waiting-receive-fails'));
   const out = { text: '', truncated: false };
   const host = createActorHost({ module, names: actorNames(module), out });
@@ -62,9 +64,17 @@ test('a failed actor cannot strand a sibling when all receive timers fire in one
   try {
     vm.scheduler.start();
     assert.equal(vm.scheduler.runSlice(), 'idle');
-    // A delayed carrier collects Bad's failing and waiting messages (5,
-    // 40 ms) and Good's first message (80 ms) in that order in one poll.
+    // Both Bad receives (40, 5 ms) and Good's first one (80 ms) are armed.
     assert.equal(vm.reactor.pendingCount, 3);
+    if (!coalesced) {
+      clock.advanceTo(5);
+      assert.equal(vm.scheduler.runSlice(), 'idle');
+      assert.equal(out.text, 'bad stops\n');
+      // Bad's 40 ms timer must already be cancelled. Only Good survives.
+      assert.equal(vm.reactor.pendingCount, 1);
+      assert.equal(vm.reactor.nextDeadline(), 80);
+    }
+    // A delayed carrier can collect all three timers in a single poll.
     clock.advanceTo(80);
     assert.equal(vm.scheduler.runSlice(), 'idle');
     assert.equal(out.text, 'bad stops\n3\n');
@@ -72,13 +82,17 @@ test('a failed actor cannot strand a sibling when all receive timers fire in one
     clock.advanceTo(160);
     assert.equal(vm.scheduler.runSlice(), 'done');
     assert.equal(vm.scheduler.liveTasks, 0);
+    assert.equal(vm.reactor.pendingCount, 0);
     assert.equal(await host.drain(), 'E_PANIC: integer overflow in actor Bad#0');
     assert.equal(out.text, 'bad stops\n3\n7\n');
   } finally {
     vm.close();
     host.close();
   }
-});
+}
+
+test('a failing message cancels the pending timer of its own actor only', () => checkFailure(false));
+test('a failed actor cannot strand a sibling when all receive timers fire in one poll', () => checkFailure(true));
 
 // Custom section 0 with this name, replaced by `content` or left out.
 function withSection(name, content) {
