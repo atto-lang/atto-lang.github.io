@@ -5,6 +5,7 @@ import { checkNewPath, checkRenamePath, MANIFEST_PATH, PROJECT_STORAGE_KEY, read
 import { importersOf, renameInProject } from './project-paths.js';
 import { projectZip } from './project-zip.js';
 import { saveProjectAtomically } from './project-save.js';
+import { exampleProjects } from './project-examples.js';
 
 // Compile the current editor snapshot in workers and save only on explicit request.
 const fileGrid = document.querySelector('#project-files');
@@ -33,6 +34,9 @@ const transitiveExample = document.querySelector('#load-transitive');
 const packageExample = document.querySelector('#load-package');
 const moduleExample = document.querySelector('#load-module');
 const allKindsExample = document.querySelector('#load-all-kinds');
+const examplePicker = document.querySelector('#example-project');
+const loadExample = document.querySelector('#load-example-project');
+examplePicker.append(...exampleProjects.map(({id, title}) => new Option(title, id)));
 // Module, namespace, fnc and class imports across folders in one program
 // (atto-spec static-imports-v2). Package manifest profile; main() returns 42.
 const allKindsFiles = [
@@ -90,6 +94,7 @@ function controls() {
   packageExample.disabled = busy || fenced || !supported.has('package');
   moduleExample.disabled = packageExample.disabled;
   allKindsExample.disabled = busy || fenced || !supported.has('all-kinds');
+  examplePicker.disabled = loadExample.disabled = busy || fenced || !supported.has('typed-files');
   compile.disabled = busy || fenced || !supported.has(profile.value);
   run.disabled = compile.disabled;
   addFile.disabled = newPath.disabled = editors.length >= MAX_PROJECT_FILES;
@@ -158,6 +163,13 @@ async function act(kind) {
           entry: 0, manifest: allKindsManifest}, 10000, 'Import kinds check');
         if (!current()) return;
         if (probe?.ok === true) supported.add('all-kinds');
+      }
+      if (supported.has('transitive')) {
+        // Older compilers link only functions between files, so try a real project.
+        const probe = await task.request(compilerURL, {kind: profiles.transitive,
+          files: exampleProjects.at(-1).files, entry: 0}, 10000, 'Type imports check');
+        if (!current()) return;
+        if (probe?.ok === true) supported.add('typed-files');
       }
       if (supported.has(result.groupedProfile)) groupedProfile = result.groupedProfile;
       if (!supported.has(selectedProfile)) profile.value = supported.values().next().value ?? 'direct';
@@ -471,6 +483,14 @@ allKindsExample.addEventListener('click', () => {
   replaceProject(allKindsFiles, allKindsManifest);
   invalidateProject();
   fileStatus.textContent = 'Loaded module, namespace, fnc and class imports across three folders.';
+});
+loadExample.addEventListener('click', () => {
+  const example = exampleProjects.find(({id}) => id === examplePicker.value);
+  if (loadExample.disabled || !example || !window.confirm(`Replace every source file with "${example.title}"?`)) return;
+  profile.value = 'transitive';
+  replaceProject(example.files);
+  invalidateProject();
+  fileStatus.textContent = `Loaded "${example.title}", ${example.files.length} files. main() returns ${example.result}.`;
 });
 // Export does not require a compiler, and is separate from compilation state.
 exportButton.addEventListener('click', () => {

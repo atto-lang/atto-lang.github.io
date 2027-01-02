@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
+import { exampleProjects } from '../create/project-examples.js';
 
 const root = resolve(process.env.ATTO_STATIC_ROOT || new URL('..', import.meta.url).pathname);
 // Publication tests read the exact staged receipt, not an inferred ABI.
@@ -29,6 +30,9 @@ const expectBrowserConstructs = requires('ATTO_EXPECT_BROWSER_CONSTRUCTS');
 // A compiler that links module, namespace, fnc and class imports in one
 // package program (atto-source.rs #1923). Older candidates must keep the button off.
 const expectAllImportKinds = requires('ATTO_EXPECT_ALL_IMPORT_KINDS');
+// A compiler that imports classes, structs, enums and modules between files
+// (atto-source.rs #2606). Older candidates must keep the example menu off.
+const expectTypeImports = requires('ATTO_EXPECT_TYPE_IMPORTS');
 if (expectAllImportKinds) assert.ok(expectPackage, 'all import kinds require the package compiler');
 if (expectBrowserConstructs) assert.ok(expectPackage, 'new language constructs require the package compiler');
 // Candidate-only qualification does not change admission on the public pin.
@@ -241,6 +245,7 @@ try {
   assert.equal(await js("document.querySelector('#load-package').disabled"),!expectPackage);
   assert.equal(await js("document.querySelector('#load-module').disabled"),!expectPackage);
   assert.equal(await js("document.querySelector('#load-all-kinds').disabled"),!expectAllImportKinds);
+  assert.equal(await js("document.querySelector('#load-example-project').disabled"),!expectTypeImports);
   if (!expectProject) {
     assert.equal(await js("document.querySelector('#project-status').dataset.state"),'unsupported');
     assert.equal(await js("document.querySelector('#run-project').disabled"),true);
@@ -702,6 +707,34 @@ try {
     await until("document.querySelector('#project-status').dataset.state==='error'", 'private fnc selection rejected');
     assert.match(await js("document.querySelector('#project-output').textContent"), /E_PRIVATE/);
     console.log('PASS: module, namespace, fnc and class imports run in one program, before and after moving providers');
+  }
+  if (expectTypeImports) {
+    const runExample = async label => {
+      await js("document.querySelector('#run-project').click()");
+      await until("['success','error'].includes(document.querySelector('#project-status').dataset.state)", label);
+      return js("document.querySelector('#project-output').textContent");
+    };
+    if (await js("document.querySelector('#run-project').disabled")) {
+      await js("document.querySelector('#check-project').click()");
+      await until("document.querySelector('#project-status').dataset.state==='ready'", 'capability before the example projects');
+    }
+    for (const {id, files, result} of exampleProjects) {
+      await js(`document.querySelector('#example-project').value = ${JSON.stringify(id)}`);
+      const before = await paths();
+      assert.equal(await replaceExample('#load-example-project', false), true);
+      assert.deepEqual(await paths(), before);
+      assert.equal(await replaceExample('#load-example-project', true), true);
+      assert.deepEqual(await paths(), files.map(([path]) => path));
+      assert.equal(await runExample(id), 'main() → ' + result, id);
+    }
+    // The last project: edit a class, move its file, then break the import.
+    assert.match(await renameTo('shop/cart.atto', 'checkout/cart.atto'), /updated imports in 1 file/);
+    assert.equal(await runExample('moved class file'), 'main() → 102');
+    await editSource('file-3', (await js("document.querySelector('#file-3').value")).replace('+= price', '+= price + 1'));
+    assert.equal(await runExample('edited class'), 'main() → 104');
+    await editSource('file-0', (await js("document.querySelector('#file-0').value")).replace('import class Cart', 'import class Basket'));
+    assert.match(await runExample('missing class'), /E_UNBOUND/);
+    console.log('PASS: every example project loads, runs, and still runs after a file is edited and moved');
   }
   if (expectBrowserConstructs || playCases.length) {
     const nav = await send('Page.navigate', {url: `http://127.0.0.1:${serverPort}/play/`});

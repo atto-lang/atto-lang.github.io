@@ -3,14 +3,14 @@
   "snapshot_date": "2027-01-01",
   "source": {
     "repository": "atto-lang/atto-lang.github.io",
-    "commit": "a8227476ef5c902b9841d05a9036ce2c4c92ba2e",
-    "tree": "c65c56379f9ff989fb87b6bcf34db737e959f300",
-    "profile_blob": "fed03b7d8ca9e8db6ec3c7a5d6818e197333f6e9"
+    "commit": "cb20cb6e220b1ad35f7e5970ba125191c399772b",
+    "tree": "c02450a84cfb56e8df3f266dcb79033ca1018010",
+    "profile_blob": "16b9e5b551116048aac311f3466febc3e47836d3"
   },
   "browser_compiler": {
-    "source_head": "6b1c6785a51022f503fc06229301f8cf3f2b0e90",
-    "source_tree": "ca5b97eef593bbe82671312254cdfdc51672adfc",
-    "compiler_sha256": "3cf6f4c654b5454f21f49b5d765389b64bfd68d9bf112850cc6b79ea9877e4bd",
+    "source_head": "b1ea7b5d70d5e8cfd7f1425d2ea4543a4b3ff4fa",
+    "source_tree": "36f27e9474bc7c84f9b6c3d39aab41d646185727",
+    "compiler_sha256": "6ecf5dc62d3d552cef518ad57acb47bd3d5b49010a1ed60735d02e3076bc6818",
     "target": "wasm32-unknown-unknown"
   },
   "backends": [
@@ -312,6 +312,13 @@
       "stdout": "hello\n"
     },
     {
+      "name": "borrow-disjoint-fields",
+      "path": "play/examples/preview/borrow-disjoint-fields.atto",
+      "blob": "4faf53de1238b3cfcbde08aed7f197bc563ba849",
+      "return": "42",
+      "stdout": ""
+    },
+    {
       "name": "borrow-suspension",
       "path": "play/examples/preview/borrow-suspension.atto",
       "blob": "55f2b2b1b55dd62a9fad32e169c58e7b0adb4aa1",
@@ -477,6 +484,13 @@
       "path": "play/examples/preview/generic-defaults.atto",
       "blob": "614198c1e96c0d1ba88c075d4f4b22ee225164b1",
       "return": "42",
+      "stdout": ""
+    },
+    {
+      "name": "local-mutability",
+      "path": "play/examples/preview/local-mutability.atto",
+      "blob": "c2ffe5a54a098ca3a62425e93269cfd1de626170",
+      "return": "2",
       "stdout": ""
     },
     {

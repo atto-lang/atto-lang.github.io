@@ -8,7 +8,6 @@ import { readFile } from 'node:fs/promises';
 const root = new URL('../', import.meta.url);
 const read = path => readFile(new URL(path, root), 'utf8');
 const cases = new Map([
-  ['borrow-disjoint-fields', ['borrow! person.name', 'borrow! mut person.age', 'take! person']],
   ['borrow-nll-control-flow', ['left_view', 'select_left', 'defer', 'last *possible* use']],
   ['borrow-method-effects', ['increment_total', 'verified disjoint effects', 'unknown callback']],
   ['borrow-actor-state-projections', [
