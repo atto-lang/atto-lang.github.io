@@ -6,6 +6,19 @@
     ["Use the parameter","Return twice the input. Keep the function signature unchanged.","fnc solve(int n): int {\n  return amount * 2;\n}","Look for a name that is never declared. What is the parameter called?",[3,7,0],[6,14,0]]
   ];
   let cancel = null;
+  // Logic challenges compile successfully. The original three compiler
+  // diagnostics remain the fixed inputs for the backend comparison.
+  tasks.push(
+    ["Free delivery", "Charge 5 credits below 50 and nothing at 50 or more.",
+      "fnc solve(int n): int {\n  if n > 50 do\n    return 0;\n  fi\n  return 5;\n}",
+      "Which branch handles exactly 50?", [0,49,50,51], [5,5,0,0]],
+    ["Refund the order", "Refund 6 credits per item plus one delivery fee of 2 credits for the whole order.",
+      "fnc solve(int n): int {\n  return n * (6 + 2);\n}",
+      "Compare one item with two. How many times does the fee appear?", [1,2,5], [8,14,32]],
+    ["Limit the cart", "Keep the requested count between zero and ten, including both limits.",
+      "fnc solve(int n): int {\n  if n > 10 do\n    return 10;\n  fi\n  return n;\n}",
+      "The upper bound works. Which input goes below the lower bound?", [-2,0,5,10,12], [0,0,5,10,10]]
+  );
   function stop() {
     if(cancel) cancel();
     cancel = null;

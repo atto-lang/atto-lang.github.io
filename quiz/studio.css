@@ -64,3 +64,13 @@ body.studio-open .quiz,#studio[hidden],#studio [hidden] { display:none }
 #studio ol { overflow-wrap:anywhere }
 #cart-log,#decisions { max-height:18rem; overflow:auto }
 #patterns a { color:#9ee3ff; text-underline-offset:.2em }
+#studio #project-trace { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap:.7rem; padding:0; list-style:none; max-height:none }
+#project-trace li { margin:0; background:var(--card); border-top:3px solid var(--ice); border-radius:.5rem; padding:.75rem 1rem }
+#project-trace li:nth-child(2) { border-color:#ffd396 }
+#project-trace li:nth-child(3) { border-color:#89e4bf }
+#project-choices { display:grid; gap:.6rem; margin-bottom:1rem; max-width:72ch }
+#project-choices button { text-align:left }
+#project-final label,#project-history { margin-top:1rem }
+#project-guess { width:10rem; box-sizing:border-box }
+#project-final textarea { margin-bottom:1rem }
+#studio #project-feedback[data-miss] { border-color:#ffd396; background:#3c2b1e; color:#ffe6bf }

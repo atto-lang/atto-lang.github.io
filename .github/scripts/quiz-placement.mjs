@@ -3,26 +3,26 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 
 const cases = [
-  // Prompt prefix, tier, correct choices, explanation selector, expected content, optional hint.
-  ['What are the basic differences between an Atto actor', 'Easy', 2, '#placement-tables', 'Price lookup'],
-  ['A client imports a proposed', 'Advanced', 3, '#text-diagram', 'ownership contract'],
-  ['An Atto library exports', 'Advanced', 1, '#placement-tables', 'Stale access'],
-  ['In the ML proposal, which roles', 'Advanced', 2, '#text-diagram', 'kernel inputs'],
-  ['Acme and Globex', 'Intermediate', 4, '#supervision-tree', 'Globex TenantVM'],
-  ['How do packages, namespaces', 'Intermediate', 4, '#supervision-tree', 'Taxes module', 'define module Taxes'],
-  ['You start an Atto actor named JobRunner', 'Intermediate', 4, '#placement-tables', 'Starting seed', 'mailbox_capacity = 100'],
-  ['A host cannot enforce', 'Advanced', 1, '#placement-tables', 'Reject'],
-  ['One server hosts', 'Intermediate', 1, '#placement-tables', 'Cart contents'],
-  ['You change how', 'Intermediate', 4, '#placement-tables', 'Inlined'],
-  ['Suppose OresVM worker threads', 'Intermediate', 4, '#placement-tables', 'Readers see A'],
-  ['In Cart::new', 'Intermediate', 1, '#placement-tables', 'new C()', 'Point::make(2, 3)'],
-  ['A function finishes using', 'Easy', 1, '#placement-tables', 'Tracing GC'],
-  ['How can Atto prevent invalid state', 'Intermediate', 1, '#state-map', 'PaidOrder'],
-  ['An Atto photo app needs', 'Intermediate', 1, '#infra-map', 'durable queue'],
-  ['An Atto ML job needs', 'Intermediate', 1, '#memory-map', '4 GiB'],
-  ['Can OresVM load a new actor', 'Intermediate', 1, '#loading-map', 'compiled handler'],
-  ['Your compiled Atto app', 'Intermediate', 1, '#guest-host-map', 'Host mailbox I/O'],
-  ['Which Atto compilers could power', 'Intermediate', 4, '#native-app-map', 'GraalVM Native Image'],
+  // Question ID, tier, correct choices, explanation selector, expected content, optional hint.
+  ['q001', 'Easy', 2, '#placement-tables', 'Price lookup'],
+  ['q043', 'Advanced', 3, '#text-diagram', 'ownership contract'],
+  ['q044', 'Advanced', 1, '#placement-tables', 'Stale access'],
+  ['q071', 'Advanced', 2, '#text-diagram', 'kernel inputs'],
+  ['q079', 'Intermediate', 4, '#supervision-tree', 'Globex TenantVM'],
+  ['q097', 'Intermediate', 4, '#supervision-tree', 'Taxes module', 'define module Taxes'],
+  ['q101', 'Intermediate', 4, '#placement-tables', 'Starting seed', 'mailbox_capacity = 100'],
+  ['q185', 'Advanced', 1, '#placement-tables', 'Reject'],
+  ['q169', 'Intermediate', 1, '#placement-tables', 'Cart contents'],
+  ['q073', 'Intermediate', 4, '#placement-tables', 'Inlined'],
+  ['q100', 'Intermediate', 4, '#placement-tables', 'Readers see A'],
+  ['q225', 'Intermediate', 1, '#placement-tables', 'new C()', 'Point::make(2, 3)'],
+  ['q226', 'Easy', 1, '#placement-tables', 'Tracing GC'],
+  ['q192', 'Intermediate', 1, '#state-map', 'PaidOrder'],
+  ['q175', 'Intermediate', 1, '#infra-map', 'durable queue'],
+  ['q204', 'Intermediate', 1, '#memory-map', '4 GiB'],
+  ['q142', 'Intermediate', 1, '#loading-map', 'compiled handler'],
+  ['q155', 'Intermediate', 1, '#guest-host-map', 'Host mailbox I/O'],
+  ['q227', 'Intermediate', 4, '#native-app-map', 'GraalVM Native Image'],
 ];
 
 const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
@@ -37,59 +37,59 @@ try {
     assert.ok((await page.innerText('#welcome > p:not(.eyebrow)')).startsWith(count+' questions'));
     await page.selectOption('#length','all');
     await page.click('#start');
-    for (const [prefix,level,total,selector,expected,hint] of cases) {
+    for (const [questionId,level,total,selector,expected,hint] of cases) {
       // Keep the real shuffled choices and identify correct answers by text.
-      const answers = await page.evaluate(prefix=>{
-        i = questions.findIndex(q=>q.prompt.startsWith(prefix));
-        if (i<0) throw Error(prefix);
+      const answers = await page.evaluate(questionId=>{
+        i = questions.findIndex(q=>q.id===questionId);
+        if (i<0) throw Error(questionId);
         history.delete(i);
         show();
         return questions[i].correct;
-      },prefix);
-      assert.equal(answers.length,total,prefix);
-      assert.ok((await page.innerText('#difficulty')).includes(level),prefix);
+      },questionId);
+      assert.equal(answers.length,total,questionId);
+      assert.ok((await page.innerText('#difficulty')).includes(level),questionId);
       assert.equal(await page.locator('#options input[type=checkbox]').count(),total>1?await page.locator('#options input').count():0);
       assert.equal(await page.isVisible('#hint'),total===1);
       const legend=page.locator('#options legend');
       assert.equal(await legend.innerText(),total>1?'Choose your answer Select all that apply.':'Choose your answer');
-      assert.ok(await legend.evaluate(el=>el.offsetHeight<=Math.ceil(parseFloat(getComputedStyle(el).lineHeight))+1),prefix+' legend');
-      await page.click('#hint-box summary');
-      if (hint) assert.ok((await page.innerText('#hint-code')).includes(hint),prefix);
+      assert.ok(await legend.evaluate(el=>el.offsetHeight<=Math.ceil(parseFloat(getComputedStyle(el).lineHeight))+1),questionId+' legend');
+      await page.click('#hint-box > summary');
+      if (hint) assert.ok((await page.innerText('#hint-code')).includes(hint),questionId);
       assert.equal(await page.isVisible('#explanation-box'),false);
       const labels=await page.locator('#options .choice-text').allTextContents();
       for (const answer of answers) {
         const index=labels.indexOf(answer);
-        assert.ok(index>=0,prefix);
+        assert.ok(index>=0,questionId);
         await page.locator('#options input').nth(index).check();
       }
       await page.click('#check');
-      assert.equal(await page.textContent('#feedback'),'Correct!',prefix);
+      assert.equal(await page.textContent('#feedback'),'Correct!',questionId);
       await page.click('#explanation-box summary');
       const diagram=page.locator(selector);
-      assert.ok(await diagram.isVisible(),prefix);
-      assert.ok((await diagram.innerText()).includes(expected),prefix);
-      assert.ok(await diagram.evaluate(el=>el.scrollWidth<=el.clientWidth+1),prefix+' diagram width');
+      assert.ok(await diagram.isVisible(),questionId);
+      assert.ok((await diagram.innerText()).includes(expected),questionId);
+      assert.ok(await diagram.evaluate(el=>el.scrollWidth<=el.clientWidth+1),questionId+' diagram width');
       assert.equal(await page.locator('#explanation-box .concept-map:visible').count(),selector.endsWith('-map')?1:0);
-      if (prefix.startsWith('How do packages')) {
+      if (questionId==='q097') {
         assert.equal(await diagram.getAttribute('aria-label'),'Shop package structure');
         assert.deepEqual(await diagram.locator('ul ul ul span').allTextContents(),['Invoices module','Taxes module']);
       }
-      if (prefix.startsWith('Acme and Globex')) {
+      if (questionId==='q079') {
         assert.deepEqual(await diagram.locator(':scope > li > ul > li > span').allTextContents(),
           ['Shared by both tenants','Acme TenantVM · generation 7','Globex TenantVM · generation 4']);
       }
-      if (prefix.startsWith('Your compiled')) assert.equal(await diagram.locator('.flow-line').count(),3);
+      if (questionId==='q155') assert.equal(await diagram.locator('.flow-line').count(),3);
     }
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.reload();
     await page.selectOption('#topic','labs');
     await page.click('#start');
     const examples = [
-      ['Two requests add','7\n8\n9'], ['A JavaScript cart','empty'],
-      ['A function expects','6'], ['A Cart actor must','0'],
-      ['How does an Atto actor differ','3'], ['Go advises','2\n7'],
-      ['All shared actors','6\n1'], ['A and B are separate','4\n9\n5'],
-      ['In Atto’s proposed Verified Core','0'], ['In the Atto Play browser','42']
+      ['q013','7\n8\n9'], ['q016','empty'],
+      ['q017','6'], ['q040','0'],
+      ['q046','3'], ['q047','2\n7'],
+      ['q048','6\n1'], ['q130','4\n9\n5'],
+      ['q193','0'], ['q229','42']
     ];
     const execute = async () => {
       await page.click('#run');
@@ -97,8 +97,8 @@ try {
       return page.textContent('#console');
     };
     for (let index=0; index<examples.length; index++) {
-      const title = await page.textContent('#question');
-      const expected = examples.find(([start])=>title.startsWith(start))?.[1];
+      const title = await page.evaluate(()=>questions[i].id);
+      const expected = examples.find(([start])=>title===start)?.[1];
       assert.ok(expected,title);
       assert.equal(await page.isVisible('#practice'),false);
       await page.locator('#options input').first().check();
@@ -106,7 +106,7 @@ try {
       await page.fill('#guess',expected);
       assert.equal(await execute(),'Prediction matched\n'+expected,title);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-      if (title.startsWith('A JavaScript cart')) {
+      if (title==='q016') {
         const code=await page.inputValue('#source');
         await page.fill('#source',code.replace('count = 0','count = 3'));
         assert.equal(await execute(),'Actual output differs\nitems');
@@ -118,7 +118,7 @@ try {
         await page.evaluate(()=>{const run=document.querySelector('#run');run.click();run.click()});
         assert.equal(await page.textContent('#console'),'Stopped.');
       }
-      if (title.startsWith('A and B are separate')) {
+      if (title==='q130') {
         await page.click('#explanation-box summary');
         await page.click('#animate');
         await page.waitForFunction(()=>document.querySelector('#events').textContent.startsWith('Step 2'));
@@ -351,7 +351,7 @@ try {
       for(const q of allQuestions){
         const answers=[...q.correct,...q.alternatives.map(([a])=>a)];
         const id=answers.findIndex(a=>/Every actor needs its own operating-system thread|Shared actors require one thread per actor/.test(a));
-        if(id>=0)latest.push([JSON.stringify([q.prompt,q.correct.length,answers]),[id]]);
+        if(id>=0)latest.push([q.id+'.1',[id]]);
       }
       localStorage.setItem('atto.quiz.v1',JSON.stringify({latest,last:[]}));
     });

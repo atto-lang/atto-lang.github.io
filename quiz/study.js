@@ -29,9 +29,9 @@ const labUI = (() => {
     const area=$("courses");
     area.replaceChildren();
     const paths=[
-      ["Beginner","Start with actors, tasks and state.",["actors","languages","memory","building"],["compare","ownership","scheduler","pipeline"]],
+      ["Beginner","Start with actors, tasks and state.",["actors","languages","memory","building"],["examples","compare","ownership","scheduler","pipeline"]],
       ["Intermediate","Connect resource ownership to scheduling, supervision and placement.",["memory","scheduling","recovery","security"],["ownership","supervise","routing","repair","cart-lab","grants"]],
-      ["Advanced","Trace failures across boundaries and reason about correctness.",["correctness","recovery","security","platforms"],["recovery","routing","supervise","scheduler","incident"]]
+      ["Advanced","Trace failures across boundaries and reason about correctness.",["correctness","recovery","security","platforms"],["recovery","routing","supervise","scheduler","incident","project"]]
     ];
     paths.forEach(([name,description,first,labs],index)=>{
       const tier=difficultyOrder[index];
@@ -132,6 +132,7 @@ const terminology = (() => {
     "ML":"Machine learning. A model can distribute work across devices.",
     "LLVM":"Compiler infrastructure that can lower intermediate code into native instructions.",
     "JVM":"Java Virtual Machine. It loads classes and executes Java bytecode.",
+    "TCP":"Transmission Control Protocol. It delivers an ordered stream of bytes between connected applications.",
     "HTTP":"The request and response protocol used by web clients and servers.",
     "SDK":"Software development kit. A library package can expose an SDK to other programs.",
     "OS":"Operating system. It schedules native threads on CPU cores.",
@@ -155,7 +156,8 @@ const terminology = (() => {
       labUI.node($("entries"),"dt",word);
       labUI.node($("entries"),"dd",meaning);
     }
-    if(!$("entries").children.length) labUI.node($("entries"),"dt","No match. Try a shorter term.");
+    const count=$("entries").children.length/2;
+    $("term-count").textContent=count ? count+(count===1?" term":" terms") : "No match. Try a shorter term.";
   }
   function open(word=""){
     query.value=word;
@@ -164,6 +166,10 @@ const terminology = (() => {
     dialog.scrollTop=0;
     query.select();
   }
+  // Search inputs can consume Escape before the dialog sees it.
+  dialog.addEventListener("keydown",event=>{
+    if(event.key==="Escape"){ event.preventDefault(); dialog.close(); }
+  });
   $("close-dict").onclick=()=>dialog.close();
   query.oninput=list;
   document.querySelectorAll("[data-glossary]").forEach(b=>b.onclick=()=>open());

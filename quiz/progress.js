@@ -10,12 +10,22 @@ const points = value => Number(value.toFixed(2));
 
 const learning = (() => {
   const storageKey = "atto.quiz.v1";
-  // A changed answer key or prompt invalidates just that question's record.
+  // V1 saved the complete prompt and all choices as the key. Keep a compact
+  // lookup for those original keys. New saves only use a permanent ID and
+  // a version, so editing prose does not reset a learner's entire round.
   const answers = q => [...q.correct, ...q.alternatives.map(([a]) => a)];
-  const keys = new Map(allQuestions.map(q => [q, JSON.stringify([q.prompt, q.correct.length, answers(q)])]));
+  const keys = new Map(allQuestions.map(q => [q, q.id+"."+(q.version ?? 1)]));
   const byKey = new Map(allQuestions.map(q => [keys.get(q), q]));
+  const legacy = new Map(allQuestions.filter(q => !q.version).map(q => [q.legacy, q]));
+  function lookup(key) {
+    if (typeof key !== "string") return;
+    if (!key.startsWith("[")) return byKey.get(key);
+    let hash=5381;
+    for (let n=0;n<key.length;n++) hash=(hash*33)^key.charCodeAt(n);
+    return legacy.get((hash>>>0).toString(36));
+  }
   const latest = new Map();
-  let last = [], paused = null, timer, active = false;
+  let last = [], paused = null, timer, active = false, assessment = false;
 
   function encode(q, list) {
     const choices = answers(q);
@@ -28,20 +38,24 @@ const learning = (() => {
     return ids.map(n => choices[n]);
   }
   function restoreRound(saved) {
-    const round = saved.order.map(key => byKey.get(key));
-    const at = saved.at;
-    if (!Number.isInteger(at) || !round[at] || round.includes(undefined) ||
-        new Set(round).size !== round.length) throw Error();
+    if (!Number.isInteger(saved.at) || saved.at<0 || saved.at>=saved.order.length) throw Error();
+    const order = saved.order.map(lookup);
+    const round = order.filter(Boolean);
+    if (!round.length || new Set(round).size !== round.length) throw Error();
     const states = new Map();
-    for (const [index, order, selection, graded, hint, explanation] of saved.states) {
-      const q = round[index];
-      const choices = decode(q, order), selected = decode(q, selection);
+    for (const [index, ids, selection, graded, hint, explanation, path, extra] of saved.states) {
+      const q = order[index];
+      if (!q) continue; // A removed or substantially revised item.
+      const choices = decode(q, ids), selected = decode(q, selection);
       if (choices.length !== answers(q).length || (graded && !selected.length) ||
           (q.correct.length === 1 && selected.length > 1)) throw Error();
-      states.set(index, {choices, selected, graded: !!graded, hint: !!hint, explanation: !!explanation});
+      states.set(round.indexOf(q), {choices, selected, graded: !!graded, hint: !!hint,
+        explanation: !!explanation, path: !!path, extra: !!extra});
     }
-    if (!states.has(at) || round.slice(0, at).some((_, n) => !states.get(n)?.graded)) throw Error();
-    return {round, at, states};
+    const at = Math.min(round.length-1, order.slice(0,saved.at).filter(Boolean).length);
+    if (round.slice(0, at).some((_, n) => !states.get(n)?.graded)) throw Error();
+    if (order.length!==round.length) notice("Some questions changed. Your other answers are still saved.");
+    return {round, at, states, assessment: saved.assessment===true};
   }
   function notice(message) {
     $("saved-note").textContent = message;
@@ -78,15 +92,15 @@ const learning = (() => {
       const data = JSON.parse(localStorage.getItem(storageKey));
       if (!data) return;
       for (const [key, ids] of data.latest) {
-        const q = byKey.get(key);
+        const q = lookup(key);
         if (q && ids.length) latest.set(q, decode(q, ids));
       }
       for(const [key,stage,due] of data.reviews||[]){
-        const q=byKey.get(key);
+        const q=lookup(key);
         if(latest.has(q) && Number.isInteger(stage) && intervals[stage] && Number.isFinite(due))reviews.set(q,{stage,due});
       }
       for (const q of latest.keys()) if(!reviews.has(q))reviews.set(q,{stage:0,due:Date.now()});
-      last = data.last.map(key => byKey.get(key)).filter(q => latest.has(q));
+      last = data.last.map(lookup).filter(q => latest.has(q));
       if (data.paused) paused = restoreRound(data.paused);
     } catch {
       notice("Some saved progress could not be restored. You can still take a new quiz.");
@@ -95,12 +109,12 @@ const learning = (() => {
   function write() {
     clearTimeout(timer);
     try {
-      const snapshot = active ? {round: questions, at: i, states: history} : paused;
+      const snapshot = active ? {round: questions, at: i, states: history, assessment} : paused;
       const saved = snapshot && {
-        order: snapshot.round.map(q => keys.get(q)), at: snapshot.at,
+        order: snapshot.round.map(q => keys.get(q)), at: snapshot.at, assessment: snapshot.assessment,
         states: [...snapshot.states].map(([n, s]) => {
           const q = snapshot.round[n];
-          return [n, encode(q, s.choices), encode(q, s.selected), s.graded, s.hint, s.explanation];
+          return [n, encode(q, s.choices), encode(q, s.selected), s.graded, s.hint, s.explanation, s.path, s.extra];
         })
       };
       localStorage.setItem(storageKey, JSON.stringify({
@@ -121,7 +135,7 @@ const learning = (() => {
     if (active) { saveView(); changed(); }
   }
   $("options").addEventListener("change", saveCurrent);
-  for (const id of ["hint-box", "explanation-box"]) $(id).addEventListener("toggle", saveCurrent);
+  for (const id of ["hint-box", "path-box", "case-box", "explanation-box"]) $(id).addEventListener("toggle", saveCurrent);
   window.addEventListener("pagehide", () => {
     if (active) { saveView(); write(); }
   });
@@ -168,6 +182,11 @@ const learning = (() => {
       const correct = line(row, "ul", "");
       for (const answer of q.correct) line(correct, "li", (selected.includes(answer) ? "Selected · " : "Missed · ") + answer);
       formatCode(line(row, "p", ""), q.explanation);
+      const paths = line(row, "ul", "");
+      paths.className = "paths complete";
+      paths.setAttribute("aria-label","Completed paths");
+      renderDiagram(paths, q, true);
+      references.explain(q, line(row, "p", ""));
     }
   }
   function patterns(){
@@ -232,10 +251,11 @@ const learning = (() => {
     dashboard();
     $(paused ? "resume" : "start").focus();
   }
-  function begin(round, saved) {
+  function begin(round, saved, assess = false) {
     if (paused && !saved && !confirm("Replace the unfinished quiz? Completed results will stay saved.")) return;
     paused = null;
     active = true;
+    assessment = saved?.assessment ?? assess;
     questions.splice(0, questions.length, ...round);
     i = saved?.at ?? 0;
     history.clear();
@@ -248,18 +268,28 @@ const learning = (() => {
   }
   function complete() {
     active = false;
+    $("next-project").hidden = !assessment;
     last = [...questions];
     const now=Date.now();
     last.forEach((q,n) => {latest.set(q,history.get(n).selected); schedule(q,now);});
     write();
     dashboard();
   }
+  $("assess").onclick = () => {
+    const round = Object.keys(topicLabels).flatMap(topic => {
+      const pool = shuffle(inTopic(topic));
+      const first = pool.find(q=>q.correct.length===1) ?? pool[0];
+      const second = pool.find(q=>q.correct.length>1 && q!==first) ?? pool.find(q=>q!==first);
+      return [first,second];
+    });
+    begin(shuffle(round), null, true);
+  };
   $("pause").onclick = () => {
     saveView();
     stopRun();
     pauseTimeline();
     active = false;
-    paused = {round: [...questions], at: i, states: new Map(history)};
+    paused = {round: [...questions], at: i, states: new Map(history), assessment};
     write();
     home();
   };

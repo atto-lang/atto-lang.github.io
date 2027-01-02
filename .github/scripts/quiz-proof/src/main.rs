@@ -10,6 +10,8 @@ fn main() {
     let data: Value = serde_json::from_slice(&r.stdout).unwrap();
     let bank = data["bank"].as_array().unwrap();
     let mut prompts = HashSet::new();
+    let mut ids = HashSet::new();
+    let mut cases = HashSet::new();
     let mut issues = 0;
     let mut labs = vec![];
     for (i, q) in bank.iter().enumerate() {
@@ -21,7 +23,37 @@ fn main() {
         if !prompts.insert(prompt) || prompt.trim().is_empty() {
             flag("empty or repeated prompt")
         }
-        for field in ["hint", "explanation", "reference", "level", "topic"] {
+        if !ids.insert(q["id"].as_str().unwrap_or(""))
+            || !cases.insert(q["tryIt"].as_str().unwrap_or(""))
+        {
+            flag("duplicate ID or practice case")
+        }
+        let paths = q["diagram"].as_str().unwrap().lines().count();
+        let probes = match &q["predict"] {
+            Value::Array(rows) if rows.len() == paths => rows.as_slice(),
+            Value::String(_) => std::slice::from_ref(&q["predict"]),
+            _ => &[],
+        };
+        if probes.is_empty()
+            || probes
+                .iter()
+                .any(|probe| !probe.as_str().unwrap_or("").ends_with('?'))
+        {
+            flag("missing prediction prompt")
+        }
+        if prompt.to_lowercase().contains("in the hint") {
+            flag("required context hidden in hint")
+        }
+        for field in [
+            "id",
+            "legacy",
+            "tryIt",
+            "hint",
+            "explanation",
+            "reference",
+            "level",
+            "topic",
+        ] {
             if q[field].as_str().unwrap_or("").trim().is_empty() {
                 flag(field)
             }
@@ -36,6 +68,7 @@ fn main() {
         for text in [
             prompt,
             q["hint"].as_str().unwrap(),
+            q["tryIt"].as_str().unwrap(),
             q["explanation"].as_str().unwrap(),
         ]
         .into_iter()
@@ -63,6 +96,15 @@ fn main() {
         let alternatives = q["alternatives"].as_array().unwrap();
         if correct.is_empty() || alternatives.is_empty() || correct.len() + alternatives.len() < 3 {
             flag("answer count")
+        }
+        for clue in probes.iter().chain([&q["hint"], &q["tryIt"]]) {
+            let text = clue.as_str().unwrap().to_lowercase();
+            if correct.iter().filter_map(Value::as_str).any(|answer| {
+                let key = answer.to_lowercase();
+                text == key || (key.len() > 30 && text.contains(&key))
+            }) {
+                flag("clue repeats a correct answer")
+            }
         }
         for a in alternatives {
             if a[1].as_str().unwrap_or("").trim().is_empty() {

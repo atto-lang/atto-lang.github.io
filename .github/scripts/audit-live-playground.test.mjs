@@ -465,7 +465,7 @@ test('replaced or missing public brand assets fail live verification',async()=>{
   await shouldFail(fixture({manifest:bad}),/missing or unexpected released files/);
 });
 test('stale route content and brand MIME cannot pass',async()=>{
-  for(const [name,mime] of [['references.js','text/javascript'],['study.js','text/javascript'],['memory.js','text/javascript'],['lifecycle.js','text/javascript'],['exercises.js','text/javascript'],['studio.css','text/css'],['scheduler.js','text/javascript'],['scheduler.css','text/css']]){
+  for(const [name,mime] of [['references.js','text/javascript'],['study.js','text/javascript'],['memory.js','text/javascript'],['lifecycle.js','text/javascript'],['exercises.js','text/javascript'],['practice.js','text/javascript'],['studio.css','text/css'],['scheduler.js','text/javascript'],['scheduler.css','text/css']]){
     await shouldFail(fixture({overrides:{['/quiz/'+name]:respond('stale lab',200,mime)}}),/deployed asset digest mismatch/);
   }
   await shouldFail(fixture({overrides:{'/quiz/progress.js':respond('stale progress',200,'text/javascript')}}),/progress\.js|digest|hash/i);

@@ -11,13 +11,14 @@
   <link rel="stylesheet" href="scheduler.css">
   <link rel="stylesheet" href="studio.css">
   <script defer src="quiz.js"></script>
+  <script defer src="references.js"></script>
   <script defer src="progress.js"></script>
   <script defer src="scheduler.js"></script>
-  <script defer src="references.js"></script>
   <script defer src="study.js"></script>
   <script defer src="memory.js"></script>
   <script defer src="lifecycle.js"></script>
   <script defer src="exercises.js"></script>
+  <script defer src="practice.js"></script>
 </head>
 <body>
   <header class="nav wrap"><a href="../">AttoLang home</a><a href="../play/">Playground</a>
@@ -26,7 +27,7 @@
     <section id="welcome">
     <p class="eyebrow">Learn the language</p>
     <h1>How well do you know Atto?</h1>
-    <p>237 questions about Atto and its proposed features. Try predicting the missing steps in each hint, then check your answer to see the completed diagram. Choose Runnable examples to edit and run Atto code after grading. Some designs are still experimental.</p>
+    <p>237 questions about Atto and its proposed features. Try a question on your own or open one hint at a time. Check your answer to see how each step works. Look for “Runnable example” to edit and run code after grading.</p>
       <p id="due-note" hidden></p>
       <button id="due-start" hidden>Review due questions</button>
       <button type="button" id="resume" hidden>Resume quiz</button>
@@ -37,9 +38,15 @@
       </div>
       <p id="plan" role="status"></p>
       <button id="start" type="button">Start quiz</button>
+      <details id="assessment">
+        <summary>Final assessment · 18 questions and a Cart project</summary>
+        <p>Answer two questions from each topic, then apply what you learned to a shopping cart. You’ll predict a price and fix an Atto function. The quiz and project report their scores separately.</p>
+        <button id="assess" type="button">Start assessment</button>
+      </details>
       <a id="open-lab" href="#scheduler">Open Actor &amp; Scheduler Lab →</a>
       <nav class="study-menu" aria-label="Learning studio">
-        <a href="#paths">Learning paths</a><a href="#ownership">Memory &amp; copying</a><a href="#supervise">Supervision</a>
+        <a href="#examples">40 coding exercises</a><a href="#project">Cart project</a>
+      <a href="#paths">Learning paths</a><a href="#ownership">Memory &amp; copying</a><a href="#supervise">Supervision</a>
         <a href="#routing">Distribution</a><a href="#recovery">Recovery</a><a href="#repair">Fix code</a>
         <a href="#compare">Compare languages</a><a href="#cart-lab">Cart lifecycle</a>
       <a href="#grants">Sandbox</a><a href="#pipeline">Build &amp; predict</a><a href="#incident">Checkout challenge</a><button data-glossary>Glossary</button>
@@ -52,11 +59,18 @@
       <h2 id="question" tabindex="-1"></h2>
       <div id="quick-links"><button data-glossary>Glossary</button><span>Tap a dotted term for its definition.</span></div>
       <p id="hint"></p>
+      <pre id="hint-code" tabindex="0" aria-label="Illustrative Atto code for this question" hidden><code></code></pre>
       <details id="hint-box">
-        <summary>Show hint</summary>
+        <summary>Hint 1 · What to look for</summary>
         <p id="clue"></p>
-        <ul class="paths" id="hint-diagram" aria-label="Predict each outcome"></ul>
-        <pre id="hint-code" tabindex="0" aria-label="Illustrative Atto code" hidden><code></code></pre>
+        <details id="path-box">
+          <summary>Hint 2 · Trace the steps</summary>
+          <ul class="paths" id="hint-diagram" aria-label="Predict each outcome"></ul>
+          <details id="case-box">
+            <summary>Hint 3 · Try another case</summary>
+            <p id="try-it"></p>
+          </details>
+        </details>
       </details>
       <fieldset id="options"><legend>Choose your answer</legend>
       </fieldset>
@@ -66,7 +80,7 @@
         <p>For example, selecting both correct choices and one of two incorrect choices earns half a point. Your final answer counts if you edit it.</p>
       </details>
       <button id="check" type="button">Check answer</button> <button id="edit" type="button" hidden>Edit answer</button>
-      <p id="feedback" role="status"></p>
+      <p id="feedback" tabindex="-1" role="status"></p>
       <section id="practice" hidden aria-labelledby="practice-title">
         <h3 id="practice-title">Predict the output</h3>
         <p id="challenge"></p>
@@ -93,7 +107,8 @@
           </div>
           <p id="events" role="status"></p>
         </div>
-        <ul class="paths" id="text-diagram" aria-label="Completed paths"></ul>
+        <p class="path-key">Read each path from the starting point through the action to its outcome.</p>
+        <ul class="paths complete" id="text-diagram" aria-label="Completed paths"></ul>
         <figure id="tenant-process" class="concept-map" hidden>
           <figcaption>One operating-system process</figcaption>
           <div class="orders-node"><strong>One OresVM</strong></div>
@@ -196,7 +211,8 @@
     </section>
     <section id="result" hidden>
       <p class="eyebrow">Fully correct answers</p>
-      <h2 id="score" tabindex="-1"></h2>
+      <h2 id="score" aria-describedby="points" tabindex="-1"></h2>
+      <p id="next-project" hidden>Ready to apply it? <a href="#project">Continue to the Cart project →</a></p>
       <button id="retry" type="button">Try again</button>
     </section>
     <section id="learning-panel" hidden aria-labelledby="mastery-title">
@@ -288,6 +304,7 @@
     <a href="#welcome">← Back to quiz</a>
     <p class="eyebrow">Atto · Learning studio</p>
     <nav aria-label="Learning labs" id="studio-links">
+      <a href="#examples">40 coding exercises</a><a href="#project">Cart project</a>
       <a href="#paths">Courses</a><a href="#ownership">Memory</a><a href="#supervise">Supervision</a>
       <a href="#routing">Distribution</a><a href="#recovery">Recovery</a><a href="#repair">Fix code</a>
       <a href="#compare">Compare languages</a><a href="#cart-lab">Cart lifecycle</a>
@@ -360,8 +377,8 @@
       <p class="context">Proposed model · This exercise saves a single snapshot per actor. A durable deployment can also replay committed updates after a snapshot. Forking here copies only the item count. External resources and permissions require separate policies.</p>
     </section>
     <section id="repair" hidden>
-      <h1 tabindex="-1">Fix a compiler error</h1>
-      <p>Run the broken code to read the compiler’s diagnostic. Edit the function, then check it against several inputs using the browser compiler.</p>
+      <h1 tabindex="-1">Fix the code</h1>
+      <p>The first three programs fail to compile. The last three run but produce wrong answers. Run a program, inspect its diagnostic or output, then edit the function and test your fix.</p>
       <div class="tools"><label>Challenge<select id="bug"></select></label><button id="bug-reset">Restore broken code</button></div>
       <p id="bug-task" class="guide"></p>
       <textarea id="bug-code" aria-label="Atto function to repair" spellcheck="false" rows="7" maxlength="4096"></textarea>
@@ -438,7 +455,73 @@
       </details>
       <p class="context">The Atto program runs in your browser. The comparison program is illustrative source. Its displayed output is the expected sequence for the same two inputs.</p>
     </section>
+    <section id="examples" hidden>
+      <h1 tabindex="-1">Predict the output</h1>
+      <p>Choose one of 40 short Atto programs. Predict what it prints, run it in your browser, then edit the code and try a new prediction.</p>
+      <div class="tools">
+        <label>Example<select id="example-menu"></select></label>
+        <button id="example-restore">Restore original</button>
+      </div>
+      <p class="guide" id="example-question" tabindex="-1"></p>
+      <label>Atto program<textarea id="example-source" spellcheck="false" rows="9" maxlength="8192"></textarea></label>
+      <label>Predicted output, one line per print<textarea id="example-guess" rows="3" maxlength="1024" spellcheck="false" required></textarea></label>
+      <div class="tools">
+        <button id="example-run">Compile and run</button>
+        <button id="example-stop" disabled>Stop</button>
+        <button id="example-next">Next example</button>
+      </div>
+      <pre role="status" id="example-out"></pre>
+      <article id="example-notes" hidden>
+        <h2 id="example-heading"></h2>
+        <strong>Expected output of the original</strong>
+        <pre id="example-reference"></pre>
+        <p id="example-why"></p>
+        <strong>Try a change</strong>
+        <p id="example-try"></p>
+      </article>
+    </section>
+    <section id="project" hidden>
+      <h1 tabindex="-1">Build a cart that survives a restart</h1>
+      <p>Cart has two mugs. A shopper adds three, then removes one. Guide the messages through a stock check, save the cart and fix its checkout price.</p>
+      <p class="context">Illustrative actor model · The final Atto function runs in your browser. This project is separate from your quiz score.</p>
+      <ol id="project-trace" aria-label="Current cart state">
+        <li><strong>Mailbox · oldest first</strong><span></span></li>
+        <li><strong>Serial Cart</strong><span></span></li>
+        <li><strong>Saved cart</strong><span></span></li>
+      </ol>
+      <div id="project-step">
+        <h2 id="project-title" tabindex="-1"></h2>
+        <p id="project-prompt"></p>
+        <div id="project-choices" role="group" aria-labelledby="project-prompt"></div>
+        <details id="project-hint"><summary>Show a hint</summary><p></p></details>
+        <p role="status" id="project-feedback"></p>
+        <button id="project-next" hidden>Continue</button>
+      </div>
+      <div id="project-final" hidden>
+        <h2 tabindex="-1">Mastery check · Fix checkout</h2>
+        <p>Each mug costs 7 credits. A cart with four or more mugs earns a single 4-credit discount. Your restored cart is right on the boundary. Predict its total, then fix the function so every test passes.</p>
+        <label>Predicted total for the restored cart, in credits
+          <input id="project-guess" type="number" min="0" max="1000" required>
+        </label>
+        <label>Edit the Atto pricing function
+          <textarea id="project-code" rows="7" maxlength="2048" spellcheck="false"></textarea>
+        </label>
+        <details><summary>Show a hint</summary><p>Compare three, four and five mugs. Which comparison includes a shopper who buys exactly four?</p></details>
+        <div class="tools">
+          <button id="project-run">Check prediction and run tests</button>
+          <button id="project-stop" disabled>Stop</button>
+        </div>
+        <pre id="project-out" role="status"></pre>
+      </div>
+      <div id="project-summary" hidden>
+        <h2 tabindex="-1">Project complete</h2>
+        <p class="guide"></p>
+        <p>The two original mugs plus three reserved mugs minus one removed mug left four. Restoring the saved count gave the new Cart instance the same basket. Four mugs cost 28 credits, and the one-time discount brings that to 24.</p>
+      </div>
+      <details id="project-history"><summary>Review decisions</summary><ol></ol></details>
+      <div class="tools"><button id="project-reset">Restart project</button></div>
+    </section>
   </main>
-  <dialog id="dictionary"><button id="close-dict">Close</button><h2>Atto glossary</h2><label>Find a term<input type="search" id="find-term"></label><dl id="entries"></dl></dialog>
+  <dialog id="dictionary" aria-labelledby="dict-title"><button id="close-dict">Close</button><h2 id="dict-title">Atto glossary</h2><label>Find a term<input type="search" id="find-term"></label><p id="term-count" role="status"></p><dl id="entries"></dl></dialog>
 </body>
 </html>
