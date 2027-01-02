@@ -34,6 +34,7 @@ test('published examples use set for rebinding and do for imperative return bran
     if (!name.endsWith('.atto')) continue;
     const source = await readFile(new URL(name, dir), 'utf8');
     const code = source.replace(/"(?:\\.|[^"\\])*"|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, ' ');
+    assert.doesNotMatch(code, /\bset\s+[A-Za-z_]\w*\s*=(?![=>])/, name);
     assert.doesNotMatch(code, /^\s*[A-Za-z_]\w*\s*=(?![=>])/m, name);
     assert.doesNotMatch(code, /\bthen\s+(?:return|set)\b/, name);
   }

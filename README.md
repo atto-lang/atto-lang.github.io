@@ -206,6 +206,10 @@ npm --prefix play test
 npm --prefix play run test:project
 ```
 
+Run `node play/scripts/check-native.mjs /path/to/attoc` to compare an
+explicit native compiler with all expected results. Each guest runs in a
+fresh worker with the same host imports and admission checks as Play.
+
 The project suite uses the real Create starter files in Chromium. To compare
 guests byte for byte, set `ATTO_LAB_ATTOC` to an absolute path to the native
 compiler built from the same revision as `play/public/atto_compiler.receipt.json`
