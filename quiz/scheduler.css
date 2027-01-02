@@ -1,0 +1,63 @@
+#scheduler[hidden],#scheduler [hidden],body.lab-open .quiz { display:none }
+#scheduler { max-width:1050px; margin:2rem auto; padding:0 1rem 4rem; font:1.05rem/1.55 system-ui,sans-serif; color:#edf4ff; --line:#485b71; --accent:#9ee3ff }
+#scheduler h1 { font-size:clamp(1.85rem,5vw,3.1rem); line-height:1.1; letter-spacing:-.035em; margin:.5rem 0 }
+#scheduler h2,#scheduler h3 { margin:1.2rem 0 .5rem; line-height:1.25 }
+#scheduler h2 { margin-top:0 }
+#scheduler p { max-width:79ch; margin:.6rem 0 1rem; color:#c9d6e5 }
+#scheduler .eyebrow { margin:2rem 0 .4rem; color:var(--accent) }
+#scheduler a,.quiz #open-lab { color:#abe6ff; text-underline-offset:.22em }
+.quiz #open-lab { display:inline-block; padding:.5rem .2rem; margin-left:.7rem }
+#scheduler .panel,#scheduler details { padding:clamp(.85rem,3vw,1.55rem); background:#1e2936; border:1px solid var(--line); border-radius:16px; margin:1rem 0 }
+#scheduler button,#scheduler select { background:#293a4e; color:inherit; padding:.6rem .8rem; border-radius:8px; border:1px solid #7088a3; font:600 .98rem/1.4 system-ui; min-height:44px; cursor:pointer; max-width:100% }
+#scheduler button:hover:not(:disabled),#scheduler select:hover { border-color:var(--accent) }
+#scheduler button:disabled { opacity:.52; cursor:default }
+#scheduler :focus-visible { outline:3px solid #ffd893; outline-offset:3px }
+#scheduler .primary,#scenarios button[aria-pressed=true] { background:var(--accent); color:#112538; border-color:transparent }
+#scheduler .row,#scenarios,#scheduler .key { display:flex; gap:.6rem; flex-wrap:wrap; align-items:end }
+#scheduler label { display:grid; grid-template-columns:minmax(0,1fr); gap:.3rem; font-size:.9rem; font-weight:600; color:#dbe9fc; min-width:0 }
+#scheduler .predict { margin-top:1rem; border-top:1px solid var(--line); padding-top:1rem }
+#scheduler #guide,#scheduler #lesson { padding:.75rem 1rem; border-left:3px solid #8ce5c3; background:#183536; color:#ceffeb }
+#scheduler .actor { display:grid; align-items:end; gap:.6rem; grid-template-columns:5rem 1.35fr 1.1fr 1fr 1fr; padding:1rem 0; border-top:1px solid var(--line) }
+#scheduler .actor b { align-self:center }
+#actors { margin-bottom:.6rem }
+#scheduler #pool-help,#scheduler #load { font-size:.95rem }
+#trace { scroll-margin-top:1rem }
+#scheduler #verdict { color:var(--accent); font-weight:600 }
+#scheduler .tools { margin-bottom:1rem }
+#scrub { width:100%; accent-color:var(--accent); cursor:pointer; height:1.5rem; margin:.35rem 0 }
+#counts,#memory { display:grid; gap:.7rem; grid-template-columns:repeat(2,minmax(0,1fr)); margin:1rem 0 }
+#counts { grid-template-columns:repeat(4,minmax(0,1fr)) }
+#counts div,#memory article { background:#131e2b; padding:.8rem; border-radius:10px; font-size:.95rem; overflow-wrap:anywhere }
+#counts strong { display:block; font-size:1.65rem; line-height:1.2; color:var(--accent) }
+#memory h4 { margin:0 0 .3rem; font-size:1.05rem }
+#memory ul { padding-left:1.2rem; margin:.45rem 0 0 }
+#memory .heap { color:#99ebc7; font-weight:650; margin-bottom:.4rem }
+#marbles { overflow:auto; background:#111a26; border:1px solid var(--line); border-radius:10px }
+#marbles table { border-spacing:0; min-width:100%; font-size:.92rem; text-align:center; margin:0; white-space:nowrap }
+#marbles th,#marbles td { padding:.38rem; border:none; border-bottom:1px solid #34475c; text-align:center }
+#marbles th:first-child { position:sticky; left:0; z-index:1; text-align:left; background:#192637; padding:.5rem }
+#marbles th small { display:block; font-weight:400; color:#c9d6e5 }
+#marbles td { background:linear-gradient(#556e87,#556e87) center 45%/100% 2px no-repeat }
+#marbles td span { display:inline-block; padding:.2rem .4rem; background:#111a26; border-radius:1rem; font-weight:700 }
+#marbles button { padding:.36rem; min-width:44px; border:none; background:transparent }
+#marbles .current { background-color:#35546e }
+#marbles .current button { color:#102538; background:#abe6ff }
+#scheduler .a0 { color:#8be4ff }
+#scheduler .a1 { color:#ffc581 }
+#scheduler .a2 { color:#a7f3c3 }
+#scheduler .a3 { color:#d5b5ff }
+#scheduler summary { cursor:pointer; font-weight:650 }
+@media(max-width:760px) {
+  #scheduler .actor { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #scheduler .actor b { grid-column:1/-1 }
+  #scheduler .actor select { padding-inline:.32rem; font-size:.93rem }
+  #scheduler .row label { flex:1 1 9.3rem }
+  #scheduler .predict label { flex-basis:16rem }
+  #counts { grid-template-columns:1fr 1fr }
+  #memory { grid-template-columns:1fr }
+  .quiz #open-lab { margin-left:0; display:block }
+}
+@media(prefers-reduced-motion:no-preference) {
+  #marbles .current span { animation:lab-pop .28s ease-out }
+  @keyframes lab-pop { from { transform:scale(.7) } to { transform:scale(1) } }
+}
