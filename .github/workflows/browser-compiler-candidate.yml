@@ -5,6 +5,10 @@ on:
       - '.github/workflows/browser-compiler-candidate.yml'
       - '.github/wasm-opt/**'
       - 'play/tests/project-compiler-candidate.mjs'
+      - 'play/scripts/check-native.mjs'
+      - 'play/scripts/check-cases.mjs'
+      - 'play/src/check-cases.json'
+      - 'play/public/atto_compiler.receipt.json'
       - 'play/tests/browser-project-e2e.mjs'
       - 'play/create/**'
       - 'play/examples/**'
@@ -16,6 +20,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: browser-compiler-candidate-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   qualify:
     runs-on: ubuntu-24.04
@@ -69,6 +76,14 @@ jobs:
           printf '%s  %s\n' "$ATTO_RUST_WASM_SHA256" "$ATTO_RUST_WASM_COMPILER" | sha256sum -c -
           node --input-type=module -e "import {statSync} from 'node:fs'; import {MAX_COMPILER_BYTES} from './.github/scripts/package-playground.mjs'; const {size} = statSync(process.env.ATTO_RUST_WASM_COMPILER); console.log('compiler bytes', size, 'of', MAX_COMPILER_BYTES); if (size > MAX_COMPILER_BYTES) process.exit(1);"
           node play/tests/project-compiler-candidate.mjs
+          # Reuse the verified compiler source in this read-only job.
+          test "$(jq -r .source_head play/public/atto_compiler.receipt.json)" = "$COMPILER_HEAD"
+          test "$(jq -r .source_tree play/public/atto_compiler.receipt.json)" = "$COMPILER_TREE"
+          (
+            cd "$compiler_source"
+            CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 cargo +1.85.1 build --locked --offline --bin attoc
+          )
+          node play/scripts/check-native.mjs "$compiler_source/target/debug/attoc"
           export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
           npm --prefix play run test:project
           git diff --exit-code HEAD --

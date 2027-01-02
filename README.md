@@ -210,6 +210,14 @@ Run `node play/scripts/check-native.mjs /path/to/attoc` to compare an
 explicit native compiler with all expected results. Each guest runs in a
 fresh worker with the same host imports and admission checks as Play.
 
+The compiler qualification job builds native attoc offline from the same
+verified Rust commit and tree as its Wasm build. It checks every catalog
+entry against both the return value and console output. The deployment
+suite compares the shipped dashboard with independent fixtures before
+running the examples through the real Create and Play editors in Chromium.
+Each browser test starts with an empty profile and can reuse the static
+JavaScript and Wasm bytes across disposable workers within that run.
+
 The project suite uses the real Create starter files in Chromium. To compare
 guests byte for byte, set `ATTO_LAB_ATTOC` to an absolute path to the native
 compiler built from the same revision as `play/public/atto_compiler.receipt.json`

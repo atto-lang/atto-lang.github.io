@@ -76,7 +76,10 @@ const server = createServer(async (req, res) => {
     const abs = resolve(root, rel);
     if (abs !== root && !abs.startsWith(root + sep)) {res.writeHead(403);res.end();return;}
     if (!(await stat(abs)).isFile()) throw new Error('Not a file');
-    res.writeHead(200, {'Content-Type': mime[extname(abs)] || 'application/octet-stream', 'X-Content-Type-Options':'nosniff'});
+    // Each run uses a fresh Chrome profile and an isolated static root.
+    // Let disposable workers reuse module bytes without sharing guest state.
+    const cache = ['.js', '.wasm'].includes(extname(abs)) ? 'private, max-age=3600, immutable' : 'no-store';
+    res.writeHead(200, {'Content-Type': mime[extname(abs)] || 'application/octet-stream', 'X-Content-Type-Options':'nosniff', 'Cache-Control': cache});
     res.end(await readFile(abs));
   } catch {res.writeHead(404);res.end('Not found');}
 });
@@ -277,6 +280,14 @@ try {
         labs['preview/' + name] = value;
         expectedOutput['preview/' + name] = stdout;
       }
+    }
+    // Compare the actual shipped dashboard (including the staged Pages copy)
+    // with independent fixtures before executing every case in both editors.
+    if (!candidate) {
+      const dashboard = JSON.parse(await readFile(resolve(root, 'src/check-cases.json'), 'utf8'));
+      const expected = Object.entries(labs).map(([name, value]) => [name, String(value), expectedOutput[name] ?? '']);
+      const byName = ([a], [b]) => a.localeCompare(b);
+      assert.deepEqual(dashboard.sort(byName), expected.sort(byName), 'Play checker differs from browser cases');
     }
     let executions = 0;
     for (const [name, expected] of Object.entries(labs)) {
