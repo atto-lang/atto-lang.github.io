@@ -301,7 +301,7 @@ const questions = [
     ],"hint":"Compare language guarantees, library or runtime services, and what is actually enforced.","explanation":"Rust libraries can enforce useful API-level contracts, but ordinary Rust still permits shared memory. Atto aims to make actor ownership, message boundaries, execution effects and lifecycle semantics visible to the compiler. This may enable finer incremental compilation and compositional proofs; it does not mean libraries cannot implement isolation.","diagram":"- **Rust** → _Actix or Ractor_ → library actors\n- **Atto** → _language and compiler_ → native actors"},
   {"level":"Easy","topic":"languages","prompt":"How does Microsoft Orleans compare with Atto's actor model?","correct":["Orleans provides virtual actors called grains on .NET","Orleans can activate grains on demand and supports configurable persistence","Atto targets language-native actors with private mutable heaps and compiler-managed guest reclamation"],"alternatives":[
       ["Every Orleans grain has a separate heap enforced by the C# type system","Grain scheduling controls access within a shared .NET heap."]
-    ],"hint":"Compare language guarantees, library or runtime services, and what is actually enforced.","explanation":"Orleans offers location-transparent virtual actors, activation and persistence through a framework. Atto aims to integrate actor ownership and execution semantics into the language, with Theatre and Fabric providing platform services. Neither automatic activation nor persistence alone establishes heap isolation or recovery correctness.","diagram":"- **.NET application** → _Orleans framework_ → virtual grains\n- **Atto program** → _native actor semantics_ → actor ownership domain"},
+    ],"hint":"Compare language guarantees, library or runtime services, and what is actually enforced.","explanation":"Orleans offers location-transparent virtual actors, activation and persistence through a framework. Atto aims to integrate actor ownership and execution semantics into the language, with Theater and Fabric providing platform services. Neither automatic activation nor persistence alone establishes heap isolation or recovery correctness.","diagram":"- **.NET application** → _Orleans framework_ → virtual grains\n- **Atto program** → _native actor semantics_ → actor ownership domain"},
   {"level":"Easy","topic":"languages","prompt":"What do Pony and Atto have in common, and how do their memory-management designs differ?","correct":["Both make actors a fundamental language construct","Pony uses reference capabilities to constrain aliasing and message sharing","Pony uses actor-local garbage collection; Atto targets compiler-managed reclamation without tracing guest GC"],"alternatives":[
       ["Both execute multiple behaviors concurrently within each actor by default","A single active behavior can leave later messages queued."]
     ],"hint":"Compare language guarantees, library or runtime services, and what is actually enforced.","explanation":"Pony is a genuine actor-native language, not a framework. Reference capabilities enable safe sharing and transfer; actor behaviors execute sequentially. Atto targets concurrent handlers by default with an explicit serial option and ownership-based reclamation. Both designs offer useful boundaries for reasoning, but their memory and execution contracts differ.","diagram":"- **Pony actor** → _reference capabilities and GC_ → safe actor state\n- **Atto actor** → _ownership and compiler cleanup_ → zero tracing guest GC target"},
@@ -683,7 +683,7 @@ const questions = [
       ["Choose which of Store A’s customers qualify for a rush-order discount","The application owns pricing decisions."]
     ],
     hint: "Suppose Store A asks for a fifth worker thread, tries to open Store B’s orders and offers a discount. Which decisions must the host be able to enforce even if Store A’s code misbehaves?",
-    explanation: "OresVM enforces the host’s rules for each TenantVM. If Store A has a four-thread limit, a fifth thread request cannot take capacity from Store B’s thread-pool. The same separation applies to permissions and shutdown. Store A cannot read Store B’s private orders, and the host can stop A while B keeps running. Store A’s own application code decides who gets a discount.\\n\\n* A tenant is a customer or application with its own permissions and resource limits. Its TenantVM is the runtime environment where those rules apply.",
+    explanation: "OresVM enforces the host’s rules for each TenantVM. If Store A has a four-thread limit, a fifth thread request cannot take capacity from Store B’s thread-pool. The same separation applies to permissions and shutdown. Store A cannot read Store B’s private orders, and the host can stop A while B keeps running. Store A’s own application code decides who gets a discount.\n\n* A tenant is a customer or application with its own permissions and resource limits. Its TenantVM is the runtime environment where those rules apply.",
     diagram: `- **Store A** → _requests a fifth thread_ → four-thread limit enforced
 - **Store A** → _asks for Store B’s orders_ → access denied
 - **Host** → _stops TenantVM A_ → TenantVM B keeps running`,
@@ -1063,7 +1063,7 @@ const questions = [
       ["Check whether the bid amount in the current message is positive","The check needs no memory of earlier bids."]
     ],
     hint: "Imagine two auctions both receive a $45 bid. Could one accept it and the other reject it? Would converting $45 to cents ever depend on earlier bids?",
-    explanation: "Each auction has a stable actor identity, so bids for the same auction reach the same mailbox. The actor remembers the highest bid and who made it. After Mia bids $50, Pat’s $45 bid loses. In a different auction with a high bid of $40, Pat would take the lead. A stateless function can convert either bid to cents using just its input.\n\n* Stateful work depends on information kept between requests. Stateless work needs only the inputs supplied for the current request.",
+    explanation: "Each auction has a stable actor identity, so bids for the same auction reach the same mailbox. The actor remembers the highest bid and who made it. After Mia bids $50, Pat’s $45 bid loses. In a different auction with a high bid of $40, Pat would take the lead. A stateless function can convert either bid from cents to dollars using just its input.\n\n* Stateful work depends on information kept between requests. Stateless work needs only the inputs supplied for the current request.",
     marbles: {
       title: "Who leads after each bid?",
       lanes: [
@@ -1350,14 +1350,14 @@ const questions = [
       "shop/.atto.toml makes shop the root of an application package. That package can contain several namespaces.",
       "Both invoice.atto and tax.atto join the billing namespace by declaring use namespace billing; in the same package.",
       "The billing namespace contains the Invoices and Taxes modules declared in its files. Each module can group related functions and types.",
-      "Without a namespace header, notes.atto has its own file-local scope, even beside the billing files."
+      "Without a namespace header, notes.atto joins the namespace of its folder. In the top folder, that is the package’s default namespace."
     ],
     alternatives: [
       ["Moving tax.atto into a subfolder automatically changes its explicit billing namespace, even if it stays in the shop package.","An explicit namespace can span folders in one package."],
       ["A library with its own manifest can join the app’s billing namespace by using the same namespace name.","The manifest creates a separate package boundary."]
     ],
     hint: "Compare the first line of each file. Which files explicitly choose the same namespace?",
-    explanation: "Start with the manifest. The shop package owns its namespaces. A nested manifest starts another package, so a namespace named billing in that package is separate.\n\nA namespace groups declarations from the files that join it. Here, invoice.atto contributes the Invoices module and tax.atto contributes Taxes. A file stores source code. A module is a named group of declarations inside that code. Its name need not match the filename.\n\nIn the v3 design, a file without a namespace header stays local. To join the package’s shared root namespace, write use default namespace; explicitly.",
+    explanation: "Start with the manifest. The shop package owns its namespaces. A nested manifest starts another package, so a namespace named billing in that package is separate.\n\nA namespace groups declarations from the files that join it. Here, invoice.atto contributes the Invoices module and tax.atto contributes Taxes. A file stores source code. A module is a named group of declarations inside that code. Its name need not match the filename.\n\nA file without a namespace header belongs to its folder’s namespace, as if it said use folder namespace;. To keep its names local to the file, write use file namespace;.",
     diagram: `- **invoice.atto and tax.atto** → _declare billing_ → share a namespace
 - **Nested manifest** → _start another package_ → separate namespace identity`,
     example: `- shop · application package
@@ -1366,7 +1366,7 @@ const questions = [
       - Invoices module
     - tax.atto
       - Taxes module
-  - File-local namespace
+  - Default namespace
     - notes.atto`,
     treeLabel: "Shop package structure"
   },
@@ -1388,8 +1388,8 @@ const questions = [
     prompt: "Which v3 manifest belongs in a folder meant to be imported as an SDK?",
     correct: [".atto.pkg.toml"],
     alternatives: [
-      [".atto.toml","The manifest uses a visible file name without a leading dot."],
-      [".atto.cli.toml","The manifest describes the package beyond its CLI settings."]
+      [".atto.toml","This manifest makes an app. Other packages cannot import an app."],
+      [".atto.cli.toml","This manifest makes a command. Other packages cannot import a command."]
     ],
     hint: "Does a consumer import this package or start its entry point?",
     explanation: "Only library packages are importable. An app uses .atto.toml and a command uses .atto.cli.toml.",
@@ -1505,7 +1505,7 @@ const questions = [
       ["Discard the oldest order to make room for the failure report","The separate failure path preserves queued orders."]
     ],
     hint: "If customers keep placing orders, should those orders be able to prevent a supervisor from learning that Payment failed?",
-    explanation: "Orders receives customer orders through its regular mailbox, also called the DATA queue. The runtime reserves separate capacity for supervision notices. That lets it report Payment’s failure without discarding an order or waiting for a mailbox slot. Orders can then apply its restart policy.\\n\\n* The CONTROL path carries trusted runtime notices such as a child actor’s failure. Ordinary application messages cannot use its reserved slots.",
+    explanation: "Orders receives customer orders through its regular mailbox, also called the DATA queue. The runtime reserves separate capacity for supervision notices. That lets it report Payment’s failure without discarding an order or waiting for a mailbox slot. Orders can then apply its restart policy.\n\n* The CONTROL path carries trusted runtime notices such as a child actor’s failure. Ordinary application messages cannot use its reserved slots.",
     marbles: {
       title: "A failure notice gets through during overload",
       lanes: [
@@ -1532,15 +1532,17 @@ const questions = [
   },
   {
     level: "Intermediate", topic: "building",
-    prompt: "In package red-fox, which v3 choices keep names local to one file?",
-    correct: ["Omit a namespace directive", "Write use file namespace;"],
+    prompt: "In package red-fox, which v3 choice keeps names local to one file?",
+    correct: ["Write use file namespace;"],
     alternatives: [
+      ["Omit the namespace directive","The file then joins its folder’s namespace, which other files there share."],
       ["Write use default namespace;","The default namespace is shared within the package."],
       ["Join a named shared namespace","Other files can join that same named namespace."]
     ],
-    hint: "Does the package root include a file automatically?",
-    explanation: "The explicit default directive selects the package-root namespace, spelling hyphens as underscores. Omitting the directive keeps names file-local.",
-    diagram: `- **No directive** → _scope_ → file only
+    hint: "What does a file join when it has no directive?",
+    explanation: "A file with no directive joins its folder’s namespace, as if it said use folder namespace;. The default directive selects the package-root namespace, red_fox, spelling hyphens as underscores. Only use file namespace; keeps names in one file.",
+    diagram: `- **File directive** → _scope_ → file only
+- **No directive** → _folder_ → shared by the files in that folder
 - **Default directive** → _package root_ → red_fox`
   },
   {
@@ -2014,7 +2016,7 @@ const questions = [
       ["The Atto runtime interprets the library’s source code each time it resizes an image","The loaded library already contains machine instructions."]
     ],
     hint: "When the process starts, does the library contain source code waiting to be compiled or instructions the CPU can already execute?",
-    explanation: "AOT describes when the code is compiled. The library’s resize function was compiled into machine code before the Atto process started. At startup, the operating system’s loader maps the library into the process and connects the program’s calls to that function. This is dynamic linking*. The process can now resize an image without running a compiler.\\n\\n* Dynamic linking connects a program to functions in a separately compiled library when the program loads or runs.",
+    explanation: "AOT describes when the code is compiled. The library’s resize function was compiled into machine code before the Atto process started. At startup, the operating system’s loader maps the library into the process and connects the program’s calls to that function. This is dynamic linking*. The process can now resize an image without running a compiler.\n\n* Dynamic linking connects a program to functions in a separately compiled library when the program loads or runs.",
     diagram: `- **Before startup** → _compile the resize function_ → native library
 - **Atto process starts** → _load and link the library_ → resize function ready to call`
   },
@@ -2507,7 +2509,7 @@ const questions = [
       ["Copy the cart to Host B and let both hosts accept updates until every sender learns the new route","Two active owners could accept conflicting cart updates."]
     ],
     hint: "Checkout still knows the name Cart-42. What must the runtime look up to find it? What if Host A tries to save an old copy after Host B has taken over?",
-    explanation: "Suppose Cart-42 maps to shard 7. At first, the placement map says Host A owns shard 7 at version 1. Checkout runs on A, so the runtime delivers AddItem locally.\\n\\nTo move the shard, the cluster records a new ownership version that blocks A from committing more writes. Host B restores the cart from a saved snapshot and replays changes committed since that snapshot. Only then does B start handling new messages.\\n\\nCheckout still addresses Cart-42. The updated map routes its messages to B over the network. A sender might still have an old route, so storage checks ownership in the same operation that saves the change. A delayed write from A using version 1 fails, even if A never learned about the move.\\n\\n* A virtual shard is a group of actor identities that the runtime assigns to a host as a unit. One host can own many shards. Moving shard 7 leaves the other shards on A.",
+    explanation: "Suppose Cart-42 maps to shard 7. At first, the placement map says Host A owns shard 7 at version 1. Checkout runs on A, so the runtime delivers AddItem locally.\n\nTo move the shard, the cluster records a new ownership version that blocks A from committing more writes. Host B restores the cart from a saved snapshot and replays changes committed since that snapshot. Only then does B start handling new messages.\n\nCheckout still addresses Cart-42. The updated map routes its messages to B over the network. A sender might still have an old route, so storage checks ownership in the same operation that saves the change. A delayed write from A using version 1 fails, even if A never learned about the move.\n\n* A virtual shard is a group of actor identities that the runtime assigns to a host as a unit. One host can own many shards. Moving shard 7 leaves the other shards on A.",
     marbles: {
       title: "Cart-42 stays in shard 7 during the move",
       lanes: [

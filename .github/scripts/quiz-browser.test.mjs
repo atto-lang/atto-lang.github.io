@@ -19,6 +19,7 @@ try {
  check(new Set(questions.map(q=>q.prompt)).size===count,'unique questions');
  check(!$('welcome').hidden && $('game').hidden,'welcome before play');
  check(questions.every(q=>topicLabels[q.topic]),'every question has a known topic');
+ check(!JSON.stringify(questions).includes('\\\\\\\\n'),'no line break shown as text');
  const pick=(topic,length)=>{for(const [id,value] of [['topic',topic],['length',length]]){$(id).value=value;check($(id).value===value,'option '+value);$(id).dispatchEvent(new Event('change'));}};
  check($('topic').value==='all'&&$('length').value==='20'&&$('plan').textContent.includes(' 20 questions'),'short quiz by default');
  const byLevel=()=>questions.map(q=>['Easy','Intermediate','Advanced'].indexOf(q.level));
