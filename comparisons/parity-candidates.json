@@ -3,9 +3,9 @@
   "snapshot_date": "2027-01-01",
   "source": {
     "repository": "atto-lang/atto-lang.github.io",
-    "commit": "62fb8e3ccd27d00cf59fe3958fe4ea0b47827136",
-    "tree": "12aa7e190932eda85d9a0bba4ccf9deb45442f71",
-    "profile_blob": "fed03b7d8ca9e8db6ec3c7a5d6818e197333f6e9"
+    "commit": "e3afcfed892f3464f5fbfe9b8ecc8671295145a8",
+    "tree": "00e6f24fcd2eec1ca7a0f8ce4a6e7d61607b5d06",
+    "profile_blob": "16b9e5b551116048aac311f3466febc3e47836d3"
   },
   "browser_compiler": {
     "source_head": "b1ea7b5d70d5e8cfd7f1425d2ea4543a4b3ff4fa",
@@ -312,6 +312,13 @@
       "stdout": "hello\n"
     },
     {
+      "name": "borrow-disjoint-fields",
+      "path": "play/examples/preview/borrow-disjoint-fields.atto",
+      "blob": "4faf53de1238b3cfcbde08aed7f197bc563ba849",
+      "return": "42",
+      "stdout": ""
+    },
+    {
       "name": "borrow-suspension",
       "path": "play/examples/preview/borrow-suspension.atto",
       "blob": "55f2b2b1b55dd62a9fad32e169c58e7b0adb4aa1",
@@ -477,6 +484,13 @@
       "path": "play/examples/preview/generic-defaults.atto",
       "blob": "614198c1e96c0d1ba88c075d4f4b22ee225164b1",
       "return": "42",
+      "stdout": ""
+    },
+    {
+      "name": "local-mutability",
+      "path": "play/examples/preview/local-mutability.atto",
+      "blob": "c2ffe5a54a098ca3a62425e93269cfd1de626170",
+      "return": "2",
       "stdout": ""
     },
     {

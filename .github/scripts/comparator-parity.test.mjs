@@ -17,14 +17,14 @@ function verify(x){
   assert.equal(x.schema,'atto.comparator.parity-candidates.v1');
   assert.equal(x.source.repository,'atto-lang/atto-lang.github.io');
   assert.match(x.source.commit,sha);assert.match(x.source.tree,sha);
-  assert.equal(x.source.commit,'62fb8e3ccd27d00cf59fe3958fe4ea0b47827136');
-  assert.equal(x.source.tree,'12aa7e190932eda85d9a0bba4ccf9deb45442f71');
-  assert.equal(x.source.profile_blob,'fed03b7d8ca9e8db6ec3c7a5d6818e197333f6e9');
+  assert.equal(x.source.commit,'e3afcfed892f3464f5fbfe9b8ecc8671295145a8');
+  assert.equal(x.source.tree,'00e6f24fcd2eec1ca7a0f8ce4a6e7d61607b5d06');
+  assert.equal(x.source.profile_blob,'16b9e5b551116048aac311f3466febc3e47836d3');
   assert.equal(x.source.profile_blob,blob(read('play/example-backend-profile.json')));
   assert.equal(blob(historicalProfileBytes),'6b46b728aca62a0ba882c2f89b4545886b384141');
   const prior = historicalProfile.preview.filter(p=>p.expect==='exec');
   const live = profile.preview.filter(p=>p.expect==='exec');
-  assert.equal(live.length,76);
+  assert.equal(live.length,78);
   // The old trap example showed a rule the spec does not have: trap gives a Result.
   // Its replacement is the only reviewed change to a historical result.
   const reviewed = prior.map(old=>{
