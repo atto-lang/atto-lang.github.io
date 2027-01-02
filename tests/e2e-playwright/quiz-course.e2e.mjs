@@ -68,9 +68,15 @@ for (const engine of ENGINES) test(engine+' beginner walkthroughs, edits and loc
   assert.ok(await page.locator('#mastery meter').evaluateAll(bs=>bs.every(b=>b.value===0)));
   await page.click('#back-lesson a');
   assert.equal(await page.inputValue('#lesson-select'),'4');
-  await page.click('#studio-links a[href="#examples"]');
+  assert.equal(await page.inputValue('#lab-select'),'#basics');
+  await page.selectOption('#lab-select','#examples');
+  await page.click('#lab-open');
+  await page.waitForSelector('#examples h1');
   await page.selectOption('#example-menu','45');
   const original=await page.inputValue('#example-source');
+  await page.setViewportSize({width:1100,height:850});
+  assert.ok(await page.isVisible('#studio-links a[href="#examples"][aria-current]'));
+  assert.equal(await page.isVisible('#lab-picker'),false);
   await page.fill('#example-source',original+'\n// café');
   await page.reload();
   assert.equal(await page.inputValue('#example-menu'),'45');

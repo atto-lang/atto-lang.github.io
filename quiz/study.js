@@ -8,6 +8,12 @@ const labUI = (() => {
     parent?.append(n);
     return n;
   }
+  const labSelect=$("lab-select");
+  for(const link of $("studio-links").children)labSelect.add(new Option(link.textContent,link.hash));
+  $("lab-open").onclick=()=>{
+    if(location.hash===labSelect.value)route();
+    else location.hash=labSelect.value;
+  };
   function route(){
     const sections=[...$("studio").querySelectorAll(":scope > section")];
     const current=sections.find(s=>"#"+s.id===location.hash);
@@ -20,6 +26,7 @@ const labUI = (() => {
     if(current){
       pauseTimeline();
       stopRun();
+      labSelect.value=location.hash;
       if(current.id==="paths")courses();
       current.querySelector("h1").focus({preventScroll:true});
       $("studio").scrollIntoView();
