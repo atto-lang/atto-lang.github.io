@@ -134,6 +134,7 @@ export const FORBIDDEN = Object.freeze([
   '/play/tests/reactor-nearest-timer.smt2',
   '/play/tests/reactor-timer-induction.smt2',
   '/play/tests/advanced-borrow-previews.test.mjs',
+  '/play/tests/named-receivers-rust-488.atto',
   '/play/tests/ui.test.mjs',
   '/play/tests/verified-candidate-profiles.test.mjs',
   '/play/tests/wasm-memory-admission.test.mjs',
