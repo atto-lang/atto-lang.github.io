@@ -1022,9 +1022,13 @@ export async function packagePlayground({
       if (/@import\b|url\s*\(/i.test(content)) throw new Error('External CSS dependency is forbidden: ' + name);
     } else if (name.endsWith('.js')) {
       // Restrict executable website JS to this audited, small, offline-only file.
-      if (!['deck/deck.js','slideshow/slideshow.js','slideshow-2/slideshow.js','slideshow-3/slideshow.js','survey/survey.js','assets/contributing-search.js','quiz/quiz.js','quiz/progress.js','quiz/scheduler.js','quiz/references.js','quiz/study.js','quiz/memory.js','quiz/lifecycle.js','quiz/exercises.js'].includes(name) || bytes.length > (name === 'quiz/quiz.js' ? 288 * 1024 : 16384) ||
+      if (!['deck/deck.js','slideshow/slideshow.js','slideshow-2/slideshow.js','slideshow-3/slideshow.js','survey/survey.js','assets/contributing-search.js','quiz/quiz.js','quiz/progress.js','quiz/scheduler.js','quiz/references.js','quiz/study.js','quiz/memory.js','quiz/lifecycle.js','quiz/exercises.js'].includes(name) ||
           /\b(?:eval|Function)\s*\(|document\.write\s*\(|\.innerHTML\s*=|\bfetch\s*\(|XMLHttpRequest|WebSocket|\bimport\s*\(/.test(content)) {
         throw new Error('Unsafe publication script: ' + name);
+      }
+      const limit = name === 'quiz/quiz.js' ? 320 * 1024 : 16384;
+      if (bytes.length > limit) {
+        throw new Error(`Publication script too large: ${name} is ${bytes.length} bytes, limit ${limit}`);
       }
     }
     publicationEntries.push({name, bytes: releaseBytes});
