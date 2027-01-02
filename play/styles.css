@@ -105,3 +105,15 @@ main{padding-top:26px}
 .workbench>.controls{grid-column:1/-1;margin:0}
 @media(max-width:850px){.editor-pane .pane-header{flex-direction:column;align-items:stretch}.editor-pane .pane-header .program-controls{width:100%}.editor-pane .sample-label{flex:1 1 100%}.editor-pane .sample-label select{flex:1;max-width:none;min-width:0}.result-pane{scroll-margin-top:12px}}
 #output[data-kind=error]{color:#ffb4bd}
+
+#example-checks { border: 1px solid #374354; border-radius: 12px; padding: 1rem; margin: 1rem 0; background: #0c131f; color: #e5efff; }
+#example-checks summary { cursor: pointer; font-weight: 600; }
+#example-checks p { max-width: 76ch; color: #b6c4d9; line-height: 1.5; }
+#example-checks :is(button, select) { color: inherit; background: #21334c; border: 1px solid #486381; border-radius: 6px; padding: .5rem .8rem; cursor: pointer; margin: .25rem 0; }
+#example-checks .check-scroll { overflow: auto; max-height: 23rem; }
+#example-checks table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+#example-checks :is(td, th) { padding: .5rem; border-bottom: 1px solid #344159; text-align: left; }
+#example-checks th { position: sticky; top: 0; background: #172237; }
+#example-checks a { color: #9dcaff; }
+#example-checks td[data-pass=true] { color: #75edb2; }
+#example-checks td[data-pass=false] { color: #ffafad; }

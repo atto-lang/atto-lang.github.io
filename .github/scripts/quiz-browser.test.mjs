@@ -51,7 +51,7 @@ try {
  check(getComputedStyle(document.body).backgroundColor==='rgb(43, 49, 57)','dark gray page background');
  check(parseFloat(getComputedStyle(document.querySelector('.quiz')).fontSize)>=18,'larger default quiz text');
  check(questions.filter(q=>q.correct.length>1).length>=100,'multiple-answer coverage');
- check(questions.filter(q=>q.marbles).length>=21,'marble diagram coverage');
+ check(questions.filter(q=>q.marbles).length>=33,'marble diagram coverage');
  check(new Set(questions.map(q=>q.diagram)).size===count,'distinct walkthroughs');
  for(const [prefix,total] of [['How does an Atto actor differ',4],['Go advises',3],
   ['A server checks 100 delivery prices',2],['Checkout starts a task to save a receipt',2],
@@ -69,7 +69,7 @@ try {
  check(rootQuestion?.correct.some(answer=>answer.includes('runtime creates the root') && answer.includes('request to register Orders')),'lazy root creation trigger');
  for(const q of questions){
   check(!/(^|[^a-z])(?:worker|carrier)s?(?! (?:threads?|processes|process|actors?)(?![a-z]))(?![a-z])/i.test(JSON.stringify(q)),'identify the thread, process or actor in '+q.prompt);
-  const choices=[...q.correct,...q.alternatives];
+  const choices=[...q.correct,...q.alternatives.map(([answer])=>answer)];
   if([...choices,q.explanation].some(text=>text.includes('logical invocation stack'))){
    check([...choices,q.explanation].some(text=>/logical invocation stacks?[*]/.test(text)) &&
      q.explanation.includes('\\n\\n* A logical invocation stack'),'invocation stack footnote for '+q.prompt);
@@ -94,7 +94,7 @@ try {
  for(let n=0;n<count;n++){
   check($('progress').textContent==='Question '+(n+1)+' of '+count,'progress');
   $('hint-box').open=true;check($('clue').textContent.length>0,'hint');
-  const q=questions[n], choices=[...q.correct,...q.alternatives];
+  const q=questions[n], choices=[...q.correct,...q.alternatives.map(([answer])=>answer)];
   check($('explanation-box').hidden&&!$('text-diagram').children.length,'solution hidden before grading');
   check(!$('marble-diagram'),'timeline hidden until grading');
   checkPaths('hint-diagram',q,false);
@@ -124,6 +124,7 @@ try {
   $('check').click();check($('feedback').textContent.startsWith('Correct!'),'score '+n);
   check(!$('explanation-box').hidden&&$('explanation').textContent.length>0,'explanation');
   $('explanation-box').open=true;
+  check($('reference').querySelector('a')?.href.startsWith('https://github.com/atto-lang/'),'source link');
   check($('explanation').textContent===q.explanation,'explanation matches question');
   checkPaths('text-diagram',q,true);
   if(q===launcher){
@@ -133,6 +134,31 @@ try {
   }
   const timeline=$('marble-diagram');
   check(!!timeline===!!q.marbles,'timeline visibility');
+  check($('practice').hidden===!q.lab,'practice visibility');
+  if(q.lab){
+    check($('source').value===q.lab[1] && $('challenge').textContent===q.lab[0],'correct example');
+    $('source').value='edited';$('source').dispatchEvent(new Event('input'));
+    practice(q.lab);
+    check($('source').value==='edited','keep practice edits on redraw');
+    $('restore').click();
+    check($('source').value===q.lab[1],'reset example');
+  }
+  check($('playback').hidden===!timeline,'timeline controls visibility');
+  if(timeline){
+    const steps=q.marbles.lanes[0].length-1;
+    for(let n=1;n<=steps;n++){
+      $('next-step').click();
+      check($('events').textContent.startsWith('Step '+n+' of '+steps),'step count');
+      check([...timeline.rows].every(row=>row.cells[n].classList.contains('now')),'event column');
+    }
+    check($('next-step').disabled && $('animate').textContent==='Replay','end of playback');
+    $('prev-step').click();
+    check(!$('next-step').disabled,'step back');
+    $('overview').click();
+    check(!timeline.querySelector('.now'),'restore all lanes');
+    $('animate').click();check($('animate').textContent==='Pause','start timeline');
+    $('animate').click();check($('animate').textContent==='Play','pause timeline');
+  }
   if(timeline){
     check(timeline.caption.textContent===q.marbles.title,'timeline caption');
     const lanes=[...timeline.tBodies[0].rows];
@@ -175,6 +201,19 @@ try {
   const right=inputs.filter(x=>q.correct.includes(x.nextElementSibling.textContent));
   // Edit redraws the choices in their original shuffled order.
   const clickChoice=x=>$('options').querySelectorAll('input')[Number(x.value)].click();
+  const reasons=new Map(q.alternatives);
+  for(const x of inputs.filter(x=>!right.includes(x))){
+   clickChoice(x);
+   check(!$('options').querySelector('.choice-reason'),'no feedback before grading');
+   $('check').click();
+   const notes=$('options').querySelectorAll('.choice-reason');
+   const expected=reasons.get(x.nextElementSibling.textContent);
+   check(expected?.trim() && notes.length===1 && notes[0].textContent===expected &&
+     notes[0].closest('label').querySelector('input').value===x.value,'feedback matches shuffled choice: '+q.prompt);
+   $('edit').click();
+   check(!$('options').querySelector('.choice-reason'),'edit clears feedback');
+   if(right.length>1)clickChoice(x);
+  }
   const wrong=inputs.find(x=>!right.includes(x));
   clickChoice(wrong);
   $('check').click();
@@ -200,12 +239,192 @@ try {
   $('next').click();
  }
  check($('score').textContent.startsWith(questions.filter(q=>q.correct.length>1).length+' / '),'score after edits');
+ const missed=questions.filter(q=>q.correct.length===1);
+ check($('misses').querySelectorAll('details').length===missed.length,'review lists final misses only');
+ check($('mastery').children.length===Object.keys(topicLabels).length,'all topics summarized');
+ check($('points').textContent.includes((count-missed.length)+' / '+count),'total credit');
+ $('retry-missed').click();
+ check(questions.length===missed.length && questions.every(q=>missed.includes(q)),'retry only missed questions');
+ check(!$('options').querySelector(':checked') && $('bar').value===0,'fresh retry');
+ const multi=allQuestions.find(q=>q.correct.length===2 && q.alternatives.length===2);
+ const incorrect=multi.alternatives.map(([a])=>a);
+ check(credit(multi,[...multi.correct,...incorrect])===0,'selecting all earns zero');
+ check(credit(multi,incorrect)===0,'credit cannot be negative');
+ check(credit(multi,[multi.correct[0]])===.5,'partial selection');
+ check(credit(multi,[...multi.correct,incorrect[0]])===.5,'incorrect selection penalty');
+ learning.begin([multi]);
+ const first=[...$('options').querySelectorAll('input')].find(x=>multi.correct.includes(x.nextElementSibling.textContent));
+ first.click();
+ $('pause').click();
+ check(!$('resume').hidden && !$('welcome').hidden,'pause round');
+ $('resume').click();
+ check($('options').querySelector(':checked').value===first.value,'resume previous choice');
+ $('check').click();
+ check($('feedback').textContent.includes('0.5 / 1 point'),'partial feedback');
+ $('next').click();
+ check($('points').textContent.includes('0.5 / 1 point'),'partial points in total');
+ check($('misses').querySelectorAll('details').length===1,'partial results need review');
+ $('follow').click();
+ check(questions.includes(multi) && new Set(questions).size===questions.length && questions.length===10,'follow-up targets weak questions');
+ // Fresh learner, one partial answer. Follow-up should introduce nine
+ // questions in that same topic, then a correction should replace the score.
+ const confirmBefore=window.confirm;
+ window.confirm=()=>true;
+ $('pause').click();
+ $('clear-progress').click();
+ window.confirm=confirmBefore;
+ check($('learning-panel').hidden && $('resume').hidden,'clear pause and topic scores');
+ learning.begin([multi]);
+ const chooseRight=()=>[...$('options').querySelectorAll('input')].filter(x=>multi.correct.includes(x.nextElementSibling.textContent));
+ chooseRight()[0].click();$('check').click();$('next').click();
+ check($('mastery').textContent.includes('50%'),'partial credit in mastery');
+ $('follow').click();
+ check(questions.length===10 && questions.includes(multi) && questions.every(q=>q.topic===multi.topic),'new practice in weak topic');
+ learning.begin([multi]);
+ chooseRight().forEach(x=>x.click());$('check').click();$('next').click();
+ check($('mastery').textContent.includes('100%') && $('mastery').textContent.includes('1 of '),'correction replaces prior result');
+ check($('retry-missed').hidden && $('misses').hidden,'perfect round needs no review');
+ const setItemBefore=Storage.prototype.setItem;
+ Storage.prototype.setItem=()=>{throw Error('storage unavailable')};
+ learning.begin([multi]);
+ $('pause').click();
+ Storage.prototype.setItem=setItemBefore;
+ check($('saved-note').textContent.includes('could not be saved') && !$('resume').hidden,'storage failure allows in-memory resume');
+ // Sweep domain placement, mailbox policy, threads, live limits and delays.
+ const actor=(name,domain,limit,messages)=>({name,domain,limit,messages});
+ for(const policy of ['wait','reject'])for(const slots of [1,3])for(const delay of [0,2,4])
+ for(const threads of [1,2,3])for(const limit of [1,2,4]){
+   const actors=[actor('A','Shared',limit,6),actor('B','Shared',1,3),actor('C','Private C',2,4),actor('D','Tenant 1',3,5)];
+   const sizes={'Shared':threads,'Private C':1,'Tenant 1':2};
+   const frames=simulateActors(actors,sizes,slots,policy,delay);
+   check(frames[0].running===0 && !frames.at(-1).live,'idle boundaries');
+   for(const f of frames){
+     const running=f.lanes.filter(l=>l.id);
+     check(new Set(running.map(l=>l.id)).size===f.running,'one thread per invocation');
+     check(running.length<=f.live,'running calls are live');
+     for(const [domain,size] of Object.entries(sizes)){
+       check(f.lanes.filter(l=>l.domain===domain).length===size,'pool size');
+     }
+     for(const lane of running){
+       const owner=f.actors.find(a=>a.name===lane.id[0]);
+       check(owner.domain===lane.domain && owner.calls.some(c=>c.id===lane.id),'authorized carrier and own stack');
+     }
+     for(const a of f.actors){
+       check(a.mail.length<=slots && a.calls.length<=a.limit,'actor limits');
+       const pending=a.calls.filter(c=>!c.next.startsWith('wrote'));
+       const sent=actors.find(o=>o.name===a.name).messages;
+       check(a.heap+pending.length+a.mail.length+a.waiting.length+a.rejected.length===sent,'account for all messages');
+     }
+   }
+   for(const a of actors){
+     const expected=policy==='wait'?a.messages:Math.min(slots,a.messages);
+     const end=frames.at(-1).actors.find(o=>o.name===a.name);
+     check(end.heap===expected && end.rejected.length===a.messages-expected,'correct private count');
+     const actions=frames.flatMap(f=>f.lanes.filter(l=>l.id===a.name+'1').map(l=>[f.tick,l.action]));
+     check(actions.length===(delay?2:1) && actions[0][1]==='Start','start exactly once');
+     if(delay)check(actions[1][1]==='Resume'&&actions[1][0]>actions[0][0]+delay,'preserve wait across thread release');
+   }
+ }
+ const single=simulateActors([actor('A','Shared',1,3),actor('B','Shared',1,2)],{Shared:1},2,'wait',2);
+ check(single[1].lanes[0].id==='A1' && single[2].lanes[0].id==='B1','reuse released thread');
+ check(single[2].actors[0].mail[0]==='A2' && single[2].actors[0].calls[0].id==='A1','serial suspension retains slot');
+ check(single[2].running===1 && single[2].live===2,'concurrent versus parallel');
+ check(single[4].actors[0].heap===1 && single[4].actors[1].heap===0,'no shared mutable count');
+ const runLab=prediction=>{$('prediction').value=String(prediction);$('simulate').click();};
+ for(const [preset,peak] of [1,3,1,3].entries()){
+   $('scenarios').children[preset].click();
+   runLab(peak);
+   check(!$('trace').hidden && $('marbles').querySelector('table'),'trace generated');
+   $('next-tick').click();
+   check($('scrub').value==='1','step');
+   $('previous-tick').click();
+   check($('scrub').value==='0','previous');
+   $('last-tick').click();
+   check($('verdict').textContent.startsWith('Correct!'),'peak prediction '+preset);
+   check($('lesson').textContent.includes('finished'),'resting state');
+   $('first-tick').click();
+   check($('scrub').value==='0' && $('previous-tick').disabled,'restart trace');
+ }
+ {
+   check(references.entries.size===allQuestions.length,'one reference per question');
+   const runMemory=(op,allowed=true)=>{
+     $('mem-op').value=op;
+     $('mem-predict').value=allowed?'yes':'no';
+     $('mem-apply').click();
+     check($('mem-result').textContent.startsWith('Correct.'),'memory '+op+' '+$('mem-result').textContent);
+   };
+   runMemory('Read borrow');runMemory('Read borrow');runMemory('Move',false);
+   runMemory('End borrow');runMemory('Mutable borrow',false);runMemory('End borrow');
+   runMemory('Mutable borrow');runMemory('Write through borrow');runMemory('Release',false);runMemory('End borrow');
+   runMemory('copy!!');
+   check($('heaps').textContent.includes('Stop #1 · visits 2') && $('heaps').textContent.includes('Stop #6 · visits 2'),'complete deep copy');
+   runMemory('Mutable borrow');runMemory('Write through borrow');runMemory('End borrow');
+   check($('heaps').textContent.includes('Stop #1 · visits 2') && $('heaps').textContent.includes('Stop #6 · visits 3'),'independent write');
+   runMemory('Move');
+   check($('owner').value==='B' && !$('heaps').textContent.includes('p4A'),'old binding consumed');
+   runMemory('Retire actor');
+   check($('mem-stats').textContent.includes('3 live objects · 3 reclaimed'),'private heap retirement');
+   $('owner').value='A';$('owner').onchange();
+   runMemory('copy!',false);
+   $('freeze').checked=true;runMemory('copy!');runMemory('Mutable borrow',false);
+   check($('mem-stats').textContent.startsWith('4 live'),'only root duplicated');
+   runMemory('Release');runMemory('Release');
+   check($('mem-stats').textContent.startsWith('0 live objects · 7 reclaimed'),'last owner releases subtree');
+   runMemory('Allocate');
+   const act=(id,op)=>{$(id+'-op').value=op;$(id+'-run').click();return $(id+'-result').textContent;};
+   const generations=()=>[...$('tree-state').querySelectorAll('article')].slice(1).map(e=>e.textContent.includes('Generation 2')?'2':'1').join('');
+   for(const [strategy,expected] of [['one','121'],['rest','122'],['all','222']]){
+     $('tree-reset').click();$('span').value=strategy;
+     act('tree','crash');check(generations()===expected,'restart span '+strategy);
+     check(act('tree','late').includes('Dropped'),'drop stale reply');
+     act('tree','crash');check(act('tree','crash').includes('escalates'),'local restart budget');
+   }
+   for(const [policy,op] of [['permanent','shutdown'],['temporary','crash'],['transient','normal']]){
+     $('tree-reset').click();$('restart').value=policy;
+     check(act('tree',op).includes('stays stopped'),'respect child policy');
+   }
+   act('route','start');act('route','send');
+   check(act('route','cached').includes('rejected'),'reject while fenced');
+   act('route','publish');
+   check($('route-state').textContent.includes('Items · 4') && act('route','cached').includes('rejected'),'stale authority denied');
+   act('route','refresh');act('route','cached');
+   check($('route-state').textContent.includes('Items · 5'),'update new owner');
+   for(const op of ['checkpoint','add','fork','move','crash','restore'])act('recover',op);
+   check($('recover-state').textContent.includes('Cart-42 · Host B') && $('recover-state').textContent.includes('Live items · 3') && $('recover-state').textContent.includes('Live items · 4'),'saved state and fork remain distinct');
+   $('target-cart').selectedIndex=1;act('recover','add');
+   check($('recover-state').textContent.includes('Live items · 5'),'fork accepts independent mail');
+
+   const originalConfirm=window.confirm;
+   window.confirm=()=>true;
+   $('clear-progress').click();
+   const now=Date.now;
+   let simulated=now();
+   const initialTime=simulated; Date.now=()=>simulated;
+   const reviewQuestion=allQuestions[0];
+   learning.begin([reviewQuestion]);
+   for(const interval of [1,3,7,30,30,1]){
+     for(const x of $('options').querySelectorAll('input')){
+       if(reviewQuestion.correct.includes(x.nextElementSibling.textContent)!==(interval===1 && simulated!==initialTime)) x.click();
+     }
+     $('check').click();$('next').click();
+     const record=JSON.parse(localStorage.getItem('atto.quiz.v1')).reviews[0];
+     check(record[2]===simulated+interval*86400000,'next review at '+interval+' days');
+     $('retry').click();
+     simulated=record[2];
+     window.dispatchEvent(new Event('focus'));
+     check(!$('due-start').hidden,'due review becomes available');
+     $('due-start').click();
+     check(questions.length===1 && questions[0]===reviewQuestion,'due set');
+   }
+   Date.now=now;
+   window.confirm=originalConfirm;
+ }
  document.body.dataset.quizTest='PASS';
 }catch(e){document.body.dataset.quizTest='FAIL';document.body.append(document.createTextNode(e.stack));}
 `;
 for(const width of [360,500,1100])test('Chromium completes quiz, diagrams, scoring and restart at '+width+'px',async t=>{
  const files=new Map();
- for(const [path,type] of [['quiz/index.html','text/html'],['quiz/quiz.js','text/javascript'],['quiz/quiz.css','text/css'],['quiz/actor-execution.svg','image/svg+xml'],['quiz/tenant-security.svg','image/svg+xml'],['quiz/rebind.svg','image/svg+xml'],['assets/site.css','text/css']]){
+ for(const [path,type] of [['quiz/index.html','text/html'],['quiz/quiz.js','text/javascript'],['quiz/progress.js','text/javascript'],['quiz/references.js','text/javascript'],['quiz/study.js','text/javascript'],['quiz/memory.js','text/javascript'],['quiz/lifecycle.js','text/javascript'],['quiz/exercises.js','text/javascript'],['quiz/studio.css','text/css'],['quiz/scheduler.js','text/javascript'],['quiz/scheduler.css','text/css'],['quiz/quiz.css','text/css'],['quiz/actor-execution.svg','image/svg+xml'],['quiz/tenant-security.svg','image/svg+xml'],['quiz/rebind.svg','image/svg+xml'],['assets/site.css','text/css']]){
   let bytes=await readFile(join(root,path));
   if(path==='quiz/index.html')bytes=Buffer.from(bytes.toString().replace('</body>','<script defer src="driver.js"></script></body>'));
   files.set('/'+path,[bytes,type]);

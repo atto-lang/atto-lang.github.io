@@ -1,0 +1,11 @@
+// Drain a paused stream and resume only at the low watermark.
+// Expect -1. Try replacing `drained = 7` with `drained = 8` to get 4.
+import module stream_watermarks from std.stream_watermarks;
+
+pub fnc main(): int {
+  val drained = 7;
+  let queued = 12;
+  set queued <- queued - drained;
+  guard stream_watermarks.stream_may_resume(queued, 4, 12) { return -1; }
+  return queued;
+}

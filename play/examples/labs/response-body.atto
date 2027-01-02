@@ -1,0 +1,9 @@
+// Skip body handling for a GET response with a no-content status.
+// Expect 0. Try replacing `status = 204` with `status = 200` to get 1.
+import module http_response_policy from std.http_response_policy;
+
+pub fnc main(): int {
+  val status = 204;
+  guard http_response_policy.http_get_status_may_have_body(status) { return 0; }
+  return 1;
+}

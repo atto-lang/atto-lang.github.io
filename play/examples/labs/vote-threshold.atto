@@ -1,0 +1,12 @@
+// Distinguish a strict majority from a tied vote in a six-member group.
+// Expect 0. Try replacing `votes = 3` with `votes = 4` to get 1.
+// Adapted from atto-common-source@08944878 stdlib/core/coordination.atto for the single-file compiler.
+pub fnc majority(int members, int votes): bool {
+  return members > 0 && votes > 0 && votes <= members && votes > members - votes;
+}
+
+pub fnc main(): int {
+  val votes = 3;
+  if majority(6, votes) do return 1; fi
+  return 0;
+}
