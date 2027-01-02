@@ -7,7 +7,9 @@ import { createTenantSession, createTenantRegistry } from '../node/tenant-sessio
 
 const compiler = await createCompiler(await readFile(new URL('../public/atto_compiler.wasm', import.meta.url)));
 const COUNTERS = `define serial actor Counter as
-  let int total = 0;
+  state {
+    let int total = 0;
+  }
   receive(ActorMail<int> mail): void {
     self.handle_state(critical-write |s| -> { s.total = s.total + mail.value; });
     stdio.println(self.handle_state(critical-read |s| -> s.total));
@@ -141,7 +143,9 @@ test('persistent Node TenantVM preserves healthy sibling after actor panic and r
     }
   end
   define serial actor Healthy as
-    let int total = 0;
+    state {
+      let int total = 0;
+    }
     receive(ActorMail<int> mail): void {
       self.handle_state(critical-write |s| -> { s.total = s.total + mail.value; });
       stdio.println(self.handle_state(critical-read |s| -> s.total));

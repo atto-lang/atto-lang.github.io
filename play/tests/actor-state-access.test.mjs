@@ -26,9 +26,9 @@ function directAccess(source) {
 }
 
 test('the check finds direct reads and writes', () => {
-  const actor = body => 'define serial actor A as\n  let int n = 0;\n' + body + '\nend\n';
-  assert.deepEqual(directAccess(actor('  self.n = 1;')), [3]);
-  assert.deepEqual(directAccess(actor('  stdio.println(self.n);')), [3]);
+  const actor = body => 'define serial actor A as\n  state {\n    let int n = 0;\n  }\n' + body + '\nend\n';
+  assert.deepEqual(directAccess(actor('  self.n = 1;')), [5]);
+  assert.deepEqual(directAccess(actor('  stdio.println(self.n);')), [5]);
   assert.deepEqual(directAccess(actor('  self.handle_state(critical-write |s| -> { s.n = 1; }); // self.n')), []);
 });
 
