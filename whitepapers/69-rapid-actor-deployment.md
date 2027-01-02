@@ -91,6 +91,16 @@ With `--steps 1,10,50,100 --samples 500`, each type starts with a canary as desc
 - It refuses types that send each other changed messages in both directions, because those can only switch together.
 - It does not cover saved actors.
 
+A canary finds a version that fails, but not one that calculates a wrong number. `atto deploy compare` looks for that before any actor changes (atto-deploy.rs #39, llvm #3014, cranelift #1426, atto-spec #1370):
+
+```text
+$ atto deploy compare --cohort Payment --source shop-v2.atto --compiler atto-cranelift --samples 1000 --every 10
+```
+
+After an actor has handled a message, a hidden copy of it gets the state from before that message, and runs the new version on the same message. The process compares the two states and the messages that both versions sent, counts the result, and throws the copy away. Nothing that the copy sends or prints leaves it. The report says how many of the 1,000 messages ended the same, and which state field differed first. It shows no values, since they can be personal data. The exit status is 1 if anything differed, and the operator decides whether that was intended.
+
+The compiler refuses a `receive` that does more than change its actor's state, send and print, because the copy would do that a second time. State with arrays is refused too. Each compared message takes the time of both versions. So far this works only for versions that the Cranelift compiler built.
+
 The process can also run the rollout itself. `atto deploy canary --steps 1,10,50,100 --samples 500 --step-timeout 120` raises the share step by step. Each step needs 500 good messages in time. A failed message, an actor that the host's health check rejects, or a step that runs out of time rolls the version back. A canary of one process continues if the operator's command stops.
 
 One command can change several processes (atto-deploy.rs #12). It first checks that all of them answer and run the same versions, then changes them one at a time and stops at the first failure. Running it again finishes the rest. A rollback goes to all of them at once and does not wait for one that hangs.
@@ -239,7 +249,7 @@ The artifact contains its own interface description: message protocols provided 
 
 Both directions are checked, because the old and new versions run side by side and call each other during the rollout. A change that needs both a caller and a callee to change is shipped in two deploys (expand, then contract) or as a group deploy that checks both artifacts together.
 
-These checks are structural. They cannot see a change from cents to dollars, different rounding, or a retryable error becoming a permanent one. Only the canary, contract tests and review catch those. The checker proves that the versions can exchange messages; it does not prove that they agree on what the messages mean.
+These checks are structural. They cannot see a change from cents to dollars, different rounding, or a retryable error becoming a permanent one. `atto deploy compare` shows that the result of live messages changes, but not whether the change is right. A canary, contract tests and review have to catch the rest. The checker proves that the versions can exchange messages; it does not prove that they agree on what the messages mean.
 
 ## 6. Routing, handover and rollback
 
