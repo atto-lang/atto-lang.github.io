@@ -42,7 +42,7 @@ let sampleLoading = false;
 let executionFenced = false;
 function updateExampleSupport() {
   if (LABS.has(selector.value) || PROGRAMS.has(selector.value) || PATTERN_EXAMPLES.has(selector.value)) {
-    supportLabel.textContent = 'Select Execute, then try the edit shown in the opening comments and run again.';
+    supportLabel.textContent = 'Select Run, then try the edit shown in the opening comments and run again.';
     supportLabel.dataset.support = 'runnable';
   } else if (selector.value === 'preview/result-guard-guest') {
     supportLabel.textContent = 'This compiler binds with Err(message). See “Result • explicit payload capture” for the newer Err.(-> message) syntax.';
@@ -51,7 +51,7 @@ function updateExampleSupport() {
     supportLabel.textContent = 'Language showcase — compiles and runs with the pinned Rust/Wasm compiler; formatting not yet supported';
     supportLabel.dataset.support = 'runnable';
   } else if (PREVIEW_EXAMPLES.has(selector.value)) {
-    supportLabel.textContent = 'Language preview — syntax only with the pinned Rust/Wasm compiler. Compile or Execute shows real diagnostics for this unmodified example; no actor guest is claimed.';
+    supportLabel.textContent = 'Language preview — syntax only with the pinned Rust/Wasm compiler. Compile or Run shows real diagnostics for this unmodified example; no actor guest is claimed.';
     supportLabel.dataset.support = 'preview';
   } else if (selector.value.startsWith('saved:') || selector.value === 'custom:new') {
     supportLabel.textContent = 'Custom program — compiler support depends on source';
@@ -416,6 +416,7 @@ splitter.addEventListener('keydown', event => {
 
 function display(message, kind = 'neutral') {
   output.textContent = message;
+  output.dataset.kind = kind;
   summary.textContent = kind === 'error' ? 'Failed' : kind === 'success' ? 'Completed' : 'Ready';
   summary.dataset.kind = kind;
 }
@@ -470,7 +471,7 @@ async function run({ execute = true } = {}) {
     downloadButton.disabled = false;
     if (!execute) {
       status.textContent = 'Compiled';
-      display(`Compilation succeeded · ${lastWasm.byteLength} bytes of WebAssembly. Click Execute to run this program.`, 'success');
+      display(`Compilation succeeded · ${lastWasm.byteLength} bytes of WebAssembly. Select Run to run this program.`, 'success');
       selectTab('wasm');
       return;
     }
@@ -644,8 +645,15 @@ function invalidateArtifact() {
 }
 editor.addEventListener('input', invalidateArtifact);
 
-runButton.addEventListener('click', () => run());
-compileButton.addEventListener('click', () => run({ execute: false }));
+// On a narrow page the output is below the code, out of sight of the button.
+const revealOutput = () => {
+  const pane = summary.closest('.result-pane');
+  if (pane && pane.getBoundingClientRect().top > innerHeight * 0.7) {
+    pane.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+};
+runButton.addEventListener('click', () => run().then(revealOutput));
+compileButton.addEventListener('click', () => run({ execute: false }).then(revealOutput));
 formatButton.addEventListener('click', () => formatCode(false));
 checkFormatButton.addEventListener('click', () => formatCode(true));
 stopButton.addEventListener('click', stop);
