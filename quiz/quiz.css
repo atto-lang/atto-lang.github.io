@@ -85,7 +85,7 @@
 .quiz .paths strong { color: #b6e2ff; background: #193750; border-color: #497da3 }
 .quiz .paths em { color: #e3ceff; background: #392d50; border-color: #816aa3 }
 .quiz #hint-diagram span { color: #ffda91; background: #3c3224; border: 1px dashed #bd9250 }
-.quiz #text-diagram span { color: #abf1da; background: #163f39; border-color: #458c7c; font-weight: 600 }
+.quiz .complete span { color: #abf1da; background: #163f39; border-color: #458c7c; font-weight: 600 }
 @media (max-width: 580px) {
   .quiz { margin: 1rem auto; padding: .6rem }
   .quiz details { padding: .7rem }
@@ -180,3 +180,15 @@
 #game:not([hidden]) ~ #progress-info #clear-progress { display:none }
 #result #score { margin-bottom:.25rem }
 #game #pause,#progress-info button { background:transparent; font-size:1rem; padding:.55rem .8rem }
+
+#difficulty {display:flex;align-items:center;flex-wrap:wrap;gap:.5rem 1rem}
+#difficulty .scope,.path-key {font-size:.95rem;color:#c4d2e5}
+#hint-box details {border:0;border-top:1px solid #516377;border-radius:0;margin:.8rem 0 0;padding:.8rem 0 0}
+#hint-box summary {color:#b6e2ff}
+#path-box > summary {color:#e3ceff}
+#case-box > summary {color:#ffda91}
+#misses .paths {margin-bottom:.8rem}
+#misses summary, #misses li, .quiz p, #question {overflow-wrap:anywhere}
+#misses p {white-space:pre-line}
+.quiz .paths li:is([data-outcome="blocked"],[data-outcome="risk"]) span {color:#ffc4c1;background:#512734;border-color:#cd7784}
+#feedback:focus {outline-offset:4px}

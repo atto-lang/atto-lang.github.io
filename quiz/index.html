@@ -11,13 +11,18 @@
   <link rel="stylesheet" href="scheduler.css">
   <link rel="stylesheet" href="studio.css">
   <script defer src="quiz.js"></script>
+  <script defer src="references.js"></script>
+  <script defer src="guide.js"></script>
   <script defer src="progress.js"></script>
   <script defer src="scheduler.js"></script>
-  <script defer src="references.js"></script>
   <script defer src="study.js"></script>
   <script defer src="memory.js"></script>
   <script defer src="lifecycle.js"></script>
+  <script defer src="workshop.js"></script>
   <script defer src="exercises.js"></script>
+  <script defer src="practice.js"></script>
+  <script defer src="lessons.js"></script>
+  <script defer src="projects.js"></script>
 </head>
 <body>
   <header class="nav wrap"><a href="../">AttoLang home</a><a href="../play/">Playground</a>
@@ -26,7 +31,8 @@
     <section id="welcome">
     <p class="eyebrow">Learn the language</p>
     <h1>How well do you know Atto?</h1>
-    <p>237 questions about Atto and its proposed features. Try predicting the missing steps in each hint, then check your answer to see the completed diagram. Choose Runnable examples to edit and run Atto code after grading. Some designs are still experimental.</p>
+    <p>237 questions about Atto and its proposed features. Take a hint when you need one. Check your answer to see how it works.</p>
+      <a class="first-lesson" href="#basics"><strong>New to Atto? Start here →</strong> Learn one idea, trace an example and try three questions.</a>
       <p id="due-note" hidden></p>
       <button id="due-start" hidden>Review due questions</button>
       <button type="button" id="resume" hidden>Resume quiz</button>
@@ -37,13 +43,31 @@
       </div>
       <p id="plan" role="status"></p>
       <button id="start" type="button">Start quiz</button>
+      <details id="assessment">
+        <summary>Final assessment · 18 questions and a Cart project</summary>
+        <p>Answer two questions from each topic, predict a program’s output, repair a function and apply what you learned to a shopping cart. You’ll predict a price and fix an Atto function. The quiz and project report their scores separately.</p>
+        <button id="assess" type="button">Start assessment</button>
+      </details>
       <a id="open-lab" href="#scheduler">Open Actor &amp; Scheduler Lab →</a>
       <nav class="study-menu" aria-label="Learning studio">
-        <a href="#paths">Learning paths</a><a href="#ownership">Memory &amp; copying</a><a href="#supervise">Supervision</a>
+        <a href="#basics">First lessons</a><a href="#examples">90 programs</a><a href="#project">Cart project</a><a href="#projects">More projects</a>
+      <a href="#paths">Learning paths</a><a href="#ownership">Memory &amp; copying</a><a href="#supervise">Supervision</a>
         <a href="#routing">Distribution</a><a href="#recovery">Recovery</a><a href="#repair">Fix code</a>
         <a href="#compare">Compare languages</a><a href="#cart-lab">Cart lifecycle</a>
       <a href="#grants">Sandbox</a><a href="#pipeline">Build &amp; predict</a><a href="#incident">Checkout challenge</a><button data-glossary>Glossary</button>
       </nav>
+      <details id="compiler-results">
+        <summary>Which compilers ran the examples?</summary>
+        <p>Local checks on January 2, 2027 · macOS ARM64. Each run used the same 18 programs, including five serial actor examples. Expand a row to see how the code ran.</p>
+        <details><summary>Rust · 18/18</summary><p>attoc compiled the programs to WebAssembly. The Wasm tenant host supplied each instance with its own state. The browser compiler also passed all 18.</p></details>
+        <details><summary>Cranelift · 18/18</summary><p>Native objects linked with the Atto runtime. All five counters also passed with 1, 2, 4 and 8 carrier threads.</p></details>
+        <details><summary>LLVM · 18/18</summary><p>Clang compiled LLVM instructions to native code. The same 20 carrier-thread checks passed here too.</p></details>
+        <details><summary>Forge · 18/18 on a development build</summary><p>These results use the proposed <a href="https://github.com/atto-lang/atto-source.forge/pull/1418">expression compiler</a> and <a href="https://github.com/atto-lang/atto-source.forge/pull/1420">serial actor support</a>. The original scalar compiler passed four calculations and rejected all 14 printed examples. The new actor profile uses one carrier thread.</p></details>
+        <details><summary>Java · 18/18</summary><p>The Java compiler generated classes before execution. Both the JVM and a GraalVM Native Image executable built without a JVM fallback passed all 18.</p></details>
+        <details><summary>.NET · 18/18</summary><p>The compiler emitted C# for each program. Both CoreCLR and the NativeAOT executable passed all 18.</p></details>
+        <p>Why can correct output differ? Actor A must print 4 before 5, but actor B can print 9 at any point. The checks accept all three orders and reject lost, repeated or reversed updates.</p>
+        <a href="https://github.com/atto-lang/atto-lang.github.io/tree/main/.github/scripts/quiz-proof">Compiler revisions and test records</a>
+      </details>
     </section>
     <section id="game" hidden>
       <p id="progress"></p>
@@ -52,21 +76,28 @@
       <h2 id="question" tabindex="-1"></h2>
       <div id="quick-links"><button data-glossary>Glossary</button><span>Tap a dotted term for its definition.</span></div>
       <p id="hint"></p>
+      <pre id="hint-code" tabindex="0" aria-label="Illustrative Atto code for this question" hidden><code></code></pre>
       <details id="hint-box">
-        <summary>Show hint</summary>
+        <summary>Hint 1 · What to look for</summary>
         <p id="clue"></p>
-        <ul class="paths" id="hint-diagram" aria-label="Predict each outcome"></ul>
-        <pre id="hint-code" tabindex="0" aria-label="Illustrative Atto code" hidden><code></code></pre>
+        <details id="path-box">
+          <summary>Hint 2 · Trace the steps</summary>
+          <ul class="paths" id="hint-diagram" aria-label="Predict each outcome"></ul>
+          <details id="case-box">
+            <summary>Hint 3 · Try another case</summary>
+            <p id="try-it"></p>
+          </details>
+        </details>
       </details>
       <fieldset id="options"><legend>Choose your answer</legend>
       </fieldset>
       <details id="rules">
         <summary>How scoring works</summary>
         <p>Each question is worth one point. On a multiple-answer question, you earn the fraction of correct choices you selected, minus the fraction of incorrect choices you selected. Scores never go below zero. Selecting everything earns zero.</p>
-        <p>For example, selecting both correct choices and one of two incorrect choices earns half a point. Your final answer counts if you edit it.</p>
+        <p>For example, selecting both correct choices and one of two incorrect choices earns half a point. Your final answer counts if you edit it. You can also see your first score when you finish.</p>
       </details>
       <button id="check" type="button">Check answer</button> <button id="edit" type="button" hidden>Edit answer</button>
-      <p id="feedback" role="status"></p>
+      <p id="feedback" tabindex="-1" role="status"></p>
       <section id="practice" hidden aria-labelledby="practice-title">
         <h3 id="practice-title">Predict the output</h3>
         <p id="challenge"></p>
@@ -93,7 +124,12 @@
           </div>
           <p id="events" role="status"></p>
         </div>
-        <ul class="paths" id="text-diagram" aria-label="Completed paths"></ul>
+        <p class="path-key">Read each path from the starting point through the action to its outcome.</p>
+        <ul class="paths complete" id="text-diagram" aria-label="Completed paths"></ul>
+        <details id="compare-choices">
+          <summary>Why the other choices fail</summary>
+          <dl></dl>
+        </details>
         <figure id="tenant-process" class="concept-map" hidden>
           <figcaption>One operating-system process</figcaption>
           <div class="orders-node"><strong>One OresVM</strong></div>
@@ -196,11 +232,15 @@
     </section>
     <section id="result" hidden>
       <p class="eyebrow">Fully correct answers</p>
-      <h2 id="score" tabindex="-1"></h2>
+      <h2 id="score" aria-describedby="points" tabindex="-1"></h2>
+      <p id="first-score"></p>
+      <p id="back-lesson" hidden><a href="#basics">Return to your lesson →</a></p>
+      <p id="next-project" hidden>Continue with the three practical checks below, including the <a href="#project">Cart project →</a></p>
       <button id="retry" type="button">Try again</button>
     </section>
     <section id="learning-panel" hidden aria-labelledby="mastery-title">
       <p id="points"></p>
+      <section id="competencies" hidden aria-label="Assessment results"></section>
       <details id="misses"></details>
       <div id="patterns"></div>
       <div class="controls">
@@ -209,11 +249,11 @@
       </div>
       <p id="follow-note">Your personalized quiz starts with up to five misses, favoring the latest round, then adds new questions from your lowest-scoring topics. More misses fill any remaining places.</p>
       <h2 id="mastery-title">Topic mastery</h2>
-      <p>Each percentage averages your latest score for each question you’ve tried in a completed round. Untried questions don’t count.</p>
+      <p>The bar counts questions you answered correctly again at a scheduled review. Accuracy uses your latest score on each question you’ve tried, including partial credit.</p>
       <div id="mastery"></div>
     </section>
     <footer id="progress-info">
-      <p id="saved-note" role="status">Your answers and progress stay in this browser. Practice code and predictions aren’t saved after reload.</p>
+      <p id="saved-note" role="status">Quiz results, edited practice code and project checkpoints stay in this browser. Avoid entering private data. Predictions reset when you reload.</p>
       <button type="button" id="clear-progress" hidden>Clear saved progress</button>
     </footer>
     <noscript>JavaScript is required to take this quiz.</noscript>
@@ -225,7 +265,7 @@
     <p>Send increments to counter actors. Predict how many handlers can run in parallel, then follow each message from mailbox to private heap.</p>
     <div id="scenarios" aria-label="Experiments">
       <button data-case="0">One thread, two actors</button>
-      <button data-case="1">Serial vs concurrent</button>
+      <button data-case="1">Serial vs parallel</button>
       <button data-case="2">Full mailbox</button>
       <button data-case="3">Separate thread-pools</button>
     </div>
@@ -268,7 +308,7 @@
       <div id="counts"></div>
       <p id="lesson" role="status"></p>
       <h3>Carrier thread timeline</h3>
-      <p>Read down a column for parallel work. A diamond marks a handler resuming after I/O. Select a tick to inspect its state.</p>
+      <p>Read down a column to see which handlers run in parallel. The control loop routes mail and schedules work on a separate host thread-pool. Its row summarizes scheduling decisions and does not count toward guest parallelism. Select a tick to inspect each actor’s mailbox and stack.</p>
       <div id="marbles" tabindex="0" role="region" aria-label="Scrollable carrier thread diagram"></div>
       <p class="key"><span>● Start</span><span>◆ Resume</span><span>· Idle</span></p>
       <h3>Actor memory and mail</h3>
@@ -287,12 +327,30 @@
   <main id="studio" hidden>
     <a href="#welcome">← Back to quiz</a>
     <p class="eyebrow">Atto · Learning studio</p>
+    <div id="lab-picker" class="tools">
+      <label>Lessons and labs<select id="lab-select"></select></label>
+      <button id="lab-open" type="button">Open</button>
+    </div>
     <nav aria-label="Learning labs" id="studio-links">
+      <a href="#basics">First lessons</a><a href="#examples">90 programs</a><a href="#project">Cart project</a><a href="#projects">More projects</a>
       <a href="#paths">Courses</a><a href="#ownership">Memory</a><a href="#supervise">Supervision</a>
       <a href="#routing">Distribution</a><a href="#recovery">Recovery</a><a href="#repair">Fix code</a>
       <a href="#compare">Compare languages</a><a href="#cart-lab">Cart lifecycle</a>
       <a href="#grants">Sandbox</a><a href="#pipeline">Build &amp; predict</a><a href="#incident">Checkout challenge</a><a href="#scheduler">Scheduler</a>
     </nav>
+    <section id="basics" hidden>
+      <h1 tabindex="-1">Atto from the beginning</h1>
+      <p>Start with a shopping cart. Each short lesson explains one idea, then shows how it can go wrong. No coding experience required.</p>
+      <div class="tools"><label>Lesson<select id="lesson-select"></select></label><button id="lesson-next">Next lesson</button></div>
+      <article id="mini-lesson"></article>
+      <div class="tools"><button id="lesson-start">Try three questions</button><a id="lesson-lab"></a></div>
+    </section>
+    <section id="projects" hidden>
+      <h1 tabindex="-1">Build a small service</h1>
+      <p>Start with the <a href="#project">shopping cart</a> or choose another project. You’ll make two design decisions in a simulation, then write a function that runs in Atto Play. No real files, payments or network calls are involved.</p>
+      <div class="tools"><label>Project<select id="service-menu"></select></label><button id="service-reset">Start over</button></div>
+      <div id="service-step"></div>
+    </section>
     <section id="paths" hidden>
       <h1 tabindex="-1">Choose a learning path</h1>
       <p>Work through a level in order or jump into a lesson. Each lesson includes up to five questions. A completed round updates your progress.</p>
@@ -360,9 +418,9 @@
       <p class="context">Proposed model · This exercise saves a single snapshot per actor. A durable deployment can also replay committed updates after a snapshot. Forking here copies only the item count. External resources and permissions require separate policies.</p>
     </section>
     <section id="repair" hidden>
-      <h1 tabindex="-1">Fix a compiler error</h1>
-      <p>Run the broken code to read the compiler’s diagnostic. Edit the function, then check it against several inputs using the browser compiler.</p>
-      <div class="tools"><label>Challenge<select id="bug"></select></label><button id="bug-reset">Restore broken code</button></div>
+      <h1 tabindex="-1">Fix the code</h1>
+      <p>The first three programs fail to compile. Another 27 run but produce wrong answers. The last six challenges ask you to fill in a missing expression. Run a program, inspect its diagnostic or output, then edit the function and test your fix.</p>
+      <div class="tools"><label>Challenge<select id="bug"></select></label><button id="bug-reset">Restore starter</button></div>
       <p id="bug-task" class="guide"></p>
       <textarea id="bug-code" aria-label="Atto function to repair" spellcheck="false" rows="7" maxlength="4096"></textarea>
       <div class="tools"><button id="bug-run">Check repair</button><button id="bug-stop" disabled>Stop</button></div>
@@ -436,9 +494,141 @@
       <details><summary>What if the counter fails after the first update?</summary>
         <p id="peer-failure"></p><p id="atto-failure"></p><a href="#cart-lab">Try a restart with a fresh heap</a>
       </details>
-      <p class="context">The Atto program runs in your browser. The comparison program is illustrative source. Its displayed output is the expected sequence for the same two inputs.</p>
+      <details id="task-comparison">
+        <summary>Who waits for a task’s result?</summary>
+        <p>Compare one calculation with the counter above. This job adds 1 to 5, returns 6 and ends. It needs no mailbox for future requests. Change the language above to compare who waits for the result.</p>
+        <div class="cards">
+          <article><h3>Atto · one task</h3><pre id="task-source">pub susp fnc main(): int {
+  val n = 5;
+  val job = task { return n + 1; };
+  stdio.println(await job);
+  return 0;
+}</pre>
+            <p>Starting the task gives main a handle. The task computes 6. At await, main can pause until that result is ready. If the task has finished, await returns immediately.</p>
+          </article>
+          <article data-task-peer="Rust" hidden><h3>Rust · expected 6</h3><pre>#[tokio::main(flavor = "current_thread")]
+async fn main() {
+    let n = 5;
+    let job = tokio::spawn(async move { n + 1 });
+    let answer = job.await.expect("task failed");
+    println!("{answer}");
+}</pre><p>Tokio’s spawn returns a JoinHandle. Awaiting it gives main the result or a join error. Dropping the handle detaches the task. This example uses Tokio with the rt and macros features.</p></article>
+          <article data-task-peer="Erlang" hidden><h3>Erlang · expected 6</h3><pre>-module(result).
+-export([main/0]).
+
+main() -&gt;
+    Parent = self(),
+    N = 5,
+    {Pid, Ref} = spawn_monitor(fun() -&gt;
+        Parent ! {self(), N + 1}
+    end),
+    receive
+        {Pid, Answer} -&gt;
+            demonitor(Ref, [flush]),
+            io:format("~p~n", [Answer]);
+        {'DOWN', Ref, process, Pid, Why} -&gt;
+            error({no_answer, Why})
+    end.</pre><p>The child sends 6 back to its parent. The parent matches the child’s process ID on the reply and monitors the child so it also hears about an exit without a reply.</p></article>
+          <article data-task-peer="Go" hidden><h3>Go · expected 6</h3><pre>package main
+
+import "fmt"
+
+func main() {
+    answer := make(chan int)
+    go func(n int) { answer &lt;- n + 1 }(5)
+    fmt.Println(&lt;-answer)
+}</pre><p>A goroutine sends 6 on a channel. The caller waits for that value. It has no automatic join handle and would wait indefinitely if the sender returned without sending or closing the channel.</p></article>
+          <article data-task-peer="Java" hidden><h3>Java · expected 6</h3><pre>import java.util.concurrent.Executors;
+
+class Result {
+    public static void main(String[] args) throws Exception {
+        int n = 5;
+        try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
+            var job = pool.submit(() -&gt; n + 1);
+            System.out.println(job.get());
+        }
+    }
+}</pre><p>A Java 21+ executor returns a Future. The caller’s get waits for the answer or reports failure. Leaving the try block closes the executor and waits for submitted work to finish.</p></article>
+          <article data-task-peer="Swift" hidden><h3>Swift · expected 6</h3><pre>func next(_ n: Int) async -&gt; Int {
+    n + 1
+}
+
+async let answer = next(5)
+print(await answer)</pre><p>An async let binding starts a child task. Awaiting answer reads its result. If the scope exits early, Swift cancels and waits for any unfinished child.</p></article>
+        </div>
+        <div class="tools"><button id="task-run">Run Atto task</button><button id="task-stop" disabled>Stop</button></div>
+        <pre id="task-out" role="status"></pre>
+        <p class="context">Only Atto runs in this browser. This task uses Play’s asynchronous entry point and is separate from the 18 cross-compiler examples.</p>
+      </details>
+      <p class="context">Only the Atto examples run on this page. The other languages show the source and expected output for comparison.</p>
+    </section>
+    <section id="examples" hidden>
+      <h1 tabindex="-1">Predict the output</h1>
+      <p>Choose one of 90 short Atto programs. Predict what it prints, run it in your browser, then edit the code and try a new prediction.</p>
+      <div class="tools">
+        <label>Example<select id="example-menu"></select></label>
+        <button id="example-restore">Restore original</button>
+      </div>
+      <p class="guide" id="example-question" tabindex="-1"></p>
+      <label>Atto program<textarea id="example-source" spellcheck="false" rows="9" maxlength="8192"></textarea></label>
+      <label>Predicted output, one line per print<textarea id="example-guess" rows="3" maxlength="1024" spellcheck="false" required></textarea></label>
+      <div class="tools">
+        <button id="example-run">Compile and run</button>
+        <button id="example-stop" disabled>Stop</button>
+        <button id="example-next">Next example</button>
+      </div>
+      <pre role="status" id="example-out"></pre>
+      <article id="example-notes" hidden>
+        <h2 id="example-heading"></h2>
+        <strong>Expected output of the original</strong>
+        <pre id="example-reference"></pre>
+        <p id="example-why"></p>
+        <strong>Try a change</strong>
+        <p id="example-try"></p>
+      </article>
+    </section>
+    <section id="project" hidden>
+      <h1 tabindex="-1">Build a cart that survives a restart</h1>
+      <p>Cart has two mugs. A shopper adds three, then removes one. Guide the messages through a stock check, save the cart and fix its checkout price.</p>
+      <p class="context">Illustrative actor model · The final Atto function runs in your browser. This project is separate from your quiz score.</p>
+      <ol id="project-trace" aria-label="Current cart state">
+        <li><strong>Mailbox · oldest first</strong><span></span></li>
+        <li><strong>Serial Cart</strong><span></span></li>
+        <li><strong>Saved cart</strong><span></span></li>
+      </ol>
+      <div id="project-step">
+        <h2 id="project-title" tabindex="-1"></h2>
+        <p id="project-prompt"></p>
+        <div id="project-choices" role="group" aria-labelledby="project-prompt"></div>
+        <details id="project-hint"><summary>Show a hint</summary><p></p></details>
+        <p role="status" id="project-feedback"></p>
+        <button id="project-next" hidden>Continue</button>
+      </div>
+      <div id="project-final" hidden>
+        <h2 tabindex="-1">Mastery check · Fix checkout</h2>
+        <p>Each mug costs 7 credits. A cart with four or more mugs earns a single 4-credit discount. Your restored cart is right on the boundary. Predict its total, then fix the function so every test passes.</p>
+        <label>Predicted total for the restored cart, in credits
+          <input id="project-guess" type="number" min="0" max="1000" required>
+        </label>
+        <label>Edit the Atto pricing function
+          <textarea id="project-code" rows="7" maxlength="2048" spellcheck="false"></textarea>
+        </label>
+        <details><summary>Show a hint</summary><p>Compare three, four and five mugs. Which comparison includes a shopper who buys exactly four?</p></details>
+        <div class="tools">
+          <button id="project-run">Check prediction and run tests</button>
+          <button id="project-stop" disabled>Stop</button>
+        </div>
+        <pre id="project-out" role="status"></pre>
+      </div>
+      <div id="project-summary" hidden>
+        <h2 tabindex="-1">Project complete</h2>
+        <p class="guide"></p>
+        <p>The two original mugs plus three reserved mugs minus one removed mug left four. Restoring the saved count gave the new Cart instance the same basket. Four mugs cost 28 credits, and the one-time discount brings that to 24.</p>
+      </div>
+      <details id="project-history"><summary>Review decisions</summary><ol></ol></details>
+      <div class="tools"><button id="project-reset">Restart project</button></div>
     </section>
   </main>
-  <dialog id="dictionary"><button id="close-dict">Close</button><h2>Atto glossary</h2><label>Find a term<input type="search" id="find-term"></label><dl id="entries"></dl></dialog>
+  <dialog id="dictionary" aria-labelledby="dict-title"><button id="close-dict">Close</button><h2 id="dict-title">Atto glossary</h2><label>Find a term<input type="search" id="find-term"></label><p id="term-count" role="status"></p><dl id="entries"></dl></dialog>
 </body>
 </html>

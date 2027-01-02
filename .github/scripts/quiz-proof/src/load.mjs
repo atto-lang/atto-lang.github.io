@@ -15,4 +15,14 @@ const peers=runInNewContext(exercises.slice(exercises.indexOf("const examples ="
 const data=runInNewContext(bank+"\nconst allQuestions = questions;\n"+read("references")+
   exercises.slice(exercises.indexOf("const calculations ="),exercises.indexOf("const node=labUI.node;"))+
   "({bank:questions.map(q=>({...q,reference:references.entries.get(q)?.path})), calculations})");
-process.stdout.write(JSON.stringify({...data,peers,repairs,glossary}));
+// Invoke the same handler as the page with the repaired expression.
+const receiptCode={};
+const receiptRun={};
+let receipt;
+runInNewContext(bank+exercises.slice(exercises.indexOf('$("receipt-run").onclick'),exercises.indexOf('  restart();\n  window.addEventListener')),{
+  $:id=>id==='receipt-code'?receiptCode:receiptRun,
+  execute:(_,source,expected)=>{receipt=[source,expected];}
+});
+receiptCode.value="fnc receipt(int items): int { return items * 6 + 2; }";
+receiptRun.onclick();
+process.stdout.write(JSON.stringify({...data,peers,repairs,glossary,receipt}));

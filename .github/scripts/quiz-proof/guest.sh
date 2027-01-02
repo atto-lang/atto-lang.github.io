@@ -12,6 +12,25 @@ wasm)
   node "$root/atto-source.wasm/scripts/run-bounded-pure-scalar-guest.mjs" <guest.wasm >host.json
   node -e 'console.log(require("./host.json").value)'
   ;;
+llvm-[1248]|cranelift-[1248])
+  "./${1%-*}-graph/native-cli" --carriers "${1##*-}" --
+  ;;
+net-native)
+  "$tools/native-net/Quiz" "$(basename "$PWD")"
+  ;;
+forge-hosted)
+  forge="${FORGE_SOURCE:-$root/atto-source.forge}"
+  if grep -q '^define serial actor ' input.atto; then
+    mode=--hosted-serial-actor-v1
+  else
+    mode=--hosted-expression-stdio-v1
+  fi
+  "$tools/forge/forge_scalar" "$mode" input.atto -o guest.cpp
+  c++ -std=c++20 -pthread -I "$forge" -I "$forge/include" guest.cpp "$forge/runtime/HostedStdout.cpp" "$tools/forge/liboresforge_scalar_actor.a" -o forge-guest
+  result=0
+  ./forge-guest || result=$?
+  if [[ "$4" == return ]]; then echo "$result"; else exit "$result"; fi
+  ;;
 cranelift-graph|llvm-graph)
   if [[ "$1" == llvm-graph ]]; then
     "$root/atto-source.llvm/nominal-compiler/target/debug/atto-llvm" --emit-nominal-llvm-v1 input.atto -o program.ll
@@ -23,7 +42,7 @@ cranelift-graph|llvm-graph)
     ATTO_RUNTIME_OBJECTS="$tools/native-cache" bash "$root/atto-source.llvm/scripts/build-native-source-cli.sh" "$1.o" "$1" >&2
     "./$1/native-cli" --carriers 1 --
   else
-    clang -O1 "$(dirname "$0")/nominal.c" "$1.o" "$tools/record.o" "$tools/region.o" -o "$1-guest"
+    "${CLANG:-clang}" -O1 -pthread "$(dirname "$0")/nominal.c" "$1.o" "$tools/record.o" "$tools/region.o" -o "$1-guest"
     "./$1-guest" "$4"
   fi
   ;;

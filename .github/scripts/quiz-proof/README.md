@@ -10,9 +10,47 @@ export CARGO_TARGET_DIR="$QUIZ_TOOLS/target"
 cargo run --locked --manifest-path "$proof/Cargo.toml"
 ```
 
-## Local observations
+## Compiler conformance · January 2, 2027
 
-All 18 programs ran in Chromium through the site's compiler and runner workers. [Browser observations](browser.txt) give the compiler digest, each exact source SHA-256 and the return value or stdout. The compiler receipt identifies atto-source.rs commit 6b1c6785a51022f503fc06229301f8cf3f2b0e90. The five counters declare state.read and state.write. Each copies mail.value to a local before entering the write guard, then reads the updated total under a read guard. All 18 also passed through the Rust CLI and the Wasm tenant host with a separate state runtime for each guest instance.
+The [execution record](execution.tsv) covers the new local builds on macOS arm64. [Earlier hosted runs](hosted.tsv) include the native LLVM and Cranelift observations. [Wasm results](tenant.txt) cover both the pinned browser compiler and a separate Rust CLI rebuild. These are observations of particular builds. They do not establish that the same options are in a released toolchain.
+
+| Path | Same output as Play | Valid results | What ran |
+| --- | ---: | ---: | --- |
+| Rust | 18 | 18/18 | attoc and the tenant Wasm host |
+| Cranelift | 18 | 18/18 | Native object and actor runtime |
+| LLVM | 18 | 18/18 | Nominal IR and Clang 22 |
+| Forge | 18 | 18/18 | Development build with both hosted profiles |
+| Java | 17 | 18/18 | Offline guest classes on the JVM |
+| Java Native Image | 17 | 18/18 | GraalVM 25, fallback disabled |
+| .NET NativeAOT | 16 | 18/18 | Compiled nominal C# and the .NET 10 native toolchain |
+
+Each counter uses a serial actor. A must print 4 before 5. B can print 9 before, between or after those lines. The second two-actor case permits either 6 then 1 or 1 then 6. The matrix labels these differences VALID_ORDER. It rejects missing lines, duplicates, a change in per-actor order, a wrong value or failed execution. For calculations, the Java record contains the process return value. Other adapters normalize successful execution to status zero. Printed programs must return zero.
+
+The same five counters ran with configured limits 1, 2, 4 and 8 in both native object backends, the JVM and Java Native Image. All 80 runs preserved message counts and serial order. The threads column records requested settings. The runs do not measure how many physical threads executed simultaneously.
+
+For [admission checks](controls.tsv), Rust, LLVM and Cranelift each compiled the valid actor and exclusive borrow. All rejected a write through a shared borrow, incorrect message type, missing write effect, write through a read guard and unknown state field. [Java controls](java-controls.tsv) cover the same sources. The checks require specific diagnostics, so a parser failure alone cannot pass.
+
+### Toolchain details
+
+- Forge development commit [dbdea7ce](https://github.com/atto-lang/atto-source.forge/commit/dbdea7ce8cc30c4aff18cef01bfc531a7708e7c5) combines [#1418](https://github.com/atto-lang/atto-source.forge/pull/1418) and [#1420](https://github.com/atto-lang/atto-source.forge/pull/1420). Its hosted integer actor profile uses one carrier thread. The compiler SHA-256 was 3d00e89b4c087d2c0f23114799b067a58f7d728123128a2c49cf09961a98c511.
+- Java at 19b783de215407fb327c13988ce1b9d0dea32b88 emitted entry classes with ActorProgramAotCompiler. Native Image linked them without the source launcher. Executable SHA-256 was 7867d37898ce64e13c8ef62cba7bc9aa397147f6a64ef431e73f2fc8bb9ecf72. Native execution loaded liboresthread and issued a native-access warning.
+- .NET at c3c89bed49912361ac083fa02f4b9f3497439c18 emitted the same nominal C# used for CoreCLR. The bundle places each output in its own namespace and launches a fresh process for each input. Native executable SHA-256 was 8cc8f34218d4bde013170d20b2260b4c46caa99d90affde57518f8e5d8e98b24.
+
+### Automation
+
+On each site PR the Rust checker exports the actual quiz programs and verifies each source hash against browser.txt. The weekly and manually dispatched [compiler workflow](../../workflows/quiz-conformance.yml) builds pinned public compiler revisions in independent jobs. [Build commands](check-backend.sh) show the exact pins and invocations. Jobs record per-case output and compiler revisions in their summaries. The CI pins for LLVM and Cranelift use public commits so CI can build them without the local workspace. Keep raw failed runs when changing a pin. A new CI run is separate evidence from the local results above.
+
+For a local check, run one job from the site root. The script fetches public compiler revisions into a new temporary directory under RUNNER_TEMP or /tmp. It leaves sibling checkouts untouched and refuses to overwrite an existing observations directory. Keep or move that directory before another job. The .NET workflow targets Linux x64, so use osx-arm64 for a local Apple Silicon publish. The Java job requires GraalVM 25 and Maven.
+
+```bash
+bash .github/scripts/quiz-proof/check-backend.sh forge
+```
+
+The separate task comparison in the quiz uses an asynchronous browser entry point. It is outside the 18 synchronous programs. Atto in Chromium, Rust with Tokio 1.55.1, Erlang, Go, Java and Swift each printed 6 for input 5. The page runs only the Atto source.
+
+## Earlier baseline profiles
+
+All 18 programs ran in Chromium through the site's compiler and runner workers. [Browser observations](browser.txt) give the compiler digest, each exact source SHA-256 and the return value or stdout. After the site updated the browser compiler from atto-source.rs 6b1c6785 to b1ea7b5d70d5e8cfd7f1425d2ea4543a4b3ff4fa, Chromium and the tenant host reproduced all 18 results with unchanged source hashes. The five counters declare state.read and state.write. Each copies mail.value to a local before entering the write guard, then reads the updated total under a read guard. All 18 also passed through the Rust CLI and the Wasm tenant host with a separate state runtime for each guest instance.
 
 [Separate local results](results.tsv) cover the four calculations, ten runnable question examples in bank order, three corrected functions and corrected receipt. Rows record process status, expected and actual output. [Diagnostics](diagnostics.tsv) summarize failures. These are local observations against available builds on macOS arm64. Several sibling checkouts had unrelated edits and prebuilt executables. This is neither a certification of their current main branches nor evidence that every other profile rejects these programs.
 
@@ -107,7 +145,7 @@ A fresh archive of atto-source.rs commit 8fe318297fadd35b149c09ce99db0ed2705f8f0
 | Java Truffle with the interpreter fallback on GraalVM 25 | 17/18 | 18/18 |
 | .NET nominal C# emission with Roslyn and CoreCLR 10 | 17/18 | 18/18 |
 
-The Java and .NET rows do not demonstrate native AOT. Java printed 4, 5, 9 in lab-7. A must print 4 before 5, while B can print 9 at any point. .NET printed 1, 6 in lab-6. Each actor receives one message, so either may print first. Both differences remain marked FAIL in the exact comparison. The matrix command exits nonzero for any such difference. The Rust tests independently check the recorded transcripts, including message counts and per-actor order. CI checks these records without rebuilding sibling compilers.
+The Java and .NET rows do not demonstrate native AOT. Java printed 4, 5, 9 in lab-7. A must print 4 before 5, while B can print 9 at any point. .NET printed 1, 6 in lab-6. Each actor receives one message, so either may print first. Both differences remain marked FAIL in the historical exact comparison. The current runner reports VALID_ORDER separately. The Rust tests independently check the recorded transcripts, including message counts and per-actor order.
 
 The local LLVM executable had SHA-256 b6c8cc7483f9b99d26e16a1042a01fab3797cf3e39c0f9224dd84c5602f0a414 and Cranelift had e988c83e7e877add8346185ebd28a31274b3df1c43d897f8a127a6fb20ef53c9. Both link the LLVM repository’s native runtime for actors and use one carrier thread. Use a fresh runtime cache when changing that checkout. Build the native tools in guest.sh and the region objects above first. Then run from the website root.
 
