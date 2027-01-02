@@ -1,0 +1,11 @@
+// Reclaim the original file bytes before budgeting the replacement text.
+// Expect 64. Try replacing `new_bytes = 28` with `new_bytes = 29` to get -1.
+import module fs_text_policy from std.fs_text_policy;
+
+pub fnc main(): int {
+  val new_bytes = 28;
+  val old_bytes = 12;
+  val used = 48;
+  guard fs_text_policy.fs_text_replacement_admissible(old_bytes, new_bytes, used, 64) { return -1; }
+  return used - old_bytes + new_bytes;
+}

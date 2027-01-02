@@ -55,7 +55,10 @@ const server = createServer(async (req, res) => {
     const bytes=await readFile(file);
     const body=!process.env.ATTO_STATIC_ROOT&&name==='index.html'&&parsed.searchParams.get('recovery-lab')==='1'
       ?renderRecoveryLab(bytes.toString('utf8')):bytes;
-    res.writeHead(200, {'Content-Type':mime[extname(file)]||'application/octet-stream','X-Content-Type-Options':'nosniff','Cache-Control':'no-store'});
+    // Each run uses a fresh Chrome profile and an isolated static root.
+    // Let disposable workers reuse module bytes without sharing guest state.
+    const cache = ['.js', '.wasm'].includes(extname(file)) ? 'private, max-age=3600, immutable' : 'no-store';
+    res.writeHead(200, {'Content-Type':mime[extname(file)]||'application/octet-stream','X-Content-Type-Options':'nosniff', 'Cache-Control': cache});
     res.end(body);
   } catch {res.writeHead(404);res.end('Not found');}
 });

@@ -1,0 +1,11 @@
+// Require separate permission for recursive removal and limit the entry count.
+// Expect 0. Try replacing `recursive = false` with `recursive = true` to get 5.
+import module fs_api_policy from std.fs_api_policy;
+
+pub fnc main(): int {
+  val recursive = false;
+  val entries = 5;
+  // This is only a policy check. No files are touched.
+  guard fs_api_policy.fs_recursive_remove_admissible(true, true, recursive, entries, 8) { return 0; }
+  return entries;
+}

@@ -1,0 +1,10 @@
+// Reject a multiplication that would overflow the integer line total.
+// Expect 36. Try replacing `quantity = 3` with `quantity = 1000000000000000000` to get -1.
+import module num from core.num;
+import module option from core.option;
+
+pub fnc main(): int {
+  val quantity = 3;
+  val cost = num.checked_mul(quantity, 12);
+  return option.unwrap_or(cost, -1);
+}

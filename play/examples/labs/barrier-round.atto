@@ -1,0 +1,12 @@
+// Advance the barrier epoch only when the last participant arrives.
+// Expect 8. Try replacing `arrived = 3` with `arrived = 2` to get 7.
+import module sync from std.sync;
+
+pub fnc main(): int {
+  val arrived = 3;
+  val epoch = 7;
+  guard sync.barrier_arrival_admissible(arrived, 4, false) { return -1; }
+  guard sync.barrier_last_arrival(arrived, 4, false) { return epoch; }
+  guard sync.next_epoch_admissible(epoch, epoch + 1) { return -2; }
+  return epoch + 1;
+}

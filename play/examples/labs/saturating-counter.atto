@@ -1,0 +1,10 @@
+// Measure the actual increment when a counter saturates at the largest integer.
+// Expect 3. Try replacing `events = 8` with `events = 2` to get 2.
+import module num from core.num;
+
+pub fnc main(): int {
+  val events = 8;
+  val before = num.max_value() - 3;
+  val after = num.saturating_add(before, events);
+  return after - before;
+}

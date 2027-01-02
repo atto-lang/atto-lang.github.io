@@ -1,0 +1,11 @@
+// Count failures in the last four requests while ignoring older log entries.
+// Expect 3. Try replacing `status = 500` with `status = 200` to get 1.
+import module slice from core.slice;
+import module option from core.option;
+
+pub fnc main(): int {
+  val responses = [200, 200, 500, 500, 200, 500];
+  val status = 500;
+  val recent = slice.count_int(responses, responses.size - 4, 4, status);
+  return option.unwrap_or(recent, -1);
+}
