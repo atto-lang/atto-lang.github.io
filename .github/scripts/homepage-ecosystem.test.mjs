@@ -6,7 +6,7 @@ const homepage = readFileSync(new URL('../../index.html', import.meta.url), 'utf
 const css = readFileSync(new URL('../../assets/site.css', import.meta.url), 'utf8');
 const repositories = [
   'atto-spec', 'atto-platform-conformance', 'atto-compilers-parity-testing',
-  'atto-source.java', 'atto-source.llvm', 'atto-runtime.wasm',
+  'atto-source.java', 'atto-source.graal', 'atto-source.llvm', 'atto-runtime.wasm',
   'atto-source.net', 'atto-source.forge', 'atto-source.rs',
   'atto-design-patterns', 'atto-vscode'
 ];
@@ -34,6 +34,12 @@ function inspect(markup) {
   assert.match(section, /does not certify a feature, backend, release, or cross-backend parity/);
   assert.match(section, /require authorized GitHub access; visitors without permission may see a 404 page/);
   assert.equal((section.match(/<article class="resource-card">/g) || []).length, 3);
+  const compilerCard = section.match(/<h3 id="compiler-projects">(\d+) featured compiler sources<\/h3>([\s\S]*?)<\/article>/);
+  assert.ok(compilerCard);
+  const urls = [...compilerCard[2].matchAll(/href="([^"]+)"/g)].map(m => m[1]);
+  assert.equal(new Set(urls).size, urls.length);
+  assert.equal(urls.length, Number(compilerCard[1]));
+  assert.ok(markup.includes('<h3>' + urls.length + ' featured compiler projects</h3>'));
   for (const name of repositories) {
     const link = 'href="https://github.com/atto-lang/' + name + '" rel="noopener noreferrer"';
     assert.ok(section.includes(link), 'expected safe repository link: ' + name);
@@ -46,6 +52,8 @@ function inspect(markup) {
 
 test('homepage repository guide has a visible keyboard-accessible navigation target', () => inspect(homepage));
 test('guide rejects missing contracts and unexpected external destinations', () => {
+  assert.throws(() => inspect(homepage.replace('atto-source.graal', 'atto-source.java')));
+  assert.throws(() => inspect(homepage.replace('9 featured compiler projects', '8 featured compiler projects')));
   assert.throws(() => inspect(homepage.replace('id="ecosystem"', 'id="other"')));
   assert.throws(() => inspect(homepage.replace('does not certify', 'does certify')));
   assert.throws(() => inspect(homepage.replace('https://github.com/atto-lang/atto-source.llvm', 'https://example.invalid/compiler')));

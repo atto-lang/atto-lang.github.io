@@ -76,10 +76,10 @@
     <section class="showcase wrap" id="numbers" aria-labelledby="numbers-title">
       <p class="eyebrow">An ecosystem, not just a language</p>
       <h2 id="numbers-title">AttoLang by the numbers</h2>
-      <p class="ecosystem-intro">A snapshot of the public project landscape on <time datetime="2026-12-09">December 9, 2026</time>, alongside concrete capabilities of the documented browser subset.</p>
+      <p class="ecosystem-intro">The public repository count comes from <time datetime="2026-12-09">December 9, 2026</time>. The compiler project count follows the guide below.</p>
       <div class="resource-grid">
         <article class="resource-card"><h3>89 public repositories</h3><p>Public repositories returned by the GitHub organization search on the snapshot date. Includes research, examples, infrastructure and compiler projects.</p><a href="https://github.com/search?q=org%3Aatto-lang+is%3Apublic&amp;type=repositories" rel="noopener noreferrer">Explore the repository inventory</a></article>
-        <article class="resource-card"><h3>8 public compiler projects</h3><p>Java, LLVM, Rust, .NET, WebAssembly, Forge, Cranelift and JavaScript source repositories featured below. Project count is not a parity or production-readiness claim.</p><a href="#compiler-projects">Explore compiler sources</a></article>
+        <article class="resource-card"><h3>9 featured compiler projects</h3><p>Java and Graal have separate repositories. Java compiles Atto directly to JVM bytecode. Graal runs Atto through Truffle.</p><a href="#compiler-projects">Explore compiler sources</a></article>
         <article class="resource-card"><h3>76 runnable programs</h3><p>Three showcase categories, each using the published browser compiler subset and an execution oracle.</p><a href="#showcase">Run the examples</a></article>
         <article class="resource-card"><h3>3 collection layouts</h3><p>Runnable i64 struct-array examples cover AoS, SoA and AoSoA(4). Layout and guest scope are documented in the showcase.</p><a href="#showcase">Explore runnable layouts</a></article>
         <article class="resource-card"><h3>2 WebAssembly modules</h3><p>One browser-hosted compiler produces a second, executable guest Wasm module. Compilation runs locally.</p><a href="#browser-architecture">See the architecture</a></article>
@@ -203,10 +203,11 @@
           </ul>
         </article>
         <article class="resource-card">
-          <h3 id="compiler-projects">8 featured compiler sources</h3>
-          <p>Explore independent backend implementations; support levels and runtime guarantees vary.</p>
+          <h3 id="compiler-projects">9 featured compiler sources</h3>
+          <p>Choose a project to see its supported features, execution modes and test results.</p>
           <ul>
-            <li><a href="https://github.com/atto-lang/atto-source.java" rel="noopener noreferrer">Java / GraalVM</a></li>
+            <li><a href="https://github.com/atto-lang/atto-source.java" rel="noopener noreferrer">Java · direct JVM bytecode</a></li>
+            <li><a href="https://github.com/atto-lang/atto-source.graal" rel="noopener noreferrer">Graal · Truffle runtime</a></li>
             <li><a href="https://github.com/atto-lang/atto-source.llvm" rel="noopener noreferrer">LLVM</a></li>
             <li><a href="https://github.com/atto-lang/atto-runtime.wasm" rel="noopener noreferrer">WebAssembly</a></li>
             <li><a href="https://github.com/atto-lang/atto-source.net" rel="noopener noreferrer">.NET</a></li>
