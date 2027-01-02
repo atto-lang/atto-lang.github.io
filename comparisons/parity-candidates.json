@@ -3,14 +3,14 @@
   "snapshot_date": "2027-01-01",
   "source": {
     "repository": "atto-lang/atto-lang.github.io",
-    "commit": "cb20cb6e220b1ad35f7e5970ba125191c399772b",
-    "tree": "c02450a84cfb56e8df3f266dcb79033ca1018010",
+    "commit": "0474a8d7018628f965f878c242b1353a0a41f4f4",
+    "tree": "13f0e6578a9a2b00ca77b00f71a102c015ce95ef",
     "profile_blob": "16b9e5b551116048aac311f3466febc3e47836d3"
   },
   "browser_compiler": {
-    "source_head": "b1ea7b5d70d5e8cfd7f1425d2ea4543a4b3ff4fa",
-    "source_tree": "36f27e9474bc7c84f9b6c3d39aab41d646185727",
-    "compiler_sha256": "6ecf5dc62d3d552cef518ad57acb47bd3d5b49010a1ed60735d02e3076bc6818",
+    "source_head": "154e8d34507f44560a64294e1c8909f4e72bc536",
+    "source_tree": "ef0699d3988613775c3d67f00a605f6c745a9d84",
+    "compiler_sha256": "fad66d6cd84232cf85d98d488a299c2075ad8858c9e549425f4cd4ed7d599218",
     "target": "wasm32-unknown-unknown"
   },
   "backends": [

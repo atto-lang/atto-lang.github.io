@@ -13,7 +13,7 @@ compiler and executes generated guest Wasm where applicable.
 
 - `public/atto_compiler.receipt.json` is the only authoritative identity for
   the shipped browser compiler. At this audit it names Rust source HEAD
-  `b1ea7b5d70d5e8cfd7f1425d2ea4543a4b3ff4fa`, compiler ABI 2, and guest
+  `154e8d34507f44560a64294e1c8909f4e72bc536`, compiler ABI 2, and guest
   ABI `atto.browser.guest.v2`. Tests re-read the receipt; this prose is
   historical, **not** a live source pin.
 - The page compiles in a compiler Web Worker. A separate **tenant** Web Worker

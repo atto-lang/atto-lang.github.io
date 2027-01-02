@@ -215,8 +215,8 @@ test('opt-z bitwise browser compiler produces guest 188 and fails closed on inva
     readFile(new URL('public/atto_compiler.wasm', root)),
     read('public/atto_compiler.receipt.json').then(JSON.parse)
   ]);
-  assert.equal(receipt.source_tree, '36f27e9474bc7c84f9b6c3d39aab41d646185727');
-  assert.equal(receipt.compiler_sha256, '6ecf5dc62d3d552cef518ad57acb47bd3d5b49010a1ed60735d02e3076bc6818');
+  assert.equal(receipt.source_tree, 'ef0699d3988613775c3d67f00a605f6c745a9d84');
+  assert.equal(receipt.compiler_sha256, 'fad66d6cd84232cf85d98d488a299c2075ad8858c9e549425f4cd4ed7d599218');
   assert.ok(wasm.byteLength <= MAX_COMPILER_BYTES, 'pinned public compiler release size limit');
   assert.match(source, /0b101100/);
   assert.match(source, />>>/);
@@ -311,4 +311,22 @@ test('ownership, return query and upload examples reject invalid edits in both e
       assert.ok(WebAssembly.validate(compile(source).wasm), name);
     }
   }
+});
+
+test('the pinned compiler reads tuple elements, and structs and actors use enums', async () => {
+  const compiler = await createCompiler(await readFile(new URL('public/atto_compiler.wasm', root)));
+  const level = 'define enum Level as Low High end\nfnc rank(Level l): int { return match l over on Level.Low -> 1, on Level.High -> 3 end; }\n';
+  const programs = {
+    'a tuple element': 'pub fnc main(): int { let t = (40, 2); return t.0 + t.1; }',
+    'Tuple.of as an argument': 'fnc total(Tuple<int, int> t): int { return t.0 + t.1; }\npub fnc main(): int { return total(Tuple.of(40, 2)); }',
+    'an enum in an actor': `${level}define actor Meter as\n  receive(ActorMail<int> mail): void { stdio.println(rank(mail.value > 5 ? Level.High : Level.Low)); return; }\nend\npub fnc main(): int { let m = spawn Meter(); m.send(7); return 0; }`,
+    'an enum in a struct': `${level}define struct Reading as int count; Level level; end\npub fnc main(): int { let r = Reading{count: 1, level: Level.High}; return rank(r.level); }`
+  };
+  for (const [name, source] of Object.entries(programs)) {
+    const built = compiler.compile(source);
+    assert.equal(built.ok, true, `${name}: ${JSON.stringify(built.diagnostics)}`);
+  }
+  const past = compiler.compile('pub fnc main(): int { let t = (40, 2); return t.2; }');
+  assert.equal(past.ok, false);
+  assert.match(past.diagnostics[0].message, /E_TUPLE_INDEX/);
 });

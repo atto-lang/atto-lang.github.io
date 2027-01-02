@@ -5,20 +5,20 @@ This is a human-readable **candidate integration** receipt for `atto-lang/atto-l
 ## Pinned browser compiler artifact
 
 - Source repository: `atto-lang/atto-source.rs`
-- Source commit: `b1ea7b5d70d5e8cfd7f1425d2ea4543a4b3ff4fa`
-- Exact source tree: `36f27e9474bc7c84f9b6c3d39aab41d646185727`
+- Source commit: `154e8d34507f44560a64294e1c8909f4e72bc536`
+- Exact source tree: `ef0699d3988613775c3d67f00a605f6c745a9d84`
 - Toolchain: `rustc 1.85.1 (4eb161250 2025-03-15)`
 - Target: `wasm32-unknown-unknown`
 - Compiler ABI: `2`; guest ABI: `atto.browser.guest.v2`; project ABI: `1`
 - Binary: `play/public/atto_compiler.wasm`
-- Binary size: `3846495` bytes
-- Binary SHA-256: `6ecf5dc62d3d552cef518ad57acb47bd3d5b49010a1ed60735d02e3076bc6818`
+- Binary size: `3871031` bytes
+- Binary SHA-256: `fad66d6cd84232cf85d98d488a299c2075ad8858c9e549425f4cd4ed7d599218`
 
 The browser verifies the published compiler bytes against `play/src/compiler-pin.js` and the structured receipt. A mismatch must fail closed, not fall back to a JavaScript language evaluator or a canned output.
 
 At runtime, **one disposable tenant Web Worker** hosts the tenant's actor execution boundary. Actor instances receive separate private `WebAssembly.Instance` objects, not a dedicated Web Worker per actor. These restrictions are part of the pinned guest-v2 host profile; they are not proof of hostile-tenant isolation across all native backends.
 
-The owner approved publishing this exact SHA-256 on 2027-01-01. Build it from the source commit, then run the pinned optimizer:
+The owner approved publishing this exact SHA-256 on 2027-01-02. Build it from the source commit, then run the pinned optimizer:
 
 ```sh
 CARGO_PROFILE_RELEASE_OPT_LEVEL=z cargo +1.85.1 rustc --locked --offline --release --lib --target wasm32-unknown-unknown -- -C link-arg=--max-memory=67108864
@@ -28,14 +28,14 @@ node --stack-size=8000 .github/wasm-opt/node_modules/binaryen/bin/wasm-opt -Oz -
 
 The first command runs in the compiler's repository. The paths in the other two are from this repository, except for the compiler file.
 
-Without the optimizer the build is 4,572,177 bytes (SHA-256 `a10e85258e0aa1a7bce370061b2f453542e7a8b004063240b78a00be4acdd5e1`), which is over the 4 MiB budget. The optimizer is `binaryen` 134.0.0, pinned with its hash in `.github/wasm-opt/package-lock.json`. Builds on macOS and on a clean GitHub Linux machine gave the same bytes. Both compilers gave the same output and the same error text for the 2,293 `.atto` files in the compiler's repository, for WebAssembly and for JavaScript output.
+Without the optimizer the build is 4,603,304 bytes (SHA-256 `3638f9af8ab3c9d87416c45a2a4bccfe709a47db7a18dde1a2335ee0407cf3c3`), which is over the 4 MiB budget. The optimizer is `binaryen` 134.0.0, pinned with its hash in `.github/wasm-opt/package-lock.json`. Builds on macOS and on a clean GitHub Linux machine gave the same bytes. Both compilers gave the same output and the same error text for the 2,452 `.atto` files in the compiler's repository, for WebAssembly and for JavaScript output.
 
 What changed for Play users:
 
-- A project can import classes, structs, enums, modules and constants from its other files. An error names the file it is in.
-- Enum variants can have fields, and an enum can have type parameters, such as `Tree<T>`.
-- `not` works like `!`.
-- More compound writes work, such as `self.x -= n` in a method.
+- `t.0` reads an element of a tuple, and `Tuple.of(...)` works in every position, such as a call argument.
+- Structs, records and actors can use enums.
+- An actor can call functions of its file.
+- A project can import actors, traits and interfaces from its other files.
 
 ## Previous project ABI v1 release qualification
 
