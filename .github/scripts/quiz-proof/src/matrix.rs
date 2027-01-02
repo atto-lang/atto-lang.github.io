@@ -5,10 +5,15 @@ use std::{
     process::{Command, Stdio},
 };
 pub fn run(dir: &Path, data: &Value, labs: Vec<&str>) {
-    let root = env::current_dir().unwrap().parent().unwrap().to_owned();
+    let root = env::var_os("QUIZ_SOURCES")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| env::current_dir().unwrap().parent().unwrap().to_owned())
+        .canonicalize()
+        .unwrap();
     let d = dir.canonicalize().unwrap();
-    let tools = env::var("QUIZ_TOOLS")
-        .expect("set QUIZ_TOOLS to the directory with the Java and Forge builds");
+    let profile = env::args().nth(2);
+    let tools = env::var("QUIZ_TOOLS").unwrap_or_else(|_| d.display().to_string());
+    let check_existing = matches!(profile.as_deref(), Some("carriers" | "net-native"));
     let mut fails = 0;
     let mut tests = vec![];
     let values = ["32", "40", "20", "50"];
@@ -32,12 +37,40 @@ pub fn run(dir: &Path, data: &Value, labs: Vec<&str>) {
             false,
         ));
     }
-    tests.push(("receipt".to_string(),"fnc receipt(int items): int { return items * 6 + 2; }\n\npub fnc main(): int {\n  stdio.println(receipt(1));\n  stdio.println(receipt(5));\n  stdio.println(receipt(8));\n  stdio.println(receipt(2));\n  return 0;\n}","8\n32\n50\n14",false));
+    let receipt = &data["receipt"];
+    tests.push((
+        "receipt".to_string(),
+        receipt[0].as_str().unwrap(),
+        receipt[1].as_str().unwrap(),
+        false,
+    ));
     for (name, src, expected, scalar) in tests {
         let work = d.join(&name);
-        fs::create_dir(&work).unwrap();
-        fs::write(work.join("input.atto"), src).unwrap();
-        let profiles: &[&str] = match env::args().nth(2).as_deref() {
+        if check_existing {
+            assert_eq!(
+                fs::read_to_string(work.join("input.atto")).unwrap(),
+                src,
+                "{name} changed"
+            );
+        } else {
+            fs::create_dir(&work).unwrap();
+            fs::write(work.join("input.atto"), src).unwrap();
+        }
+        let profiles: &[&str] = match profile.as_deref() {
+            Some("export") => &[],
+            Some("forge-hosted") => &["forge-hosted"],
+            Some("net-native") => &["net-native"],
+            Some("carriers") if src.starts_with("define serial actor") => &[
+                "llvm-1",
+                "llvm-2",
+                "llvm-4",
+                "llvm-8",
+                "cranelift-1",
+                "cranelift-2",
+                "cranelift-4",
+                "cranelift-8",
+            ],
+            Some("carriers") => &[],
             Some("changed") if src.starts_with("define serial actor") => &[
                 "rs",
                 "wasm",
@@ -73,23 +106,40 @@ pub fn run(dir: &Path, data: &Value, labs: Vec<&str>) {
             fs::write(work.join(format!("{compiler}.err")), &out.stderr).unwrap();
             fs::write(work.join(format!("{compiler}.out")), &out.stdout).unwrap();
             let observed = String::from_utf8_lossy(&out.stdout);
-            let passed = out.status.success() && observed.trim_end() == expected;
-            if !passed && out.status.success() && valid_trace(&name, expected, observed.trim_end())
-            {
-                eprintln!("{name} {compiler}: valid actor order, exact transcript differs");
-            }
-            if !passed {
+            let actual = observed.strip_suffix('\n').unwrap_or(&observed);
+            let exact = out.status.success() && actual == expected;
+            let valid = out.status.success() && valid_trace(&name, expected, actual);
+            if !valid {
+                eprintln!(
+                    "{name} {compiler} failed: {}",
+                    String::from_utf8_lossy(&out.stderr)
+                );
                 fails += 1
             }
             println!(
                 "{name}\t{compiler}\t{}\t{:?}\t{:?}\t{:?}",
-                if passed { "PASS" } else { "FAIL" },
+                if exact {
+                    "PASS"
+                } else if valid {
+                    "VALID_ORDER"
+                } else {
+                    "FAIL"
+                },
                 out.status.code(),
                 expected,
-                observed.trim_end()
+                actual
             );
         }
     }
+    assert!(
+        Command::new("node")
+            .arg(concat!(env!("CARGO_MANIFEST_DIR"), "/verify-inputs.mjs"))
+            .arg(&d)
+            .status()
+            .unwrap()
+            .success(),
+        "quiz source drift"
+    );
     if fails > 0 {
         eprintln!("{fails} guest results unverified");
         std::process::exit(1);
@@ -153,4 +203,60 @@ fn hosted_observations_cover_each_browser_case() {
         );
     }
     assert_eq!(seen.len(), browser.len() * 4);
+}
+
+#[test]
+fn validate_execution_and_carrier_observations() {
+    use std::collections::{HashMap, HashSet};
+    let cases: HashMap<_, _> = include_str!("../browser.txt")
+        .lines()
+        .skip(1)
+        .map(|row| {
+            let mut f = row.splitn(3, ' ');
+            (f.next().unwrap(), f.nth(1).unwrap())
+        })
+        .collect();
+    let mut seen = HashSet::new();
+    for row in include_str!("../execution.tsv").lines().skip(1) {
+        let f: Vec<_> = row.split('\t').collect();
+        let &[case, profile, threads, status, comparison, expected, actual] = f.as_slice() else {
+            panic!("{row}")
+        };
+        assert!(seen.insert((case, profile, threads)), "duplicate {row}");
+        assert_eq!(cases[case], expected);
+        if threads == "-" {
+            assert!(matches!(
+                profile,
+                "java-class" | "java-native" | "net-native" | "forge-hosted"
+            ));
+        } else {
+            assert!(matches!(threads, "1" | "2" | "4" | "8"));
+            assert!(matches!(
+                profile,
+                "java-class" | "java-native" | "llvm" | "cranelift"
+            ));
+            assert!(matches!(
+                case,
+                "lab-0" | "lab-4" | "lab-5" | "lab-6" | "lab-7"
+            ));
+        }
+        let decode = |s| serde_json::from_str::<String>(s).unwrap();
+        let target = decode(expected);
+        if profile.starts_with("java-") && case.starts_with("bill-") {
+            assert_eq!(status, target);
+        } else {
+            assert_eq!(status, "0", "{row}");
+        }
+        assert!(valid_trace(case, &target, &decode(actual)), "{row}");
+        assert_eq!(
+            comparison,
+            if expected == actual {
+                "EXACT"
+            } else {
+                "VALID_ORDER"
+            },
+            "{row}"
+        );
+    }
+    assert_eq!(seen.len(), 18 * 4 + 5 * 4 * 4);
 }

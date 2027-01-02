@@ -1,0 +1,7 @@
+exclusive	ACCEPT	ACCEPT	dev.oreslang.generated.ActorProgram_7fc799adf1df84a1441140877a7ba400d9761f3f8b7e532cc72c61025f3d651b
+read-only	REJECT	REJECT	dev.oreslang.compiler.SourceUnitDiagnosticException: Oreslang source unit 'input.atto': [module: __root__] Atto ownership error: E_MUTABILITY: cannot mutate field 'value' through immutable borrow 'cell'
+valid-counter	ACCEPT	ACCEPT	dev.oreslang.generated.ActorProgram_f7e12a0129ee8bf25ea80b16e48351966ca77383fd555eac0bcc8f66668380f3
+type	REJECT	REJECT	dev.oreslang.compiler.SourceUnitDiagnosticException: Oreslang source unit 'input.atto': [module: __root__] ActorRef.send mailbox value for actor 'Counter' has type BOOL but expected INT
+undeclared	REJECT	REJECT	dev.oreslang.compiler.SourceUnitDiagnosticException: Oreslang source unit 'input.atto': [module: __root__] ACTOR_SEALED_STATE_LOWERING_UNSUPPORTED: missing matching using state.read/write authority
+unknown-field	REJECT	REJECT	dev.oreslang.compiler.SourceUnitDiagnosticException: Oreslang source unit 'input.atto': [module: __root__] ACTOR_SEALED_STATE_LOWERING_UNSUPPORTED: unknown sealed state field
+wrong-guard	REJECT	REJECT	dev.oreslang.compiler.SourceUnitDiagnosticException: Oreslang source unit 'input.atto': [module: __root__] ACTOR_SEALED_STATE_LOWERING_UNSUPPORTED: read-only or immutable state assignment

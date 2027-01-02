@@ -51,6 +51,18 @@
         <a href="#compare">Compare languages</a><a href="#cart-lab">Cart lifecycle</a>
       <a href="#grants">Sandbox</a><a href="#pipeline">Build &amp; predict</a><a href="#incident">Checkout challenge</a><button data-glossary>Glossary</button>
       </nav>
+      <details id="compiler-results">
+        <summary>Which compilers ran the examples?</summary>
+        <p>Local checks on January 2, 2027 · macOS ARM64. Each run used the same 18 programs, including five serial actor examples. Expand a row to see how the code ran.</p>
+        <details><summary>Rust · 18/18</summary><p>attoc compiled the programs to WebAssembly. The Wasm tenant host supplied each instance with its own state. The browser compiler also passed all 18.</p></details>
+        <details><summary>Cranelift · 18/18</summary><p>Native objects linked with the Atto runtime. All five counters also passed with 1, 2, 4 and 8 carrier threads.</p></details>
+        <details><summary>LLVM · 18/18</summary><p>Clang compiled LLVM instructions to native code. The same 20 carrier-thread checks passed here too.</p></details>
+        <details><summary>Forge · 18/18 on a development build</summary><p>These results use the proposed <a href="https://github.com/atto-lang/atto-source.forge/pull/1418">expression compiler</a> and <a href="https://github.com/atto-lang/atto-source.forge/pull/1420">serial actor support</a>. The original scalar compiler passed four calculations and rejected all 14 printed examples. The new actor profile uses one carrier thread.</p></details>
+        <details><summary>Java · 18/18</summary><p>The Java compiler generated classes before execution. Both the JVM and a GraalVM Native Image executable built without a JVM fallback passed all 18.</p></details>
+        <details><summary>.NET · 18/18</summary><p>The compiler emitted C# for each program. Both CoreCLR and the NativeAOT executable passed all 18.</p></details>
+        <p>Why can correct output differ? Actor A must print 4 before 5, but actor B can print 9 at any point. The checks accept all three orders and reject lost, repeated or reversed updates.</p>
+        <a href="https://github.com/atto-lang/atto-lang.github.io/tree/main/.github/scripts/quiz-proof">Compiler revisions and test records</a>
+      </details>
     </section>
     <section id="game" hidden>
       <p id="progress"></p>
@@ -241,7 +253,7 @@
     <p>Send increments to counter actors. Predict how many handlers can run in parallel, then follow each message from mailbox to private heap.</p>
     <div id="scenarios" aria-label="Experiments">
       <button data-case="0">One thread, two actors</button>
-      <button data-case="1">Serial vs concurrent</button>
+      <button data-case="1">Serial vs parallel</button>
       <button data-case="2">Full mailbox</button>
       <button data-case="3">Separate thread-pools</button>
     </div>
@@ -284,7 +296,7 @@
       <div id="counts"></div>
       <p id="lesson" role="status"></p>
       <h3>Carrier thread timeline</h3>
-      <p>Read down a column for parallel work. A diamond marks a handler resuming after I/O. Select a tick to inspect its state.</p>
+      <p>Read down a column to see which handlers run in parallel. The control loop routes mail and schedules work on a separate host thread-pool. Its row summarizes scheduling decisions and does not count toward guest parallelism. Select a tick to inspect each actor’s mailbox and stack.</p>
       <div id="marbles" tabindex="0" role="region" aria-label="Scrollable carrier thread diagram"></div>
       <p class="key"><span>● Start</span><span>◆ Resume</span><span>· Idle</span></p>
       <h3>Actor memory and mail</h3>
@@ -453,7 +465,73 @@
       <details><summary>What if the counter fails after the first update?</summary>
         <p id="peer-failure"></p><p id="atto-failure"></p><a href="#cart-lab">Try a restart with a fresh heap</a>
       </details>
-      <p class="context">The Atto program runs in your browser. The comparison program is illustrative source. Its displayed output is the expected sequence for the same two inputs.</p>
+      <details id="task-comparison">
+        <summary>Who waits for a task’s result?</summary>
+        <p>Compare one calculation with the counter above. This job adds 1 to 5, returns 6 and ends. It needs no mailbox for future requests. Change the language above to compare who waits for the result.</p>
+        <div class="cards">
+          <article><h3>Atto · one task</h3><pre id="task-source">pub susp fnc main(): int {
+  val n = 5;
+  val job = task { return n + 1; };
+  stdio.println(await job);
+  return 0;
+}</pre>
+            <p>Starting the task gives main a handle. The task computes 6. At await, main can pause until that result is ready. If the task has finished, await returns immediately.</p>
+          </article>
+          <article data-task-peer="Rust" hidden><h3>Rust · expected 6</h3><pre>#[tokio::main(flavor = "current_thread")]
+async fn main() {
+    let n = 5;
+    let job = tokio::spawn(async move { n + 1 });
+    let answer = job.await.expect("task failed");
+    println!("{answer}");
+}</pre><p>Tokio’s spawn returns a JoinHandle. Awaiting it gives main the result or a join error. Dropping the handle detaches the task. This example uses Tokio with the rt and macros features.</p></article>
+          <article data-task-peer="Erlang" hidden><h3>Erlang · expected 6</h3><pre>-module(result).
+-export([main/0]).
+
+main() -&gt;
+    Parent = self(),
+    N = 5,
+    {Pid, Ref} = spawn_monitor(fun() -&gt;
+        Parent ! {self(), N + 1}
+    end),
+    receive
+        {Pid, Answer} -&gt;
+            demonitor(Ref, [flush]),
+            io:format("~p~n", [Answer]);
+        {'DOWN', Ref, process, Pid, Why} -&gt;
+            error({no_answer, Why})
+    end.</pre><p>The child sends 6 back to its parent. The parent matches the child’s process ID on the reply and monitors the child so it also hears about an exit without a reply.</p></article>
+          <article data-task-peer="Go" hidden><h3>Go · expected 6</h3><pre>package main
+
+import "fmt"
+
+func main() {
+    answer := make(chan int)
+    go func(n int) { answer &lt;- n + 1 }(5)
+    fmt.Println(&lt;-answer)
+}</pre><p>A goroutine sends 6 on a channel. The caller waits for that value. It has no automatic join handle and would wait indefinitely if the sender returned without sending or closing the channel.</p></article>
+          <article data-task-peer="Java" hidden><h3>Java · expected 6</h3><pre>import java.util.concurrent.Executors;
+
+class Result {
+    public static void main(String[] args) throws Exception {
+        int n = 5;
+        try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
+            var job = pool.submit(() -&gt; n + 1);
+            System.out.println(job.get());
+        }
+    }
+}</pre><p>A Java 21+ executor returns a Future. The caller’s get waits for the answer or reports failure. Leaving the try block closes the executor and waits for submitted work to finish.</p></article>
+          <article data-task-peer="Swift" hidden><h3>Swift · expected 6</h3><pre>func next(_ n: Int) async -&gt; Int {
+    n + 1
+}
+
+async let answer = next(5)
+print(await answer)</pre><p>An async let binding starts a child task. Awaiting answer reads its result. If the scope exits early, Swift cancels and waits for any unfinished child.</p></article>
+        </div>
+        <div class="tools"><button id="task-run">Run Atto task</button><button id="task-stop" disabled>Stop</button></div>
+        <pre id="task-out" role="status"></pre>
+        <p class="context">Only Atto runs in this browser. This task uses Play’s asynchronous entry point and is separate from the 18 cross-compiler examples.</p>
+      </details>
+      <p class="context">Only the Atto examples run on this page. The other languages show the source and expected output for comparison.</p>
     </section>
     <section id="examples" hidden>
       <h1 tabindex="-1">Predict the output</h1>

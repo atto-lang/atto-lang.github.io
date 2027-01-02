@@ -143,7 +143,7 @@ const questions = [
   },
   {
     id: "q008", legacy: "1ql700", level: "Easy", topic: "actors",
-    prompt: "A child task fails inside Checkout’s request scope. Separately, an unhandled panic stops the Cart actor. Who is responsible for handling each failure?",
+    prompt: "A child task whose handle Checkout discarded fails inside its request scope. Separately, an unhandled panic stops the Cart actor. Who is responsible for handling each failure?",
     correct: ["The task’s failure goes to the parent scope that started it", "The actor’s failure goes to its supervisor, which can start a replacement"],
     alternatives: [
       ["Send both failures to Cart’s supervisor because both happened during checkout","Cart’s supervisor manages Cart. The task belongs to the request scope that started it."],
@@ -188,7 +188,7 @@ const questions = [
   {
     id: "q011", legacy: "fjfjbw", level: "Easy", topic: "languages",
     prompt: "A Java team uses Akka for actors. How does that differ from writing actors in Atto?",
-    correct: ["Akka is a library added to Java or Scala, while actors are part of the Atto language", "Java allows an Akka message to contain an object that both actors can change, while Atto’s compiler is designed to reject that"],
+    correct: ["Akka is a library added to Java or Scala, while actors are part of the Atto language", "Java allows an Akka message to contain a mutable reference to an actor’s private object, which Atto’s compiler is designed to reject"],
     alternatives: [
       ["Each Akka actor gets a separate Java heap even when both actors run in the same JVM","Akka actors in one JVM can share references to objects on the same heap."],
       ["Sending an object between local Akka actors automatically makes it immutable","Sending a message does not change the Java object’s mutability. The sender must avoid changing a shared object."]
@@ -233,7 +233,7 @@ const questions = [
   },
   {
     id: "q014", legacy: "b9xs05", level: "Easy", topic: "languages",
-    prompt: "A Go function starts a goroutine. An Atto function starts a child task with the proposed do nb and discards its handle. Can each function finish while its work is still running?",
+    prompt: "A Go function starts a goroutine. An Atto function starts a child with do task and discards the handle. Can each function finish while its work is still running?",
     correct: ["The Go function can return while its goroutine continues","The Atto scope must wait for the child to finish, even if it cancels the child first"],
     alternatives: [
       ["Go cancels the goroutine as soon as the function returns","Returning does not signal cancellation to a goroutine."],
@@ -242,7 +242,7 @@ const questions = [
     hint: "After the function returns, is anyone still responsible for the work?",
     predict: "What if the work is unfinished?",
     tryIt: "Both requests are waiting on a slow server when the function reaches return. Which scope can finish first?",
-    explanation: "In Go, a forgotten goroutine can keep running and hold memory. This is called a goroutine leak. Go programmers use tools such as context and WaitGroup to prevent it. Atto’s proposed do nb throws away the handle but not the responsibility: the parent scope waits for the task, or cancels it and waits for it to stop.",
+    explanation: "In Go, a forgotten goroutine can keep running and hold memory. This is called a goroutine leak. Go programmers use tools such as context and WaitGroup to prevent it. In Atto, do task discards the handle. The parent scope waits for the task or cancels it and waits for it to stop.",
     diagram: `- **Go function returns** → _goroutine continues_ → your code must track it
 - **Atto scope reaches its end** → _task still running_ → wait, or cancel first`
   },
@@ -732,7 +732,7 @@ const questions = [
     correct: [
       "It has its own private heap",
       "Each active call to its receive handler has its own logical invocation stack*",
-      "It communicates with other actors by passing messages instead of sharing mutable memory",
+      "It passes messages instead of giving other actors pointers into its private mutable heap",
       "It is a unit of concurrency that an M:N scheduler can run on a thread-pool"
     ],
     alternatives: [
@@ -764,7 +764,7 @@ const questions = [
     hint: "Who needs permission to change the count, and who only needs to know the result?",
     predict: ["How can the client request an update?", "Who can change the count?", "How does the client learn the result?"],
     tryIt: "The client saves a reply of 5 while the actor processes another increment. What should happen to the saved reply?",
-    explanation: "If the count starts at 4, a client can ask for an increment and receive 5. Only the counter actor writes its state. The client gets the result without gaining access to the actor’s memory.",
+    explanation: "If the count starts at 4 and this is the only increment, the client receives 5. Only the counter actor writes its state. The client gets the result without gaining access to the actor’s memory.",
     marbles: {
       title: "One increment, one reply",
       lanes: [
@@ -821,7 +821,7 @@ const questions = [
     hint: "Does the authority to restart a child actor also give Orders access to that actor’s private data?",
     predict: "What information must this participant keep?",
     tryIt: "Orders has 12 pending orders and Payment has 3 declined transactions. Who should still have its own records if Payment restarts?",
-    explanation: "Orders keeps its pending orders in its own heap. Payment and Shipping each have a separate private heap. Orders can supervise and restart those child actors without owning their data. The Atto runtime keeps the record of which actors Orders supervises.",
+    explanation: "Orders keeps its pending orders in its own heap. Payment and Shipping each have a separate private heap. Orders can supervise and restart those child actors without owning their data. The runtime tracks that relationship in its actor registry.",
     diagram: `- **Orders actor** → _stores pending orders_ → Orders heap
 - **Payment actor** → _stores payment records_ → Payment heap
 - **Shipping actor** → _stores delivery records_ → Shipping heap
@@ -848,7 +848,7 @@ const questions = [
   },
   {
     id: "q052", legacy: "1n6w6no", level: "Easy", topic: "languages",
-    prompt: "Checkout starts a task to save a receipt and discards the handle used to wait for it. How does Atto’s proposed do nb behavior compare with dropping the JoinHandle returned by Rust’s tokio::spawn?",
+    prompt: "Checkout starts a task to save a receipt and discards the handle used to wait for it. How does Atto’s structured task behavior compare with dropping the JoinHandle returned by Rust’s tokio::spawn?",
     correct: [
       "In Atto, the parent scope remains responsible for the receipt task even after discarding its handle",
       "In Tokio, dropping the JoinHandle detaches the task, so it can keep running after Checkout returns"
@@ -880,7 +880,7 @@ const questions = [
     hint: "Does knowing where to send a request also give Checkout access to the data used to answer it?",
     predict: ["How is a total requested?","How is a total requested?","Where is the current total?"],
     tryIt: "The request reaches Cart behind five other messages. At that instant, what does Checkout actually know about the total?",
-    explanation: "An Atto ActorRef and an Erlang PID both let Checkout address a message to Cart. Cart handles the request and can reply to Checkout. Delivery and processing are separate steps, so Checkout needs the reply to learn the total.",
+    explanation: "An Atto ActorRef and an Erlang PID both let Checkout address a message to Cart. Cart handles the request and can reply to Checkout. An acknowledgment of send means the mailbox accepted the message. Only the reply tells Checkout the total.",
     diagram: `- **Atto** → _send GetTotal via ActorRef_ → Cart actor’s mailbox
 - **Erlang** → _send a request to a PID_ → Cart process’s mailbox
 - **Cart** → _read its own state_ → reply with the total`
@@ -922,7 +922,7 @@ const questions = [
   },
   {
     id: "q056", legacy: "unk0pk", level: "Easy", topic: "scheduling",
-    prompt: "An Atto channel called orders holds up to 10 orders. All 10 slots are full, and the channel never drops an order. What happens if Checkout tries to send an 11th order using send_async or try_send?",
+    prompt: "An Atto channel called orders holds up to 10 orders. The channel stays open and full during the send attempt. It never drops an order. What happens if Checkout tries to send an 11th order using send_async or try_send?",
     correct: [
       "With orders.send_async(order), Checkout’s task can pause until a receiver takes an order and frees a slot",
       "With orders.try_send(order), Checkout immediately gets a Full error and keeps the unsent order to retry later"
@@ -1064,7 +1064,7 @@ const questions = [
   },
   {
     id: "q062", legacy: "y0tug0", level: "Easy", topic: "actors",
-    prompt: "Under the proposed PoolSize policy, an ordinary Atto actor can have five unfinished handlers and has two private worker threads. What limits parallel* execution, and how does declaring the actor serial change things?",
+    prompt: "An ordinary (non-serial) Atto actor can have up to five message handlers in progress. Under the proposed PoolSize policy, its assigned thread-pool has two available worker threads. How many handlers can execute in parallel*, and what changes if the actor is declared serial?",
     correct: [
       "The ordinary actor can have five handlers in progress, but at most two can execute instructions at the same instant",
       "If the thread-pool grows to eight worker threads, the ordinary actor’s five-handler limit still caps parallel message processing at five",
@@ -1078,7 +1078,7 @@ const questions = [
     hint: "Three handlers are waiting for network replies while two run on separate CPU cores. How many have started but haven’t finished? How many are executing instructions right now?",
     predict: "How many calls can run right now?",
     tryIt: "Suppose four handlers are waiting for network replies and the fifth is ready. Would adding six worker threads let a sixth handler start?",
-    explanation: "Concurrency counts overlapping work. A handler that pauses for I/O frees its worker thread but still counts toward the actor’s limit on unfinished messages. For an ordinary actor, parallel execution is capped by the smaller of its receive limit and the number of eligible worker threads in its own thread-pool. Available CPU cores, ready work and runtime budgets can reduce that further. A serial actor must finish the current message before starting another, regardless of thread-pool size.\n\n* Parallel execution means two or more handlers execute instructions at the same instant on different CPU cores. One worker thread can switch between several unfinished handlers, but it can execute only one at a time.",
+    explanation: "Concurrency counts overlapping work. A handler that pauses for I/O frees its worker thread but still counts toward the actor’s limit on unfinished messages. For an ordinary actor, parallel execution is capped by the smaller of its receive limit and the number of eligible worker threads. Tasks and methods use those threads too. Fewer CPU cores or less ready work can lower the actual number. A serial actor must finish the current message before starting another, regardless of thread-pool size.\n\n* Parallel execution means two or more handlers execute instructions at the same instant on different CPU cores. One worker thread can switch between several unfinished handlers, but it can execute only one at a time.",
     marbles: {
       title: "Five unfinished messages on two threads",
       lanes: [
@@ -1143,7 +1143,7 @@ const questions = [
   },
   {
     id: "q065", legacy: "e1t8k6", level: "Easy", topic: "recovery",
-    prompt: "Each shopper has a separate Cart actor. Mia has three items. Which operation saves just her cart for recovery while the same actor continues handling messages?",
+    prompt: "Each shopper has a separate Cart actor. Mia has three items. In the proposed lifecycle design, which operation saves just her cart for recovery while the same actor keeps handling messages?",
     correct: ["checkpoint!"],
     alternatives: [
       ["migrate!","Migration moves the live actor to another host."],
@@ -1166,7 +1166,7 @@ const questions = [
   },
   {
     id: "q066", legacy: "13la9bx", level: "Easy", topic: "recovery",
-    prompt: "A shopping cart actor runs on Host A under the actor ID Cart-42. Host A needs maintenance. What must migrate! do to move the cart to Host B?",
+    prompt: "A shopping cart actor runs on Host A under the actor ID Cart-42. Host A needs maintenance. Under Atto’s proposed lifecycle syntax, what must migrate! do to move the cart to Host B?",
     correct: [
       "Transfer the cart’s state so Host B can recover the items and quantities",
       "Give Host B authority to process updates for Cart-42",
@@ -1250,7 +1250,7 @@ const questions = [
   },
   {
     id: "q070", legacy: "5bc01c", level: "Intermediate", topic: "building",
-    prompt: "You change the body of a private function in Cart. Which boundaries can attoc use to reuse earlier checks if the public message types and other dependencies stay unchanged?",
+    prompt: "You change the body of a private function in Cart. Under the incremental compilation proposal, where can attoc reuse earlier checks if the public message types and other dependencies stay unchanged?",
     correct: ["A package with tracked dependencies", "A namespace with a known interface", "An actor with a typed protocol"],
     alternatives: [
       ["A group of source files that share a folder but have no recorded dependencies","A shared folder alone tells the compiler neither which declarations changed nor which callers used them."]
@@ -1426,7 +1426,7 @@ const questions = [
     hint: "Both customers click “Export invoices”. Which part can be identical, and which customer’s files should each export contain?",
     predict: "Which tenant requested this operation?",
     tryIt: "Acme restarts while Globex keeps exporting invoices. What would make an old Acme request safe or unsafe to honor?",
-    explanation: "A TenantVM is the boundary OresVM manages for one tenant. It can contain many actors. Each actor has its own private heap. The tenant boundary also controls which resources those actors may use.\n\nSuppose both customers run the same report generator. They can share its compiled instructions, but Acme’s permission to read invoices stays with Acme. The host checks the tenant’s identity, current generation and host-issued authority. Knowing the name “Acme” is insufficient.\n\nA TenantVM can live inside a shared process. The isolation profile determines which safeguards the host must enforce.",
+    explanation: "A TenantVM is the boundary OresVM manages for one tenant. It can contain many actors. Each actor has its own private heap. The tenant boundary also controls which resources those actors may use.\n\nSuppose both customers run the same report generator. They can share its compiled instructions, but Acme’s permission to read invoices stays with Acme. The host checks the tenant’s identity, current generation and host-issued authority. Knowing the name “Acme” is insufficient.\n\nBoth TenantVMs run in the same Atto process. The host must verify that its sandbox can contain untrusted code before it admits that code.",
     diagram: `- **Acme** → _request Acme invoices_ → check Acme’s grants
 - **Globex** → _run same report code_ → check Globex’s grants`,
     example: `- One process · OresVM
@@ -1786,7 +1786,7 @@ const questions = [
   },
   {
     id: "q101", legacy: "1fk6b1o", level: "Intermediate", topic: "actors",
-    prompt: "You start an Atto actor named JobRunner with three groups of spawn options. What do schedule, resources and init control, and when can the actor handle its first message?",
+    prompt: "You start an Atto actor named JobRunner with an authorized supervisor. Under the proposed spawn options, what do schedule, resources and init control, and when can the actor handle its first message?",
     correct: [
       "schedule requests how the actor runs. A parallelism limit of 2 allows up to two threads at once if policy permits.",
       "resources requests capacity. A mailbox capacity of 100 means up to 100 queued messages.",
@@ -1882,7 +1882,7 @@ const questions = [
     hint: "If customers keep placing orders, should those orders be able to prevent a supervisor from learning that Payment failed?",
     predict: "What happens when the queue fills?",
     tryIt: "If the next order cannot finish until Payment restarts, what could happen to a failure notice queued behind it?",
-    explanation: "Orders receives ordinary messages through its DATA queue. The runtime stops the failed Payment instance and sends a bounded report through a separate channel. Orders can then apply its restart policy even while the DATA queue is full.\n\n* The CONTROL path carries trusted runtime notices such as a child actor’s failure. Ordinary application messages cannot use its reserved slots.",
+    explanation: "Orders receives customer orders through its regular mailbox, also called the DATA queue. The runtime reserves separate capacity for supervision notices. That lets it report Payment’s failure without discarding an order or waiting for a mailbox slot. Orders can then apply its restart policy.\n\n* The CONTROL path carries trusted runtime notices such as a child actor’s failure. Ordinary application messages cannot use its reserved slots.",
     marbles: {
       title: "A failure notice gets through during overload",
       lanes: [
@@ -1943,7 +1943,7 @@ const questions = [
   },
   {
     id: "q110", legacy: "1hxf74s", level: "Advanced", topic: "recovery",
-    prompt: "The runtime can reclaim a stopped actor’s private heap once no handler can resume. Which events should start that retirement process?",
+    prompt: "The runtime can reclaim a stopped actor’s private heap after execution ends. Which events start retirement?",
     correct: ["The actor stops normally", "A deadline ends the entire actor, including all its handlers", "An unhandled panic terminates the actor"],
     alternatives: [
       ["A temporary pause awaiting I/O","A paused handler can still resume and use its actor’s heap."]
@@ -1951,13 +1951,13 @@ const questions = [
     hint: "Can the actor still resume its work?",
     predict: "Can the previous lifetime accept a reply?",
     tryIt: "A single request times out while other requests are running. What state will those handlers still need?",
-    explanation: "A trusted runtime component prevents further execution and reclaims the stopped actor’s resources, even when its supervisor is unavailable. A timeout on one request alone need not stop the actor.",
+    explanation: "The runtime blocks new work. It waits until handlers cannot resume, stack frames have unwound, and no borrow or I/O operation still holds memory in the heap. A timeout on one request alone need not stop the actor.",
     diagram: `- **Terminal exit** → _fence generation_ → retire resources
 - **Pending I/O** → _save context_ → resume later`
   },
   {
     id: "q111", legacy: "yx9u1f", level: "Advanced", topic: "scheduling",
-    prompt: "A serial Cart actor is waiting for a reply and cannot start another receive until this one finishes. With no timeout or cancellation, when can the runtime prove a deadlock?",
+    prompt: "A serial Cart actor is waiting for a reply. Under Atto’s proposed deadlock checks, which dependencies prevent completion if no other actor, timer or external event can supply a reply?",
     correct: ["Cart waits for a message only its own next receive can handle", "Cart waits for Orders, which must wait for Cart’s current handler to finish"],
     alternatives: [
       ["Cart’s mailbox is empty when the runtime checks","Another actor could send a reply after the check."],
@@ -1966,7 +1966,7 @@ const questions = [
     hint: "Could an independent event still satisfy the wait?",
     predict: "Who could still make progress?",
     tryIt: "If a second message brings the reply, can a serial actor begin handling it while the first handler waits?",
-    explanation: "Cart cannot serve its own next request while the current one waits. If only that next request can produce the reply, the wait is permanent. The same applies when Orders needs Cart to finish first. A long wait alone cannot establish a cycle.",
+    explanation: "Cart cannot serve its own next request while the current one waits. If only that next request can produce the reply, the wait is permanent. The same applies when Orders needs Cart to finish first. A long wait alone cannot establish a cycle. The compiler can reject a known self-wait. The runtime can detect a cycle as it registers a new wait.",
     diagram: `- **A needs B** → _B needs A_ → closed cycle
 - **A awaits I/O** → _external producer_ → possible wake`
   },
@@ -2115,7 +2115,7 @@ const questions = [
   },
   {
     id: "q121", legacy: "1eqdf8t", level: "Advanced", topic: "scheduling",
-    prompt: "How do shared and isolated trusted actors differ in worker thread allocation?",
+    prompt: "How do shared and isolated trusted actors get worker threads under Atto’s proposed scheduler?",
     correct: ["Shared actors use a common bounded thread-pool", "An isolated actor gets a private thread-pool subject to quotas"],
     alternatives: [
       ["Isolated actors share a single private thread-pool with each other","Each isolated actor gets its own private thread-pool."],
@@ -2124,7 +2124,7 @@ const questions = [
     hint: "Draw the thread-pool used by two actors of each class.",
     predict: "Which thread pool has capacity?",
     tryIt: "If one shared actor is idle, who could use the threads it would otherwise occupy?",
-    explanation: "Two shared actors draw from the same bounded pool. Two isolated actors each have a separate pool with its own quota. Both classes run trusted code. Isolation here describes how the runtime assigns threads.",
+    explanation: "Two shared actors draw from the same bounded pool. Two isolated actors each have a separate pool with its own quota. Both classes run trusted code. Isolation here describes how the runtime assigns threads. An isolated actor’s private threads start when it first has work.",
     diagram: `- **Shared A and B** → _first work_ → common thread-pool
 - **Isolated C** → _first work_ → private thread-pool C`
   },
@@ -2466,7 +2466,7 @@ const questions = [
   },
   {
     id: "q142", legacy: "ihzrsj", level: "Intermediate", topic: "recovery",
-    prompt: "Can OresVM load a new actor while the app is running without interpreting its code?",
+    prompt: "Can a backend that supports live loading add a new actor to a running Atto app without interpreting its code?",
     correct: ["Yes. OresVM can load a validated actor compiled ahead of time and schedule its compiled handlers."],
     alternatives: [
       ["No. Code added after startup must run through an interpreter until the app restarts.","A newly loaded image can contain ready-to-run native code."],
@@ -2647,7 +2647,7 @@ const questions = [
     hint: "If AddItem pauses for a database reply, has Cart finished handling that message?",
     predict: "Can a second message start yet?",
     tryIt: "If the first thread goes offline after AddItem completes, could another thread take the next message?",
-    explanation: "Cart is the same actor throughout. The two worker threads belong to the runtime’s thread-pool. No child actors are created. A serial actor handles one message at a time, so RemoveItem waits even while AddItem is paused. Once AddItem finishes, either eligible thread can run the next handler. Requiring the same thread every time is a separate rule called thread pinning.",
+    explanation: "Cart is the same actor throughout. The two worker threads belong to the runtime’s thread-pool. No child actors are created. Pausing AddItem frees a worker thread, but Cart’s one receive slot stays occupied. An eligible child task can still run. Once AddItem finishes, either eligible thread can run the next handler. Requiring the same thread every time is a separate rule called thread pinning.",
     marbles: {
       title: "Two threads, one serial Cart",
       lanes: [
@@ -2708,7 +2708,7 @@ const questions = [
   },
   {
     id: "q155", legacy: "37yr72", level: "Intermediate", topic: "scheduling",
-    prompt: "Your compiled Atto app is the guest. OresVM, the runtime managing it, is the host. You limit the app to one worker thread, but a profiler shows several threads in the process. How is that possible?",
+    prompt: "Your compiled Atto app is the guest. OresVM, the runtime managing it, is the host. Suppose the host limits this app’s guest execution to one worker thread. A profiler shows several threads in the process. How is that possible?",
     correct: ["One worker thread runs the app’s actors and tasks. OresVM can use other threads for network I/O and message delivery."],
     alternatives: [
       ["Each actor gets its own worker thread. The single-thread limit applies separately to every actor.","All affected actors draw from the same one-thread budget."],
@@ -2726,7 +2726,7 @@ const questions = [
   {
     id: "q156", legacy: "194388i", level: "Advanced", topic: "scheduling",
     prompt: "An I/O request completes, and the runtime reuses its wait slot for a new request. A duplicate completion for the old request arrives. How can the runtime tell which request it belongs to?",
-    correct: ["Use a one-time ticket that changes each time the slot is reused"],
+    correct: ["Use a one-time ticket that includes the slot number and a generation that changes with each reuse"],
     alternatives: [
       ["Compare only the slot numbers","Both requests used the same slot. A slot identifies a location but cannot distinguish two uses of it."],
       ["Compare the ID of the thread receiving the completion","A thread can process many requests, and the same request can resume on another thread."]
@@ -2734,7 +2734,7 @@ const questions = [
     hint: "List which identifiers the two requests could have in common.",
     predict: "Is there still a waiting call?",
     tryIt: "Slot 7 now belongs to order 43. How would you recognize a late response sent to slot 7 for order 42?",
-    explanation: "Each use of a slot gets a fresh ticket. The first valid completion consumes that ticket and resumes the waiting call. A duplicate presents a spent ticket, so it cannot wake the next call that uses the same slot.",
+    explanation: "Read A used slot 7, generation 3. Read B reuses slot 7 with generation 4. A late (7,3) completion cannot wake (7,4), and the runtime accepts B’s ticket only once.",
     diagram: `- **First completion** → _consume ticket_ → resume once
 - **Duplicate** → _spent ticket_ → ignore`
   },
@@ -2754,7 +2754,7 @@ const questions = [
   },
   {
     id: "q158", legacy: "ef9czt", level: "Easy", topic: "actors",
-    prompt: "An Atto actor tracks a chess game. You want to try two different moves from the same board position and play out both games independently. Which operation lets you do that?",
+    prompt: "An Atto actor tracks a chess game. You saved its board with checkpoint! and want to try two moves independently. Which proposed operation starts a second actor from that snapshot?",
     correct: ["fork!"],
     alternatives: [
       ["checkpoint!","A checkpoint saves the position without starting a second game."],
@@ -2763,7 +2763,7 @@ const questions = [
     hint: "After you make a move in one game, what should happen to the board in the other game?",
     predict: "Which identity should continue?",
     tryIt: "After one branch captures a pawn, how many live games should you still be able to send moves to?",
-    explanation: "With fork!, both actors start from the same board position. Moving a knight in one game leaves it in place in the other. A checkpoint saves a position for later, while migration moves the same actor to another host.",
+    explanation: "With const replica = fork! snapshot, the copy starts from the saved position with its own identity. Moving a knight in one game leaves it in place in the other. The copy does not inherit permission to submit moves in the original game.",
     diagram: `- **Save state** → _restore later_ → checkpoint!
 - **Branch state** → _continue both runs_ → fork!
 - **Move state** → _continue on a new host_ → migrate!`
@@ -2946,7 +2946,7 @@ const questions = [
   },
   {
     id: "q169", legacy: "8r9546", level: "Intermediate", topic: "security",
-    prompt: "One server hosts 1,000 tenants running the same Atto app. Why might 1,000 TenantVMs in one OresVM process use less RAM than 1,000 separate processes?",
+    prompt: "One server hosts 1,000 tenants in Atto’s target design. Why might 1,000 TenantVMs in one OresVM process use less RAM than 1,000 separate processes?",
     correct: ["Compatible tenants can reuse compiled code and some host services while keeping their writable state separate."],
     alternatives: [
       ["Separate processes must each keep a physical copy of the program’s read-only instructions","The operating system can map the same read-only pages into several processes."],
@@ -3229,24 +3229,24 @@ const questions = [
   },
   {
     id: "q185", legacy: "1luv8tx", level: "Advanced", topic: "security",
-    prompt: "A host cannot enforce the sandbox required by an untrusted TenantVM. Policy allows a separate process as a fallback. What must OresVM verify before running the tenant?",
-    correct: ["The fallback must satisfy every required protection. If the host cannot verify that, it must refuse to start the tenant."],
+    prompt: "A host cannot enforce the sandbox required by an untrusted TenantVM. What must OresVM do before any of the tenant’s code runs?",
+    correct: ["Refuse to start the tenant until the host can verify every required protection."],
     alternatives: [
-      ["Starting a separate process is sufficient because the policy names it as a fallback.","The host must verify that the fallback meets the policy."],
+      ["Start a child process and rely on its separate address space.","A separate address space cannot prove network isolation."],
       ["The host can start the tenant with fewer permissions while it checks the missing isolation guarantees.","Running first would expose the tenant before verification."],
       ["A private thread-pool and separate actor heaps can substitute for the missing sandbox.","Private scheduling cannot enforce the missing boundary."]
     ],
     hint: "A child process has its own address space. What could it still do through an inherited socket?",
     predict: "Could an inherited handle still work?",
     tryIt: "The new process has its own memory, but the host cannot confirm its network limits. Is the tenant’s whole policy accounted for?",
-    explanation: "Permission to try a fallback is only the first check. Suppose the tenant’s policy also forbids native FFI and requires restricted network access. A new process may isolate memory but still inherit open network connections.\n\nBefore any guest code runs, verify that the fallback enforces the full policy, including those restrictions. If a required guarantee is missing or unknown, reject admission. This is what failing closed means.",
-    diagram: `- **Fallback process** → _check inherited access_ → reject unsafe handles
+    explanation: "Suppose the tenant must have no network access. A child process may still inherit an open socket. A private heap cannot prevent network calls either. OresVM must verify the required memory and network restrictions before running the first instruction. An unknown guarantee means rejection.",
+    diagram: `- **Admission** → _check grants and confinement_ → reject unsafe handles
 - **Sandbox unavailable** → _fail closed_ → tenant cannot start`,
-    example: `| Fallback | Full policy | Decision |
+    example: `| Memory confinement | Network isolation | Decision |
 | --- | --- | --- |
-| Forbidden | Any | Reject |
-| Allowed | Unknown | Reject |
-| Allowed | Verified | Admit |`
+| Missing | Verified | Reject |
+| Verified | Unknown | Reject |
+| Verified | Verified | Admit if all requirements pass |`
   },
   {
     id: "q186", legacy: "17ys6tu", level: "Intermediate", topic: "security",
@@ -3291,7 +3291,7 @@ const questions = [
     hint: "What must survive when source declarations are lowered?",
     predict: "Which behavior is permitted?",
     tryIt: "If two callables accept the same arguments and return the same value, what else could matter at a call site?",
-    explanation: "After the original keywords disappear, the compiler still has to check what each call can do. Keeping its execution and effect rules lets the compiler check a caller without reconstructing the original source.",
+    explanation: "An instance method gets an implicit self. A caller also needs to know whether a call can suspend, even if the pause happens inside a nested call. Keeping those facts in metadata lets attoc check a caller without rereading the original function body.",
     diagram: `- **Declaration** → _resolve contract_ → execution rules
 - **Call site** → _check effects_ → permitted call`
   },
@@ -3477,7 +3477,7 @@ const questions = [
     hint: "How many elements should each device hold?",
     predict: "Which values belong on this device?",
     tryIt: "If GPU 1 has rows 1 and 2, which rows should you see when you inspect GPU 2?",
-    explanation: "With row sharding, one GPU can hold rows 1 and 2 while the other holds 3 and 4. Replication would put all four rows on both GPUs.",
+    explanation: "With row sharding, one GPU can hold rows 1 and 2 while the other holds 3 and 4. Replication would put all four rows on both GPUs. The proposed shard! consumes its input. Use shard! copy!! tensor over training_mesh to keep the original.",
     diagram: `- **GPU 1** → _first half_ → rows 1 and 2
 - **GPU 2** → _second half_ → rows 3 and 4`,
     example: `| Tensor | GPU 1 | GPU 2 |
@@ -3776,7 +3776,7 @@ const questions = [
   {
     id: "q219", legacy: "1kixqwf", level: "Advanced", topic: "platforms",
     prompt: "A library call blocks its thread and later calls back into Atto. Which precautions help the actor runtime handle both events safely?",
-    correct: ["Declare that the call can block","Run the call on a worker thread suited to blocking work","Check that the callback still belongs to the current instance of the actor"],
+    correct: ["Declare that the call can block","Run it in a bounded host pool for blocking work, away from the reactor","Check that the callback still belongs to the current instance of the actor"],
     alternatives: [
       ["Resume the original actor directly from any foreign thread","The callback must rejoin Atto’s scheduler before touching actor state."]
     ],
@@ -3827,14 +3827,14 @@ const questions = [
   {
     id: "q222", legacy: "u2zgfm", level: "Intermediate", topic: "scheduling",
     prompt: "An Atto app has one guest worker thread. A handler pauses while waiting for a network reply. What work can continue before that handler resumes?",
-    correct: ["The host’s network reactor can detect that a socket is ready","A Mailman can decode incoming messages","The guest worker thread can run a different handler that is ready"],
+    correct: ["The host’s network reactor can detect that a socket is ready","The runtime’s Mailman can put an incoming message in another actor’s mailbox","The guest worker thread can run a different handler that is ready"],
     alternatives: [
       ["Two guest handlers can execute simultaneously on that worker thread","A single thread can alternate handlers but runs only one at a time."]
     ],
     hint: "Which work needs a guest worker thread and which runs in host services?",
     predict: "Which part can detect completion?",
     tryIt: "A message for another actor arrives before the reply. Does its handler need to run at the same instant as the waiting handler to make progress?",
-    explanation: "Suspending frees the worker thread. The network reactor and mailbox services can also make progress independently. Parallel guest handlers require multiple worker threads.",
+    explanation: "The suspended handler frees its worker thread. When the socket becomes ready, the reactor can wake the handler so the scheduler can run it again. Two guest handlers still need two threads to execute in parallel.",
     diagram: `- **Guest worker thread** → _handler A pauses_ → run eligible B
 - **Host reactor** → _reply arrives_ → signal readiness`,
     example: `| Work | One guest worker thread | Multiple guest worker threads |
@@ -4216,7 +4216,7 @@ chooseQuestions();
 
 // Render known language constructs as inline code, without parsing HTML.
 function formatCode(node,text){
- const pattern=/(?:\.atto\.pkg\.toml|\.atto\.toml|\.atto\.cli\.toml\b|\.oreslangc\.cfg\.toml\b|\b(?:Cart::new\(\)|Point::make\(2, 3\)|new Cart\(\)|make Point\(2, 3\)|self\.take_init\(\)|await spawn)|\b(?:fnc|mtd|schedule|resources|init)\b|use (?:namespace billing|default namespace);|(?:invoice|tax|notes)\.atto\b|\bpackage\.json\b|\bCargo\.toml\b|\bgo\.mod\b|\b(?:checkpoint|fork|migrate|copy|shard|replicate)!!?|\bdefine serial actor\b|\bsuspends fnc\b|\b(?:atto build|atto run|atto format|atto check|atto test|atto doctor|atto toolchain|attoc|atto-format|rebind|atto-source\.mini|actor-supervisor)\b|(?<![\w.])\.(?:attoi|attoh|atto\.h|atto|ores)\b|\b(?:set\s+[A-Za-z_]\w*\s*(?:<-|=)\s*[A-Za-z_]\w*;|rebind\s+[A-Za-z_]\w*\s*=\s*[A-Za-z_]\w*;)|\borders\.(?:send_async|try_send)\(order\)|\b(?:requestReceipt|saveOrder|requires n >= 2|ensures result > 0|halve\([12]\)|do nb|JoinHandle|tokio::spawn|send_async|try_send|take_init|actor_id|failure_epoch|DeepCopyable|Copyable|Sendable|Serializable|TenantWire|E_COPY_SHALLOW_ALIAS|PoolSize|TenantVM|TenantAdmission|ActorRef|Channel|Mailman|ActorGroup|Topic|Subscription|CONTROL|SocketBroker)\b)/g;
+ const pattern=/(?:\.atto\.pkg\.toml|\.atto\.toml|\.atto\.cli\.toml\b|\.oreslangc\.cfg\.toml\b|\b(?:Cart::new\(\)|Point::make\(2, 3\)|new Cart\(\)|make Point\(2, 3\)|self\.take_init\(\)|await spawn)|\b(?:fnc|mtd|schedule|resources|init)\b|use (?:namespace billing|default namespace);|(?:invoice|tax|notes)\.atto\b|\bpackage\.json\b|\bCargo\.toml\b|\bgo\.mod\b|\b(?:checkpoint|fork|migrate|copy|shard|replicate)!!?|\bdefine serial actor\b|\bsuspends fnc\b|\b(?:atto build|atto run|atto format|atto check|atto test|atto doctor|atto toolchain|attoc|atto-format|rebind|atto-source\.mini|actor-supervisor)\b|(?<![\w.])\.(?:attoi|attoh|atto\.h|atto|ores)\b|\b(?:set\s+[A-Za-z_]\w*\s*(?:<-|=)\s*[A-Za-z_]\w*;|rebind\s+[A-Za-z_]\w*\s*=\s*[A-Za-z_]\w*;)|\borders\.(?:send_async|try_send)\(order\)|\b(?:requestReceipt|saveOrder|requires n >= 2|ensures result > 0|halve\([12]\)|do task|JoinHandle|tokio::spawn|send_async|try_send|take_init|actor_id|failure_epoch|DeepCopyable|Copyable|Sendable|Serializable|TenantWire|E_COPY_SHALLOW_ALIAS|PoolSize|TenantVM|TenantAdmission|ActorRef|Channel|Mailman|ActorGroup|Topic|Subscription|CONTROL|SocketBroker)\b)/g;
  node.replaceChildren();let offset=0;
  for(const match of text.matchAll(pattern)){
   node.append(document.createTextNode(text.slice(offset,match.index)));
@@ -4343,45 +4343,12 @@ $("run").onclick = () => {
   $("run").textContent = "Stop";
   $("source").readOnly = $("guess").readOnly = true;
   stopRun = runProgram($("source").value, output, (text, success, truncated) => {
-    const result = !guess || truncated ? "Output" : guess === text ? "Prediction matched" : "Actual output differs";
+    const result = !guess || truncated ? "Output" : predictionResult($("source").value, guess, text);
     output.textContent = success ? result + "\n" + (text || "(no output)") + (truncated ? "\n[truncated]" : "") : text;
     $("run").textContent = "Run Atto";
     $("source").readOnly = $("guess").readOnly = false;
   });
 };
-
-function runProgram(source, output, complete) {
-  let thread, deadline, finished = false;
-  function finish(text, success = false, truncated = false, value) {
-    if (finished) return;
-    finished = true;
-    clearTimeout(deadline);
-    thread?.terminate();
-    thread = null;
-    complete(text, success, truncated, value);
-  }
-  function request(stage, data) {
-    output.textContent = stage === "compiler" ? "Compiling…" : "Running…";
-    try {
-      const w = thread = new Worker("../play/src/" + stage + "-worker.js", {type:"module"});
-      deadline = setTimeout(() => finish("Time limit reached. Try a smaller program."), stage === "compiler" ? 25000 : 4000);
-      w.onerror = () => { if (w === thread) finish("Atto Play unavailable. Check your connection and retry."); };
-      w.onmessage = ({data:r}) => {
-        if (thread !== w) return;
-        clearTimeout(deadline);
-        w.terminate();
-        if (!r.ok) return finish(r.diagnostics?.[0]?.message || r.message || "Could not run this program.");
-        if (stage === "compiler") return request("runner", {wasm:r.wasm});
-        finish(r.stdout.trim(), true, r.truncated, r.value);
-      };
-      w.postMessage(data);
-    } catch {
-      finish("This browser could not start Atto Play.");
-    }
-  }
-  request("compiler", {source});
-  return () => finish("Stopped.");
-}
 
 function renderMarbles(marbles) {
   pauseTimeline();

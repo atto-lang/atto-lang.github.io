@@ -74,3 +74,8 @@ body.studio-open .quiz,#studio[hidden],#studio [hidden] { display:none }
 #project-guess { width:10rem; box-sizing:border-box }
 #project-final textarea { margin-bottom:1rem }
 #studio #project-feedback[data-miss] { border-color:#ffd396; background:#3c2b1e; color:#ffe6bf }
+#compiler-results{margin-top:1.2rem;text-align:left;border-top:1px solid #526578;padding-top:1rem}
+#compiler-results summary{cursor:pointer;color:#aae4ff;font-weight:650;padding:.55rem 0}
+#compiler-results details{padding:0 .9rem;background:#1d2936;border-radius:.55rem;margin:.35rem 0}
+#compiler-results details p{margin:0;padding:0 0 .9rem}
+#compiler-results a{overflow-wrap:anywhere}
