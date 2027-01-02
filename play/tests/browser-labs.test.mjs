@@ -22,7 +22,7 @@ test('picker, deployment and browser cases agree', async () => {
   assert.deepEqual((await readdir(new URL('examples/labs/', root))).sort(),
     Object.keys(labs).map(key => key.slice(5) + '.atto').sort());
   assert.equal(new Set(repairs).size, 20);
-  assert.equal(Object.keys(labs).length, 39);
+  assert.equal(Object.keys(labs).length, 79);
   for (const key of catalog.browser_repairs) assert.ok(catalog.requalification.structured_rejections.includes(key));
   assert.deepEqual(JSON.parse(app.match(/const LABS = new Set\((.*)\);/)[1]), Object.keys(labs));
   assert.ok(app.includes('LABS.has(selector.value) || PROGRAMS.has(selector.value) || PATTERN_EXAMPLES.has(selector.value)'));

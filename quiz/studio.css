@@ -1,0 +1,60 @@
+body.studio-open .quiz,#studio[hidden],#studio [hidden] { display:none }
+#studio,#dictionary,.study-menu { --ink:#ecf5ff; --muted:#bdd0e4; --ice:#9ee3ff; --line:#536982; --card:#1d2937; color:var(--ink) }
+#studio { max-width:1040px; margin:1.7rem auto; padding:1rem 1rem 4rem; font-size:1.08rem; line-height:1.6; scroll-margin-top:1rem }
+#studio h1 { font-size:clamp(1.9rem,5vw,3rem); line-height:1.15; letter-spacing:-.035em }
+#studio p { color:var(--muted); max-width:75ch }
+#studio .eyebrow,#studio a,#reference a,.study-menu a,#quick-links a { color:#9ee3ff; text-underline-offset:.21em }
+#studio .tools,#studio nav,.study-menu,#quick-links { display:flex; flex-wrap:wrap; align-items:end; gap:.65rem; margin:.9rem 0 }
+#studio button,#studio select,#studio input,#dictionary button,#dictionary input,.quiz .study-menu button,.quiz #quick-links button { background:#2c4056; color:#ecf5ff; border:1px solid #7088a3; border-radius:.55rem; min-height:44px; max-width:100%; font:600 1rem/1.35 system-ui; cursor:pointer; padding:.55rem .75rem }
+#studio label,#dictionary label { display:grid; grid-template-columns:minmax(0,1fr); min-width:0; font-size:.94rem; font-weight:600; gap:.3rem }
+#studio label.proof { display:flex; align-items:center; gap:.6rem; font-weight:400 }
+#studio input[type=checkbox] { width:1.25rem; flex-shrink:0 }
+#studio button:disabled { opacity:.5; cursor:default }
+#studio :focus-visible,#dictionary :focus-visible { outline:3px solid #ffce91; outline-offset:3px }
+#studio button:hover,#studio select:hover,#studio nav a:hover { border-color:var(--ice) }
+#studio [id$="-run"],#studio #mem-apply,#studio nav [aria-current] { background:var(--ice); color:#122538 }
+#studio nav a,#studio .tools a,.study-menu a { border:1px solid #61748c; border-radius:.6rem; padding:.55rem .76rem; text-decoration:none; font-weight:600; font-size:1rem; background:#1e2c3c }
+#studio .guide,#studio [role=status]:not(:empty),#due-note { color:#c2fce7; background:#163638; border-left:3px solid #89e4bf; padding:.9rem 1rem; border-radius:0 .55rem .55rem 0 }
+#studio [role=status]:empty { display:none }
+#studio .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,23rem),1fr)); gap:.85rem; margin:1.2rem 0 }
+#studio article,#studio details,#studio .object { border:1px solid var(--line); background:var(--card); padding:1rem; border-radius:.9rem; min-width:0; overflow-wrap:anywhere }
+#studio article h3 { margin:0 0 .4rem; font-size:1.2rem }
+#studio .object { background:#101d2a; margin-top:.75rem; text-align:center }
+#studio strong,#studio .object strong { color:#aae5ff; display:block; margin-bottom:.35rem }
+#studio .object.selected { border-color:#8ae6c2; box-shadow:inset 0 0 0 1px #8ae6c2 }
+#studio .badge { color:#ffd396; font-weight:650 }
+#studio .tree { grid-template-columns:repeat(3,1fr); text-align:center }
+#studio .tree article:first-child { grid-column:1/-1; justify-self:center; border-color:#9ee3ff }
+#studio .tree article:not(:first-child)::before { content:"↓"; color:#94dcff; font-size:1.5rem }
+#studio li { margin:.5rem 0 }
+#studio ol { max-height:16rem; overflow:auto; padding-left:1.75rem }
+#studio .context,#reference { font-size:1rem; line-height:1.65 }
+#studio summary { cursor:pointer; font-weight:650 }
+#studio pre,#studio textarea { box-sizing:border-box; font:1rem/1.6 ui-monospace,monospace; padding:.85rem; border:1px solid var(--line); border-radius:.65rem; background:#111c28; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--ink); width:100%; max-height:28rem; overflow:auto }
+#courses details { margin-bottom:1rem }
+#courses button { text-align:left; width:100%; display:block; margin:.48rem 0 }
+#dictionary { background:#1b2a39; border:1px solid #7ba0c3; border-radius:1rem; width:min(36rem,84vw); max-height:75vh; overflow:auto; padding:1.2rem; line-height:1.55 }
+#dictionary::backdrop { background:#08131fc9 }
+#dictionary dt { font-weight:700; color:var(--ice); margin-top:1rem }
+#dictionary dd { margin:0; color:var(--ink) }
+#dictionary button { float:right }
+#dictionary input { cursor:text }
+.quiz button.term { display:inline; font:inherit; padding:0; margin:0; line-height:inherit; color:inherit; text-decoration:underline dotted #97d9fa; text-underline-offset:.2em; background:none; border:none; overflow-wrap:anywhere }
+.quiz button.term:hover { color:#a5e2ff }
+.quiz #quick-links { align-items:center; font-size:.96rem; margin:.5rem 0 }
+.quiz .study-menu { align-items:center; padding-top:.8rem; border-top:1px solid #52647b }
+.quiz #due-note[hidden] { display:none }
+@media(max-width:680px){
+ #studio .tools label { flex:1 1 10rem }
+ #studio .tree { grid-template-columns:1fr }
+ #studio article,#studio .object { padding:.75rem }
+ #studio pre { font-size:.91rem }
+}
+#heaps .fields { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; margin:.75rem 0 1.25rem }
+#heaps .fields span,#heaps .graph-node { background:#21394d; border:1px solid #527495; border-radius:.55rem; padding:.36rem; font-size:.95rem; position:relative }
+#heaps .fields span::after { content:""; position:absolute; top:100%; width:53%; height:.64rem; border-bottom:2px solid #94ceee }
+#heaps .fields span:first-child::after { left:50%; border-left:2px solid #94ceee }
+#heaps .fields span:last-child::after { right:50%; border-right:2px solid #94ceee }
+#heaps .graph-node { width:fit-content; margin:.5rem auto; padding-inline:.8rem }
+#heaps .graph-node::before { content:""; position:absolute; bottom:100%; left:50%; height:.65rem; border-left:2px solid #94ceee }
+#heaps .nested { background:#1b3836; border-color:#64ac93 }

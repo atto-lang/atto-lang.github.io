@@ -1,0 +1,9 @@
+// Check a frame count against the byte limit before multiplying.
+// Expect 1024. Try replacing `frames = 16` with `frames = 17` to get -1.
+import namespace size_math from core.size_math;
+
+pub fnc main(): int {
+  val frames = 16;
+  guard size_math.size_mul_fits(frames, 64, 1024) { return -1; }
+  return frames * 64;
+}

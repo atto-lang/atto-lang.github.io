@@ -80,8 +80,211 @@ try {
       }
       if (prefix.startsWith('Your compiled')) assert.equal(await diagram.locator('.flow-line').count(),3);
     }
+    await page.reload();
+    await page.selectOption('#topic','labs');
+    await page.click('#start');
+    const examples = [
+      ['Two requests add','7\n8\n9'], ['A JavaScript cart','empty'],
+      ['A function expects','6'], ['A Cart actor must','0'],
+      ['How does an Atto actor differ','3'], ['Go advises','2\n7'],
+      ['All shared actors','6\n1'], ['A and B are separate','4\n9\n5'],
+      ['In Atto’s proposed Verified Core','0'], ['In the Atto Play browser','42']
+    ];
+    const execute = async () => {
+      await page.click('#run');
+      await page.waitForFunction(()=>document.querySelector('#run').textContent==='Run Atto');
+      return page.textContent('#console');
+    };
+    for (let index=0; index<examples.length; index++) {
+      const title = await page.textContent('#question');
+      const expected = examples.find(([start])=>title.startsWith(start))?.[1];
+      assert.ok(expected,title);
+      assert.equal(await page.isVisible('#practice'),false);
+      await page.locator('#options input').first().check();
+      await page.click('#check');
+      await page.fill('#guess',expected);
+      assert.equal(await execute(),'Prediction matched\n'+expected,title);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      if (title.startsWith('A JavaScript cart')) {
+        const code=await page.inputValue('#source');
+        await page.fill('#source',code.replace('count = 0','count = 3'));
+        assert.equal(await execute(),'Actual output differs\nitems');
+        await page.fill('#source','invalid code');
+        assert.ok((await execute()).length>0);
+        await page.click('#restore');
+        assert.equal(await page.inputValue('#source'),code);
+        assert.equal(await page.textContent('#console'),'');
+        await page.evaluate(()=>{const run=document.querySelector('#run');run.click();run.click()});
+        assert.equal(await page.textContent('#console'),'Stopped.');
+      }
+      if (title.startsWith('A and B are separate')) {
+        await page.click('#explanation-box summary');
+        await page.click('#animate');
+        await page.waitForFunction(()=>document.querySelector('#events').textContent.startsWith('Step 2'));
+        await page.click('#animate');
+        assert.equal(await page.textContent('#animate'),'Play');
+        await page.click('#next-step');
+        assert.equal(await page.textContent('#animate'),'Replay');
+      }
+      await page.click('#next');
+    }
+    assert.ok(await page.isVisible('#result'));
+    await page.reload();
+    await page.click('#start');
+    await page.locator('#options input').first().check();
+    await page.click('#check');
+    await page.click('#next');
+    await page.locator('#options input').last().check();
+    const snapshot = async () => page.evaluate(()=>[
+      document.querySelector('#question').textContent,
+      ...Array.from(document.querySelectorAll('#options input'), x=>[x.nextElementSibling.textContent,x.checked])
+    ]);
+    const saved = await snapshot();
+    await page.reload();
+    await page.click('#resume');
+    assert.deepEqual(await snapshot(),saved);
+    await page.click('#back');
+    assert.ok(await page.isDisabled('#check'));
+    await page.click('#pause');
+    await page.reload();
+    assert.ok(await page.isVisible('#mastery'));
+    assert.ok(await page.isVisible('#resume'));
+    page.once('dialog', d=>d.accept());
+    await page.click('#clear-progress');
+    await page.reload();
+    assert.equal(await page.isVisible('#mastery'),false);
+    assert.equal(await page.isVisible('#resume'),false);
+    await page.evaluate(()=>localStorage.setItem('atto.quiz.v1','invalid'));
+    await page.reload();
+    assert.ok(await page.isVisible('#start'));
+    assert.match(await page.textContent('#saved-note'),/restored/);
+    await page.evaluate(()=>localStorage.removeItem('atto.quiz.v1'));
+    await page.click('#open-lab');
+    assert.ok(await page.isVisible('#scheduler'));
+    assert.equal(await page.isVisible('#welcome'),false);
+    const runLab=async guess=>{
+      await page.selectOption('#prediction',String(guess));
+      await page.click('#simulate');
+      assert.ok(await page.isVisible('#trace'));
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    };
+    const predictionBox=await page.locator('#prediction').boundingBox();
+    const runBox=await page.locator('#simulate').boundingBox();
+    assert.ok(predictionBox.x+predictionBox.width<=runBox.x || predictionBox.y+predictionBox.height<=runBox.y);
+    await page.click('#simulate');
+    assert.equal(await page.isVisible('#trace'),false);
+    await runLab(2);
+    await page.click('#play-ticks');
+    await page.waitForFunction(()=>document.querySelector('#scrub').value!=='0');
+    await page.click('#play-ticks');
+    assert.equal(await page.textContent('#play-ticks'),'Play');
+    await page.click('#marbles [aria-label="Inspect tick 2"]');
+    assert.match(await page.textContent('#lesson'),/A1 keeps a live slot.*B1 runs alone/);
+    assert.match(await page.textContent('#memory'),/A1 .*I\/O wait until tick 4/);
+    await page.click('#last-tick');
+    assert.match(await page.textContent('#verdict'),/predicted 2.*was 1/);
+    await page.click('#play-ticks');
+    assert.equal(await page.textContent('#play-ticks'),'Pause');
+    await page.click('#first-tick');
+    await page.click('[data-case="2"]');
+    assert.equal(await page.isVisible('#trace'),false);
+    await runLab(1);
+    assert.match(await page.textContent('#memory'),/waiting .*A2, A3, A4/);
+    await page.click('#last-tick');
+    assert.match(await page.textContent('#memory'),/count = 4/);
+    await page.selectOption('#policy','reject');
+    await runLab(1);
+    await page.click('#last-tick');
+    assert.match(await page.textContent('#memory'),/count = 1.*Rejected .*A2, A3, A4/);
+    await page.click('[data-case="3"]');
+    const select=(row,col,label)=>page.locator('#actors .actor').nth(row).locator('select').nth(col).selectOption({label});
+    await select(3,0,'Untrusted · 2');
+    assert.equal(await page.locator('#pools select').count(),4);
+    await runLab(4);
+    await page.click('#last-tick');
+    assert.match(await page.textContent('#verdict'),/^Correct!/);
+    await select(0,0,'Isolated');
+    assert.match(await page.textContent('#pools'),/Private A.*Private B/);
+    await page.click('#drop-actor');
+    await page.click('#add-actor');
+    assert.ok(await page.isDisabled('#add-actor'));
+    await page.click('[data-case="2"]');
+    await select(0,1,'Non-serial');
+    await select(0,2,'2');
+    await select(0,3,'6');
+    await page.selectOption('#capacity','4');
+    await page.selectOption('#delay','0');
+    await page.selectOption('#pools select',{label:'3 threads'});
+    await runLab(2);
+    await page.click('#last-tick');
+    assert.match(await page.textContent('#verdict'),/^Correct!/);
+    assert.match(await page.textContent('#memory'),/count = 6/);
+    await page.click('#to-quiz');
+    await page.waitForSelector('#welcome');
+    await page.goto(new URL('/quiz/#scheduler',page.url()).href);
+    await page.reload();
+    assert.ok(await page.isVisible('#scheduler'));
+    const go=async id=>{
+      await page.goto(new URL('/quiz/#'+id,page.url()).href);
+      await page.waitForSelector('#'+id+':visible');
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),id+' width');
+    };
+    await go('paths');
+    assert.equal(await page.locator('#courses details').count(),3);
+    await page.locator('.lesson').first().click();
+    await page.waitForSelector('#game:visible');
+    await page.locator('#question .term').first().click();
+    assert.ok(await page.isVisible('#dictionary'));
+    await page.fill('#find-term','copy!!');
+    assert.match(await page.innerText('#entries'),/complete copy/);
+    await page.click('#close-dict');
+    await page.locator('#options input').first().check();
+    await page.click('#check');
+    await page.click('#explanation-box summary');
+    assert.ok(await page.isVisible('#reference a'));
+    await page.click('#pause');
+    await go('ownership');
+    await page.click('[data-memory="1"]');
+    await page.selectOption('#mem-predict','yes');
+    await page.click('#mem-apply');
+    assert.match(await page.innerText('#mem-result'),/complete deep copy/);
+    assert.equal(await page.locator('#heaps .object').count(),2);
+    assert.deepEqual(await page.locator('#heaps .fields span').allTextContents(),['home → #2','delivery → #2','home → #5','delivery → #5']);
+    for(const [id,button,match] of [['supervise','tree',/replaces Payment/],['routing','route',/increment/],['recovery','recover',/Saved 3/]]){
+      await go(id);
+      await page.click('#'+button+'-run');
+      assert.match(await page.innerText('#'+button+'-result'),match);
+    }
+    await go('repair');
+    const fixes=[['"1"','1'],['if n do','if n > 0 do'],['amount','n']];
+    for(const [index,[from,to]] of fixes.entries()){
+      await page.selectOption('#bug',{index});
+      const broken=await page.inputValue('#bug-code');
+      await page.click('#bug-run');
+      await page.waitForSelector('#bug-run:enabled');
+      assert.match(await page.textContent('#bug-out'),/E_TYPE|E_UNBOUND/);
+      await page.fill('#bug-code',broken.replace(from,to));
+      await page.click('#bug-run');
+      await page.waitForSelector('#bug-run:enabled');
+      assert.match(await page.textContent('#bug-out'),/^All outputs match/);
+    }
+    await go('compare');
+    await page.selectOption('#one','8');
+    await page.selectOption('#two','3');
+    for(const lang of ['Rust','Erlang','Go','Java','Swift']){
+      await page.selectOption('#peer',lang);
+      assert.match(await page.textContent('#peer-name'),/8 then 11/);
+      assert.ok((await page.textContent('#peer-code')).includes('8'));
+    }
+    await page.click('#compare-run');
+    await page.waitForSelector('#compare-run:enabled');
+    assert.match(await page.textContent('#compare-out'),/^All outputs match/);
+    await page.goto(new URL('/quiz/#welcome',page.url()).href);
+    await page.waitForSelector('#resume:visible');
+    await page.click('#resume');
+    assert.ok(await page.isVisible('#game'));
     assert.deepEqual(errors,[]);
     await page.close();
-    console.log('Passed',cases.length,'quiz scenarios at',width);
+    console.log('Passed',cases.length,'quiz scenarios and',examples.length,'Atto programs plus scheduler and learning labs at',width);
   }
 } finally { await browser.close(); }

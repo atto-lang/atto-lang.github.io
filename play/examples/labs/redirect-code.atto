@@ -1,0 +1,10 @@
+// Branch on a redirect status before treating the response as a success.
+// Expect 3. Try replacing `status = 302` with `status = 204` to get 2.
+import module http_response_policy from std.http_response_policy;
+
+pub fnc main(): int {
+  val status = 302;
+  if http_response_policy.http_status_redirect(status) do return 3; fi
+  if http_response_policy.http_status_success(status) do return 2; fi
+  return -1;
+}
