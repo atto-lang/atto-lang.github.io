@@ -27,6 +27,7 @@ async function loadSample(name) {
   }
   return samples[name];
 }
+installChecks(loadSample);
 const editor = document.querySelector('#source');
 const output = document.querySelector('#output');
 const summary = document.querySelector('#summary');
@@ -693,5 +694,3 @@ status.textContent = 'Loading';
   else if (shared === null && verifiedExample && entryParams.get('run') === '1'
       && selector.value === verifiedExample) run();
 })();
-
-installChecks(loadSample);

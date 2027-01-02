@@ -213,6 +213,6 @@ and run `node --test play/tests/browser-labs.test.mjs`.
 
 The optional Indie Worker target uses the Linux `node-verify` profile from
 `play/` in a full repository checkout with Node 22. The dependency lock is
-empty, so the unit and guest tests can run without a registry download. Validate
-the contract with `giw indiebuild-validate`. The target cannot publish or deploy.
+empty, so the unit and guest tests can run without a registry download. The worker validates
+the contract with `IndieBuildConfig::load`. The target cannot publish or deploy.
 GitHub Actions still owns Chromium release checks and deployment.
