@@ -1,0 +1,12 @@
+// Store a zero-based index one above its value so zero can mean absent.
+// Expect 1. Try replacing `index = 0` with `index = 41` to get 42.
+// Adapted from atto-common-source@08944878 stdlib/alloc/dense_index.atto for the single-file compiler.
+pub fnc valid_index(int index): bool {
+  return index >= 0 && index <= 4294967294;
+}
+
+pub fnc main(): int {
+  val index = 0;
+  guard valid_index(index) { return -1; }
+  return index + 1;
+}

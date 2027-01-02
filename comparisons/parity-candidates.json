@@ -3,8 +3,8 @@
   "snapshot_date": "2027-01-01",
   "source": {
     "repository": "atto-lang/atto-lang.github.io",
-    "commit": "7605408d95e33f8f2546b6ef875863b3880529b5",
-    "tree": "5f3cb4593ca042eca3792a2cb2199e3231de008c",
+    "commit": "a8227476ef5c902b9841d05a9036ce2c4c92ba2e",
+    "tree": "c65c56379f9ff989fb87b6bcf34db737e959f300",
     "profile_blob": "fed03b7d8ca9e8db6ec3c7a5d6818e197333f6e9"
   },
   "browser_compiler": {
@@ -391,7 +391,7 @@
     {
       "name": "trap",
       "path": "play/examples/preview/trap.atto",
-      "blob": "6b60d6e293fa630ad476d7553c866c491facaa99",
+      "blob": "7f75b2769b2e94b22b1ba1892a67b737297b6a80",
       "return": "3",
       "stdout": "5\nid must not be negative\nid 13 is reserved\n8\nno ids left\n"
     },

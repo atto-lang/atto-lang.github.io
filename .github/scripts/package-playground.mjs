@@ -36,6 +36,8 @@ export const ASSETS = Object.freeze([
   'create/project-examples.js',
   'showcase/styles.css',
   'src/app.js',
+  'src/example-checks.js',
+  'src/check-cases.json',
   'src/editor.js',
   'src/ui.js',
   'src/program-picker.js',
@@ -115,6 +117,46 @@ export const ASSETS = Object.freeze([
   'examples/labs/sensor-offset.atto',
   'examples/labs/seat-allocation.atto',
   'examples/labs/quote-sandbox.atto',
+  'examples/labs/pending-charge.atto',
+  'examples/labs/release-ledger.atto',
+  'examples/labs/dense-handle.atto',
+  'examples/labs/heap-window.atto',
+  'examples/labs/region-idle.atto',
+  'examples/labs/owner-restart.atto',
+  'examples/labs/subscriber-cap.atto',
+  'examples/labs/page-count.atto',
+  'examples/labs/padding-gap.atto',
+  'examples/labs/bitmap-count.atto',
+  'examples/labs/first-channel.atto',
+  'examples/labs/field-width.atto',
+  'examples/labs/scalar-width.atto',
+  'examples/labs/ascii-digit.atto',
+  'examples/labs/slice-stride.atto',
+  'examples/labs/end-slice.atto',
+  'examples/labs/reader-queue.atto',
+  'examples/labs/writer-lock.atto',
+  'examples/labs/move-owner.atto',
+  'examples/labs/vote-threshold.atto',
+  'examples/labs/revision-guard.atto',
+  'examples/labs/replace-budget.atto',
+  'examples/labs/remaining-bytes.atto',
+  'examples/labs/frame-product.atto',
+  'examples/labs/stream-burst.atto',
+  'examples/labs/stream-drain.atto',
+  'examples/labs/chunk-limit.atto',
+  'examples/labs/short-read.atto',
+  'examples/labs/append-quota.atto',
+  'examples/labs/tile-count.atto',
+  'examples/labs/workgroup-budget.atto',
+  'examples/labs/buffer-window.atto',
+  'examples/labs/redirect-code.atto',
+  'examples/labs/response-body.atto',
+  'examples/labs/server-error.atto',
+  'examples/labs/quic-length.atto',
+  'examples/labs/quic-prefix.atto',
+  'examples/labs/protocol-fallback.atto',
+  'examples/labs/datagram-consent.atto',
+  'examples/labs/arena-io-lease.atto',
   'examples/programs/gray-code.atto',
   'examples/programs/hamming-distance.atto',
   'examples/programs/bit-reversal.atto',
@@ -592,6 +634,15 @@ export const PUBLICATION_ASSETS = Object.freeze([
   'quiz/index.html',
   'quiz/quiz.css',
   'quiz/quiz.js',
+  'quiz/progress.js',
+  'quiz/scheduler.js',
+  'quiz/scheduler.css',
+  'quiz/studio.css',
+  'quiz/references.js',
+  'quiz/study.js',
+  'quiz/memory.js',
+  'quiz/lifecycle.js',
+  'quiz/exercises.js',
   'quiz/actor-execution.svg',
   'quiz/rebind.svg',
   'quiz/tenant-security.svg',
@@ -938,7 +989,7 @@ export async function packagePlayground({
         validationHtml = inspected.replace(trustedTag, '');
       }
       if (name === 'quiz/index.html') {
-        const trustedTag = '<script defer src="quiz.js"></script>';
+        const trustedTag = '<script defer src="quiz.js"></script>\n  <script defer src="progress.js"></script>\n  <script defer src="scheduler.js"></script>\n  <script defer src="references.js"></script>\n  <script defer src="study.js"></script>\n  <script defer src="memory.js"></script>\n  <script defer src="lifecycle.js"></script>\n  <script defer src="exercises.js"></script>';
         if (inspected.split(trustedTag).length !== 2) throw new Error('Missing or duplicate quiz entry script');
         validationHtml = inspected.replace(trustedTag, '');
       }
@@ -971,7 +1022,7 @@ export async function packagePlayground({
       if (/@import\b|url\s*\(/i.test(content)) throw new Error('External CSS dependency is forbidden: ' + name);
     } else if (name.endsWith('.js')) {
       // Restrict executable website JS to this audited, small, offline-only file.
-      if (!['deck/deck.js','slideshow/slideshow.js','slideshow-2/slideshow.js','slideshow-3/slideshow.js','survey/survey.js','assets/contributing-search.js','quiz/quiz.js'].includes(name) || bytes.length > (name === 'quiz/quiz.js' ? 288 * 1024 : 16384) ||
+      if (!['deck/deck.js','slideshow/slideshow.js','slideshow-2/slideshow.js','slideshow-3/slideshow.js','survey/survey.js','assets/contributing-search.js','quiz/quiz.js','quiz/progress.js','quiz/scheduler.js','quiz/references.js','quiz/study.js','quiz/memory.js','quiz/lifecycle.js','quiz/exercises.js'].includes(name) || bytes.length > (name === 'quiz/quiz.js' ? 288 * 1024 : 16384) ||
           /\b(?:eval|Function)\s*\(|document\.write\s*\(|\.innerHTML\s*=|\bfetch\s*\(|XMLHttpRequest|WebSocket|\bimport\s*\(/.test(content)) {
         throw new Error('Unsafe publication script: ' + name);
       }

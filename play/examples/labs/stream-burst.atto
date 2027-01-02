@@ -1,0 +1,12 @@
+// Accept a burst within the hard limit and report whether the producer must pause.
+// Expect 1. Try replacing `burst = 5` with `burst = 4` to get 0.
+import module stream_watermarks from std.stream_watermarks;
+
+pub fnc main(): int {
+  val burst = 5;
+  let queued = 7;
+  guard stream_watermarks.stream_can_accept(queued, burst, 16) { return -1; }
+  set queued <- queued + burst;
+  if stream_watermarks.stream_should_pause(queued, 12) do return 1; fi
+  return 0;
+}
