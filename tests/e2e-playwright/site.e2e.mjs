@@ -8,6 +8,21 @@ before(async () => { site = await startSite(); });
 after(async () => { await site?.close(); });
 
 for (const engine of ENGINES) {
+  test(engine + ' opens the compiler guide with distinct Java and Graal links', async t => {
+    const browser = await launch(engine);
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    await page.goto(site.base + '/');
+    await page.getByRole('link', { name: 'Explore compiler sources' }).click();
+    await page.waitForURL('**/#compiler-projects');
+    const guide = page.locator('article').filter({ has: page.locator('#compiler-projects') });
+    for (const [name, repo] of [['Java · direct JVM bytecode', 'java'], ['Graal · Truffle runtime', 'graal']]) {
+      const link = guide.getByRole('link', { name, exact: true });
+      assert.ok(await link.isVisible());
+      assert.equal(await link.getAttribute('href'), 'https://github.com/atto-lang/atto-source.' + repo);
+    }
+  });
+
   test(engine + ': every page loads without errors, failed files or third-party requests', async t => {
     const browser = await launch(engine);
     t.after(() => browser.close());

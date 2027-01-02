@@ -38,15 +38,18 @@ Without these details, "runs on five backends" is too vague to be meaningful.
 
 ## 2. Intended backend families
 
-The architectural program includes five backend families:
+These projects illustrate several ways to run Atto programs. Each execution mode needs its own evidence.
 
 | Backend family | Intended integration |
 |---|---|
-| Java / GraalVM | JVM integration and native-image compilation |
+| [Java](https://github.com/atto-lang/atto-source.java) | Compile Atto directly to JVM bytecode. Run the classes on a JVM or compile them into a native executable with GraalVM Native Image. |
+| [Graal](https://github.com/atto-lang/atto-source.graal) | Run Atto with a Truffle interpreter. Graal can optimize frequently executed code at runtime. |
 | LLVM | Native machine-code generation and platform toolchains |
 | .NET NativeAOT | Native compilation through the .NET toolchain |
 | WebAssembly | Browser and server-side Wasm execution |
 | Forge / Cranelift | AOT or runtime code generation through a Cranelift-based backend |
+
+Native Image can compile either a direct Java program or the Graal runtime itself. In the second case, the executable still runs Atto through Truffle. Record the compiler repository, revision, execution mode and guest results separately, as described in the [conformance chapter](https://github.com/atto-lang/atto-spec/blob/75b0328df56148b81bc1b3952dad79d97272622f/spec/11-conformance.md).
 
 Each backend has different constraints. JVM and .NET have managed object models and host services; LLVM exposes lower-level control over native layouts and calling conventions; Wasm constrains imports and memory access through a module interface; Cranelift has its own IR and target-lowering model.
 
@@ -92,7 +95,7 @@ A guest ABI must also define which imports are permitted. The public browser com
 
 The public playground ships a Rust compiler built for `wasm32-unknown-unknown`. That compiler executes locally in the browser and emits a separate guest Wasm module. Its compiler ABI and guest ABI are versioned independently. The artifact receipt identifies the exact source head, source tree, toolchain, target, ABI versions, SHA-256 digest, and artifact size.
 
-This is a useful example of reproducible compiler artifact provenance and constrained guest capabilities. It is not evidence that the same source subset currently has equivalent native LLVM, Java/GraalVM, .NET NativeAOT, or Forge/Cranelift behavior.
+This is a useful example of reproducible compiler artifact provenance and constrained guest capabilities. Equivalent behavior on native LLVM, direct Java, hosted Graal, .NET NativeAOT and Forge/Cranelift requires separate guest runs.
 
 See the [public compiler contract](../play/docs/COMPILER_CONTRACT.md) and [compiler receipt](../play/public/atto_compiler.receipt.json).
 
