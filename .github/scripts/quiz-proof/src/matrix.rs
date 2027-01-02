@@ -38,12 +38,23 @@ pub fn run(dir: &Path, data: &Value, labs: Vec<&str>) {
         fs::create_dir(&work).unwrap();
         fs::write(work.join("input.atto"), src).unwrap();
         let profiles: &[&str] = match env::args().nth(2).as_deref() {
-            Some("actors") if src.starts_with("define serial actor") => {
-                &["llvm-hosted", "cranelift-hosted", "cil", "truffle"]
-            }
-            Some("actors") => &[],
+            Some("changed") if src.starts_with("define serial actor") => &[
+                "rs",
+                "wasm",
+                "cranelift",
+                "llvm",
+                "net",
+                "java",
+                "forge",
+                "llvm-hosted",
+                "cil",
+                "truffle",
+            ],
+            Some("changed") => &[],
+            Some("java-main") => &["java-main"],
+            Some("net-nominal") => &["net-nominal"],
+            Some("graphs") => &["cranelift-graph", "llvm-graph"],
             Some("hosted") => &["llvm-hosted"],
-            Some("nominal") => &["cranelift-hosted"],
             Some("cil") => &["cil"],
             Some("truffle") => &["truffle"],
             None => &["rs", "wasm", "cranelift", "llvm", "net", "java", "forge"],
@@ -63,6 +74,10 @@ pub fn run(dir: &Path, data: &Value, labs: Vec<&str>) {
             fs::write(work.join(format!("{compiler}.out")), &out.stdout).unwrap();
             let observed = String::from_utf8_lossy(&out.stdout);
             let passed = out.status.success() && observed.trim_end() == expected;
+            if !passed && out.status.success() && valid_trace(&name, expected, observed.trim_end())
+            {
+                eprintln!("{name} {compiler}: valid actor order, exact transcript differs");
+            }
             if !passed {
                 fails += 1
             }
@@ -79,4 +94,63 @@ pub fn run(dir: &Path, data: &Value, labs: Vec<&str>) {
         eprintln!("{fails} guest results unverified");
         std::process::exit(1);
     }
+}
+
+// Preserve strict transcript comparisons. Only these two programs have
+// independent printers, and each value identifies its sender unambiguously.
+fn valid_trace(name: &str, expected: &str, actual: &str) -> bool {
+    actual == expected
+        || matches!(
+            (name, expected, actual),
+            ("lab-6", "6\n1", "1\n6") | ("lab-7", "4\n9\n5", "4\n5\n9" | "9\n4\n5")
+        )
+}
+
+#[test]
+fn serial_order_and_message_counts_are_required() {
+    for sequence in ["4\n9\n5", "4\n5\n9", "9\n4\n5"] {
+        assert!(valid_trace("lab-7", "4\n9\n5", sequence));
+    }
+    for sequence in ["5\n4\n9", "4\n5", "4\n9\n9\n5", "4\n9\n10"] {
+        assert!(!valid_trace("lab-7", "4\n9\n5", sequence));
+    }
+    assert!(valid_trace("lab-6", "6\n1", "1\n6"));
+    assert!(!valid_trace("lab-0", "7\n8\n9", "8\n7\n9"));
+}
+
+#[test]
+fn hosted_observations_cover_each_browser_case() {
+    use std::collections::{HashMap, HashSet};
+    let browser: HashMap<_, _> = include_str!("../browser.txt")
+        .lines()
+        .skip(1)
+        .map(|line| {
+            let mut fields = line.splitn(3, ' ');
+            let name = fields.next().unwrap();
+            fields.next().unwrap();
+            (name, fields.next().unwrap())
+        })
+        .collect();
+    assert_eq!(browser.len(), 18);
+    let mut seen = HashSet::new();
+    for row in include_str!("../hosted.tsv").lines().skip(1) {
+        let fields: Vec<_> = row.split('\t').collect();
+        let &[case, profile, exact, status, expected, observed] = fields.as_slice() else {
+            panic!("invalid observation {row}");
+        };
+        assert!(matches!(
+            profile,
+            "cranelift-graph" | "llvm-graph" | "java-main" | "net-nominal"
+        ));
+        assert!(seen.insert((case, profile)));
+        assert_eq!(browser[case], expected);
+        assert_eq!(status, "0", "{row}");
+        assert_eq!(exact, if expected == observed { "PASS" } else { "FAIL" });
+        let decode = |s| serde_json::from_str::<String>(s).unwrap();
+        assert!(
+            valid_trace(case, &decode(expected), &decode(observed)),
+            "{row}"
+        );
+    }
+    assert_eq!(seen.len(), browser.len() * 4);
 }

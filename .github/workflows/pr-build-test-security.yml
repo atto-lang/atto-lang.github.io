@@ -37,7 +37,9 @@ jobs:
       - name: Check quiz questions, feedback and glossary coverage
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/quiz-check
-        run: cargo run --locked --manifest-path .github/scripts/quiz-proof/Cargo.toml
+        run: |
+          cargo test --locked --manifest-path .github/scripts/quiz-proof/Cargo.toml
+          cargo run --locked --manifest-path .github/scripts/quiz-proof/Cargo.toml
       - name: Run real Wasm and Chromium tests
         run: |
           export CHROME_BIN="$(command -v google-chrome || command -v chromium)"

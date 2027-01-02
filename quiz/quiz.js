@@ -16,9 +16,10 @@ function counter(messages) {
   state {
     let int total = 0;
   }
-  receive(ActorMail<int> mail): void {
+  receive(ActorMail<int> mail): void using state.read, state.write {
+    val int amount = mail.value;
     self.handle_state(critical-write |s| -> {
-      s.total = s.total + mail.value;
+      s.total = s.total + amount;
     });
     stdio.println(self.handle_state(critical-read |s| -> s.total));
     return;
@@ -519,7 +520,7 @@ const questions = [
   },
   {
     level: "Easy", topic: "actors",
-    lab: ["Two actors run the same code. Does the second start from the first actor’s total?", counter("val b = spawn Counter();\n  a.send(6);\n  b.send(1);")],
+    lab: ["Two actors run the same code. Does B start from A’s total? Either actor can print first.", counter("val b = spawn Counter();\n  a.send(6);\n  b.send(1);")],
     prompt: "All shared actors in the same Atto VM use the same thread-pool. Cart and Checkout are both shared actors. If a worker thread runs Cart and then Checkout, what stays private to each actor?",
     correct: [
       "Each actor’s heap and the mutable data stored in it",
@@ -1842,7 +1843,7 @@ const questions = [
   },
   {
     level: "Easy", topic: "actors",
-    lab: ["Seed A with 4 and B with 9. Then add 1 to A. Try sending that last message to B.", counter("val b = spawn Counter();\n  a.send(4);\n  b.send(9);\n  a.send(1);")],
+    lab: ["Seed A with 4 and B with 9. Then add 1 to A. A must print 4 before 5. B can print 9 before, between or after those lines. Try sending the last message to B.", counter("val b = spawn Counter();\n  a.send(4);\n  b.send(9);\n  a.send(1);")],
     prompt: "A and B are separate Atto actors running the same Counter code. A’s count starts at 4 and B’s at 9. Only A gets an Increment message, which adds 1. What are the counts after A finishes handling the message?",
     correct: ["A is 5 and B is 9"],
     alternatives: [
@@ -3675,7 +3676,8 @@ function practice(lab) {
   stopRun();
   $("practice").hidden = !lab;
   if (!lab) return;
-  $("challenge").textContent = lab[0];
+  $("challenge").textContent = lab[0]+(lab[1].includes("using state.read, state.write")
+    ?" The handler copies the message value into amount. It declares two effects. The write guard adds amount to the total. The read guard retrieves the updated total for printing.":"");
   $("source").value = current().source ?? lab[1];
   $("guess").value = current().guess ?? "";
   $("console").textContent = "";

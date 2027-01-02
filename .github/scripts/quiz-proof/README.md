@@ -12,7 +12,7 @@ cargo run --locked --manifest-path "$proof/Cargo.toml"
 
 ## Local observations
 
-All 18 programs ran in Chromium through the site's compiler and runner workers. [Browser observations](browser.txt) give the compiler digest, each exact source SHA-256 and the return value or stdout. The compiler receipt identifies atto-source.rs commit 6b1c6785a51022f503fc06229301f8cf3f2b0e90. The five actor examples now declare their fields inside a state block. All 18 also passed through the Rust CLI and the Wasm tenant host with a separate state runtime for each guest instance.
+All 18 programs ran in Chromium through the site's compiler and runner workers. [Browser observations](browser.txt) give the compiler digest, each exact source SHA-256 and the return value or stdout. The compiler receipt identifies atto-source.rs commit 6b1c6785a51022f503fc06229301f8cf3f2b0e90. The five counters declare state.read and state.write. Each copies mail.value to a local before entering the write guard, then reads the updated total under a read guard. All 18 also passed through the Rust CLI and the Wasm tenant host with a separate state runtime for each guest instance.
 
 [Separate local results](results.tsv) cover the four calculations, ten runnable question examples in bank order, three corrected functions and corrected receipt. Rows record process status, expected and actual output. [Diagnostics](diagnostics.tsv) summarize failures. These are local observations against available builds on macOS arm64. Several sibling checkouts had unrelated edits and prebuilt executables. This is neither a certification of their current main branches nor evidence that every other profile rejects these programs.
 
@@ -34,7 +34,7 @@ Place sibling compiler repositories beside the website as named in guest.sh. Bui
 
 ```bash
 cmake -S ../atto-source.forge -B "$QUIZ_TOOLS/forge" -G Ninja
-cmake --build "$QUIZ_TOOLS/forge" --target forge_scalar -j2
+cmake --build "$QUIZ_TOOLS/forge" --target forge_scalar oresforge -j2
 (cd ../atto-source.java && mvn -q dependency:build-classpath -Dmdep.outputFile="$QUIZ_TOOLS/java.cp")
 mkdir "$QUIZ_TOOLS/jsrc" "$QUIZ_TOOLS/classes" "$QUIZ_TOOLS/run"
 ln -s "$PWD/../atto-source.java/src/main/java/dev" "$QUIZ_TOOLS/jsrc/dev"
@@ -69,12 +69,12 @@ swift counter.swift
 [Supplemental runs](supplement.tsv) and [tenant output](tenant.txt) use the same source and expected outputs. Keep each profile separate when comparing results. The compiler entry point and runtime linkage materially affect which source programs work.
 
 - The LLVM C++ frontend with its native string region passed 11/18. It rejected serial actors, the local mutation and the loop.
-- Cranelift nominal object emission linked to the native runtime passed 13/18. The five actor sources lack the critical state effect required by this profile.
+- Cranelift and LLVM nominal objects use the same native actor runtime in the hosted runs below.
 - The direct .NET CIL compiler at 9facee22583602070796c9b01c87b05ed81ba473 with standard I/O permission passed 9/18. It rejected the actor syntax, string branch and several control-flow forms.
 - The Wasm repository’s tenant runtime with the website’s pinned Rust compiler passed 18/18, including actor mail delivery. This uses the same compiler as Play with a different host.
-- The Java Truffle launcher passed 13/18 and rejected the five actors because it lacks sealed state lowering. It runs separately from the direct Java AOT tests. Its output must never be counted as native AOT evidence.
+- The older Java Truffle build passed 13/18 and rejected the effect declaration on all five counters. It runs separately from the direct Java AOT tests. Its output must never be counted as native AOT evidence.
 
-[Forge admission](forge-admission.txt) records input name, emission mode, status and diagnostic for the 14 inputs rejected by forge_scalar. The alternate oresforge compiler rejected those inputs before emitting arm64 assembly. Reproduce with `oresforge emit-actor-blocks-asm arm64 input.atto` for serial actors and `oresforge emit-call-asm arm64 input.atto` for the other printed-output examples. These are admission failures, never guest runs.
+[Forge admission](forge-admission.txt) records input name, emission mode, status and diagnostic for the 14 inputs rejected by forge_scalar. The alternate oresforge compiler rejected those inputs before emitting arm64 assembly. Reproduce with `oresforge emit-actor-blocks-asm arm64 input.atto` for serial actors and `oresforge emit-call-asm arm64 input.atto` for the other printed-output examples. These are admission failures, never guest runs. The [static stdio check](forge-static.txt) also rejected all 14 with E_HOSTED_STDIO_PROFILE. Run `forge_scalar --hosted-static-stdio-v1 input.atto -o guest.cpp` in each input directory. That profile only supports literal output in its restricted program form.
 
 Reproduce the extra checks with the same tools directory. The native runtime comes from the LLVM checkout. Build the CIL compiler separately from oresnet. Each Cargo command needs a fresh result directory and reports mismatches with a nonzero status.
 
@@ -83,15 +83,46 @@ runtime=../atto-source.llvm/src/main/cpp/oreslang/runtime
 clang -c "$runtime/NativeStringRegion.c" -o "$QUIZ_TOOLS/region.o"
 clang -O1 -pthread -I "$runtime/.." -I "$runtime/../.." -c "$runtime/NativeRecordRegion.c" -o "$QUIZ_TOOLS/record.o"
 "$DOTNET_ROOT/dotnet" build ../atto-source.net/compiler/Atto.Cil.Compiler/Atto.Cil.Compiler.csproj -c Release -o "$QUIZ_TOOLS/cil"
-for profile in hosted nominal cil truffle; do
+for profile in hosted cil truffle; do
   mkdir "$QUIZ_TOOLS/$profile"
   cargo run --locked --manifest-path "$proof/Cargo.toml" -- "$QUIZ_TOOLS/$profile" "$profile" > "$QUIZ_TOOLS/$profile.tsv" || echo "Inspect $profile failures"
 done
 node "$proof/tenant.mjs" "$PWD/.." "$QUIZ_TOOLS/run"
 ```
 
-For the state-block update, the actors profile reran all five changed inputs across four supplemental backends. The other 13 rows per backend retained their earlier results after a byte comparison. The tenant test verifies both compiler bytes and every input digest before execution. You can optionally supply a third argument naming a local Rust attoc for a separate single-source run. That test uses the CLI’s own emitted guest bytes.
+The changed profile reruns the five counters on seven baseline paths and three supplemental paths. The other 13 inputs retained their earlier results after byte comparison. The tenant test verifies both compiler bytes and every input digest before execution. You can optionally supply a third argument naming a local Rust attoc for a separate single-source run. That test uses the CLI’s own emitted guest bytes.
 
 ## Isolated CLI rebuild
 
 A fresh archive of atto-source.rs commit 8fe318297fadd35b149c09ce99db0ed2705f8f08 built with `CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 cargo build --locked --offline --bin attoc -j 2` on macOS arm64. Local attoc SHA-256 was `c7a411a04c8c5904ae935a957054970a01b04d047e3e8d920f809400a0eb902d`. Running tenant.mjs with this CLI produced a byte-for-byte match with tenant.txt for all 18 cases. The CLI emits state hooks for actors. The test adapter uses a fresh host state runtime per Wasm instance and requires successful completion of every runtime after mailbox drain. Play uses its own pinned compiler and existing guest admission rules.
+
+## Hosted execution
+
+[Hosted transcripts](hosted.tsv) compare each run to Play’s output in browser.txt. The exit column records the adapter status. For the four calculations the adapter reports the guest return value. For printed programs it requires a successful exit. The .NET runner also checks its host’s final return-value line before separating it from guest output.
+
+| Execution path | Exact transcripts | Valid results |
+| --- | ---: | ---: |
+| Cranelift nominal objects with the native runtime | 18/18 | 18/18 |
+| LLVM nominal IR compiled by Clang 22 with the native runtime | 18/18 | 18/18 |
+| Java Truffle with the interpreter fallback on GraalVM 25 | 17/18 | 18/18 |
+| .NET nominal C# emission with Roslyn and CoreCLR 10 | 17/18 | 18/18 |
+
+The Java and .NET rows do not demonstrate native AOT. Java printed 4, 5, 9 in lab-7. A must print 4 before 5, while B can print 9 at any point. .NET printed 1, 6 in lab-6. Each actor receives one message, so either may print first. Both differences remain marked FAIL in the exact comparison. The matrix command exits nonzero for any such difference. The Rust tests independently check the recorded transcripts, including message counts and per-actor order. CI checks these records without rebuilding sibling compilers.
+
+The local LLVM executable had SHA-256 b6c8cc7483f9b99d26e16a1042a01fab3797cf3e39c0f9224dd84c5602f0a414 and Cranelift had e988c83e7e877add8346185ebd28a31274b3df1c43d897f8a127a6fb20ef53c9. Both link the LLVM repository’s native runtime for actors and use one carrier thread. Use a fresh runtime cache when changing that checkout. Build the native tools in guest.sh and the region objects above first. Then run from the website root.
+
+```bash
+export JAVA_HOME=$(/usr/libexec/java_home -v 25)
+export LLVM_CLANG=/opt/homebrew/opt/llvm@22/bin/clang
+mkdir "$QUIZ_TOOLS/jmain" "$QUIZ_TOOLS/nt"
+git -C ../atto-source.java archive 19b783de215407fb327c13988ce1b9d0dea32b88 | tar -x -C "$QUIZ_TOOLS/jmain"
+git -C ../atto-source.net archive c3c89bed49912361ac083fa02f4b9f3497439c18 | tar -x -C "$QUIZ_TOOLS/nt"
+(cd "$QUIZ_TOOLS/jmain" && mvn -B -DskipTests compile dependency:build-classpath -Dmdep.outputFile="$QUIZ_TOOLS/jmain.cp")
+(cd "$QUIZ_TOOLS/nt" && "$DOTNET_ROOT/dotnet" build runtime/Ores.Net.Runtime.Http -c Release -o "$QUIZ_TOOLS/nom-runtime" &&
+ "$DOTNET_ROOT/dotnet" build compiler/Ores.Net.Compiler -c Release -o "$QUIZ_TOOLS/nom-compiler")
+for profile in graphs java-main net-nominal; do
+  mkdir "$QUIZ_TOOLS/$profile"
+  cargo run --locked --manifest-path "$proof/Cargo.toml" -- "$QUIZ_TOOLS/$profile" "$profile" > "$QUIZ_TOOLS/$profile.tsv" || echo "Inspect $profile transcript differences"
+done
+cargo test --locked --manifest-path "$proof/Cargo.toml"
+```

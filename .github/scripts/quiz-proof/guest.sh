@@ -12,10 +12,20 @@ wasm)
   node "$root/atto-source.wasm/scripts/run-bounded-pure-scalar-guest.mjs" <guest.wasm >host.json
   node -e 'console.log(require("./host.json").value)'
   ;;
-cranelift-hosted)
-  "$root/atto-source.cranelift/target/debug/attoc-cranelift" emit-hosted-nominal-object-v1 input.atto > nominal.o
-  clang -O1 "$(dirname "$0")/nominal.c" nominal.o "$tools/record.o" "$tools/region.o" -o nominal-guest
-  ./nominal-guest "$4"
+cranelift-graph|llvm-graph)
+  if [[ "$1" == llvm-graph ]]; then
+    "$root/atto-source.llvm/nominal-compiler/target/debug/atto-llvm" --emit-nominal-llvm-v1 input.atto -o program.ll
+    "${LLVM_CLANG:-clang}" -O1 -c program.ll -o "$1.o"
+  else
+    "$root/atto-source.cranelift/target/debug/attoc-cranelift" emit-hosted-nominal-object-v1 input.atto > "$1.o"
+  fi
+  if grep -q '^define serial actor ' input.atto; then
+    ATTO_RUNTIME_OBJECTS="$tools/native-cache" bash "$root/atto-source.llvm/scripts/build-native-source-cli.sh" "$1.o" "$1" >&2
+    "./$1/native-cli" --carriers 1 --
+  else
+    clang -O1 "$(dirname "$0")/nominal.c" "$1.o" "$tools/record.o" "$tools/region.o" -o "$1-guest"
+    "./$1-guest" "$4"
+  fi
   ;;
 cranelift)
   "$root/atto-source.cranelift/target/debug/attoc-cranelift" run input.atto
@@ -44,6 +54,25 @@ net)
   "$root/atto-source.net/compiler/Ores.Net.Compiler/bin/Debug/net10.0/oresnet" compile-structured input.atto --out "$PWD/OresGenerated.dll" >&2
   result=0
   "$root/atto-source.net/verification/GuestMain/bin/Debug/net10.0/GuestMain" "$PWD/OresGenerated.dll" || result=$?
+  if [[ "$4" == return ]]; then echo "$result"; else exit "$result"; fi
+  ;;
+net-nominal)
+  DOTNET="$DOTNET_ROOT/dotnet" bash "$tools/nt/scripts/compile-shared-program.sh" "$tools/nom-compiler" "$tools/nom-runtime" "$PWD/input.atto" "$PWD/guest" >&2
+  result=0
+  ./guest >program.out || result=$?
+  # This host appends main's return value after the program's own output.
+  test "$(tail -1 program.out)" = "$result"
+  if [[ "$4" == return ]]; then
+    cat program.out
+  else
+    test "$result" = 0
+    sed '$d' program.out
+  fi
+  ;;
+java-main)
+  result=0
+  "${JAVA_HOME}/bin/java" -XX:ActiveProcessorCount=2 -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCI --sun-misc-unsafe-memory-access=allow --enable-native-access=ALL-UNNAMED \
+    -Djava.library.path="$tools/jmain/target/native" -cp "$tools/jmain/target/classes:$(cat "$tools/jmain.cp")" dev.atto.lang.launcher.AttoMain input.atto || result=$?
   if [[ "$4" == return ]]; then echo "$result"; else exit "$result"; fi
   ;;
 truffle)

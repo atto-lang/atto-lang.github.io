@@ -2,9 +2,9 @@ case	profile	reason
 lab-0	wasm	Pure scalar host rejected guest imports
 lab-0	cranelift	orescranelift: Cranelift source actor hierarchy, traits and mailbox runtime unsupported
 lab-0	llvm	1:1: E_UNSUPPORTED: 'define serial' declarations is not supported by the browser compiler yet
-lab-0	net	oresnet: Lexical captures require checked closure lowering at offset 144
-lab-0	java	Exception in thread "main" java.lang.IllegalArgumentException: ACTOR_SEALED_STATE_LOWERING_UNSUPPORTED: actor 'Counter' requires compiler-sealed state ownership and handle_state lowering; not yet enabled
-lab-0	forge	E_SPAWN_OPTIONS_UNSUPPORTED byte=320
+lab-0	net	oresnet: Lexical captures require checked closure lowering at offset 207
+lab-0	java	Exception in thread "main" java.lang.IllegalArgumentException: Oreslang parse error at 5:38: expected '{'
+lab-0	forge	E_SPAWN_OPTIONS_UNSUPPORTED byte=379
 lab-1	wasm	Pure scalar host rejected guest imports
 lab-1	cranelift	orescranelift: unexpected token at byte 43
 lab-1	llvm	E_UNSUPPORTED_NATIVE_RUNTIME: guest object heap/string/generator/exception not lowered
@@ -26,27 +26,27 @@ lab-3	forge	E_PARSE_SYNTAX byte=28
 lab-4	wasm	Pure scalar host rejected guest imports
 lab-4	cranelift	orescranelift: Cranelift source actor hierarchy, traits and mailbox runtime unsupported
 lab-4	llvm	1:1: E_UNSUPPORTED: 'define serial' declarations is not supported by the browser compiler yet
-lab-4	net	oresnet: Lexical captures require checked closure lowering at offset 144
-lab-4	java	Exception in thread "main" java.lang.IllegalArgumentException: ACTOR_SEALED_STATE_LOWERING_UNSUPPORTED: actor 'Counter' requires compiler-sealed state ownership and handle_state lowering; not yet enabled
-lab-4	forge	E_SPAWN_OPTIONS_UNSUPPORTED byte=320
+lab-4	net	oresnet: Lexical captures require checked closure lowering at offset 207
+lab-4	java	Exception in thread "main" java.lang.IllegalArgumentException: Oreslang parse error at 5:38: expected '{'
+lab-4	forge	E_SPAWN_OPTIONS_UNSUPPORTED byte=379
 lab-5	wasm	Pure scalar host rejected guest imports
 lab-5	cranelift	orescranelift: Cranelift source actor hierarchy, traits and mailbox runtime unsupported
 lab-5	llvm	1:1: E_UNSUPPORTED: 'define serial' declarations is not supported by the browser compiler yet
-lab-5	net	oresnet: Lexical captures require checked closure lowering at offset 144
-lab-5	java	Exception in thread "main" java.lang.IllegalArgumentException: ACTOR_SEALED_STATE_LOWERING_UNSUPPORTED: actor 'Counter' requires compiler-sealed state ownership and handle_state lowering; not yet enabled
-lab-5	forge	E_SPAWN_OPTIONS_UNSUPPORTED byte=320
+lab-5	net	oresnet: Lexical captures require checked closure lowering at offset 207
+lab-5	java	Exception in thread "main" java.lang.IllegalArgumentException: Oreslang parse error at 5:38: expected '{'
+lab-5	forge	E_SPAWN_OPTIONS_UNSUPPORTED byte=379
 lab-6	wasm	Pure scalar host rejected guest imports
 lab-6	cranelift	orescranelift: Cranelift source actor hierarchy, traits and mailbox runtime unsupported
 lab-6	llvm	1:1: E_UNSUPPORTED: 'define serial' declarations is not supported by the browser compiler yet
-lab-6	net	oresnet: Lexical captures require checked closure lowering at offset 144
-lab-6	java	Exception in thread "main" java.lang.IllegalArgumentException: ACTOR_SEALED_STATE_LOWERING_UNSUPPORTED: actor 'Counter' requires compiler-sealed state ownership and handle_state lowering; not yet enabled
-lab-6	forge	E_SPAWN_OPTIONS_UNSUPPORTED byte=320
+lab-6	net	oresnet: Lexical captures require checked closure lowering at offset 207
+lab-6	java	Exception in thread "main" java.lang.IllegalArgumentException: Oreslang parse error at 5:38: expected '{'
+lab-6	forge	E_SPAWN_OPTIONS_UNSUPPORTED byte=379
 lab-7	wasm	Pure scalar host rejected guest imports
 lab-7	cranelift	orescranelift: Cranelift source actor hierarchy, traits and mailbox runtime unsupported
 lab-7	llvm	1:1: E_UNSUPPORTED: 'define serial' declarations is not supported by the browser compiler yet
-lab-7	net	oresnet: Lexical captures require checked closure lowering at offset 144
-lab-7	java	Exception in thread "main" java.lang.IllegalArgumentException: ACTOR_SEALED_STATE_LOWERING_UNSUPPORTED: actor 'Counter' requires compiler-sealed state ownership and handle_state lowering; not yet enabled
-lab-7	forge	E_SPAWN_OPTIONS_UNSUPPORTED byte=320
+lab-7	net	oresnet: Lexical captures require checked closure lowering at offset 207
+lab-7	java	Exception in thread "main" java.lang.IllegalArgumentException: Oreslang parse error at 5:38: expected '{'
+lab-7	forge	E_SPAWN_OPTIONS_UNSUPPORTED byte=379
 lab-8	wasm	Pure scalar host rejected guest imports
 lab-8	cranelift	orescranelift: E_REFINEMENT_BODY: mutable binding not admitted
 lab-8	llvm	5:22: E_OWNERSHIP: scalar replacement arrow requires an intrinsic literal
