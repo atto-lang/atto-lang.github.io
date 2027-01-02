@@ -37,7 +37,19 @@ pub fn run(dir: &Path, data: &Value, labs: Vec<&str>) {
         let work = d.join(&name);
         fs::create_dir(&work).unwrap();
         fs::write(work.join("input.atto"), src).unwrap();
-        for compiler in ["rs", "wasm", "cranelift", "llvm", "net", "java", "forge"] {
+        let profiles: &[&str] = match env::args().nth(2).as_deref() {
+            Some("actors") if src.starts_with("define serial actor") => {
+                &["llvm-hosted", "cranelift-hosted", "cil", "truffle"]
+            }
+            Some("actors") => &[],
+            Some("hosted") => &["llvm-hosted"],
+            Some("nominal") => &["cranelift-hosted"],
+            Some("cil") => &["cil"],
+            Some("truffle") => &["truffle"],
+            None => &["rs", "wasm", "cranelift", "llvm", "net", "java", "forge"],
+            Some(profile) => panic!("unknown execution profile {profile}"),
+        };
+        for &compiler in profiles {
             let mut cmd = Command::new("bash");
             cmd.arg(concat!(env!("CARGO_MANIFEST_DIR"), "/guest.sh"))
                 .arg(compiler)

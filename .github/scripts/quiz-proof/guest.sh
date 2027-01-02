@@ -5,20 +5,27 @@ tools=$3
 case "$1" in
 rs)
   "$root/atto-source.rs/target/debug/attoc" input.atto -o guest.wasm
-  node -e 'const m=new WebAssembly.Module(require("fs").readFileSync("guest.wasm"));
-    const guest=new WebAssembly.Instance(m,{atto:{print_i64:n=>process.stdout.write(String(n)),print_newline:()=>console.log(),
-      print_str:(ptr,len)=>process.stdout.write(Buffer.from(guest.exports.memory.buffer,ptr,len))}});
-    const value=guest.exports.main();
-    if(guest.exports.panic_code.value!=0)process.exit(1);
-    if(!WebAssembly.Module.imports(m).length)console.log(String(value));'
+  node "$(dirname "$0")/run-wasm.mjs" "$root" "$4"
   ;;
 wasm)
   test -s guest.wasm || { echo "No Rust artifact to execute" >&2; exit 66; }
   node "$root/atto-source.wasm/scripts/run-bounded-pure-scalar-guest.mjs" <guest.wasm >host.json
   node -e 'console.log(require("./host.json").value)'
   ;;
+cranelift-hosted)
+  "$root/atto-source.cranelift/target/debug/attoc-cranelift" emit-hosted-nominal-object-v1 input.atto > nominal.o
+  clang -O1 "$(dirname "$0")/nominal.c" nominal.o "$tools/record.o" "$tools/region.o" -o nominal-guest
+  ./nominal-guest "$4"
+  ;;
 cranelift)
   "$root/atto-source.cranelift/target/debug/attoc-cranelift" run input.atto
+  ;;
+llvm-hosted)
+  "$root/atto-source.llvm/build/oreslang-llvmc" input.atto > hosted.ll
+  clang -w -O2 hosted.ll "$tools/region.o" -o hosted-guest
+  result=0
+  ./hosted-guest || result=$?
+  if [[ "$4" == return ]]; then echo "$result"; else exit "$result"; fi
   ;;
 llvm)
   "$root/atto-source.llvm/target/debug/atto-llvm" input.atto -o guest.ll --emit-llvm
@@ -27,10 +34,22 @@ llvm)
   ./llvm-guest || result=$?
   if [[ "$4" == return ]]; then echo "$result"; else exit "$result"; fi
   ;;
+cil)
+  DOTNET_ROLL_FORWARD=Major "$DOTNET_ROOT/dotnet" "$tools/cil/Atto.Cil.Compiler.dll" input.atto "$PWD/AttoGuest.dll" --allow-stdio >&2
+  result=0
+  "$root/atto-source.net/verification/GuestMain/bin/Debug/net10.0/GuestMain" "$PWD/AttoGuest.dll" || result=$?
+  if [[ "$4" == return ]]; then echo "$result"; else exit "$result"; fi
+  ;;
 net)
   "$root/atto-source.net/compiler/Ores.Net.Compiler/bin/Debug/net10.0/oresnet" compile-structured input.atto --out "$PWD/OresGenerated.dll" >&2
   result=0
   "$root/atto-source.net/verification/GuestMain/bin/Debug/net10.0/GuestMain" "$PWD/OresGenerated.dll" || result=$?
+  if [[ "$4" == return ]]; then echo "$result"; else exit "$result"; fi
+  ;;
+truffle)
+  result=0
+  java -XX:+UnlockExperimentalVMOptions -XX:+EnableJVMCI --sun-misc-unsafe-memory-access=allow --enable-native-access=ALL-UNNAMED \
+    -cp "$root/atto-source.java/target/classes:$(cat "$tools/java.cp")" dev.atto.lang.launcher.AttoMain input.atto || result=$?
   if [[ "$4" == return ]]; then echo "$result"; else exit "$result"; fi
   ;;
 java)

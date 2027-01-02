@@ -1,0 +1,73 @@
+case	profile	result	exit	expected	observed	diagnostic
+bill-0	llvm-hosted	PASS	0	"32"	"32"	-
+bill-1	llvm-hosted	PASS	0	"40"	"40"	-
+bill-2	llvm-hosted	PASS	0	"20"	"20"	-
+bill-3	llvm-hosted	PASS	0	"50"	"50"	-
+lab-0	llvm-hosted	FAIL	1	"7\n8\n9"	""	oreslang-llvmc: native serial actor requires shared HTTP/message lane lowering at byte 20 [file: input.atto]
+lab-1	llvm-hosted	PASS	0	"empty"	"empty"	-
+lab-2	llvm-hosted	PASS	0	"6"	"6"	-
+lab-3	llvm-hosted	FAIL	1	"0"	""	oreslang-llvmc: E_OWNERSHIP: native arrow pilot requires intrinsic int or bool literal at byte 83 [file: input.atto]
+lab-4	llvm-hosted	FAIL	1	"3"	""	oreslang-llvmc: native serial actor requires shared HTTP/message lane lowering at byte 20 [file: input.atto]
+lab-5	llvm-hosted	FAIL	1	"2\n7"	""	oreslang-llvmc: native serial actor requires shared HTTP/message lane lowering at byte 20 [file: input.atto]
+lab-6	llvm-hosted	FAIL	1	"6\n1"	""	oreslang-llvmc: native serial actor requires shared HTTP/message lane lowering at byte 20 [file: input.atto]
+lab-7	llvm-hosted	FAIL	1	"4\n9\n5"	""	oreslang-llvmc: native serial actor requires shared HTTP/message lane lowering at byte 20 [file: input.atto]
+lab-8	llvm-hosted	FAIL	1	"0"	""	oreslang-llvmc: native realtime source loop requires verified LLVM continuation lowering at byte 59 [file: input.atto]
+lab-9	llvm-hosted	PASS	0	"42"	"42"	-
+repair-0	llvm-hosted	PASS	0	"1\n3\n10"	"1\n3\n10"	-
+repair-1	llvm-hosted	PASS	0	"0\n1\n0"	"0\n1\n0"	-
+repair-2	llvm-hosted	PASS	0	"6\n14\n0"	"6\n14\n0"	-
+receipt	llvm-hosted	PASS	0	"8\n32\n50\n14"	"8\n32\n50\n14"	-
+bill-0	cranelift-hosted	PASS	0	"32"	"32"	-
+bill-1	cranelift-hosted	PASS	0	"40"	"40"	-
+bill-2	cranelift-hosted	PASS	0	"20"	"20"	-
+bill-3	cranelift-hosted	PASS	0	"50"	"50"	-
+lab-0	cranelift-hosted	FAIL	1	"7\n8\n9"	""	orescranelift: E_NOMINAL_SOURCE: critical state loan lacks the declared effect in callable $actor_0
+lab-1	cranelift-hosted	PASS	0	"empty"	"empty"	-
+lab-2	cranelift-hosted	PASS	0	"6"	"6"	-
+lab-3	cranelift-hosted	PASS	0	"0"	"0"	-
+lab-4	cranelift-hosted	FAIL	1	"3"	""	orescranelift: E_NOMINAL_SOURCE: critical state loan lacks the declared effect in callable $actor_0
+lab-5	cranelift-hosted	FAIL	1	"2\n7"	""	orescranelift: E_NOMINAL_SOURCE: critical state loan lacks the declared effect in callable $actor_0
+lab-6	cranelift-hosted	FAIL	1	"6\n1"	""	orescranelift: E_NOMINAL_SOURCE: critical state loan lacks the declared effect in callable $actor_0
+lab-7	cranelift-hosted	FAIL	1	"4\n9\n5"	""	orescranelift: E_NOMINAL_SOURCE: critical state loan lacks the declared effect in callable $actor_0
+lab-8	cranelift-hosted	PASS	0	"0"	"0"	-
+lab-9	cranelift-hosted	PASS	0	"42"	"42"	-
+repair-0	cranelift-hosted	PASS	0	"1\n3\n10"	"1\n3\n10"	-
+repair-1	cranelift-hosted	PASS	0	"0\n1\n0"	"0\n1\n0"	-
+repair-2	cranelift-hosted	PASS	0	"6\n14\n0"	"6\n14\n0"	-
+receipt	cranelift-hosted	PASS	0	"8\n32\n50\n14"	"8\n32\n50\n14"	-
+bill-0	cil	PASS	0	"32"	"32"	-
+bill-1	cil	PASS	0	"40"	"40"	-
+bill-2	cil	PASS	0	"20"	"20"	-
+bill-3	cil	PASS	0	"50"	"50"	-
+lab-0	cil	FAIL	2	"7\n8\n9"	""	E_LEX: lambda punctuation outside leading scalar profile
+lab-1	cil	FAIL	2	"empty"	""	E_PARSE: unsupported function statement
+lab-2	cil	PASS	0	"6"	"6"	-
+lab-3	cil	FAIL	2	"0"	""	E_PARSE: unsupported function statement
+lab-4	cil	FAIL	2	"3"	""	E_LEX: lambda punctuation outside leading scalar profile
+lab-5	cil	FAIL	2	"2\n7"	""	E_LEX: lambda punctuation outside leading scalar profile
+lab-6	cil	FAIL	2	"6\n1"	""	E_LEX: lambda punctuation outside leading scalar profile
+lab-7	cil	FAIL	2	"4\n9\n5"	""	E_LEX: lambda punctuation outside leading scalar profile
+lab-8	cil	FAIL	2	"0"	""	E_PARSE: unsupported function statement
+lab-9	cil	PASS	0	"42"	"42"	-
+repair-0	cil	PASS	0	"1\n3\n10"	"1\n3\n10"	-
+repair-1	cil	FAIL	2	"0\n1\n0"	""	E_PARSE: unsupported function statement
+repair-2	cil	PASS	0	"6\n14\n0"	"6\n14\n0"	-
+receipt	cil	PASS	0	"8\n32\n50\n14"	"8\n32\n50\n14"	-
+bill-0	truffle	PASS	0	"32"	"32"	-
+bill-1	truffle	PASS	0	"40"	"40"	-
+bill-2	truffle	PASS	0	"20"	"20"	-
+bill-3	truffle	PASS	0	"50"	"50"	-
+lab-0	truffle	FAIL	1	"7\n8\n9"	""	ACTOR_SEALED_STATE_LOWERING_UNSUPPORTED: actor 'Counter' requires compiler-sealed state ownership and handle_state lowering; not yet enabled
+lab-1	truffle	PASS	0	"empty"	"empty"	-
+lab-2	truffle	PASS	0	"6"	"6"	-
+lab-3	truffle	PASS	0	"0"	"0"	-
+lab-4	truffle	FAIL	1	"3"	""	ACTOR_SEALED_STATE_LOWERING_UNSUPPORTED: actor 'Counter' requires compiler-sealed state ownership and handle_state lowering; not yet enabled
+lab-5	truffle	FAIL	1	"2\n7"	""	ACTOR_SEALED_STATE_LOWERING_UNSUPPORTED: actor 'Counter' requires compiler-sealed state ownership and handle_state lowering; not yet enabled
+lab-6	truffle	FAIL	1	"6\n1"	""	ACTOR_SEALED_STATE_LOWERING_UNSUPPORTED: actor 'Counter' requires compiler-sealed state ownership and handle_state lowering; not yet enabled
+lab-7	truffle	FAIL	1	"4\n9\n5"	""	ACTOR_SEALED_STATE_LOWERING_UNSUPPORTED: actor 'Counter' requires compiler-sealed state ownership and handle_state lowering; not yet enabled
+lab-8	truffle	PASS	0	"0"	"0"	-
+lab-9	truffle	PASS	0	"42"	"42"	-
+repair-0	truffle	PASS	0	"1\n3\n10"	"1\n3\n10"	-
+repair-1	truffle	PASS	0	"0\n1\n0"	"0\n1\n0"	-
+repair-2	truffle	PASS	0	"6\n14\n0"	"6\n14\n0"	-
+receipt	truffle	PASS	0	"8\n32\n50\n14"	"8\n32\n50\n14"	-
