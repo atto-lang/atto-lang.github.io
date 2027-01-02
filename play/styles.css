@@ -87,3 +87,15 @@ img.logo{display:block;width:36px;height:36px;object-fit:cover;border-radius:8px
 .example-search li:hover,.example-search li[aria-selected=true]{background:#1d3157}
 .editor-pane .pane-header{padding-block:10px}
 @media(max-width:850px){.example-search{flex-basis:100%;max-width:none}.example-search ul{width:100%}}
+
+#example-checks { border: 1px solid #374354; border-radius: 12px; padding: 1rem; margin: 1rem 0; background: #0c131f; color: #e5efff; }
+#example-checks summary { cursor: pointer; font-weight: 600; }
+#example-checks p { max-width: 76ch; color: #b6c4d9; line-height: 1.5; }
+#example-checks :is(button, select) { color: inherit; background: #21334c; border: 1px solid #486381; border-radius: 6px; padding: .5rem .8rem; cursor: pointer; margin: .25rem 0; }
+#example-checks .check-scroll { overflow: auto; max-height: 23rem; }
+#example-checks table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+#example-checks :is(td, th) { padding: .5rem; border-bottom: 1px solid #344159; text-align: left; }
+#example-checks th { position: sticky; top: 0; background: #172237; }
+#example-checks a { color: #9dcaff; }
+#example-checks td[data-pass=true] { color: #75edb2; }
+#example-checks td[data-pass=false] { color: #ffafad; }

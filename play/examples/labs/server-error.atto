@@ -1,0 +1,10 @@
+// Distinguish an upstream failure from a client request error.
+// Expect 5. Try replacing `status = 503` with `status = 404` to get 4.
+import module http_response_policy from std.http_response_policy;
+
+pub fnc main(): int {
+  val status = 503;
+  if http_response_policy.http_status_server_error(status) do return 5; fi
+  if http_response_policy.http_status_client_error(status) do return 4; fi
+  return -1;
+}

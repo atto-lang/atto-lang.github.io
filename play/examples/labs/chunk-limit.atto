@@ -1,0 +1,8 @@
+// Limit a read by remaining bytes, device capacity and the operation budget.
+// Expect 24. Try replacing `budget = 24` with `budget = 60` to get 48.
+import module fs_io_policy from std.fs_io_policy;
+
+pub fnc main(): int {
+  val budget = 24;
+  return fs_io_policy.fs_io_next_chunk(100, 48, budget);
+}

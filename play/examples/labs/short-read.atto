@@ -1,0 +1,9 @@
+// Accept a short read but reject a device reporting more bytes than requested.
+// Expect 9. Try replacing `received = 7` with `received = 17` to get -1.
+import module fs_io_policy from std.fs_io_policy;
+
+pub fnc main(): int {
+  val received = 7;
+  guard fs_io_policy.fs_io_read_completion_valid(16, received) { return -1; }
+  return 16 - received;
+}

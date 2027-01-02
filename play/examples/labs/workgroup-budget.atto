@@ -1,0 +1,21 @@
+// Check the product of three workgroup dimensions against a device limit.
+// Expect 128. Try replacing `depth = 2` with `depth = 3` to get -1.
+// Adapted from atto-common-source@08944878 stdlib/std/compute.atto for the single-file compiler.
+pub fnc compute_workgroup_valid(
+  int local_x, int local_y, int local_z, int max_invocations
+): bool {
+  if local_x <= 0 || local_y <= 0 || local_z <= 0 do return false; fi
+  if max_invocations <= 0 do return false; fi
+  if local_x > max_invocations do return false; fi
+  let xy: int = local_x;
+  if local_y > Integer.div_trunc(max_invocations, xy) do return false; fi
+  set xy <- xy * local_y;
+  if local_z > Integer.div_trunc(max_invocations, xy) do return false; fi
+  return true;
+}
+
+pub fnc main(): int {
+  val depth = 2;
+  guard compute_workgroup_valid(8, 8, depth, 128) { return -1; }
+  return 8 * 8 * depth;
+}

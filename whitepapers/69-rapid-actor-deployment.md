@@ -79,9 +79,19 @@ These compilers write no manifest of the state layout. The process compares the 
 
 `atto deploy changed --service shop --source new.atto` names the actor types in a new source that differ from what the running processes use (atto-source.llvm #2959, atto-source.cranelift #1382, atto-deploy.rs #31). The LLVM and Cranelift compilers write a SHA-256 of each type's code into programs and images, and the control socket reports it. The digest covers everything that the code can reach, so a change in a shared function names every type that uses it. If several processes differ, a type that is outdated in one of them counts as changed. Only the version in use counts, not a candidate.
 
-In doubt the command reports a type as changed. An edit that makes `main` larger usually names all types, and so can a different compiler version. A process built by an older compiler reports no digests, so all its types count as changed, with a warning; `--from old.atto` compares two source files instead. A change that is only in the optimizer, the runtime or the linker is not detected.
+In doubt the command reports a type as changed. For example, a different compiler version can make it name all types. A process built by an older compiler reports no digests, so all its types count as changed, with a warning; `--from old.atto` compares two source files instead. A change that is only in the optimizer, the runtime or the linker is not detected.
 
-The process can also run the rollout itself. `atto deploy canary --steps 1,10,50,100 --samples 500 --step-timeout 120` raises the share step by step. Each step needs 500 good messages in time. A failed message, an actor that the host's health check rejects, or a step that runs out of time rolls the version back. The canary continues if the operator's command stops.
+If several types changed, their order matters: a type that sends a new message must not switch before the type that receives it. `atto deploy plan --from old.atto --source new.atto` compares what each type sends and accepts in both versions, and prints an order in which every message stays readable (atto-deploy.rs #32, atto-source.cranelift #1386). `atto deploy release` with the same two sources carries that order out in the running processes (atto-deploy.rs #33). For each type it stages the new version, gives it all actors, waits until the old version has finished its work, and then promotes it. All processes finish a step before the next one starts. A step that takes too long is taken back, and the same command continues a release that was interrupted.
+
+With `--steps 1,10,50,100 --samples 500`, each type starts with a canary as described below (atto-deploy.rs #35). A type whose old and new actors could send each other unreadable messages has none and switches at once, with a warning. The release goes on to the next type only when every process has passed every step. One failure gives the type its old version back in all processes and ends the release. If the command itself is stopped, the processes take the version in trial back when its step runs out of time.
+
+`release` has three limits:
+
+- For now it needs the Cranelift compiler, because the LLVM compiler does not yet report which type sends what.
+- It refuses types that send each other changed messages in both directions, because those can only switch together.
+- It does not cover saved actors.
+
+The process can also run the rollout itself. `atto deploy canary --steps 1,10,50,100 --samples 500 --step-timeout 120` raises the share step by step. Each step needs 500 good messages in time. A failed message, an actor that the host's health check rejects, or a step that runs out of time rolls the version back. A canary of one process continues if the operator's command stops.
 
 One command can change several processes (atto-deploy.rs #12). It first checks that all of them answer and run the same versions, then changes them one at a time and stops at the first failure. Running it again finishes the rest. A rollback goes to all of them at once and does not wait for one that hangs.
 
@@ -107,7 +117,7 @@ Two limits remain. Only staging needs a key, so anyone who can reach the control
 
 Not implemented yet:
 
-- The command form in Section 1. `atto deploy changed` names the affected actors in running LLVM and Cranelift programs, but the operator still deploys each type by name and chooses the order.
+- The command form in Section 1. `atto deploy release` deploys all changed types of a program in a safe order, but it takes two source files instead of a commit.
 - Receipts that survive a restart. Actor state survives only for saved actors.
 - `--source` for Java and .NET programs.
 - Java Native Image for actors. Tenants can be deployed to in Graal isolates (graal #77).

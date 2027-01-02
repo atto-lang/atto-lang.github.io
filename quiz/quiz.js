@@ -13,7 +13,9 @@ function program(body) {
 
 function counter(messages) {
   return `define serial actor Counter as
-  let int total = 0;
+  state {
+    let int total = 0;
+  }
   receive(ActorMail<int> mail): void {
     self.handle_state(critical-write |s| -> {
       s.total = s.total + mail.value;

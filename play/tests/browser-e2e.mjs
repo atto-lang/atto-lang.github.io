@@ -190,6 +190,14 @@ try {
   ok('contributing guide actual DOM search, navigation and keyboard regression');
   await navigate(base);
   ok('static site resolves under /play/');
+  assert.equal(await js("document.querySelectorAll('#example-checks tbody tr').length"), 0);
+  await js("document.querySelector('#example-checks').open=true;document.querySelector('#example-checks button').click()");
+  await poll(() => js("document.querySelectorAll('#example-checks tbody tr:first-child [data-pass=true]').length===2"), 'first lab passes both compilers', 400);
+  await js("document.querySelector('#example-checks button').click()");
+  await poll(() => js("document.querySelector('#example-checks output').textContent.startsWith('Stopped')"), 'stop lab checks');
+  await js("document.querySelector('#example-checks').open=false");
+  ok('example checks require a click, compare both results and stop between labs');
+
   const searchData=()=>requests.filter(r=>r.url.includes('/play/search/'));
   assert.deepEqual(searchData(),[],'search data must not load with the page');
   const typeSearch=text=>js("(()=>{const e=document.querySelector('#example-search');e.focus();e.value="+JSON.stringify(text)+";e.dispatchEvent(new Event('input',{bubbles:true}));})()");
@@ -1452,7 +1460,7 @@ try {
   s=await run('error','E_SYNTAX');
   assert.equal(s.downloadDisabled,true);
   ok('syntax error rejected in UI');
-  await source('define class N as\n  pub int v: 1\nend\nfnc main() -> int {\n  let t = 0;\n  for (let i = 0; i < 1000000; i++) {\n    val n = new N();\n    t = t + n.v;\n  }\n  return t;\n}');
+  await source('define class N as\n  pub int v: 1\nend\nfnc main() -> int {\n  let t = 0;\n  for (let i = 0; i < 1000000; i++) {\n    val n = new N();\n    set t <- t + n.v;\n  }\n  return t;\n}');
   s=await run('error','E_PANIC: object heap exhausted');
   assert.match(s.bytes,/^\d+ bytes$/);
   ok('runtime panic distinguished from compile error');

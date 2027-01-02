@@ -1,0 +1,14 @@
+// Check a byte window before computing the destination end offset.
+// Expect 128. Try replacing `offset = 96` with `offset = 97` to get -1.
+// Adapted from atto-common-source@08944878 stdlib/std/compute.atto for the single-file compiler.
+pub fnc compute_buffer_range_fits(int offset, int count, int total): bool {
+  if offset < 0 || count < 0 || total < 0 do return false; fi
+  if offset > total do return false; fi
+  return count <= total - offset;
+}
+
+pub fnc main(): int {
+  val offset = 96;
+  guard compute_buffer_range_fits(offset, 32, 128) { return -1; }
+  return offset + 32;
+}
