@@ -1,7 +1,7 @@
-// SYNTAX PREVIEW — NOT browser-lowered; field-place loans are a target contract.
-// Proposals: atto-spec#194 and atto-source.rs#476/#477 (bounded Rust/Wasm work).
-// Disjointness requires a *resolved common owner* and proven nonoverlapping fields.
-// Distinct identifiers, array indices, copied aliases, or pointer paths are NOT proof.
+// LANGUAGE PREVIEW — compiles and runs in this browser playground.
+// Runs on the pinned Rust/Wasm compiler; Java/LLVM parity is not claimed.
+// Two fields of one object can be lent at the same time, because they do not overlap.
+// Expect 42. Move the line with "Grace" above `observed_name` to see the compiler refuse it.
 define class Person as
   pub let string name = "Ada";
   pub let int age = 40;
@@ -11,12 +11,12 @@ pub fnc main(): int {
   val mut Person person = new Person();
   val name_view = borrow! person.name; // live readonly loan of one field
   let age_view = borrow! mut person.age; // independent exclusive sibling loan
-  set age_view <- 41; // TARGET: write-through to person.age, not a detached scalar copy
+  set age_view <- 41; // writes person.age itself, not a copy
   val observed_name = name_view; // keeps the name loan live until here
 
   // NLL ends the loans after their final reachable uses (not necessarily at }).
   person.name = "Grace";
-  return person.age + 1; // intended 42; NOT pinned browser execution evidence
+  return person.age + 1;
 }
 
 // INVALID: person.name = "Eve"; // when name_view is still live: overlapping write

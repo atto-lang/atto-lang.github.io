@@ -1,0 +1,52 @@
+// A tree is an enum: a leaf has no data, a node carries a value and two smaller trees.
+// Expect 3. Try replacing `20, 40, 60, 80, 30` with `80, 90, 95, 99, 30` to get 6.
+// Searching • binary search tree
+// Smaller values go to the left of a node, larger ones to the right.
+define enum Tree<T> {
+  Leaf,
+  Node { left: Tree<T>, value: T, right: Tree<T> }
+}
+
+// Returns the tree with the value added. A value that is already there stays single.
+fnc insert(mut Tree<int> tree, int added): Tree<int> {
+  do match take! tree over
+    on Leaf -> { return Tree.Node { left: Tree.Leaf, value: added, right: Tree.Leaf }; }
+    on Node { left, value, right } -> {
+      if (added < value) { return Tree.Node { left: insert(take! left, added), value: value, right: right }; }
+      if (added > value) { return Tree.Node { left: left, value: value, right: insert(take! right, added) }; }
+      return Tree.Node { left: left, value: value, right: right };
+    }
+  end
+}
+
+fnc print_in_order(Tree<int> tree): void {
+  do match tree over
+    on Leaf -> { }
+    on Node { left, value, right } -> {
+      print_in_order(left);
+      stdio.print(value);
+      stdio.print(" ");
+      print_in_order(right);
+    }
+  end
+}
+
+fnc larger(int a, int b): int { return a > b ? a : b; }
+
+fnc depth(Tree<int> tree): int {
+  return match tree over
+    on Leaf -> 0,
+    on Node { left, right } -> 1 + larger(depth(left), depth(right))
+  end;
+}
+
+pub fnc main(): int {
+  let Tree<int> tree = Tree.Leaf;
+  const Array<int> values = [50, 30, 70, 20, 40, 60, 80, 30];
+  for (let i = 0; i < values.size; i++) {
+    set tree <- insert(take! tree, values[i]);
+  }
+  print_in_order(tree);
+  stdio.println("");
+  return depth(tree);
+}
