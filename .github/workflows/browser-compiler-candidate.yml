@@ -29,6 +29,7 @@ jobs:
       ATTO_EXPECT_GROUPED_IMPORTS: '1'
       ATTO_EXPECT_BROWSER_CONSTRUCTS: '1'
       ATTO_EXPECT_ALL_IMPORT_KINDS: '1'
+      ATTO_EXPECT_TYPE_IMPORTS: '1'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:

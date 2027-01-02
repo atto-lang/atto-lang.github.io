@@ -35,7 +35,12 @@
         <button id="load-module" type="button" disabled>Load module example</button>
         <button id="load-all-kinds" type="button" disabled title="Needs a compiler that links every import kind">Load all import kinds example</button>
       </div>
-      <p>Use Direct or Transitive imports to link file functions. Use Package manifest to resolve namespace exports and typed module imports.</p>
+      <div class="build-actions">
+        <label for="example-project">Example project</label>
+        <select id="example-project" disabled></select>
+        <button id="load-example-project" type="button" disabled title="Needs a compiler that imports types from other files">Load example project</button>
+      </div>
+      <p>Use Direct imports to link functions. Use Transitive imports when an imported file imports another file, or for classes, structs, enums and modules. Use Package manifest to resolve namespace exports and typed module imports.</p>
       <p id="project-status" role="status" data-state="unchecked">Compiler support not checked.</p>
       <pre id="project-output" aria-label="Project output" aria-live="polite"></pre>
       <div id="project-diagnostics" aria-label="Diagnostic file navigation"></div>

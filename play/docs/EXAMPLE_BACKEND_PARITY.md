@@ -202,7 +202,7 @@ For a compiler with all four import kinds, grouped imports and the bounded
 collection implementation, run the following in a clean test profile.
 
 ```sh
-ATTO_EXPECT_GROUPED_IMPORTS=1 ATTO_EXPECT_ALL_IMPORT_KINDS=1 \
+ATTO_EXPECT_GROUPED_IMPORTS=1 ATTO_EXPECT_ALL_IMPORT_KINDS=1 ATTO_EXPECT_TYPE_IMPORTS=1 \
   ATTO_EXPECT_COLLECTION_GALLERY=1 npm --prefix play run test:project
 ```
 
