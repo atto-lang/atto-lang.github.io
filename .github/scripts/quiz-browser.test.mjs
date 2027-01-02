@@ -124,6 +124,7 @@ try {
   $('check').click();check($('feedback').textContent.startsWith('Correct!'),'score '+n);
   check(!$('explanation-box').hidden&&$('explanation').textContent.length>0,'explanation');
   $('explanation-box').open=true;
+  check($('reference').querySelector('a')?.href.startsWith('https://github.com/atto-lang/'),'source link');
   check($('explanation').textContent===q.explanation,'explanation matches question');
   checkPaths('text-diagram',q,true);
   if(q===launcher){
@@ -344,12 +345,86 @@ try {
    $('first-tick').click();
    check($('scrub').value==='0' && $('previous-tick').disabled,'restart trace');
  }
+ {
+   check(references.entries.size===allQuestions.length,'one reference per question');
+   const runMemory=(op,allowed=true)=>{
+     $('mem-op').value=op;
+     $('mem-predict').value=allowed?'yes':'no';
+     $('mem-apply').click();
+     check($('mem-result').textContent.startsWith('Correct.'),'memory '+op+' '+$('mem-result').textContent);
+   };
+   runMemory('Read borrow');runMemory('Read borrow');runMemory('Move',false);
+   runMemory('End borrow');runMemory('Mutable borrow',false);runMemory('End borrow');
+   runMemory('Mutable borrow');runMemory('Write through borrow');runMemory('Release',false);runMemory('End borrow');
+   runMemory('copy!!');
+   check($('heaps').textContent.includes('Stop #1 · visits 2') && $('heaps').textContent.includes('Stop #6 · visits 2'),'complete deep copy');
+   runMemory('Mutable borrow');runMemory('Write through borrow');runMemory('End borrow');
+   check($('heaps').textContent.includes('Stop #1 · visits 2') && $('heaps').textContent.includes('Stop #6 · visits 3'),'independent write');
+   runMemory('Move');
+   check($('owner').value==='B' && !$('heaps').textContent.includes('p4A'),'old binding consumed');
+   runMemory('Retire actor');
+   check($('mem-stats').textContent.includes('3 live objects · 3 reclaimed'),'private heap retirement');
+   $('owner').value='A';$('owner').onchange();
+   runMemory('copy!',false);
+   $('freeze').checked=true;runMemory('copy!');runMemory('Mutable borrow',false);
+   check($('mem-stats').textContent.startsWith('4 live'),'only root duplicated');
+   runMemory('Release');runMemory('Release');
+   check($('mem-stats').textContent.startsWith('0 live objects · 7 reclaimed'),'last owner releases subtree');
+   runMemory('Allocate');
+   const act=(id,op)=>{$(id+'-op').value=op;$(id+'-run').click();return $(id+'-result').textContent;};
+   const generations=()=>[...$('tree-state').querySelectorAll('article')].slice(1).map(e=>e.textContent.includes('Generation 2')?'2':'1').join('');
+   for(const [strategy,expected] of [['one','121'],['rest','122'],['all','222']]){
+     $('tree-reset').click();$('span').value=strategy;
+     act('tree','crash');check(generations()===expected,'restart span '+strategy);
+     check(act('tree','late').includes('Dropped'),'drop stale reply');
+     act('tree','crash');check(act('tree','crash').includes('escalates'),'local restart budget');
+   }
+   for(const [policy,op] of [['permanent','shutdown'],['temporary','crash'],['transient','normal']]){
+     $('tree-reset').click();$('restart').value=policy;
+     check(act('tree',op).includes('stays stopped'),'respect child policy');
+   }
+   act('route','start');act('route','send');
+   check(act('route','cached').includes('rejected'),'reject while fenced');
+   act('route','publish');
+   check($('route-state').textContent.includes('Items · 4') && act('route','cached').includes('rejected'),'stale authority denied');
+   act('route','refresh');act('route','cached');
+   check($('route-state').textContent.includes('Items · 5'),'update new owner');
+   for(const op of ['checkpoint','add','fork','move','crash','restore'])act('recover',op);
+   check($('recover-state').textContent.includes('Cart-42 · Host B') && $('recover-state').textContent.includes('Live items · 3') && $('recover-state').textContent.includes('Live items · 4'),'saved state and fork remain distinct');
+   $('target-cart').selectedIndex=1;act('recover','add');
+   check($('recover-state').textContent.includes('Live items · 5'),'fork accepts independent mail');
+
+   const originalConfirm=window.confirm;
+   window.confirm=()=>true;
+   $('clear-progress').click();
+   const now=Date.now;
+   let simulated=now();
+   const initialTime=simulated; Date.now=()=>simulated;
+   const reviewQuestion=allQuestions[0];
+   learning.begin([reviewQuestion]);
+   for(const interval of [1,3,7,30,30,1]){
+     for(const x of $('options').querySelectorAll('input')){
+       if(reviewQuestion.correct.includes(x.nextElementSibling.textContent)!==(interval===1 && simulated!==initialTime)) x.click();
+     }
+     $('check').click();$('next').click();
+     const record=JSON.parse(localStorage.getItem('atto.quiz.v1')).reviews[0];
+     check(record[2]===simulated+interval*86400000,'next review at '+interval+' days');
+     $('retry').click();
+     simulated=record[2];
+     window.dispatchEvent(new Event('focus'));
+     check(!$('due-start').hidden,'due review becomes available');
+     $('due-start').click();
+     check(questions.length===1 && questions[0]===reviewQuestion,'due set');
+   }
+   Date.now=now;
+   window.confirm=originalConfirm;
+ }
  document.body.dataset.quizTest='PASS';
 }catch(e){document.body.dataset.quizTest='FAIL';document.body.append(document.createTextNode(e.stack));}
 `;
 for(const width of [360,500,1100])test('Chromium completes quiz, diagrams, scoring and restart at '+width+'px',async t=>{
  const files=new Map();
- for(const [path,type] of [['quiz/index.html','text/html'],['quiz/quiz.js','text/javascript'],['quiz/progress.js','text/javascript'],['quiz/scheduler.js','text/javascript'],['quiz/scheduler.css','text/css'],['quiz/quiz.css','text/css'],['quiz/actor-execution.svg','image/svg+xml'],['quiz/tenant-security.svg','image/svg+xml'],['quiz/rebind.svg','image/svg+xml'],['assets/site.css','text/css']]){
+ for(const [path,type] of [['quiz/index.html','text/html'],['quiz/quiz.js','text/javascript'],['quiz/progress.js','text/javascript'],['quiz/references.js','text/javascript'],['quiz/study.js','text/javascript'],['quiz/memory.js','text/javascript'],['quiz/lifecycle.js','text/javascript'],['quiz/exercises.js','text/javascript'],['quiz/studio.css','text/css'],['quiz/scheduler.js','text/javascript'],['quiz/scheduler.css','text/css'],['quiz/quiz.css','text/css'],['quiz/actor-execution.svg','image/svg+xml'],['quiz/tenant-security.svg','image/svg+xml'],['quiz/rebind.svg','image/svg+xml'],['assets/site.css','text/css']]){
   let bytes=await readFile(join(root,path));
   if(path==='quiz/index.html')bytes=Buffer.from(bytes.toString().replace('</body>','<script defer src="driver.js"></script></body>'));
   files.set('/'+path,[bytes,type]);

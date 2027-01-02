@@ -3694,19 +3694,26 @@ $("run").onclick = () => {
   if ($("run").textContent === "Stop") return stopRun();
   const output = $("console");
   const guess = $("guess").value.trim();
-  let thread, deadline;
-  function finish(text) {
+  $("run").textContent = "Stop";
+  $("source").readOnly = $("guess").readOnly = true;
+  stopRun = runProgram($("source").value, output, (text, success, truncated) => {
+    const result = !guess || truncated ? "Output" : guess === text ? "Prediction matched" : "Actual output differs";
+    output.textContent = success ? result + "\n" + (text || "(no output)") + (truncated ? "\n[truncated]" : "") : text;
+    $("run").textContent = "Run Atto";
+    $("source").readOnly = $("guess").readOnly = false;
+  });
+};
+
+function runProgram(source, output, complete) {
+  let thread, deadline, finished = false;
+  function finish(text, success = false, truncated = false) {
+    if (finished) return;
+    finished = true;
     clearTimeout(deadline);
     thread?.terminate();
     thread = null;
-    output.textContent = text;
-    $("run").textContent = "Run Atto";
-    $("source").readOnly = $("guess").readOnly = false;
-    stopRun = () => {};
+    complete(text, success, truncated);
   }
-  stopRun = () => finish("Stopped.");
-  $("run").textContent = "Stop";
-  $("source").readOnly = $("guess").readOnly = true;
   function request(stage, data) {
     output.textContent = stage === "compiler" ? "Compiling…" : "Running…";
     try {
@@ -3719,17 +3726,16 @@ $("run").onclick = () => {
         w.terminate();
         if (!r.ok) return finish(r.diagnostics?.[0]?.message || r.message || "Could not run this program.");
         if (stage === "compiler") return request("runner", {wasm:r.wasm});
-        const printed = r.stdout.trim();
-        const result = !guess || r.truncated ? "Output" : guess === printed ? "Prediction matched" : "Actual output differs";
-        finish(result + "\n" + (printed || "(no output)") + (r.truncated ? "\n[truncated]" : ""));
+        finish(r.stdout.trim(), true, r.truncated);
       };
       w.postMessage(data);
     } catch {
       finish("This browser could not start Atto Play.");
     }
   }
-  request("compiler", {source:$("source").value});
-};
+  request("compiler", {source});
+  return () => finish("Stopped.");
+}
 
 function renderMarbles(marbles) {
   pauseTimeline();
@@ -3826,6 +3832,8 @@ function show() {
   $("bar").max = questions.length;
   $("bar").value = [...history.values()].filter(s => s.graded).length;
   formatCode($("question"), prompt);
+  terminology.link($("question"));
+  $("reference").replaceChildren();
   const label = document.createElement("span");
   label.className = "level-" + level.toLowerCase();
   label.textContent = difficultyLabels[level];
@@ -3833,6 +3841,7 @@ function show() {
   $("hint").hidden = correct.length > 1;
   $("hint").textContent = correct.length > 1 ? "" : "Select one answer.";
   formatCode($("clue"), hint);
+  terminology.link($("clue"));
   renderHintSample(prompt);
   renderDiagram("hint-diagram", questions[i].diagram, false);
   $("hint-box").open = state.hint;
@@ -3912,6 +3921,8 @@ function renderFeedback() {
     }
   }
   formatCode($("explanation"), explanation);
+  terminology.link($("explanation"));
+  references.explain(questions[i]);
   renderDiagram("text-diagram", diagram, true);
   practice(questions[i].lab);
   renderMarbles(questions[i].marbles);

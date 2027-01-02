@@ -9,9 +9,15 @@
   <link rel="stylesheet" href="../assets/site.css">
   <link rel="stylesheet" href="quiz.css">
   <link rel="stylesheet" href="scheduler.css">
+  <link rel="stylesheet" href="studio.css">
   <script defer src="quiz.js"></script>
   <script defer src="progress.js"></script>
   <script defer src="scheduler.js"></script>
+  <script defer src="references.js"></script>
+  <script defer src="study.js"></script>
+  <script defer src="memory.js"></script>
+  <script defer src="lifecycle.js"></script>
+  <script defer src="exercises.js"></script>
 </head>
 <body>
   <header class="nav wrap"><a href="../">AttoLang home</a><a href="../play/">Playground</a>
@@ -21,6 +27,8 @@
     <p class="eyebrow">Learn the language</p>
     <h1>How well do you know Atto?</h1>
     <p>237 questions about Atto and its proposed features. Try predicting the missing steps in each hint, then check your answer to see the completed diagram. Choose Runnable examples to edit and run Atto code after grading. Some designs are still experimental.</p>
+      <p id="due-note" hidden></p>
+      <button id="due-start" hidden>Review due questions</button>
       <button type="button" id="resume" hidden>Resume quiz</button>
       <div class="quiz-setup">
         <div><label for="topic">Topic</label> <select id="topic"></select></div>
@@ -30,12 +38,18 @@
       <p id="plan" role="status"></p>
       <button id="start" type="button">Start quiz</button>
       <a id="open-lab" href="#scheduler">Open Actor &amp; Scheduler Lab →</a>
+      <nav class="study-menu" aria-label="Learning studio">
+        <a href="#paths">Learning paths</a><a href="#ownership">Memory &amp; copying</a><a href="#supervise">Supervision</a>
+        <a href="#routing">Distribution</a><a href="#recovery">Recovery</a><a href="#repair">Fix code</a>
+        <a href="#compare">Compare languages</a><button data-glossary>Glossary</button>
+      </nav>
     </section>
     <section id="game" hidden>
       <p id="progress"></p>
       <p id="difficulty"></p>
       <progress id="bar" aria-label="Questions graded" max="237" value="0"></progress>
       <h2 id="question" tabindex="-1"></h2>
+      <div id="quick-links"><button data-glossary>Glossary</button><span>Tap a dotted term for its definition.</span></div>
       <p id="hint"></p>
       <details id="hint-box">
         <summary>Show hint</summary>
@@ -68,6 +82,7 @@
       <details id="explanation-box" hidden>
         <summary>Explain the answer</summary>
         <p id="explanation"></p>
+        <p id="reference"></p>
         <div id="playback" hidden>
           <div class="controls">
             <button id="prev-step" type="button">Previous step</button>
@@ -267,5 +282,106 @@
       <p><a href="https://github.com/atto-lang/atto-spec/blob/main/language/actor-scheduler-domains-v1.md">Scheduler domains</a> · <a href="https://github.com/atto-lang/atto-spec/blob/main/language/actor-scheduling-policy-v1.md">Parallelism limits</a></p>
     </details>
   </main>
+  <main id="studio" hidden>
+    <a href="#welcome">← Back to quiz</a>
+    <p class="eyebrow">Atto · Learning studio</p>
+    <nav aria-label="Learning labs" id="studio-links">
+      <a href="#paths">Courses</a><a href="#ownership">Memory</a><a href="#supervise">Supervision</a>
+      <a href="#routing">Distribution</a><a href="#recovery">Recovery</a><a href="#repair">Fix code</a>
+      <a href="#compare">Compare languages</a><a href="#scheduler">Scheduler</a>
+    </nav>
+    <section id="paths" hidden>
+      <h1 tabindex="-1">Choose a learning path</h1>
+      <p>Work through a level in order or jump into a lesson. Each lesson includes up to five questions. A completed round updates your progress.</p>
+      <div id="courses"></div>
+    </section>
+    <section id="ownership" hidden>
+      <h1 tabindex="-1">Memory &amp; Ownership Lab</h1>
+      <p>Two fields in one parcel point to the same address. That address owns a stop. Watch the object IDs to see whether an operation creates new objects or changes who can use existing ones.</p>
+      <div class="tools" id="memory-work">
+        <button data-memory="0">Borrow and move</button><button data-memory="1">Copy semantics</button><button data-memory="2">Zero-GC cleanup</button>
+      </div>
+      <p id="mem-guide" class="guide"></p>
+      <div class="tools">
+        <label>Private heap<select id="owner"><option>A</option><option>B</option></select></label>
+        <label>Binding<select id="binding"></select></label>
+        <label>Operation<select id="mem-op"><option>Allocate</option><option>Read borrow</option><option>Mutable borrow</option><option>Write through borrow</option><option>End borrow</option><option>Move</option><option>copy!</option><option>copy!!</option><option>Release</option><option>Retire actor</option></select></label>
+        <label>Prediction<select id="mem-predict" required><option value="">Choose outcome</option><option value="yes">Allowed</option><option value="no">Blocked</option></select></label>
+        <button id="mem-apply">Apply operation</button>
+      </div>
+      <label class="proof"><input type="checkbox" id="freeze"> For copy!, assume the compiler proves every alias to the descendants can become read-only.</label>
+      <p id="mem-result" role="status"></p>
+      <p id="mem-stats"></p>
+      <div class="cards" id="heaps"></div>
+      <details><summary>Operation history</summary><ol id="mem-log"></ol></details>
+      <p class="context">Proposed model · Selecting an exercise resets both heaps. The binding p3A names parcel 3 in actor A. The graph uses a fixed shape with no cycles. Release models compiler cleanup after the last use, not a manual free call. Moving assumes an authorized transfer with compatible storage. Retiring an actor releases only its own remaining objects.</p>
+    </section>
+    <section id="supervise" hidden>
+      <h1 tabindex="-1">Supervision Lab</h1>
+      <p>Orders directly supervises Cart, Payment and Shipping, registered in that order. Crash Payment. Which other actors receive fresh heaps? Try a late reply after a restart.</p>
+      <div class="tools">
+        <label>Child actor<select id="child"><option>Cart</option><option selected>Payment</option><option>Shipping</option></select></label>
+        <label>Child policy<select id="restart"><option value="permanent">Permanent</option><option value="transient">Transient</option><option value="temporary">Temporary</option></select></label>
+        <label>Restart strategy<select id="span"><option value="one">One for one</option><option value="all">One for all</option><option value="rest">Rest for one</option></select></label>
+        <label>Event<select id="tree-op"><option value="crash">Panic</option><option value="normal">Normal exit</option><option value="shutdown">Deliberate shutdown</option><option value="late">Deliver last stale reply</option></select></label>
+        <button id="tree-run">Trigger event</button><button id="tree-reset">Reset tree</button>
+      </div>
+      <p id="tree-result" role="status"></p>
+      <div id="tree-state" class="cards tree"></div>
+      <ol id="tree-log"></ol>
+      <p class="context">Proposed model · A generation identifies one lifetime of a child. Permanent children restart on normal and abnormal exits. Transient children restart only on failure. Temporary children never restart automatically. For this exercise all siblings are eligible for a group restart and every event falls within one budget window.</p>
+    </section>
+    <section id="routing" hidden>
+      <h1 tabindex="-1">Distributed Actors Lab</h1>
+      <p>Send updates to Cart-42. Start migration, send another update during the move, then publish the new owner. Try the sender’s cached route before refreshing it.</p>
+      <div class="tools">
+        <label>Action<select id="route-op"><option value="send">Send through directory</option><option value="start">Begin migration</option><option value="publish">Publish new owner</option><option value="cached">Send to cached owner</option><option value="refresh">Refresh route</option></select></label>
+        <button id="route-run">Apply action</button><button id="route-reset">Reset hosts</button>
+      </div>
+      <p id="route-result" role="status"></p>
+      <div class="cards" id="route-state"></div>
+      <ol id="route-log"></ol>
+      <p class="context">Proposed model · An epoch is a numbered grant of write authority. Fencing invalidates the old grant. The example assumes a reliable directory and a router that can buffer sends during a planned handoff. Real deployments must also handle loss, retries and duplicate requests.</p>
+    </section>
+    <section id="recovery" hidden>
+      <h1 tabindex="-1">Actor Recovery Lab</h1>
+      <p>Checkpoint one cart, add an item and fork the cart. Crash the original and restore it. Compare the recovered state with the independent branch.</p>
+      <div class="tools">
+        <label>Actor<select id="target-cart"><option>Cart-42</option><option disabled>Cart-43</option></select></label>
+        <label>Operation<select id="recover-op"><option value="checkpoint">checkpoint!</option><option value="add">Add item</option><option value="fork">fork!</option><option value="move">migrate!</option><option value="crash">Crash</option><option value="restore">Restore checkpoint</option></select></label>
+        <button id="recover-run">Apply operation</button><button id="recover-reset">Reset carts</button>
+      </div>
+      <p id="recover-result" role="status"></p>
+      <div class="cards" id="recover-state"></div>
+      <ol id="recover-log"></ol>
+      <p class="context">Proposed model · This exercise saves a single snapshot per actor. A durable deployment can also replay committed updates after a snapshot. Forking here copies only the item count. External resources and permissions require separate policies.</p>
+    </section>
+    <section id="repair" hidden>
+      <h1 tabindex="-1">Fix a compiler error</h1>
+      <p>Run the broken code to read the compiler’s diagnostic. Edit the function, then check it against several inputs using the browser compiler.</p>
+      <div class="tools"><label>Challenge<select id="bug"></select></label><button id="bug-reset">Restore broken code</button></div>
+      <p id="bug-task" class="guide"></p>
+      <textarea id="bug-code" aria-label="Atto function to repair" spellcheck="false" rows="7" maxlength="4096"></textarea>
+      <div class="tools"><button id="bug-run">Check repair</button><button id="bug-stop" disabled>Stop</button></div>
+      <pre id="bug-out" role="status"></pre>
+      <details id="bug-help"><summary>Show a hint</summary><p></p></details>
+      <p class="context">Executable · Each check compiles your function with a generated main that prints test results. Passing examples do not establish a proof for every input.</p>
+    </section>
+    <section id="compare" hidden>
+      <h1 tabindex="-1">Compare languages</h1>
+      <p>Send two increments to a counter. Change the amounts and compare how each language orders updates and keeps the count private.</p>
+      <div class="tools">
+        <label>Compare Atto with<select id="peer"><option>Rust</option><option>Erlang</option><option>Go</option><option>Java</option><option>Swift</option></select></label>
+        <label>First amount<select id="one"><option>2</option><option>0</option><option>8</option></select></label>
+        <label>Second amount<select id="two"><option>5</option><option>1</option><option>3</option></select></label>
+      </div>
+      <p class="guide" id="compare-note"></p>
+      <div class="cards"><article><h3>Atto</h3><pre id="atto-example"></pre></article><article><h3 id="peer-name"></h3><pre id="peer-code"></pre></article></div>
+      <div class="tools"><button id="compare-run">Run Atto</button><button id="compare-stop" disabled>Stop</button></div>
+      <pre id="compare-out" role="status"></pre>
+      <p class="context">The Atto program runs in your browser. The comparison program is illustrative source. Its displayed output is the expected sequence for the same two inputs.</p>
+    </section>
+  </main>
+  <dialog id="dictionary"><button id="close-dict">Close</button><h2>Atto glossary</h2><label>Find a term<input type="search" id="find-term"></label><dl id="entries"></dl></dialog>
 </body>
 </html>

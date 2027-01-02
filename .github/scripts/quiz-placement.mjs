@@ -224,8 +224,67 @@ try {
     await page.goto(new URL('/quiz/#scheduler',page.url()).href);
     await page.reload();
     assert.ok(await page.isVisible('#scheduler'));
+    const go=async id=>{
+      await page.goto(new URL('/quiz/#'+id,page.url()).href);
+      await page.waitForSelector('#'+id+':visible');
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),id+' width');
+    };
+    await go('paths');
+    assert.equal(await page.locator('#courses details').count(),3);
+    await page.locator('.lesson').first().click();
+    await page.waitForSelector('#game:visible');
+    await page.locator('#question .term').first().click();
+    assert.ok(await page.isVisible('#dictionary'));
+    await page.fill('#find-term','copy!!');
+    assert.match(await page.innerText('#entries'),/complete copy/);
+    await page.click('#close-dict');
+    await page.locator('#options input').first().check();
+    await page.click('#check');
+    await page.click('#explanation-box summary');
+    assert.ok(await page.isVisible('#reference a'));
+    await page.click('#pause');
+    await go('ownership');
+    await page.click('[data-memory="1"]');
+    await page.selectOption('#mem-predict','yes');
+    await page.click('#mem-apply');
+    assert.match(await page.innerText('#mem-result'),/complete deep copy/);
+    assert.equal(await page.locator('#heaps .object').count(),2);
+    assert.deepEqual(await page.locator('#heaps .fields span').allTextContents(),['home → #2','delivery → #2','home → #5','delivery → #5']);
+    for(const [id,button,match] of [['supervise','tree',/replaces Payment/],['routing','route',/increment/],['recovery','recover',/Saved 3/]]){
+      await go(id);
+      await page.click('#'+button+'-run');
+      assert.match(await page.innerText('#'+button+'-result'),match);
+    }
+    await go('repair');
+    const fixes=[['"1"','1'],['if n do','if n > 0 do'],['amount','n']];
+    for(const [index,[from,to]] of fixes.entries()){
+      await page.selectOption('#bug',{index});
+      const broken=await page.inputValue('#bug-code');
+      await page.click('#bug-run');
+      await page.waitForSelector('#bug-run:enabled');
+      assert.match(await page.textContent('#bug-out'),/E_TYPE|E_UNBOUND/);
+      await page.fill('#bug-code',broken.replace(from,to));
+      await page.click('#bug-run');
+      await page.waitForSelector('#bug-run:enabled');
+      assert.match(await page.textContent('#bug-out'),/^All outputs match/);
+    }
+    await go('compare');
+    await page.selectOption('#one','8');
+    await page.selectOption('#two','3');
+    for(const lang of ['Rust','Erlang','Go','Java','Swift']){
+      await page.selectOption('#peer',lang);
+      assert.match(await page.textContent('#peer-name'),/8 then 11/);
+      assert.ok((await page.textContent('#peer-code')).includes('8'));
+    }
+    await page.click('#compare-run');
+    await page.waitForSelector('#compare-run:enabled');
+    assert.match(await page.textContent('#compare-out'),/^All outputs match/);
+    await page.goto(new URL('/quiz/#welcome',page.url()).href);
+    await page.waitForSelector('#resume:visible');
+    await page.click('#resume');
+    assert.ok(await page.isVisible('#game'));
     assert.deepEqual(errors,[]);
     await page.close();
-    console.log('Passed',cases.length,'quiz scenarios and',examples.length,'Atto programs plus the scheduler lab at',width);
+    console.log('Passed',cases.length,'quiz scenarios and',examples.length,'Atto programs plus scheduler and learning labs at',width);
   }
 } finally { await browser.close(); }

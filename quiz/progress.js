@@ -46,6 +46,33 @@ const learning = (() => {
   function notice(message) {
     $("saved-note").textContent = message;
   }
+  // Store the next review per distinct question. Retrying before the due
+  // date can repair a miss but cannot skip multiple intervals in one day.
+  const reviews = new Map();
+  const intervals = [1,3,7,30];
+  const day = 86400000;
+  function schedule(q,now) {
+    const old=reviews.get(q);
+    if(score(q)<1)reviews.set(q,{stage:0,due:now+day});
+    else if(!old || old.due<=now){
+      const stage=old ? Math.min(old.stage+1,intervals.length-1) : 0;
+      reviews.set(q,{stage,due:now+intervals[stage]*day});
+    }
+  }
+  function dueReview(now=Date.now()) {
+    const queue=[...reviews.keys()].sort((a,b)=>reviews.get(a).due-reviews.get(b).due);
+    const due=queue.filter(q=>reviews.get(q).due<=now);
+    $("due-note").hidden=!queue.length;
+    $("due-start").hidden=!due.length;
+    if(!queue.length)return;
+    const next=new Date(reviews.get(queue[0]).due).toLocaleString();
+    $("due-note").textContent=(due.length ? due.length+" due for review. " : "Next review · "+next+". ")+
+      "Review after 1, 3, 7 and 30 days. A missed answer returns tomorrow. Correct answers at the last stage repeat every 30 days.";
+    $("due-start").textContent="Review due questions ("+Math.min(10,due.length)+")";
+    $("due-start").onclick=()=>begin(due.slice(0,10));
+  }
+  window.addEventListener("focus",()=>dueReview());
+  setInterval(()=>{if(!active)dueReview();},60000);
   function load() {
     try {
       const data = JSON.parse(localStorage.getItem(storageKey));
@@ -54,6 +81,11 @@ const learning = (() => {
         const q = byKey.get(key);
         if (q && ids.length) latest.set(q, decode(q, ids));
       }
+      for(const [key,stage,due] of data.reviews||[]){
+        const q=byKey.get(key);
+        if(latest.has(q) && Number.isInteger(stage) && intervals[stage] && Number.isFinite(due))reviews.set(q,{stage,due});
+      }
+      for (const q of latest.keys()) if(!reviews.has(q))reviews.set(q,{stage:0,due:Date.now()});
       last = data.last.map(key => byKey.get(key)).filter(q => latest.has(q));
       if (data.paused) paused = restoreRound(data.paused);
     } catch {
@@ -73,6 +105,7 @@ const learning = (() => {
       };
       localStorage.setItem(storageKey, JSON.stringify({
         latest: [...latest].map(([q, selected]) => [keys.get(q), encode(q, selected)]),
+        reviews: [...reviews].map(([q,r])=>[keys.get(q),r.stage,r.due]),
         last: last.map(q => keys.get(q)), paused: saved
       }));
     } catch {
@@ -138,6 +171,7 @@ const learning = (() => {
     }
   }
   function dashboard() {
+    dueReview();
     $("resume").hidden = !paused;
     if (paused) $("resume").textContent = "Resume question " + (paused.at + 1) + " of " + paused.round.length;
     $("learning-panel").hidden = !latest.size;
@@ -185,11 +219,13 @@ const learning = (() => {
     $("game").hidden = false;
     show();
     changed();
+    return true;
   }
   function complete() {
     active = false;
     last = [...questions];
-    last.forEach((q,n) => latest.set(q, history.get(n).selected));
+    const now=Date.now();
+    last.forEach((q,n) => {latest.set(q,history.get(n).selected); schedule(q,now);});
     write();
     dashboard();
   }
@@ -207,6 +243,7 @@ const learning = (() => {
     if (!confirm("Clear all quiz results and any unfinished round in this browser?")) return;
     clearTimeout(timer);
     latest.clear();
+    reviews.clear();
     last = [];
     paused = null;
     history.clear();
@@ -216,5 +253,5 @@ const learning = (() => {
   };
   load();
   dashboard();
-  return {begin, changed, complete, home};
+  return {begin, changed, complete, home, tried:q=>latest.has(q)};
 })();
