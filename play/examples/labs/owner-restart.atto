@@ -1,15 +1,9 @@
 // Compare incarnation numbers even when the owner identifier stays the same.
 // Expect 0. Try replacing `generation = 4` with `generation = 5` to get 1.
-// Adapted from atto-common-source@08944878 stdlib/alloc/region.atto for the single-file compiler.
-pub fnc same_owner(int origin_owner, int origin_incarnation,
-                   int expected_owner, int expected_incarnation): bool {
-  if origin_owner <= 0 || origin_incarnation <= 0 do return false; fi
-  return origin_owner == expected_owner &&
-         origin_incarnation == expected_incarnation;
-}
+import module region from alloc.region;
 
 pub fnc main(): int {
   val generation = 4;
-  guard same_owner(17, generation, 17, 5) { return 0; }
+  guard region.same_owner(17, generation, 17, 5) { return 0; }
   return 1;
 }

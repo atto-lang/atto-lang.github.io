@@ -1,16 +1,9 @@
 // Defer region cleanup until every child and outstanding loan has drained.
 // Expect 0. Try replacing `children = 1` with `children = 0` to get 1.
-// Adapted from atto-common-source@08944878 stdlib/alloc/region.atto for the single-file compiler.
-pub fnc quiescent(int turns, int loans, int continuations,
-                  int io_leases, int producers, int children): bool {
-  if turns < 0 || loans < 0 || continuations < 0 do return false; fi
-  if io_leases < 0 || producers < 0 || children < 0 do return false; fi
-  return turns == 0 && loans == 0 && continuations == 0 &&
-         io_leases == 0 && producers == 0 && children == 0;
-}
+import module region from alloc.region;
 
 pub fnc main(): int {
   val children = 1;
-  if quiescent(0, 0, 0, 0, 0, children) do return 1; fi
+  if region.quiescent(0, 0, 0, 0, 0, children) do return 1; fi
   return 0;
 }

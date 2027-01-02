@@ -8,6 +8,6 @@ pub fnc main(): int {
   val stop = 9;
   val start = 1;
   val index = option.unwrap_or(slice.find_int(route, start, 3, stop), -1);
-  guard index >= 0 { return -1; }
+  if index < 0 do return -1; fi
   return start + index;
 }

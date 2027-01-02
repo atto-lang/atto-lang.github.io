@@ -1,18 +1,8 @@
 // Find how many bits are needed for the largest identifier.
 // Expect 8. Try replacing `largest = 255` with `largest = 256` to get 9.
-// Adapted from atto-common-source@08944878 stdlib/core/bits.atto for the single-file compiler.
-pub fnc bit_length(int x): int {
-  if x < 0 do return 64; fi
-  let mut int rest = x;
-  let mut int count = 0;
-  while rest > 0 do
-    set rest <- Integer.div_trunc(rest, 2);
-    set count <- count + 1;
-  done
-  return count;
-}
+import module bits from core.bits;
 
 pub fnc main(): int {
   val largest = 255;
-  return bit_length(largest);
+  return bits.bit_length(largest);
 }
