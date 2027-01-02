@@ -29,6 +29,13 @@ fn main() {
             flag("duplicate ID or practice case")
         }
         let paths = q["diagram"].as_str().unwrap().lines().count();
+        for field in ["scenarios", "outcomes"] {
+            if let Some(labels) = q[field].as_array() {
+                if labels.len() != paths {
+                    flag("diagram labels must match its paths")
+                }
+            }
+        }
         let probes = match &q["predict"] {
             Value::Array(rows) if rows.len() == paths => rows.as_slice(),
             Value::String(_) => std::slice::from_ref(&q["predict"]),

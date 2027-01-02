@@ -1379,10 +1379,10 @@ const questions = [
       ["Convert a bid of 4,500 cents to dollars","The input alone determines the conversion."],
       ["Check whether the bid amount in the current message is positive","The check needs no memory of earlier bids."]
     ],
-    hint: "Imagine two auctions both receive a $45 bid. Could one accept it and the other reject it? Would converting $45 to cents ever depend on earlier bids?",
+    hint: "Imagine two auctions both receive a $45 bid. Could one accept it and the other reject it? Would converting 4,500 cents to dollars depend on earlier bids?",
     predict: "Would a previous bid change the result?",
     tryIt: "Two auctions receive the same closing message. What information would each actor need to identify the winner?",
-    explanation: "Each auction has a stable actor identity, so bids for the same auction reach the same mailbox. The actor remembers the highest bid and who made it. After Mia bids $50, Pat’s $45 bid loses. In a different auction with a high bid of $40, Pat would take the lead. A stateless function can convert either bid to cents using just its input.\n\n* Stateful work depends on information kept between requests. Stateless work needs only the inputs supplied for the current request.",
+    explanation: "Each auction has a stable actor identity, so bids for the same auction reach the same mailbox. The actor remembers the highest bid and who made it. After Mia bids $50, Pat’s $45 bid loses. In a different auction with a high bid of $40, Pat would take the lead. Converting 4,500 cents to $45 always gives the same result, regardless of earlier bids. That calculation is stateless.\n\n* Stateful work depends on information kept between requests. Stateless work needs only the inputs supplied for the current request.",
     marbles: {
       title: "Who leads after each bid?",
       lanes: [
@@ -1818,7 +1818,7 @@ const questions = [
     ],
     hint: "Does the word limit overlap or specify where code may run?",
     predict: "What does this setting constrain?",
-    tryIt: "Could a single actor use a shared pool while handling only one request at a time?",
+    tryIt: "One actor handles one request at a time. Can other actors still use the same thread pool?",
     explanation: "Shared actors use the trusted shared thread-pool. Each isolated actor gets its own thread-pool. Untrusted actors use their tenant’s restricted thread-pool. Serial adds a separate limit of one live receive, including a paused one.",
     diagram: `- **Execution class** → _placement_ → thread-pool or sandbox
 - **Serial** → _admission_ → one live receive`
@@ -1922,9 +1922,8 @@ const questions = [
       ["Join a named shared namespace","Other files can join that same named namespace."]
     ],
     hint: "What does a file join when it has no directive?",
-    explanation: "A file with no directive joins its folder’s namespace, as if it said use folder namespace;. The default directive selects the package-root namespace, red_fox, spelling hyphens as underscores. Only use file namespace; keeps names in one file.",
+    explanation: "A file with no header shares its folder’s namespace. The default directive selects the package root, red_fox. To keep the helper private to the file, write use file namespace; at the top.",
     diagram: `- **File directive** → _scope_ → file only
-- **No directive** → _folder_ → shared by the files in that folder
 - **No directive** → _folder namespace_ → names shared within that folder
 - **Default directive** → _package root_ → red_fox`
   },
