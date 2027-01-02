@@ -51,7 +51,7 @@ try {
  check(getComputedStyle(document.body).backgroundColor==='rgb(43, 49, 57)','dark gray page background');
  check(parseFloat(getComputedStyle(document.querySelector('.quiz')).fontSize)>=18,'larger default quiz text');
  check(questions.filter(q=>q.correct.length>1).length>=100,'multiple-answer coverage');
- check(questions.filter(q=>q.marbles).length>=21,'marble diagram coverage');
+ check(questions.filter(q=>q.marbles).length>=33,'marble diagram coverage');
  check(new Set(questions.map(q=>q.diagram)).size===count,'distinct walkthroughs');
  for(const [prefix,total] of [['How does an Atto actor differ',4],['Go advises',3],
   ['A server checks 100 delivery prices',2],['Checkout starts a task to save a receipt',2],
@@ -69,7 +69,7 @@ try {
  check(rootQuestion?.correct.some(answer=>answer.includes('runtime creates the root') && answer.includes('request to register Orders')),'lazy root creation trigger');
  for(const q of questions){
   check(!/(^|[^a-z])(?:worker|carrier)s?(?! (?:threads?|processes|process|actors?)(?![a-z]))(?![a-z])/i.test(JSON.stringify(q)),'identify the thread, process or actor in '+q.prompt);
-  const choices=[...q.correct,...q.alternatives];
+  const choices=[...q.correct,...q.alternatives.map(([answer])=>answer)];
   if([...choices,q.explanation].some(text=>text.includes('logical invocation stack'))){
    check([...choices,q.explanation].some(text=>/logical invocation stacks?[*]/.test(text)) &&
      q.explanation.includes('\\n\\n* A logical invocation stack'),'invocation stack footnote for '+q.prompt);
@@ -94,7 +94,7 @@ try {
  for(let n=0;n<count;n++){
   check($('progress').textContent==='Question '+(n+1)+' of '+count,'progress');
   $('hint-box').open=true;check($('clue').textContent.length>0,'hint');
-  const q=questions[n], choices=[...q.correct,...q.alternatives];
+  const q=questions[n], choices=[...q.correct,...q.alternatives.map(([answer])=>answer)];
   check($('explanation-box').hidden&&!$('text-diagram').children.length,'solution hidden before grading');
   check(!$('marble-diagram'),'timeline hidden until grading');
   checkPaths('hint-diagram',q,false);
@@ -175,6 +175,19 @@ try {
   const right=inputs.filter(x=>q.correct.includes(x.nextElementSibling.textContent));
   // Edit redraws the choices in their original shuffled order.
   const clickChoice=x=>$('options').querySelectorAll('input')[Number(x.value)].click();
+  const reasons=new Map(q.alternatives);
+  for(const x of inputs.filter(x=>!right.includes(x))){
+   clickChoice(x);
+   check(!$('options').querySelector('.choice-reason'),'no feedback before grading');
+   $('check').click();
+   const notes=$('options').querySelectorAll('.choice-reason');
+   const expected=reasons.get(x.nextElementSibling.textContent);
+   check(expected?.trim() && notes.length===1 && notes[0].textContent===expected &&
+     notes[0].closest('label').querySelector('input').value===x.value,'feedback matches shuffled choice: '+q.prompt);
+   $('edit').click();
+   check(!$('options').querySelector('.choice-reason'),'edit clears feedback');
+   if(right.length>1)clickChoice(x);
+  }
   const wrong=inputs.find(x=>!right.includes(x));
   clickChoice(wrong);
   $('check').click();

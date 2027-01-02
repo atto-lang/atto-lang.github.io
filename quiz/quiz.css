@@ -139,3 +139,6 @@
 .quiz .quiz-setup label { display: block; margin: 0 0 .3rem; padding: 0; border: 0; background: none; font-weight: 600; }
 .quiz-setup > div { min-width: 0; max-width: 100%; }
 .quiz-setup select { box-sizing: border-box; max-width: 100%; padding: .65rem .8rem; border: 1px solid #70849c; border-radius: 6px; background: #252b33; color: inherit; font: inherit; }
+
+.quiz label.choice-wrong { flex-wrap: wrap }
+.quiz label .choice-reason { flex-basis: 100%; margin-left: 1.6rem; color: #ffd6cf; line-height: 1.5; overflow-wrap: anywhere }
