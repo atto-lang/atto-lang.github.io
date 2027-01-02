@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import { Worker } from 'node:worker_threads';
 import { createOresVM } from '../src/ores-vm.js';
 import { TASK_STATUS as S } from '../src/ores-scheduler.js';
 import {
-  carrierConsumer, carrierProducer, carrierSupported, createCarrierChannel, CONTROL_STOP,
+  carrierConsumer, carrierProducer, carrierSupported, createCarrierChannel, CONTROL_STOP, PARKED,
 } from '../src/ores-carrier-channel.js';
 
 function mockGuest(mainBody) {
@@ -83,13 +84,26 @@ test('timers fire from the carrier loop, in deadline order, with no host timer',
   assert.equal(hostTimers, 0);
 });
 
-test('a completion published by another thread wakes the parked carrier at once', async () => {
+// A worker's online event can precede execution of its script. On a busy
+// host it can also publish before the VM has registered reactor operation 1.
+// Start the timing assertion only after setup, then wait for a real park.
+async function parkedProducer(t, channel, script) {
+  const worker = producerThread(channel, `
+    require('node:worker_threads').parentPort.postMessage('ready');
+    while (Atomics.load(h, ${PARKED}) === 0) Atomics.wait(h, ${PARKED}, 0, 1);
+    ${script}
+  `);
+  t.after(() => worker.terminate());
+  assert.deepEqual(await once(worker, 'message'), ['ready']);
+}
+
+test('a completion published by another thread wakes the parked carrier at once', async t => {
   const channel = createCarrierChannel();
   // Reactor op 1 is the task's 10 s timer; a host-side reactor thread
   // completes it after ~50 ms (as a fetch/socket completion would).
   const g = mockGuest(function* () { const v = yield [S.SLEEP, 10_000n]; return v; });
   const vm = createOresVM({ guest: g, scheduler: 'carrier', channel });
-  const reactorThread = producerThread(channel, `
+  await parkedProducer(t, channel, `
     setTimeout(() => {
       // Mirror carrierProducer.complete for op 1 with value 77.
       const slots = h[5], base = 32;
@@ -102,28 +116,24 @@ test('a completion published by another thread wakes the parked carrier at once'
       Atomics.add(h, 0, 1); Atomics.add(h, 6, 1); Atomics.notify(h, 0);
     }, 50);
   `);
-  await new Promise(resolve => reactorThread.once('online', resolve));
   const t0 = performance.now();
   const out = vm.runSync();
   const elapsed = performance.now() - t0;
-  await reactorThread.terminate();
   assert.equal(out.value, 77n, 'the wake value comes from the completion');
   assert.ok(elapsed < 900, `woke after ${elapsed} ms (park cap is 1000 ms)`);
   assert.equal(out.carrier.completions, 1);
 });
 
-test('supervisor CONTROL STOP reaches a parked carrier before any further DATA turn', async () => {
+test('supervisor CONTROL STOP reaches a parked carrier before any further DATA turn', async t => {
   const channel = createCarrierChannel();
   let resumed = false;
   const g = mockGuest(function* () { yield [S.SLEEP, 30_000n]; resumed = true; return 1; });
   const vm = createOresVM({ guest: g, scheduler: 'carrier', channel });
-  const supervisor = producerThread(channel, `
+  await parkedProducer(t, channel, `
     setTimeout(() => { Atomics.or(h, 1, ${CONTROL_STOP}); Atomics.add(h, 0, 1); Atomics.notify(h, 0); }, 40);
   `);
-  await new Promise(resolve => supervisor.once('online', resolve));
   const t0 = performance.now();
   assert.throws(() => vm.runSync(), /E_STOPPED/);
-  await supervisor.terminate();
   assert.ok(performance.now() - t0 < 900);
   assert.equal(resumed, false);
   assert.equal(g.frames.size, 0, 'frames are released on CONTROL stop');

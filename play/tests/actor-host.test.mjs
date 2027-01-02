@@ -26,9 +26,11 @@ async function runActors(source) {
 }
 
 const COUNTER = `define serial actor Counter as
-  let int total = 0;
+  state {
+    let int total = 0;
+  }
   receive(ActorMail<int> mail): void {
-    self.handle_state(critical-write |s| -> { s.total = s.total + mail.value; });
+    self.handle_state(critical-write |s| -> { set s.total <- s.total + mail.value; });
     stdio.println(self.handle_state(critical-read |s| -> s.total));
     return;
   }
@@ -215,4 +217,18 @@ test('a failed actor is quarantined while queued healthy siblings finish', async
   assert.equal(r.fault, 'E_PANIC: integer overflow in actor Faulty#0');
   assert.equal(r.stdout, '7\n41\n42\n',
     'failed actor must not execute its second mail, but healthy sibling must finish both');
+});
+
+test('both published counters start with private state and respond to edited messages', async () => {
+  for (const [path, before, after, stdout, actors] of [
+    ['actors', 'counter.send(i)', 'counter.send(i * 2)', 'main sent 5 messages\n2\n6\n12\n20\n30\n', 1],
+    ['preview/actor-isolation', 'left.send(2)', 'left.send(6)', '1\n10\n7\n30\n', 2],
+  ]) {
+    const source = await readFile(new URL('../examples/' + path + '.atto', import.meta.url), 'utf8');
+    // The browser pin still accepts a bare field, but current attoc rejects it.
+    assert.match(source, /\bstate\s*\{\s*let int total = 0;/, path);
+    const edited = source.replace(before, after);
+    assert.notEqual(edited, source, path);
+    assert.deepEqual(await runActors(edited), { value: 0n, fault: null, stdout, actors }, path);
+  }
 });

@@ -25,7 +25,7 @@ pub fnc main(): int {
   // An exclusive mutable loan; the owner must not be accessed concurrently.
   block {
     val writer = borrow! mut parcel;
-    writer.value = 43;
+    set writer.value <- 43;
   }
 
   // The compiler accepts copyable types only for copy!/share!.

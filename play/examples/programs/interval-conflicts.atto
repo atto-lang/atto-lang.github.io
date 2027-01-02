@@ -1,0 +1,21 @@
+// Check a proposed meeting against a calendar. A meeting may start exactly when another ends.
+// Expect 1. Try replacing `duration = 45` with `duration = 30` to get 0.
+// Scheduling • half-open time intervals
+fnc overlaps(int start, int finish, int other_start, int other_end): bool {
+  return start < other_end && other_start < finish;
+}
+
+pub fnc main(): int {
+  // Minutes since 09:00. Calendar entries are [0, 30), [60, 90) and [120, 150).
+  val starts = [0, 60, 120];
+  val start = 30;
+  val duration = 45;
+  let conflicts = 0;
+  for other in starts do
+    if overlaps(start, start + duration, other, other + 30) do
+      stdio.println(other);
+      set conflicts <- conflicts + 1;
+    fi
+  done
+  return conflicts;
+}

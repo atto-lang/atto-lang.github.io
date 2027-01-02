@@ -1,0 +1,12 @@
+// Use an optional result to distinguish an empty receive queue from a zero-valued message.
+// Expect 0. Try replacing `pending = 1` with `pending = 0` to get -1.
+import module slice from core.slice;
+import module option from core.option;
+
+pub fnc main(): int {
+  // A local snapshot models a nonblocking probe.
+  val slots = [0, 7];
+  val pending = 1;
+  val next = slice.first_int(slots, 0, pending);
+  return option.unwrap_or(next, -1);
+}

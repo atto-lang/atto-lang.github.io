@@ -1,10 +1,10 @@
 {
   "schema": "atto.comparator.parity-candidates.v1",
-  "snapshot_date": "2027-01-01",
+  "snapshot_date": "2027-01-02",
   "source": {
     "repository": "atto-lang/atto-lang.github.io",
-    "commit": "cb20cb6e220b1ad35f7e5970ba125191c399772b",
-    "tree": "c02450a84cfb56e8df3f266dcb79033ca1018010",
+    "commit": "06d0455e35cf85ed14bc4c1eab45daeeb1f02be0",
+    "tree": "e71cd1894500865e37629ff360ad77312fc30e06",
     "profile_blob": "16b9e5b551116048aac311f3466febc3e47836d3"
   },
   "browser_compiler": {
@@ -146,7 +146,7 @@
     {
       "name": "actor-isolation",
       "path": "play/examples/preview/actor-isolation.atto",
-      "blob": "22837d3c5868a1a786fbcbcf0a64854cbea799e2",
+      "blob": "619abafe30089e2f5a5ee6172e25e9616136054c",
       "return": "0",
       "stdout": "1\n10\n3\n30\n"
     },
@@ -167,7 +167,7 @@
     {
       "name": "error-propagation",
       "path": "play/examples/preview/error-propagation.atto",
-      "blob": "7089ca0d123f6c7e7108acbd33ffdc2881a333bb",
+      "blob": "86b6666775692b1a98c18f651205725b6df53b58",
       "return": "42",
       "stdout": "invalid digit\n"
     },
@@ -181,7 +181,7 @@
     {
       "name": "generators",
       "path": "play/examples/preview/generators.atto",
-      "blob": "ce5b2624776a98b2291e7767d26393b5f6bb3a4e",
+      "blob": "6e6e7e0eb63230662972fa03ed9a5a10162702ee",
       "return": "10",
       "stdout": "10\n"
     },
@@ -202,7 +202,7 @@
     {
       "name": "fib-match",
       "path": "play/examples/preview/fib-match.atto",
-      "blob": "281aeaee21773879549e6bfd73dd12defb36067b",
+      "blob": "0035491eaa829b979ced979f3e72c73d6832f0b0",
       "return": "144",
       "stdout": "0 1 1 2 3 5 8 13 21 34 \n"
     },
@@ -293,14 +293,14 @@
     {
       "name": "state-containers",
       "path": "play/examples/preview/state-containers.atto",
-      "blob": "76f853511691aed4233209cb551571ab040983e2",
+      "blob": "eae3d39f5c31a219524c26906c9fd50a74dc1f3c",
       "return": "0",
       "stdout": "2\n0\n"
     },
     {
       "name": "borrow-checking",
       "path": "play/examples/preview/borrow-checking.atto",
-      "blob": "3e9260994ef4d37e40f0c69c3402cf8ec55f88c9",
+      "blob": "899c949c0ec124638fc4a11b1415fb0fbf5cdabf",
       "return": "63",
       "stdout": "84\n43\n"
     },
@@ -314,7 +314,7 @@
     {
       "name": "borrow-disjoint-fields",
       "path": "play/examples/preview/borrow-disjoint-fields.atto",
-      "blob": "4faf53de1238b3cfcbde08aed7f197bc563ba849",
+      "blob": "bae2adc07fe10791dc8ce159097e15aa3516c2ca",
       "return": "42",
       "stdout": ""
     },
@@ -328,21 +328,21 @@
     {
       "name": "freeze-share",
       "path": "play/examples/preview/freeze-share.atto",
-      "blob": "cf5d495a781b1a1494fe143465888b790e9075a6",
+      "blob": "29b8948775522cb548218eb2c8bec6be48d85f18",
       "return": "8080",
       "stdout": "9000\n"
     },
     {
       "name": "copy-deep-copy",
       "path": "play/examples/preview/copy-deep-copy.atto",
-      "blob": "ad099d8d3e08c0514968e994b38e9e2d005d1970",
+      "blob": "81d6141fc61f035c8b1583a4f84f105426ca1173",
       "return": "42",
       "stdout": "original\ndifferent\n"
     },
     {
       "name": "guard",
       "path": "play/examples/preview/guard.atto",
-      "blob": "eb6b95fb74d38ad2969ab7fc1cae6c246ea440a6",
+      "blob": "83208bd6bf0483259ccc9081af69a5c390ad25f1",
       "return": "0",
       "stdout": "42\n"
     },
@@ -356,7 +356,7 @@
     {
       "name": "lambdas",
       "path": "play/examples/preview/lambdas.atto",
-      "blob": "0637df63d23f72e81081b993322610c0612898ae",
+      "blob": "a5e36c3f3ffc5c54d0f3fa7fb5b4dc71162ec31b",
       "return": "126",
       "stdout": "42\n42\n42\n"
     },
@@ -398,14 +398,14 @@
     {
       "name": "trap",
       "path": "play/examples/preview/trap.atto",
-      "blob": "7f75b2769b2e94b22b1ba1892a67b737297b6a80",
+      "blob": "bbcd8411510e5b25fd3a6ecef794b4a0128bb033",
       "return": "3",
       "stdout": "5\nid must not be negative\nid 13 is reserved\n8\nno ids left\n"
     },
     {
       "name": "trap-result",
       "path": "play/examples/preview/trap-result.atto",
-      "blob": "6a5ad5e3bdb3d8029157eb9cd39377234c471b0c",
+      "blob": "94d88a3e93ef4f9a3030d8339618d96d7b4ac06e",
       "return": "4",
       "stdout": "upload\n6\ndownload\nlimit is too large\nsync\nvalue is None\n"
     },
@@ -419,21 +419,21 @@
     {
       "name": "result-option",
       "path": "play/examples/preview/result-option.atto",
-      "blob": "49ffbfb35139ceacb12b1e15e536664f1c929f46",
+      "blob": "c2528172b8f5b9c35652631e7a9e2c974dc9249c",
       "return": "0",
       "stdout": "8080\n"
     },
     {
       "name": "result-option-end",
       "path": "play/examples/preview/result-option-end.atto",
-      "blob": "73e016c97c38a8358072e23bce772cc40b43925a",
+      "blob": "6c2f8218d7cacc9b4b44b2b3c2817da9431a8eee",
       "return": "0",
       "stdout": "8080\n"
     },
     {
       "name": "result-explicit-capture",
       "path": "play/examples/preview/result-explicit-capture.atto",
-      "blob": "b57c62ca4e6a24a38c33427291605257e9e29986",
+      "blob": "d2e3519ed695a42f372d3cc1094e5fd0d826c407",
       "return": "42",
       "stdout": "bad\n"
     },
@@ -447,7 +447,7 @@
     {
       "name": "caret-return",
       "path": "play/examples/preview/caret-return.atto",
-      "blob": "8e91c6796a3ff6f394d9e4b94cff2024d657c0dd",
+      "blob": "b610213250dce849a2e0a05578cbe1b99871ac86",
       "return": "42",
       "stdout": ""
     },
@@ -461,7 +461,7 @@
     {
       "name": "optional-omittable",
       "path": "play/examples/preview/optional-omittable.atto",
-      "blob": "079afd83cddecb5e96a3c867dec4e9fcdc5a5b25",
+      "blob": "996b99ed357c15704bd06efafca00059333630e8",
       "return": "0",
       "stdout": "Hello, guest\nHello, stranger\nHello, Atto\n"
     },
@@ -489,7 +489,7 @@
     {
       "name": "local-mutability",
       "path": "play/examples/preview/local-mutability.atto",
-      "blob": "c2ffe5a54a098ca3a62425e93269cfd1de626170",
+      "blob": "9fc3a3db5713e8bccd036a8998aef9c152977d07",
       "return": "2",
       "stdout": ""
     },
@@ -524,7 +524,7 @@
     {
       "name": "core-alloc-stdlib",
       "path": "play/examples/preview/core-alloc-stdlib.atto",
-      "blob": "1700ea546e17b6782dfcb0783e9bef108a5b7329",
+      "blob": "0b3da0af02bb41d3ec91881a8e603eea6720bc80",
       "return": "9",
       "stdout": ""
     },
@@ -573,7 +573,7 @@
     {
       "name": "result-question-mark",
       "path": "play/examples/preview/result-question-mark.atto",
-      "blob": "c00505558cbb7f09526299233b5f97340ab6d774",
+      "blob": "3388f7f769705a1ceabe4aeff57af63b4a7e7c2c",
       "return": "42",
       "stdout": "rejected\n42\nabsent\n13\n"
     },
@@ -587,14 +587,14 @@
     {
       "name": "ownership-bang-operators",
       "path": "play/examples/preview/ownership-bang-operators.atto",
-      "blob": "6ec0cde1360695159192f73f8b0f1758b0fabd1a",
+      "blob": "2181a39508cd953db992e507c51fb44a0f8dd94d",
       "return": "19",
       "stdout": "AdaAda\nLin\nGrace\n"
     },
     {
       "name": "copy-doublebang-flat-guest",
       "path": "play/examples/preview/copy-doublebang-flat-guest.atto",
-      "blob": "6c92adbef39f225c10496a2a472356d1f7d227a6",
+      "blob": "8dc7dad1bdaa4561e943c9b87e4d583827d18b65",
       "return": "42",
       "stdout": ""
     },
@@ -608,21 +608,21 @@
     {
       "name": "lambda-delimiters-guest",
       "path": "play/examples/preview/lambda-delimiters-guest.atto",
-      "blob": "222d3eefea44d6d66daf3fe815928a494334a80e",
+      "blob": "2fa24861dc54a1dee7fe1565acb3ca97cb696172",
       "return": "42",
       "stdout": ""
     },
     {
       "name": "collection-layout-soa-guest",
       "path": "play/examples/preview/collection-layout-soa-guest.atto",
-      "blob": "bae0d4bc5ad63c86d72dced02b9acf5ebe2fa38d",
+      "blob": "85e257cf2f0c56873c0c4545f7fba73d6dd63595",
       "return": "15",
       "stdout": ""
     },
     {
       "name": "collection-layout-aos-guest",
       "path": "play/examples/preview/collection-layout-aos-guest.atto",
-      "blob": "42655f1bd3abe9bdfeaa041b2d02c6dbd9de7e70",
+      "blob": "c74357dc07fbb27d4a15089a79cb23671bfdded1",
       "return": "15",
       "stdout": ""
     },
@@ -643,21 +643,21 @@
     {
       "name": "result-guard-guest",
       "path": "play/examples/preview/result-guard-guest.atto",
-      "blob": "b3cac4f41f603f0965ff726def732ea1d110b79a",
+      "blob": "ebb81161e2c533b243e77e32a2db783027bdf9f6",
       "return": "42",
       "stdout": "bad\n"
     },
     {
       "name": "nested-option-result-guest",
       "path": "play/examples/preview/nested-option-result-guest.atto",
-      "blob": "ca9ffb85fa430325e71c3fa21a4298b605824717",
+      "blob": "a12a09f12beeaf2551e321a4ea4ebbbb98b884ae",
       "return": "42",
       "stdout": ""
     },
     {
       "name": "borrow-nll-copy-guest",
       "path": "play/examples/preview/borrow-nll-copy-guest.atto",
-      "blob": "016e8cfe7d8ff68fff6ce203902b5ecf6ea72218",
+      "blob": "4ac26c2a9e1012b8fd038329a317f337a9fca1ad",
       "return": "42",
       "stdout": ""
     }

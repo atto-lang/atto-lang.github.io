@@ -1,37 +1,9 @@
 // Admit a strided view only when its last sample fits in the source.
 // Expect 10. Try replacing `count = 4` with `count = 5` to get -1.
-// Adapted from atto-common-source@08944878 stdlib/core/index_bounds.atto for the single-file compiler.
-pub fnc valid_slice(int offset, int count, int length): bool {
-  if offset < 0 || count < 0 || length < 0 do
-    return false;
-  fi
-  if offset > length do
-    return false;
-  fi
-  // No offset + count: subtraction is safe after 0 <= offset <= length.
-  return count <= length - offset;
-}
-
-pub fnc valid_strided_slice(int offset, int stride, int count, int length): bool {
-  if stride <= 0 || count < 0 do
-    return false;
-  fi
-  if !valid_slice(offset, 0, length) do
-    return false;
-  fi
-  if count == 0 do
-    return true;
-  fi
-  if offset >= length do
-    return false;
-  fi
-  // Last selected index is offset + stride * (count - 1).
-  // Compare by division instead: all operands now nonnegative, no overflow.
-  return count - 1 <= Integer.div_trunc(length - 1 - offset, stride);
-}
+import module index_bounds from core.index_bounds;
 
 pub fnc main(): int {
   val count = 4;
-  guard valid_strided_slice(1, 3, count, 11) { return -1; }
+  guard index_bounds.valid_strided_slice(1, 3, count, 11) { return -1; }
   return 1 + 3 * (count - 1);
 }

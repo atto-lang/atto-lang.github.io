@@ -32,7 +32,7 @@ pub fnc next_capacity(int current, int needed, int max_capacity) -> Option<int> 
 
 fnc reserve(int requested): int {
   return match next_capacity(4, requested, 12) over
-    on Some(capacity) -> capacity,
+    on Some.(-> capacity) -> capacity,
     on None -> -1
   end;
 }

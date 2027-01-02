@@ -1,0 +1,13 @@
+// Choose how many timed-out jobs can leave the queue without revoking grants.
+// Expect 4. Try replacing `claimed = 3` with `claimed = 6` to get 1.
+import module sync from std.sync;
+import module num from core.num;
+
+pub fnc main(): int {
+  val claimed = 3;
+  val waiting = 7;
+  val expired = 4;
+  val cancel = num.min(expired, waiting - claimed);
+  guard sync.waiter_cancel_admissible(waiting, claimed, cancel) { return 0; }
+  return cancel;
+}

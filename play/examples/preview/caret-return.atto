@@ -7,8 +7,8 @@ fnc require_positive(int x): Result<int, string> {
 }
 pub fnc main(): int {
   return match require_positive(42) over
-    on Ok(value) -> value,
-    on Err(reason) -> -1
+    on Ok.(-> value) -> value,
+    on Err.(-> reason) -> -1
   end;
 }
 // INVALID: ^ without result in a non-void function.

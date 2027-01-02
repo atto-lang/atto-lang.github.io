@@ -1,0 +1,19 @@
+// Capture a rate in a local pricing function. Charge a base fee once per parcel.
+// Expect 34. Try replacing `per_kg = 3` with `per_kg = 5` to get 50.
+// Shipping • captured pricing policy
+fnc invoice(Array<int> weights, int per_kg): int {
+  val quote = |int kg| : int -> 5 + per_kg * kg;
+  let total = 0;
+  for kg in weights do
+    val cost = quote(kg);
+    stdio.println(cost);
+    set total <- total + cost;
+  done
+  return total;
+}
+
+pub fnc main(): int {
+  val per_kg = 3;
+  val parcels = [2, 6];
+  return invoice(parcels, per_kg);
+}

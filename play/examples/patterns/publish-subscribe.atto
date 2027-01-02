@@ -44,7 +44,7 @@ fnc message(int index): Topic {
 
 pub fnc main(): int {
   let int delivered = 0;
-  for (let index = 0; index < 3; index++) do
+  for (let index = 0; index < 3; set index <- index + 1) do
     set delivered <- delivered + publish(message(index));
   done
   return delivered;

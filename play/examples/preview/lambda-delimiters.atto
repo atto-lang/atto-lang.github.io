@@ -2,7 +2,7 @@
 // Every lambda expression requires a complete |...| parameter head.
 // || takes zero arguments; |_| discards one; |_, _| discards two.
 // Both int x and x: int parameter annotations are allowed.
-// This is a spec target, not proof of pinned browser execution or backend parity.
+// Shipping runs a typed lambda. This preview also uses const fnc.
 // Spec: https://github.com/atto-lang/atto-spec/pull/192
 // Spec: https://github.com/atto-lang/atto-spec/pull/149
 

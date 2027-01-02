@@ -1,17 +1,8 @@
 // Count the pages needed by a payload that crosses a page boundary.
 // Expect 2. Try replacing `bytes = 4097` with `bytes = 4096` to get 1.
-// Adapted from atto-common-source@08944878 stdlib/core/aligned.atto for the single-file compiler.
-pub fnc valid_alignment(int alignment): bool {
-  return alignment >= 1 && alignment <= 65536 && (alignment & (alignment - 1)) == 0;
-}
-
-pub fnc pages_for(int bytes, int page_bytes): int {
-  if bytes < 0 || bytes > 2147483647 || !valid_alignment(page_bytes) do return -1; fi
-  if bytes == 0 do return 0; fi
-  return Integer.div_trunc(bytes - 1, page_bytes) + 1;
-}
+import module aligned from core.aligned;
 
 pub fnc main(): int {
   val bytes = 4097;
-  return pages_for(bytes, 4096);
+  return aligned.pages_for(bytes, 4096);
 }

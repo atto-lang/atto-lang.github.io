@@ -1,0 +1,16 @@
+// Count drain steps until a paused producer may resume at its low watermark.
+// Expect 3. Try replacing `low = 4` with `low = 6` to get 2.
+import module stream_watermarks from std.stream_watermarks;
+
+pub fnc main(): int {
+  val low = 4;
+  let queued = 14;
+  let steps = 0;
+  guard stream_watermarks.stream_should_pause(queued, 12) { return 0; }
+  for count in [3, 5, 2, 4] do
+    set queued <- queued - count;
+    set steps <- steps + 1;
+    if stream_watermarks.stream_may_resume(queued, low, 12) do return steps; fi
+  done
+  return -1;
+}

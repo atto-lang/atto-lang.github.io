@@ -606,5 +606,69 @@
       "return": "1",
       "stdout": "4\n"
     }
+  },
+  "programs/inventory-reservation": {
+    "return": "3",
+    "stdout": "reserved\n",
+    "edited": {
+      "return": "-1",
+      "stdout": "backorder\n"
+    }
+  },
+  "programs/peak-window": {
+    "return": "16",
+    "stdout": "",
+    "edited": {
+      "return": "12",
+      "stdout": ""
+    }
+  },
+  "programs/parcel-pricing": {
+    "return": "34",
+    "stdout": "11\n23\n",
+    "edited": {
+      "return": "50",
+      "stdout": "15\n35\n"
+    }
+  },
+  "programs/thermostat-band": {
+    "return": "2",
+    "stdout": "18\n16\n",
+    "edited": {
+      "return": "1",
+      "stdout": "16\n"
+    }
+  },
+  "programs/seat-bitmap": {
+    "return": "2",
+    "stdout": "15\n",
+    "edited": {
+      "return": "-1",
+      "stdout": "full\n"
+    }
+  },
+  "programs/interval-conflicts": {
+    "return": "1",
+    "stdout": "60\n",
+    "edited": {
+      "return": "0",
+      "stdout": ""
+    }
+  },
+  "programs/stock-replay": {
+    "return": "4",
+    "stdout": "",
+    "edited": {
+      "return": "-1",
+      "stdout": "insufficient stock\n"
+    }
+  },
+  "programs/run-lengths": {
+    "return": "3",
+    "stdout": "2\n3\n5\n2\n7\n1\n",
+    "edited": {
+      "return": "2",
+      "stdout": "2\n3\n5\n3\n"
+    }
   }
 }

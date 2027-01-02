@@ -16,7 +16,7 @@ fnc crash(int index): int {
 
 // Returns the time of giving up, or -1 when the worker survives.
 fnc supervise(int window): int {
-  for (let index = 0; index < 5; index++) do
+  for (let index = 0; index < 5; set index <- index + 1) do
     stdio.print("crash at ");
     stdio.print(crash(index));
     // Give up when this crash and the two before it fall inside the window.

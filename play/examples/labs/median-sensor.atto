@@ -1,0 +1,12 @@
+// Compute the median of three small readings by dropping the highest and lowest.
+// Expect 21. Try replacing `third = 900` with `third = 10` to get 18.
+import module cmp from core.cmp;
+
+pub fnc main(): int {
+  val first = 18;
+  val second = 21;
+  val third = 900;
+  val low = cmp.min3(first, second, third);
+  val high = cmp.max3(first, second, third);
+  return first + second + third - low - high;
+}

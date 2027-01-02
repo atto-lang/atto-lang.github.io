@@ -1,24 +1,9 @@
 // Include reserved subscriber slots when admitting a batch.
 // Expect 10. Try replacing `batch = 3` with `batch = 4` to get -1.
-// Adapted from atto-common-source@08944878 stdlib/alloc/reactive.atto for the single-file compiler.
-// The storage check uses stdlib/core/reactive.atto from the same revision.
-// Caller-owned storage. Count distinct edges before installing a node.
-pub fnc reactive_fits(int used, int capacity, int requested): bool {
-    if used < 0 do return false; fi
-    if requested < 0 do return false; fi
-    if capacity < used do return false; fi
-    return requested <= capacity - used;
-}
-
-pub fnc reactive_can_grow(int live, int reserved, int added, int limit): bool {
-    if reactive_fits(live, limit, reserved) do
-        return reactive_fits(live + reserved, limit, added);
-    fi
-    return false;
-}
+import module reactive from alloc.reactive;
 
 pub fnc main(): int {
   val batch = 3;
-  guard reactive_can_grow(5, 2, batch, 10) { return -1; }
+  guard reactive.reactive_can_grow(5, 2, batch, 10) { return -1; }
   return 5 + 2 + batch;
 }

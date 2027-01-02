@@ -9,14 +9,15 @@ fnc reading(int sensor): Option<int> {
   if sensor eq 3 do return Some(3); fi
   return None;
 }
-fnc to_seconds(Option<int> minutes): Option<int> {
-  val value: int = minutes?;
-  return Some(value * 60);
+fnc seconds(int minutes): int { return minutes * 60; }
+fnc map_reading(Option<int> input, fnc(int) => int convert): Option<int> {
+  val value: int = input?;
+  return Some(convert(value));
 }
 
 fnc report(string name, Option<int> seconds): int {
   match seconds over
-    on Some(value) -> {
+    on Some.(-> value) -> {
       stdio.print(name + ": ");
       stdio.print(value);
       stdio.println(" s");
@@ -30,7 +31,7 @@ fnc report(string name, Option<int> seconds): int {
 }
 
 pub fnc main(): int {
-  return report("door", to_seconds(reading(1)))
-    + report("window", to_seconds(reading(2)))
-    + report("hall", to_seconds(reading(3)));
+  return report("door", map_reading(reading(1), seconds))
+    + report("window", map_reading(reading(2), seconds))
+    + report("hall", map_reading(reading(3), seconds));
 }

@@ -1,0 +1,11 @@
+// Limit cancellations to waiters whose lock request has yet to be granted.
+// Expect 0. Try replacing `cancel = 3` with `cancel = 4` to get -1.
+import module sync from std.sync;
+
+pub fnc main(): int {
+  val cancel = 3;
+  val waiting = 5;
+  val granted = 2;
+  guard sync.waiter_cancel_admissible(waiting, granted, cancel) { return -1; }
+  return waiting - granted - cancel;
+}

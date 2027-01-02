@@ -1,0 +1,13 @@
+// Save a bump cursor and roll it back if the second reservation fails.
+// Expect 32. Try replacing `body = 16` with `body = 17` to get 8.
+import module arena from alloc.arena;
+
+pub fnc main(): int {
+  val body = 16;
+  val saved = 8;
+  val header_end = arena.advance(saved, 32, 6, 4);
+  guard header_end > saved { return saved; }
+  val body_end = arena.advance(header_end, 32, body, 8);
+  guard body_end > header_end { return saved; }
+  return body_end;
+}

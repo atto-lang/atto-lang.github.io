@@ -1,34 +1,9 @@
 // Fall back to HTTP/2 when the network blocks UDP.
 // Expect 20. Try replacing `udp = false` with `udp = true` to get 30.
-// Adapted from atto-common-source@08944878 stdlib/std/net/http_policy.atto for the single-file compiler.
-pub fnc http3_attempt_allowed(bool udp_permitted, bool quic_available, bool tls13_available, bool h3_endpoint_discovered): bool {
-  if udp_permitted do
-    if quic_available do
-      if tls13_available do
-        return h3_endpoint_discovered;
-      fi
-    fi
-  fi
-  return false;
-}
-
-pub fnc http_version_preference(bool h3_ready, bool h2_ready, bool h11_ready, bool allow_tcp_fallback): int {
-  if h3_ready do
-    return 30;
-  fi
-  if allow_tcp_fallback do
-    if h2_ready do
-      return 20;
-    fi
-    if h11_ready do
-      return 11;
-    fi
-  fi
-  return 0;
-}
+import module http_policy from std.net.http_policy;
 
 pub fnc main(): int {
   val udp = false;
-  val ready = http3_attempt_allowed(udp, true, true, true);
-  return http_version_preference(ready, true, true, true);
+  val ready = http_policy.http3_attempt_allowed(udp, true, true, true);
+  return http_policy.http_version_preference(ready, true, true, true);
 }

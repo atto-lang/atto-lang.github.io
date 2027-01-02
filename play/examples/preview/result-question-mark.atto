@@ -25,19 +25,19 @@ fnc next_option(bool present): Option<int> {
 
 pub fnc main(): int {
   match calculate(false) over
-    on Ok(value) -> { return -1; }
-    on Err(message) -> { stdio.println(message); }
+    on Ok.(-> value) -> { return -1; }
+    on Err.(-> message) -> { stdio.println(message); }
   end
   match calculate(true) over
-    on Ok(value) -> { stdio.println(value); }
-    on Err(message) -> { return -2; }
+    on Ok.(-> value) -> { stdio.println(value); }
+    on Err.(-> message) -> { return -2; }
   end
   match next_option(false) over
-    on Some(value) -> { return -3; }
+    on Some.(-> value) -> { return -3; }
     on None -> { stdio.println("absent"); }
   end
   match next_option(true) over
-    on Some(value) -> { stdio.println(value); return 42; }
+    on Some.(-> value) -> { stdio.println(value); return 42; }
     on None -> { return -4; }
   end
 }

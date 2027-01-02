@@ -1,0 +1,23 @@
+// Allocate the first free seat without scanning a list of names. Each set bit means occupied.
+// Expect 2. Try replacing `occupied = 0b1011` with `occupied = 0b1111` to get -1.
+// Reservations • optional bit position
+fnc free_seat(int mask, int capacity): Option<int> {
+  for (let seat = 0; seat < capacity; set seat <- seat + 1) do
+    if (mask & (1 <<< seat)) == 0 do return Some(seat); fi
+  done
+  return None;
+}
+
+pub fnc main(): int {
+  val occupied = 0b1011;
+  match free_seat(occupied, 4) over
+    on Some.(-> seat) -> {
+      stdio.println(occupied | (1 <<< seat));
+      return seat;
+    }
+    on None -> {
+      stdio.println("full");
+      return -1;
+    }
+  end
+}

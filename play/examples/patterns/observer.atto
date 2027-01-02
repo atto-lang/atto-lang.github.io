@@ -48,7 +48,7 @@ fnc reading(int minute): int {
 pub fnc main(): int {
   val room = new ColdRoom();
   let int alarms = 0;
-  for (let minute = 1; minute <= 5; minute++) do
+  for (let minute = 1; minute <= 5; set minute <- minute + 1) do
     set alarms <- alarms + room.publish(reading(minute - 1), reading(minute), new Display(), new Alarm(8));
   done
   return alarms;

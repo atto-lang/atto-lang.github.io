@@ -9,7 +9,8 @@ const path=process.env.ATTO_RUST_WASM_COMPILER;
 assert.ok(path,'candidate compiler path required');
 const bytes=await readFile(path);
 const expectedDigest=process.env.ATTO_RUST_WASM_SHA256;
-if (expectedDigest) assert.equal(createHash('sha256').update(bytes).digest('hex'),expectedDigest);
+const digest=createHash('sha256').update(bytes).digest('hex');
+if (expectedDigest) assert.equal(digest,expectedDigest);
 const compiler=await createCompiler(bytes);
 assert.equal(compiler.supportsProjectV1,true);
 const files=[['main.atto','use namespace demo; import * as math from "./math.atto"; import * as fee from "./fee.atto"; import * as tax from "./tax.atto"; import * as discount from "./discount.atto"; pub fnc main(): int {return math.double(20)+fee.amount()+tax.amount()-discount.amount();}'],['math.atto','use namespace math; fnc twice(int x): int {return x+x;} pub fnc double(int x): int {return twice(x);}'],['fee.atto','use namespace fee; pub fnc amount(): int {return 3;}'],['tax.atto','use namespace tax; pub fnc amount(): int {return 1;}'],['discount.atto','use namespace discount; pub fnc amount(): int {return 2;}']];
@@ -33,20 +34,25 @@ const lanes = {
 };
 const moduleSource = 'export pub module Lib; define module Lib as pub fnc twice(int x): int { return x+x; } end';
 const namespaceSource = 'use namespace lib; pub fnc twice(int x): int { return x+x; }';
+// Only the original browser compiler required the package lane for
+// module and class imports. Require transitive execution on every successor.
+// Select by artifact identity, never by the outcome of a compilation.
+const typeImportLanes = digest === '3cf6f4c654b5454f21f49b5d765389b64bfd68d9bf112850cc6b79ea9877e4bd'
+  ? ['package'] : ['transitive', 'package'];
 const importCases = [
-  {clause:'import module Lib from "./lib.atto";', call:'Lib.twice(21)', provider:moduleSource, supported:['package']},
-  {clause:'import module Lib as L from "./lib.atto";', call:'L.twice(21)', provider:moduleSource, supported:['package']},
+  {clause:'import module Lib from "./lib.atto";', call:'Lib.twice(21)', provider:moduleSource, supported:typeImportLanes},
+  {clause:'import module Lib as L from "./lib.atto";', call:'L.twice(21)', provider:moduleSource, supported:typeImportLanes},
   {clause:'import namespace lib from "./lib.atto";', call:'lib.twice(21)', provider:namespaceSource, supported:Object.keys(lanes)},
   {clause:'import fnc twice from "./lib.atto";', call:'twice(21)', provider:namespaceSource, supported:Object.keys(lanes)},
   {clause:'import class Point from "./lib.atto";', call:'p.x', setup:'let p = new Point();',
-    provider:'use namespace lib; pub define class Point as pub int x: 42; end', supported:['package']},
+    provider:'use namespace lib; pub define class Point as pub int x: 42; end', supported:typeImportLanes},
   {clause:'import class (A, B), fnc (four, nine) from "./lib.atto";',
     setup:'let a = new A(); let b = new B();', call:'a.x + b.y + four() + nine()',
     provider:`use namespace lib;
       pub define class A as pub int x: 10; end
       pub define class B as pub int y: 19; end
       pub fnc four(): int { return 4; }
-      pub fnc nine(): int { return 9; }`, supported:['package']},
+      pub fnc nine(): int { return 9; }`, supported:typeImportLanes},
 ];
 function mustReject(result, label) {
   assert.equal(result.ok, false, label);
@@ -125,7 +131,7 @@ for (const [key, expected] of Object.entries(labs)) {
   const guest = await WebAssembly.instantiate(result.wasm, {});
   assert.equal(guest.instance.exports.main(), BigInt(expected), key);
 }
-assert.equal(Object.keys(labs).length, 79);
+assert.equal(Object.keys(labs).length, 178);
 console.log(`PASS: all ${Object.keys(labs).length} labs executed as candidate projects`);
 
 const programs = JSON.parse(await readFile(new URL('./program-cases.json', import.meta.url)));

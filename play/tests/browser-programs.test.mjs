@@ -55,3 +55,26 @@ for (const [key, expected] of Object.entries(cases)) {
     }
   });
 }
+
+test('edited programs handle boundary values and every reservation arm in both editors', async () => {
+  for (const [id, before, after, value, stdout] of [
+    ['inventory-reservation', 'reserve(12, 9)', 'reserve(12, 0)', '-2', 'invalid quantity\n'],
+    ['inventory-reservation', 'reserve(12, 9)', 'reserve(12, 12)', '0', 'reserved\n'],
+    ['peak-window', 'minutes = 3', 'minutes = 0', '-1', ''],
+    ['peak-window', 'minutes = 3', 'minutes = 6', '22', ''],
+    ['parcel-pricing', 'parcels = [2, 6]', 'parcels = [1, 1, 1]', '24', '8\n8\n8\n'],
+    ['thermostat-band', 'samples = [18, 19, 20, 21, 20, 16, 19]', 'samples = [18, 18, 19, 18]', '1', '18\n'],
+    ['seat-bitmap', 'occupied = 0b1011', 'occupied = 0', '0', '1\n'],
+    ['interval-conflicts', 'duration = 45', 'duration = 100', '2', '60\n120\n'],
+    ['stock-replay', 'withdraw = 7', 'withdraw = 11', '-1', 'insufficient stock\n'],
+    ['run-lengths', 'samples = [2, 2, 2, 5, 5, last]', 'samples = [last]', '1', '7\n1\n'],
+  ]) {
+    const original = await read('examples/programs/' + id + '.atto');
+    const source = original.replaceAll(before, after);
+    assert.notEqual(source, original, id);
+    for (const result of [compiler.compile(source), compiler.compileProject([['main.atto', source]], 0)]) {
+      assert.ok(result.ok, id + JSON.stringify(result.diagnostics));
+      assert.deepEqual(await executeProgram(result.wasm), {return: value, stdout}, id);
+    }
+  }
+});

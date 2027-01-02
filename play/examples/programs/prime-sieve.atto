@@ -4,15 +4,15 @@
 // One flag per number replaces a division test for every candidate.
 fnc primes_below(int limit): int {
   val crossed_out = new Array<bool>();
-  for (let n = 0; n < limit; n++) do crossed_out.add(n < 2); done
+  for (let n = 0; n < limit; set n <- n + 1) do crossed_out.add(n < 2); done
 
   let count = 0;
-  for (let n = 2; n < limit; n++) do
+  for (let n = 2; n < limit; set n <- n + 1) do
     if crossed_out[n] do continue; fi
     set count <- count + 1;
     // Smaller multiples were crossed out by smaller primes.
     for (let multiple = n * n; multiple < limit; set multiple <- multiple + n) do
-      crossed_out[multiple] = true;
+      crossed_out.set(multiple, true);
     done
   done
   return count;

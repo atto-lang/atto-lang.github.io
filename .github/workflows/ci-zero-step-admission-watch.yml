@@ -18,6 +18,9 @@ permissions:
   actions: read
   contents: read
 
+concurrency:
+  group: ci-zero-step-admission-watch-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   read-only-admission-watch:
     runs-on: ubuntu-24.04

@@ -11,7 +11,7 @@ define class Report as
   pub publish(int items): int {
     stdio.println(self.heading());
     let int missing = 0;
-    for (let item = 0; item < items; item++) do
+    for (let item = 0; item < items; set item <- item + 1) do
       if in_stock(item) do
         stdio.println(self.row(item_name(item), "in stock"));
       else

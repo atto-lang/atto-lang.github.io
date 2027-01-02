@@ -8,15 +8,15 @@ fnc quotient(int a, int b): int {
 
 fnc choose(int n, int k): int {
   let value = 1;
-  for (let i = 1; i <= k; i++) do
+  for (let i = 1; i <= k; set i <- i + 1) do
     set value <- quotient(value * (n - i + 1), i);
   done
   return value;
 }
 
 pub fnc main(): int {
-  for (let row = 0; row < 6; row++) do
-    for (let k = 0; k <= row; k++) do
+  for (let row = 0; row < 6; set row <- row + 1) do
+    for (let k = 0; k <= row; set k <- k + 1) do
       stdio.print(choose(row, k));
       stdio.print(" ");
     done

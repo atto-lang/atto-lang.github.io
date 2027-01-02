@@ -17,7 +17,7 @@ pub fnc main(): int {
   val codes = 8;
   let single_steps = 0;
   stdio.println(gray(0));
-  for (let i = 1; i < codes; i++) do
+  for (let i = 1; i < codes; set i <- i + 1) do
     stdio.println(gray(i));
     if bit_count(gray(i) ^^ gray(i - 1)) eq 1 do set single_steps <- single_steps + 1; fi
   done

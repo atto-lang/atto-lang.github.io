@@ -239,3 +239,17 @@ with the browser's conditional spelling. The quota and backpressure labs
 use the [std policy functions](https://github.com/atto-lang/atto-common-source/tree/18dfa9119e0755664ea0cba4e65f60fd6ae9970f/stdlib/std).
 The browser runs the decisions without allocating a vector, writing a file
 or opening a stream.
+
+## Reproduce the executable catalog check
+
+From the repository root, run `node play/scripts/verify-examples.mjs > results.json`.
+This checks the pinned compiler and the published list against the independent
+expected values. It compiles every default input as a file and as a one-file
+project, validates the emitted Wasm, then runs each guest under Node with the
+playground runtime. The report records the compiler digest, mode, compile and
+execution times, and each failure. A mismatch exits nonzero.
+
+Run `npm --prefix play test` for edited inputs, negative cases and recovery.
+Run `npm --prefix play run test:e2e` and `npm --prefix play run test:project`
+for the actual Chromium editors and disposable workers. Keep diagnostic
+previews and intentional starter failures separate from executable counts.

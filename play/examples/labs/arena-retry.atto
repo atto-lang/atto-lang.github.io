@@ -1,0 +1,15 @@
+// Retry a smaller buffer when a large request leaves the cursor unchanged.
+// Expect 4. Try replacing `request = 12` with `request = 6` to get 2.
+import module arena from alloc.arena;
+
+pub fnc main(): int {
+  val request = 12;
+  let cursor = 8;
+  val next = arena.advance(cursor, 16, request, 4);
+  if next == cursor do
+    set cursor <- arena.advance(cursor, 16, 4, 4);
+  else
+    set cursor <- next;
+  fi
+  return arena.remaining(cursor, 16);
+}

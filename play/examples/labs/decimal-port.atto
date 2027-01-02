@@ -1,0 +1,16 @@
+// Parse ASCII digits into a network port and stop before an out-of-range value.
+// Expect 65535. Try replacing `first = 54` with `first = 55` to get -1.
+import module cmp from core.cmp;
+import module tcp_policy from core.tcp_policy;
+
+pub fnc main(): int {
+  val first = 54;
+  let port = 0;
+  for byte in [first, 53, 53, 51, 53] do
+    guard cmp.between(byte, 48, 57) { return -2; }
+    set port <- port * 10 + byte - 48;
+    guard tcp_policy.tcp_local_port_valid(port) { return -1; }
+  done
+  guard tcp_policy.tcp_remote_port_valid(port) { return -1; }
+  return port;
+}

@@ -260,10 +260,14 @@ export function createScheduler({
     for (let n = 0; n < budget; n++) {
       collectReactorEvents();
       let progressed = false;
-      const id = ready.shift();
-      if (id !== undefined) {
-        const task = tasks.get(id);
-        if (task && task.state === 'ready') { turn(task); progressed = true; }
+      // dropOwner can retire other receives already queued by the same poll.
+      // Skip their stale ids before deciding whether any task can run.
+      while (ready.length) {
+        const task = tasks.get(ready.shift());
+        if (task?.state !== 'ready') continue;
+        turn(task);
+        progressed = true;
+        break;
       }
       // Interleave one Mailman turn per task turn, round robin over lanes.
       for (let i = 0; i < lanes.length; i++) {

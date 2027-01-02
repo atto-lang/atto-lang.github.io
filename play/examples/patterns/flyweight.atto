@@ -23,7 +23,7 @@ pub fnc main(): int {
   val b = new Glyph("B", 8);
   val a = new Glyph("A", 7);
   val n = new Glyph("N", 9);
-  // Five letters, three glyphs.
+  // Four letters, three glyphs. Both occurrences of A share one object.
   let x = b.draw(0, gap);
   set x <- a.draw(x, gap);
   set x <- n.draw(x, gap);

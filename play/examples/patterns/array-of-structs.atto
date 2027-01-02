@@ -17,25 +17,25 @@ pub fnc main(): int {
     Ball{position: 9, velocity: -5, bounces: 0}
   ];
 
-  for (let step = 0; step < 8; step++) {
-    for (let i = 0; i < balls.length; i++) {
-      balls[i].position += balls[i].velocity;
+  for (let step = 0; step < 8; set step <- step + 1) {
+    for (let i = 0; i < balls.length; set i <- i + 1) {
+      set balls[i].position <- balls[i].position + balls[i].velocity;
       // Reflect the part of the move that went through a wall.
       if balls[i].position > wall do
-        balls[i].position = 2 * wall - balls[i].position;
-        balls[i].velocity = 0 - balls[i].velocity;
-        balls[i].bounces += 1;
+        set balls[i].position <- 2 * wall - balls[i].position;
+        set balls[i].velocity <- 0 - balls[i].velocity;
+        set balls[i].bounces <- balls[i].bounces + 1;
       fi
       if balls[i].position < 0 do
-        balls[i].position = 0 - balls[i].position;
-        balls[i].velocity = 0 - balls[i].velocity;
-        balls[i].bounces += 1;
+        set balls[i].position <- 0 - balls[i].position;
+        set balls[i].velocity <- 0 - balls[i].velocity;
+        set balls[i].bounces <- balls[i].bounces + 1;
       fi
     }
   }
 
   let total = 0;
-  for (let i = 0; i < balls.length; i++) {
+  for (let i = 0; i < balls.length; set i <- i + 1) {
     stdio.print("ball ");
     stdio.print(i);
     stdio.print(" at ");

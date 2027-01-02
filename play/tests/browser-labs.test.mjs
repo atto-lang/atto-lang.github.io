@@ -22,7 +22,7 @@ test('picker, deployment and browser cases agree', async () => {
   assert.deepEqual((await readdir(new URL('examples/labs/', root))).sort(),
     Object.keys(labs).map(key => key.slice(5) + '.atto').sort());
   assert.equal(new Set(repairs).size, 20);
-  assert.equal(Object.keys(labs).length, 79);
+  assert.equal(Object.keys(labs).length, 178);
   for (const key of catalog.browser_repairs) assert.ok(catalog.requalification.structured_rejections.includes(key));
   assert.deepEqual(JSON.parse(app.match(/const LABS = new Set\((.*)\);/)[1]), Object.keys(labs));
   assert.ok(app.includes('LABS.has(selector.value) || PROGRAMS.has(selector.value) || PATTERN_EXAMPLES.has(selector.value)'));
@@ -144,16 +144,25 @@ test('eight applied labs reject incorrect edits and recover in each editor', asy
   }
 });
 
-test('Result guards distinguish existing values from new dotted captures', async () => {
+test('Result guards capture the payload before testing it and reject unbound names', async () => {
   const dotted = await read('examples/preview/result-explicit-capture.atto');
   const pinned = await read('examples/preview/result-guard-guest.atto');
-  assert.match(dotted, /on Err\.\(-> message\) when message == "bad"/);
+  assert.match(dotted, /on Err\.\(-> message\) when message == expected/);
   assert.match(dotted, /on Ok\.\(-> n\) -> \{ return n; \}/);
   for (const project of [false, true]) {
     const compile = s => project ? compiler.compileProject([['main.atto', s]], 0) : compiler.compile(s);
-    const unbound = compile(dotted.replaceAll('.(-> ', '.('));
-    assert.equal(unbound.ok, false);
-    assert.equal(Object.hasOwn(unbound, 'wasm'), false);
+    for (const source of [pinned, dotted]) {
+      for (const binding of ['Err.(-> message)', 'Ok.(-> n)']) {
+        assert.ok(source.includes(binding));
+        const unbound = compile(source.replace('on ' + binding, 'on ' + binding.replace('-> ', '')));
+        assert.equal(unbound.ok, false);
+        assert.equal(Object.hasOwn(unbound, 'wasm'), false);
+        assert.ok(unbound.diagnostics[0].line > 0);
+      }
+    }
+    const fallback = compile(dotted.replace('return classify(result(), "bad")', 'return classify(result(), "busy")'));
+    assert.ok(fallback.ok, JSON.stringify(fallback.diagnostics));
+    await execute(fallback.wasm, 1);
     for (const [value, expected, stdout] of [
       ['Err("bad")', 42, 'bad\n'], ['Err("busy")', 1, ''], ['Ok(17)', 17, ''],
     ]) {

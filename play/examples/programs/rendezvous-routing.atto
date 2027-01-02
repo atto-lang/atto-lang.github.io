@@ -8,7 +8,7 @@ fnc score(int key, int node): int {
 fnc route(int key, int removed): int {
   let best = -1;
   let owner = -1;
-  for (let node = 0; node < 4; node++) do
+  for (let node = 0; node < 4; set node <- node + 1) do
     val points = score(key, node);
     if node != removed && points > best do
       set best <- points;
@@ -21,7 +21,7 @@ fnc route(int key, int removed): int {
 pub fnc main(): int {
   val removed = 3;
   let moved = 0;
-  for (let key = 0; key < 16; key++) do
+  for (let key = 0; key < 16; set key <- key + 1) do
     val before = route(key, -1);
     val after = route(key, removed);
     if before != after do set moved <- moved + 1; fi

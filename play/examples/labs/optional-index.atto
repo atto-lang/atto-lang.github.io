@@ -9,7 +9,7 @@ fnc index_of(int key): Option<int> {
 
 pub fnc main(): int {
   return match index_of(7) over
-    on Some(i) -> i,
+    on Some.(-> i) -> i,
     on None -> -1
   end;
 }

@@ -1,0 +1,19 @@
+// Count simulated sends that must wait for a bounded channel to drain.
+// Expect 2. Try replacing `slots = 2` with `slots = 3` to get 1.
+import module stream_watermarks from std.stream_watermarks;
+
+pub fnc main(): int {
+  // Each message takes one slot. A full queue models one receiver taking a message.
+  val slots = 2;
+  guard slots > 0 { return -1; }
+  let queued = 0;
+  let waits = 0;
+  for item in [1, 2, 3, 4] do
+    if !stream_watermarks.stream_can_accept(queued, 1, slots) do
+      set waits <- waits + 1;
+      set queued <- queued - 1;
+    fi
+    set queued <- queued + 1;
+  done
+  return waits;
+}

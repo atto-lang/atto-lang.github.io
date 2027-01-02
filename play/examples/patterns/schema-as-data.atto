@@ -19,8 +19,8 @@ fnc report(string field, string outcome, int valid): int {
 }
 fnc judge(string field, Result<int, string> outcome): int {
   return match outcome over
-    on Ok(value) -> report(field, "ok", 1),
-    on Err(problem) -> report(field, problem, 0),
+    on Ok.(-> value) -> report(field, "ok", 1),
+    on Err.(-> problem) -> report(field, problem, 0),
   end;
 }
 // Returns how many of the two inputs satisfy the rule.

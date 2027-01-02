@@ -1,0 +1,19 @@
+// Measure the difference between a saved temperature and a later reading.
+// Expect 7. Try replacing `new_temp = 11` with `new_temp = 2` to get 2.
+import module num from core.num;
+
+define class Sensor as
+  pub let int degrees = 4;
+end
+
+pub fnc main(): int {
+  val new_temp = 11;
+  val mut Sensor item = new Sensor();
+  let saved = 0;
+  block {
+    val view = borrow! item.degrees;
+    set saved <- view;
+  }
+  set item.degrees <- new_temp;
+  return num.abs(item.degrees - saved);
+}

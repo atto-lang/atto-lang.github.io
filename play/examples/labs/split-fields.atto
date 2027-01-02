@@ -1,0 +1,10 @@
+// Check whether two half-open field ranges overlap before requesting a mutable split.
+// Expect 8. Try replacing `right = 4` with `right = 3` to get -1.
+import module borrow_ranges from core.borrow_ranges;
+
+pub fnc main(): int {
+  val right = 4;
+  // A range check alone cannot grant a loan.
+  guard borrow_ranges.mutable_split_admissible(8, 0, 4, right, 4) { return -1; }
+  return right + 4;
+}

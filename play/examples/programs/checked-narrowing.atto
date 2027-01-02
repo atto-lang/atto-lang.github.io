@@ -18,7 +18,7 @@ pub fnc main(): int {
   val wide = 2147483647 + extra;
   stdio.println(wrapped(wide));
   match to_i32(wide) over
-    on Some(value) -> { return value; }
+    on Some.(-> value) -> { return value; }
     on None -> { return -1; }
   end
 }

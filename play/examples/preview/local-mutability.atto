@@ -12,9 +12,9 @@ pub fnc main(): int {
   val mut Cell writable = new Cell();
   let Cell rebind_only = new Cell();
   let mut Cell writable_rebindable = new Cell();
-  writable.value = 2;
+  set writable.value <- 2;
   set rebind_only <- new Cell();
-  writable_rebindable.value = 3;
+  set writable_rebindable.value <- 3;
   set writable_rebindable <- new Cell();
   return writable.value;
 }

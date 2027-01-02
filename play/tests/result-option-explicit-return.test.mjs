@@ -43,7 +43,7 @@ test('Result/Option examples have explicit returns and execute all four ADT comb
   for (const [i, source] of sources.entries()) {
     const name = names[i];
     assert.match(source, /return match optional_port\(false\) over/);
-    assert.match(source, /on Some\(port\) -> port,/);
+    assert.match(source, /on Some\.\(-> port\) -> port,/);
     assert.match(source, /on None -> 0\s+end;/);
     assert.doesNotMatch(source, /\n  match optional_port\(false\) over/,
       name + ': no bare trailing match posing as an implicit return');

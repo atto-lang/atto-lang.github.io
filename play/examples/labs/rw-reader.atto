@@ -1,0 +1,12 @@
+// Defer a new read lock when a writer is waiting.
+// Expect 2. Try replacing `writers = 1` with `writers = 0` to get 3.
+import module sync from std.sync;
+
+pub fnc main(): int {
+  val writers = 1;
+  let readers = 2;
+  if sync.read_take_admissible(readers, false, writers, 8) do
+    set readers <- readers + 1;
+  fi
+  return readers;
+}

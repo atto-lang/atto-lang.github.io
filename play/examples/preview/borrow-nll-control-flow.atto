@@ -16,7 +16,7 @@ fnc observe_then_update(mut Ledger ledger, bool select_left): int {
     set prior <- left_view + 1;
   fi
   // After BOTH branches join, left_view has no further reachable use.
-  ledger.left += 1; // TARGET: same-scope write after non-lexical loan end
+  set ledger.left <- ledger.left + 1; // TARGET: same-scope write after non-lexical loan end
   return prior;
 }
 

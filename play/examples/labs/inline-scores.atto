@@ -1,0 +1,18 @@
+// Multiply corresponding values in two array literals after checking their lengths.
+// Expect 47. Try replacing `bonus = 3` with `bonus = 1` to get 29.
+import module slice from core.slice;
+
+pub fnc main(): int {
+  val bonus = 3;
+  val scores = [6, 7, 9];
+  val weights = [1, 2, bonus];
+  guard weights.size == scores.size { return -1; }
+  let total = 0;
+  let index = 0;
+  for score in scores do
+    guard slice.valid_index(index, weights.size) { return -1; }
+    set total <- total + score * weights[index];
+    set index <- index + 1;
+  done
+  return total;
+}

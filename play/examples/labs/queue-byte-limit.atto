@@ -1,0 +1,15 @@
+// Simulate a queue with a byte quota and no fixed message count.
+// Expect 2. Try replacing `quota = 12` with `quota = 16` to get 4.
+import module byte_budget from core.byte_budget;
+
+pub fnc main(): int {
+  val quota = 12;
+  let used = 0;
+  let admitted = 0;
+  for size in [8, 4, 3, 1] do
+    if !byte_budget.can_fit_bytes(used, size, quota) do return admitted; fi
+    set used <- used + size;
+    set admitted <- admitted + 1;
+  done
+  return admitted;
+}

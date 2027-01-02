@@ -4,18 +4,18 @@
 // Start with tasks that need nothing. Finishing one may free others.
 fnc run_order(int jobs, Array<int> before, Array<int> after): Array<int> {
   val waiting_for = new Array<int>();
-  for (let job = 0; job < jobs; job++) do waiting_for.add(0); done
-  for job in after do waiting_for[job] += 1; done
+  for (let job = 0; job < jobs; set job <- job + 1) do waiting_for.add(0); done
+  for job in after do waiting_for.set(job, waiting_for[job] + 1); done
 
   val order = new Array<int>();
-  for (let job = 0; job < jobs; job++) do
+  for (let job = 0; job < jobs; set job <- job + 1) do
     if waiting_for[job] == 0 do order.add(job); fi
   done
-  for (let done_count = 0; done_count < order.size; done_count++) do
-    for (let edge = 0; edge < before.size; edge++) do
+  for (let done_count = 0; done_count < order.size; set done_count <- done_count + 1) do
+    for (let edge = 0; edge < before.size; set edge <- edge + 1) do
       if before[edge] != order[done_count] do continue; fi
       val freed = after[edge];
-      waiting_for[freed] = waiting_for[freed] - 1;
+      waiting_for.set(freed, waiting_for[freed] - 1);
       if waiting_for[freed] == 0 do order.add(freed); fi
     done
   done

@@ -44,6 +44,9 @@ test('plain-language queries find the relevant example', () => {
     ['wrap an incompatible interface', 'patterns/adapter'], ['conway', 'programs/game-of-life'],
     ['shortest path in a maze', 'programs/breadth-first-search'], ['sort numbers in place', 'programs/quicksort'],
     ['fewest coins', 'programs/coin-change'], ['most urgent item first', 'programs/priority-queue'],
+    ['atomic ordering', 'labs/atomic-orders'], ['two writable fields', 'labs/split-fields'],
+    ['multiple aligned buffers', 'labs/arena-pair'], ['mutex queue', 'labs/mutex-queue'],
+    ['TCP port', 'labs/tcp-port'], ['reject a stale file handle', 'labs/fs-reopen'],
     ['matrix multiplication', 'programs/matrix-multiply'], ['jobs that depend on each other', 'programs/task-order']])
     assert.ok(top(query).includes(id), `${query}: ${top(query)}`);
 });

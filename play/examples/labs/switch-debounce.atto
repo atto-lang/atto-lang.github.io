@@ -1,0 +1,19 @@
+// Count button presses only after two consecutive samples confirm a state change.
+// Expect 2. Try replacing `last = 1` with `last = 0` to get 1.
+import module cmp from core.cmp;
+
+pub fnc main(): int {
+  val last = 1;
+  let stable = 0;
+  let previous = 0;
+  let presses = 0;
+  for sample in [1, 0, 1, 1, 0, 0, 1, last] do
+    guard cmp.between(sample, 0, 1) { return -1; }
+    if sample == previous && sample != stable do
+      set stable <- sample;
+      if stable == 1 do set presses <- presses + 1; fi
+    fi
+    set previous <- sample;
+  done
+  return presses;
+}

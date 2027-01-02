@@ -1,0 +1,12 @@
+// Calculate free semaphore permits after admitting jobs and returning one permit.
+// Expect 2. Try replacing `jobs = 3` with `jobs = 5` to get -1.
+import module sync from std.sync;
+
+pub fnc main(): int {
+  val jobs = 3;
+  let free = 4;
+  guard sync.sem_take_admissible(free, jobs, 4, false) { return -1; }
+  set free <- free - jobs;
+  guard sync.sem_return_admissible(free, 1, 4, false) { return -2; }
+  return free + 1;
+}

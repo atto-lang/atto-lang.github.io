@@ -1,0 +1,19 @@
+// Model weak cache lookups after a slot is reused. A generation check alone grants no access.
+// Expect 2. Try replacing `reuses = 1` with `reuses = 2` to get 1.
+import module arena_lifecycle from alloc.arena_lifecycle;
+
+pub fnc main(): int {
+  val reuses = 1;
+  let generation = 3;
+  let left = reuses;
+  while left > 0 do
+    set generation <- arena_lifecycle.arena_next_generation(generation, 100);
+    guard generation > 0 { return -1; }
+    set left <- left - 1;
+  done
+  let hits = 0;
+  for saved in [3, 4, 5, 4] do
+    if saved == generation do set hits <- hits + 1; fi
+  done
+  return hits;
+}

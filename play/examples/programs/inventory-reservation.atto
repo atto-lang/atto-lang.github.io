@@ -1,0 +1,25 @@
+// Reserve a complete order or explain why it cannot ship. Only a shortage can be backordered.
+// Expect 3. Try replacing `reserve(12, 9)` with `reserve(12, 15)` to get -1.
+// Inventory • guarded order errors
+fnc reserve(int available, int requested): Result<int, string> {
+  if requested <= 0 do return Err("invalid quantity"); fi
+  if requested > available do return Err("shortage"); fi
+  return Ok(available - requested);
+}
+
+pub fnc main(): int {
+  match reserve(12, 9) over
+    on Err.(-> reason) when reason == "shortage" -> {
+      stdio.println("backorder");
+      return -1;
+    }
+    on Err.(-> reason) -> {
+      stdio.println(reason);
+      return -2;
+    }
+    on Ok.(-> remaining) -> {
+      stdio.println("reserved");
+      return remaining;
+    }
+  end
+}

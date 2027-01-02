@@ -1,0 +1,14 @@
+// Match the success and error payloads of a checked integer division.
+// Expect 12. Try replacing `parts = 3` with `parts = 0` to get -8.
+import module num from core.num;
+import module option from core.option;
+
+pub fnc main(): int {
+  val parts = 3;
+  val share = num.checked_div_trunc(36, parts);
+  val outcome = option.ok_or(share, 8);
+  match outcome over
+    on Ok.(-> value) -> { return value; }
+    on Err.(-> code) -> { return -code; }
+  end
+}

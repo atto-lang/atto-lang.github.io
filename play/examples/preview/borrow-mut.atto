@@ -7,7 +7,7 @@ define class Counter as
 end
 
 fnc increment(mut Counter counter): void {
-  counter.value += 1;
+  set counter.value <- counter.value + 1;
 }
 
 fnc read_count(Counter counter): int {
@@ -26,7 +26,7 @@ pub fnc main(): int {
   }
   block {
     val writer = borrow! mut counter;
-    writer.value += 1;
+    set writer.value <- writer.value + 1;
     // INVALID: val second = borrow! mut counter; // overlapping writers
   }
   return read_count(counter); // intended 3; NOT browser execution evidence

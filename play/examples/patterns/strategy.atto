@@ -21,11 +21,18 @@ define class Voucher implements Discount as
   }
 end
 
-fnc checkout(int cents): int {
+fnc percentage(int cents): int {
   val percent = new Percent(10);
+  return percent.price(cents);
+}
+fnc coupon(int cents): int {
   val voucher = new Voucher(500, 2000);
-  val reduced = percent.price(cents);
-  val redeemed = voucher.price(cents);
+  return voucher.price(cents);
+}
+
+fnc checkout(int cents, fnc(int) => int discount, fnc(int) => int redeem): int {
+  val reduced = discount(cents);
+  val redeemed = redeem(cents);
   if redeemed < reduced do
     stdio.println("voucher wins");
     stdio.println(redeemed);
@@ -38,5 +45,5 @@ fnc checkout(int cents): int {
 
 pub fnc main(): int {
   // The small basket misses the voucher's minimum spend.
-  return checkout(1000) + checkout(3000);
+  return checkout(1000, percentage, coupon) + checkout(3000, percentage, coupon);
 }

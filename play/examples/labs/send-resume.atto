@@ -1,0 +1,14 @@
+// Count bytes still unsent after three partial TCP write completions.
+// Expect 3. Try replacing `last = 4` with `last = 7` to get 0.
+import module tcp_policy from core.tcp_policy;
+
+pub fnc main(): int {
+  val last = 4;
+  let remaining = 16;
+  for committed in [6, 3, last] do
+    val requested = tcp_policy.tcp_next_chunk(remaining, 8, 8);
+    guard tcp_policy.tcp_write_progress_valid(requested, committed) { return -1; }
+    set remaining <- remaining - committed;
+  done
+  return remaining;
+}

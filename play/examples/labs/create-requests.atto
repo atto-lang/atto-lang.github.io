@@ -1,0 +1,17 @@
+// Count valid create requests without opening any files.
+// Expect 2. Try replacing `append = true` with `append = false` to get 1.
+import module fs_api_policy from std.fs_api_policy;
+
+pub fnc main(): int {
+  val append = true;
+  let valid = 0;
+  // Try read-only creation, optional append creation and ordinary write creation.
+  for mode in [0, 1, 2] do
+    val write = mode == 2;
+    val add = mode == 1 && append;
+    if fs_api_policy.fs_open_options_valid(true, write, add, true, false, false) do
+      set valid <- valid + 1;
+    fi
+  done
+  return valid;
+}

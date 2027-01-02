@@ -1,5 +1,5 @@
 // DESIGN PATTERN — pinned browser guest
-// Singleton — Read the settings once and let every part of the program share them. The file is opened a single time.
+// Singleton — Initialize retry settings once at startup. Four clients share the same immutable configuration.
 // `main` makes the one instance and hands out its answers. The compiler does not stop anyone from making another.
 // Expect 14. Try replacing `new Settings(3, 2)` with `new Settings(5, 2)` to get 22.
 
@@ -17,13 +17,13 @@ define class Settings as
     return count;
   }
 end
-fnc open_settings(): Settings {
-  stdio.println("reading the settings file");
+fnc init_settings(): Settings {
+  stdio.println("initializing settings");
   return new Settings(3, 2);
 }
 
 pub fnc main(): int {
-  val settings = open_settings();
+  val settings = init_settings();
   return settings.attempts("search", false)
     + settings.attempts("checkout", false)
     + settings.attempts("image upload", false)

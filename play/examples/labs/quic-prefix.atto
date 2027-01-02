@@ -1,22 +1,9 @@
 // Read the top two bits of the first octet to determine the field width.
 // Expect 4. Try replacing `first = 128` with `first = 192` to get 8.
-// Adapted from atto-common-source@08944878 stdlib/std/net/quic_varint.atto for the single-file compiler.
-pub fnc quic_valid_octet(int b): bool {
-  if b < 0 do return false; fi
-  if b > 255 do return false; fi
-  return true;
-}
-
-pub fnc quic_varint_width(int first): int {
-  if quic_valid_octet(first) == false do return 0; fi
-  if first < 64 do return 1; fi
-  if first < 128 do return 2; fi
-  if first < 192 do return 4; fi
-  return 8;
-}
+import module quic_varint from std.net.quic_varint;
 
 pub fnc main(): int {
   val first = 128;
-  guard quic_valid_octet(first) { return -1; }
-  return quic_varint_width(first);
+  guard quic_varint.quic_valid_octet(first) { return -1; }
+  return quic_varint.quic_varint_width(first);
 }
