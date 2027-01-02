@@ -75,7 +75,7 @@ test('actor state permissions are not confused with independently lockable field
 
 test('named receiver preview preserves the parser fixture except for explicit updates and provenance', async () => {
   const source = await read('examples/preview/borrow-actor-named-receivers.atto');
-  const fixture = await read('tests/fixtures/named-receivers-rust-488.atto');
+  const fixture = await read('tests/named-receivers-rust-488.atto');
   // Exact Git blob SHA from atto-source.rs#488 Rust fixture and the successful
   // 81-blob private CI snapshot. The frontend approves parsing only.
   const blob = createHash('sha1')
@@ -115,7 +115,7 @@ test('pinned Rust/Wasm compiler denies exact named receiver preview and adversar
     receipt.compiler_sha256, 'browser compiler bytes were repinned without review');
   const compiler = await createCompiler(binary);
   const cases = [
-    ['exact-parser-proven-source', await read('tests/fixtures/named-receivers-rust-488.atto')],
+    ['exact-parser-proven-source', await read('tests/named-receivers-rust-488.atto')],
     ['explicit-updates', source],
     ['nested-sealed-read', source.replace('this.send(41);', 'this.send(this.state.counter);')],
     ['escaped-receiver', source.replace('this.send(41);', 'this.send(this);')],
