@@ -3,8 +3,8 @@
   "snapshot_date": "2027-01-01",
   "source": {
     "repository": "atto-lang/atto-lang.github.io",
-    "commit": "cb20cb6e220b1ad35f7e5970ba125191c399772b",
-    "tree": "c02450a84cfb56e8df3f266dcb79033ca1018010",
+    "commit": "b435a791adbcdf122b37bb50c98643590f771b7c",
+    "tree": "4700a61215942cc9de3d737bcecb056d76f70ab9",
     "profile_blob": "16b9e5b551116048aac311f3466febc3e47836d3"
   },
   "browser_compiler": {
@@ -146,7 +146,7 @@
     {
       "name": "actor-isolation",
       "path": "play/examples/preview/actor-isolation.atto",
-      "blob": "22837d3c5868a1a786fbcbcf0a64854cbea799e2",
+      "blob": "4698c1cae3d2688ebe3b7aab7ae4d3c2e8c529a0",
       "return": "0",
       "stdout": "1\n10\n3\n30\n"
     },
