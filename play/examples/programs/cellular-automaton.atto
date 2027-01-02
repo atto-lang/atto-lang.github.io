@@ -3,7 +3,7 @@
 // Simulation • elementary cellular automaton
 fnc step(int row, int rule, int width): int {
   let next = 0;
-  for (let i = 0; i < width; i++) do
+  for (let i = 0; i < width; set i <- i + 1) do
     // Pad with one dead cell on each side, so index 0 reads bits 0..2.
     val neighborhood = ((row <<< 1) >>> i) & 7;
     set next <- next | (((rule >>> neighborhood) & 1) <<< i);
@@ -13,7 +13,7 @@ fnc step(int row, int rule, int width): int {
 
 fnc draw(int row, int width): int {
   let live = 0;
-  for (let i = width - 1; i >= 0; i--) do
+  for (let i = width - 1; i >= 0; set i <- i - 1) do
     if ((row >>> i) & 1) eq 1 do
       stdio.print("*");
       set live <- live + 1;
@@ -30,7 +30,7 @@ pub fnc main(): int {
   val rule = 90;
   let row = 1 <<< 16;
   let live = 0;
-  for (let generation = 0; generation < 16; generation++) do
+  for (let generation = 0; generation < 16; set generation <- generation + 1) do
     set live <- draw(row, width);
     set row <- step(row, rule, width);
   done

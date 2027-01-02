@@ -14,11 +14,11 @@ pub fnc main(): int {
   let mut right = copy!! original;
   block {
     val writer = borrow! mut left;
-    writer.value = 99;
+    set writer.value <- 99;
   }
   block {
     val writer = borrow! mut right;
-    writer.value = 20;
+    set writer.value <- 20;
   }
   // Original: 21; independent right: 20; independent left: 99.
   return original.value + right.value + (left.value - 98); // 42

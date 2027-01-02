@@ -4,8 +4,8 @@
 // The array is a tree: the children of position i are at 2i + 1 and 2i + 2.
 fnc swap(mut Array<int> heap, int a, int b): void {
   val held = heap[a];
-  heap[a] = heap[b];
-  heap[b] = held;
+  heap.set(a, heap[b]);
+  heap.set(b, held);
 }
 
 fnc push(mut Array<int> heap, int item): void {
@@ -41,6 +41,6 @@ pub fnc main(): int {
   for priority in [7, 3, 9, 4] do push(borrow! heap, priority); done
   val first = pop(borrow! heap, 4);
   stdio.println(first);
-  for (let count = 3; count > 0; count--) do stdio.println(pop(borrow! heap, count)); done
+  for (let count = 3; count > 0; set count <- count - 1) do stdio.println(pop(borrow! heap, count)); done
   return first;
 }

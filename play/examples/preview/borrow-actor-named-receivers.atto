@@ -1,5 +1,5 @@
-// SYNTAX PREVIEW — NOT browser-lowered; verified by Rust target-parser tests only.
-// Source proof: atto-source.rs #488; field permissions are NOT compiled actor code.
+// SYNTAX PREVIEW — NOT browser-lowered; adapted to explicit field updates.
+// atto-source.rs #488 parsed the earlier spelling. This revision is unverified.
 // self, this and node are lexical receiver names; spelling is not the actor ABI.
 // Writing user state still requires a guarded critical-write callback.
 // Critical-write remains whole-state exclusive, even for disjoint field ceilings.
@@ -16,22 +16,22 @@ mtd (Meter this) receive(): void {
 // Narrow mutability: only state.counter can be updated in this method.
 mtd (Meter mut self.state.counter) increment(): void {
   self.handle_state(critical-write |s| -> {
-    s.counter += 1;
+    set s.counter <- s.counter + 1;
   });
 }
 
 // Renamed receiver: exactly the same write-permission footprint as increment().
 mtd (Meter mut this.state.counter) increment_using_this(): void {
   this.handle_state(critical-write |s| -> {
-    s.counter += 1;
+    set s.counter <- s.counter + 1;
   });
 }
 
 // A multi-field ceiling is still NOT permission for parallel critical writers.
 mtd (Meter mut node.state.{counter, xyz}) update_both(): void {
   node.handle_state(critical-write |s| -> {
-    s.counter += 1;
-    s.xyz = 3;
+    set s.counter <- s.counter + 1;
+    set s.xyz <- 3;
   });
 }
 

@@ -8,7 +8,7 @@ define state container Bucket as
 
   pub add(int amount): void {
     handle_state(critical-write |s| -> {
-      s.tokens = s.tokens + amount;
+      set s.tokens <- s.tokens + amount;
     });
   }
 
@@ -22,9 +22,9 @@ pub fnc main(): int {
   val bucket = new Bucket();
   let accepted = 0;
   // Three ticks, each with four requests. Refill once at the start of later ticks.
-  for (let tick = 0; tick < 3; tick++) do
+  for (let tick = 0; tick < 3; set tick <- tick + 1) do
     if tick > 0 do bucket.add(refill); fi
-    for (let request = 0; request < 4; request++) do
+    for (let request = 0; request < 4; set request <- request + 1) do
       if bucket.available() > 0 do
         bucket.add(-1);
         set accepted <- accepted + 1;

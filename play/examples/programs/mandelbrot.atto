@@ -10,8 +10,8 @@ fnc escapes(float x, float y, float cx, float cy, int left): int {
 pub fnc main(): int {
   val limit = 30;
   let inside = 0;
-  for (let row = 0; row < 13; row++) do
-    for (let column = 0; column < 40; column++) do
+  for (let row = 0; row < 13; set row <- row + 1) do
+    for (let column = 0; column < 40; set column <- column + 1) do
       val cx = (column as float) * 0.075 - 2.2;
       val cy = (row as float) * 0.2 - 1.2;
       // Zero steps left means the point stayed bounded.

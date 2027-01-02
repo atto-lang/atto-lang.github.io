@@ -15,7 +15,7 @@ pub fnc main(): int {
   val observed_name = name_view; // keeps the name loan live until here
 
   // NLL ends the loans after their final reachable uses (not necessarily at }).
-  person.name = "Grace";
+  set person.name <- "Grace";
   return person.age + 1;
 }
 

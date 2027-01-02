@@ -14,8 +14,8 @@ test('bounded-channel producer task explicitly returns awaited void completion',
 
   // With capacity two, joining before consuming all three writes can deadlock.
   assert.match(sample, /Channel<int>\.bounded\(2\)/);
-  assert.match(sample, /for \(let i = 1; i <= 3; i\+\+\) do\s*writech ch, i;/);
-  assert.match(sample, /for \(let i = 0; i < 3; i\+\+\) do\s*set total <- total \+ readch ch;/);
+  assert.match(sample, /for \(let i = 1; i <= 3; set i <- i \+ 1\) do\s*writech ch, i;/);
+  assert.match(sample, /for \(let i = 0; i < 3; set i <- i \+ 1\) do\s*set total <- total \+ readch ch;/);
   const producer = sample.indexOf('val producer = task {');
   const consume = sample.indexOf('val sum = await consume(ch);');
   const join = sample.indexOf('await producer;');

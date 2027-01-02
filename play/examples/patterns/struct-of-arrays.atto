@@ -21,19 +21,19 @@ pub fnc main(): int {
 
   // This pass touches one column and skips the other two.
   let units = 0;
-  for (let i = 0; i < items.length; i++) {
+  for (let i = 0; i < items.length; set i <- i + 1) {
     set units <- units + items.columns.stock[i];
   }
   stdio.print("units in stock ");
   stdio.println(units);
 
   let cost = 0;
-  for (let i = 0; i < items.length; i++) {
+  for (let i = 0; i < items.length; set i <- i + 1) {
     if items.columns.stock[i] < target do
       val missing = target - items.columns.stock[i];
       set cost <- cost + missing * items.columns.price[i];
       // A row write and a column read reach the same cell.
-      items[i].stock += missing;
+      set items[i].stock <- items[i].stock + missing;
       stdio.print("reorder ");
       stdio.print(missing);
       stdio.print(" of ");

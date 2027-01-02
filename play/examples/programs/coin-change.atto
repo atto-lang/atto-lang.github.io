@@ -4,7 +4,7 @@
 // Solve every smaller amount once, and build each answer from those before it.
 fnc fewest(Array<int> coins, int amount): int {
   val best = [0];
-  for (let target = 1; target <= amount; target++) do
+  for (let target = 1; target <= amount; set target <- target + 1) do
     // More coins than any real answer can need.
     let fewest_here = amount + 1;
     for coin in coins do

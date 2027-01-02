@@ -43,7 +43,7 @@ fnc depth(Tree<int> tree): int {
 pub fnc main(): int {
   let Tree<int> tree = Tree.Leaf;
   const Array<int> values = [50, 30, 70, 20, 40, 60, 80, 30];
-  for (let i = 0; i < values.size; i++) {
+  for (let i = 0; i < values.size; set i <- i + 1) {
     set tree <- insert(take! tree, values[i]);
   }
   print_in_order(tree);

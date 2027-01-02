@@ -4,7 +4,7 @@
 // Closing wakes receivers; producer and consumer cooperate on the actor pool.
 
 suspends fnc produce(Channel<int> ch): void {
-  for (let i = 1; i <= 3; i++) do
+  for (let i = 1; i <= 3; set i <- i + 1) do
     writech ch, i;
   done
   ch.close();
@@ -12,7 +12,7 @@ suspends fnc produce(Channel<int> ch): void {
 
 suspends fnc consume(Channel<int> ch): int {
   let total = 0;
-  for (let i = 0; i < 3; i++) do
+  for (let i = 0; i < 3; set i <- i + 1) do
     set total <- total + readch ch;
   done
   return total;

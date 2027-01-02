@@ -15,14 +15,14 @@ pub fnc main(): int {
   }
   block {
     val writer = borrow! mut profile;
-    writer.name = "Grace";
+    set writer.name <- "Grace";
   }
   val copied = copy! 12;
   val plain_value = 7;
   val clone = copy!! profile;
   block {
     val editor = borrow! mut profile;
-    editor.name = "Lin";
+    set editor.name <- "Lin";
   }
   val moved = take! profile;
   stdio.println(moved.name);

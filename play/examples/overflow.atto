@@ -2,7 +2,7 @@
 // overflow is a panic, never a silent wrap.
 pub fnc main(): int {
   let x: int = 1;
-  for (let i = 0; i < 70; i++) do
+  for (let i = 0; i < 70; set i <- i + 1) do
     stdio.println(x);
     set x <- x * 2;
   done

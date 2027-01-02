@@ -28,7 +28,7 @@ fnc inside(int place, int field): bool { return place <= field; }
 pub fnc main(): int {
   val field = 20;
   let int alive = 0;
-  for (let entity = 0; entity < 3; entity++) do
+  for (let entity = 0; entity < 3; set entity <- entity + 1) do
     val place = position(entity, 2);
     stdio.print(entity);
     stdio.print(" at ");
