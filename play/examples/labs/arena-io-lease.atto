@@ -1,0 +1,9 @@
+// Keep a sealed arena alive until the last I/O lease finishes.
+// Expect 0. Try replacing `leases = 1` with `leases = 0` to get 1.
+import module arena_lifecycle from alloc.arena_lifecycle;
+
+pub fnc main(): int {
+  val leases = 1;
+  guard arena_lifecycle.arena_can_free(true, true, 0, 0, 0, leases, 0) { return 0; }
+  return 1;
+}

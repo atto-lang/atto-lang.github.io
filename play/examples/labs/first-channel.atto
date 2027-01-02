@@ -1,0 +1,19 @@
+// Locate the first active channel by counting zero bits from the right.
+// Expect 3. Try replacing `channels = 40` with `channels = 36` to get 2.
+// Adapted from atto-common-source@08944878 stdlib/core/bits.atto for the single-file compiler.
+pub fnc trailing_zeros(int x): int {
+  if x == 0 do return 64; fi
+  let mut int rest = x;
+  let mut int count = 0;
+  while (rest & 1) == 0 do
+    set rest <- Integer.div_trunc(rest, 2);
+    set count <- count + 1;
+  done
+  return count;
+}
+
+pub fnc main(): int {
+  val channels = 40;
+  guard channels > 0 { return -1; }
+  return trailing_zeros(channels);
+}

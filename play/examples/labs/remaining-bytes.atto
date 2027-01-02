@@ -1,0 +1,9 @@
+// Reserve a footer before calculating the usable payload space.
+// Expect 40. Try replacing `footer = 8` with `footer = 16` to get 32.
+import module byte_budget from core.byte_budget;
+
+pub fnc main(): int {
+  val footer = 8;
+  guard byte_budget.can_fit_bytes(80, footer, 128) { return -1; }
+  return byte_budget.bytes_left(80 + footer, 128);
+}

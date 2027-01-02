@@ -1,0 +1,9 @@
+// Grant a write loan only after the last reader leaves.
+// Expect 0. Try replacing `readers = 1` with `readers = 0` to get 1.
+import module borrow_ranges from core.borrow_ranges;
+
+pub fnc main(): int {
+  val readers = 1;
+  if borrow_ranges.write_loan_slot_admissible(readers, false) do return 1; fi
+  return 0;
+}

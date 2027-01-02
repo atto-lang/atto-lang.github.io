@@ -184,3 +184,35 @@ AttoLang is the public name; preserve existing Oreslang/.ores compatibility and 
 **Acceptance:** name exact source SHA/tree, runtime/toolchain, positive and negative checks and execution receipt before claiming support. Host-only tests and empty CI steps do not prove guest execution.
 
 The catalog preserves explicit interface-dispatch Command, Observer and multi-element Visitor variants separately from the simpler examples; unsupported interface dispatch remains an explicit compiler-parity target.
+
+### Checking the Play examples
+
+Open **Check example results in this browser** below the editor and choose a
+group. Each published file is compiled as a single source and as a one-file
+Create project. The worker checks the return value and console output in each
+mode. Stopping a run leaves the editor untouched. The library column identifies
+module imports and attributed excerpts. This check makes no claim about other
+compiler backends.
+
+The picker includes examples intended to produce diagnostics. The checker
+lists only examples with an execution result in the lab, program, design
+pattern or preview fixtures. From the repository root, regenerate the browser
+cases and search index after editing those fixtures or changing picker entries.
+
+```sh
+node play/scripts/check-cases.mjs
+cargo run --locked --release --manifest-path play/tools/example-search/Cargo.toml -- index play
+npm --prefix play test
+npm --prefix play run test:project
+```
+
+The project suite uses the real Create starter files in Chromium. To compare
+guests byte for byte, set `ATTO_LAB_ATTOC` to an absolute path to the native
+compiler built from the same revision as `play/public/atto_compiler.receipt.json`
+and run `node --test play/tests/browser-labs.test.mjs`.
+
+The optional Indie Worker target uses the Linux `node-verify` profile from
+`play/` in a full repository checkout with Node 22. The dependency lock is
+empty, so the unit and guest tests can run without a registry download. Validate
+the contract with `giw indiebuild-validate`. The target cannot publish or deploy.
+GitHub Actions still owns Chromium release checks and deployment.
