@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { runTenantWasm } from '../node/tenant-vm.mjs';
 import { createActorHost } from '../src/actor-host.js';
 import { actorNames, guestImports, waitingReceives } from '../src/guest.js';
+import { createVirtualClock } from '../src/ores-reactor.js';
 import { actorMailmanLane, createOresVM } from '../src/ores-vm.js';
 
 // Actors whose `susp receive` awaits, compiled by atto-source.rs
@@ -47,6 +48,36 @@ test('a failing message ends the waiting messages of its own actor only', async 
   assert.equal(result.ok, false);
   assert.equal(result.message, 'E_PANIC: integer overflow in actor Bad#0');
   assert.equal(result.stdout, 'bad stops\n3\n7\n');
+});
+
+test('a failed actor cannot strand a sibling when all receive timers fire in one poll', async () => {
+  const module = await WebAssembly.compile(await guest('waiting-receive-fails'));
+  const out = { text: '', truncated: false };
+  const host = createActorHost({ module, names: actorNames(module), out });
+  const { imports, bind } = guestImports(module, out, host);
+  const instance = await WebAssembly.instantiate(module, imports);
+  bind(instance);
+  const clock = createVirtualClock();
+  const vm = createOresVM({ instance, clock, lanes: [actorMailmanLane(host)] });
+  try {
+    vm.scheduler.start();
+    assert.equal(vm.scheduler.runSlice(), 'idle');
+    // A delayed carrier collects Bad's failing and waiting messages (5,
+    // 40 ms) and Good's first message (80 ms) in that order in one poll.
+    assert.equal(vm.reactor.pendingCount, 3);
+    clock.advanceTo(80);
+    assert.equal(vm.scheduler.runSlice(), 'idle');
+    assert.equal(out.text, 'bad stops\n3\n');
+    // Good is serial. Its second timer starts after the first message.
+    clock.advanceTo(160);
+    assert.equal(vm.scheduler.runSlice(), 'done');
+    assert.equal(vm.scheduler.liveTasks, 0);
+    assert.equal(await host.drain(), 'E_PANIC: integer overflow in actor Bad#0');
+    assert.equal(out.text, 'bad stops\n3\n7\n');
+  } finally {
+    vm.close();
+    host.close();
+  }
 });
 
 // Custom section 0 with this name, replaced by `content` or left out.
