@@ -1,0 +1,18 @@
+// Filter and double values until a subscriber has received its quota.
+// Expect 6. Try replacing `requested = 2` with `requested = 3` to get 12.
+import module num from core.num;
+
+pub fnc main(): int {
+  // Pull from a finite sequence to model filter, map and take in order.
+  val requested = 2;
+  let remaining = num.max(0, requested);
+  let sum = 0;
+  for value in [1, 5, 2, 3, 8] do
+    if remaining == 0 do break; fi
+    if value < 4 do
+      set sum <- sum + value * 2;
+      set remaining <- remaining - 1;
+    fi
+  done
+  return sum;
+}

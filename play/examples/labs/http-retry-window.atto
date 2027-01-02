@@ -1,0 +1,15 @@
+// Count attempts until a successful response or an HTTP error that cannot be retried.
+// Expect 3. Try replacing `second = 503` with `second = 404` to get -2.
+import module http_response_policy from std.http_response_policy;
+
+pub fnc main(): int {
+  val second = 503;
+  let attempts = 0;
+  for status in [502, second, 200] do
+    set attempts <- attempts + 1;
+    if http_response_policy.http_status_success(status) do return attempts; fi
+    // This client retries only server errors.
+    if !http_response_policy.http_status_server_error(status) do return -attempts; fi
+  done
+  return 0;
+}

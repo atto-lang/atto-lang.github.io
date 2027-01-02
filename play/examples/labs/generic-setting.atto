@@ -1,0 +1,14 @@
+// Validate a concrete integer before passing it to a generic fallback function.
+// Expect 42. Try replacing `volume = 42` with `volume = 101` to get 25.
+
+// The caller handles validation, so the generic function needs no trait bound.
+fnc choose<T=int>(T proposed, bool valid, T fallback): T {
+  if valid do return proposed; fi
+  return fallback;
+}
+
+pub fnc main(): int {
+  val volume = 42;
+  val allowed = volume >= 0 && volume <= 100;
+  return choose<int>(volume, allowed, 25);
+}

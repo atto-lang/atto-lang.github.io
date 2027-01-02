@@ -1,0 +1,19 @@
+// Scan tag-length-value records to find a one-byte field without reading past the buffer.
+// Expect 42. Try replacing `wanted = 7` with `wanted = 9` to get -1.
+import namespace byte_bounds from core.byte_bounds;
+
+pub fnc main(): int {
+  val wanted = 7;
+  val data = [5, 2, 10, 11, 7, 1, 42];
+  let cursor = 0;
+  while cursor < data.size do
+    guard byte_bounds.byte_range_valid(data.size, cursor, 2) { return -2; }
+    val tag = data[cursor];
+    val length = data[cursor + 1];
+    set cursor <- cursor + 2;
+    guard byte_bounds.byte_range_valid(data.size, cursor, length) { return -2; }
+    if tag == wanted && length == 1 do return data[cursor]; fi
+    set cursor <- cursor + length;
+  done
+  return -1;
+}

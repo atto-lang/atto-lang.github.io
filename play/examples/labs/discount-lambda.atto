@@ -1,0 +1,11 @@
+// Apply a captured discount to two items and keep both prices nonnegative.
+// Expect 12. Try replacing `discount = 5` with `discount = 2` to get 16.
+import module num from core.num;
+
+pub fnc main(): int {
+  val discount = 5;
+  val reduce = |price| : int -> price - discount;
+  val first = num.max(0, reduce(3));
+  val second = num.max(0, reduce(17));
+  return first + second;
+}

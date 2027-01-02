@@ -1,0 +1,14 @@
+// Skip packets that exceed queue capacity and keep trying smaller packets.
+// Expect 11. Try replacing `limit = 12` with `limit = 15` to get 15.
+import module stream_watermarks from std.stream_watermarks;
+
+pub fnc main(): int {
+  val limit = 12;
+  let queued = 0;
+  for bytes in [8, 7, 2, 1] do
+    if stream_watermarks.stream_can_accept(queued, bytes, limit) do
+      set queued <- queued + bytes;
+    fi
+  done
+  return queued;
+}

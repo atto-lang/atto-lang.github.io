@@ -1,0 +1,17 @@
+// Find the first quiet turn after outstanding continuations and deliveries finish.
+// Expect 3. Try replacing `pending = 1` with `pending = 0` to get 2.
+import module arena_lifecycle from alloc.arena_lifecycle;
+
+pub fnc main(): int {
+  val pending = 1;
+  let turns = 0;
+  let active = 1;
+  for deliveries in [2, pending, 0] do
+    set turns <- turns + 1;
+    if arena_lifecycle.arena_can_free(true, true, active, 0, 0, 0, deliveries) do
+      return turns;
+    fi
+    set active <- 0;
+  done
+  return -1;
+}

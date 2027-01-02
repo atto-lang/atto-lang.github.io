@@ -1,0 +1,24 @@
+// Find the fewest consecutive days whose combined sales meet a target.
+// Expect 2. Try replacing `target = 10` with `target = 14` to get 3.
+import module num from core.num;
+
+pub fnc main(): int {
+  val target = 10;
+  guard target > 0 { return 0; }
+  val sales = [3, 4, 1, 5, 8];
+  let start = 0;
+  let stop = 0;
+  let total = 0;
+  let best = sales.size + 1;
+  for amount in sales do
+    set total <- total + amount;
+    set stop <- stop + 1;
+    while total >= target do
+      set best <- num.min(best, stop - start);
+      set total <- total - sales[start];
+      set start <- start + 1;
+    done
+  done
+  if best > sales.size do return -1; fi
+  return best;
+}

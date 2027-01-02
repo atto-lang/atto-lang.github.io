@@ -1,0 +1,16 @@
+// Measure how many arena bytes go to alignment between unequal records.
+// Expect 8. Try replacing `alignment = 8` with `alignment = 4` to get 4.
+import module arena from alloc.arena;
+
+pub fnc main(): int {
+  val alignment = 8;
+  let used = 0;
+  let payload = 0;
+  for bytes in [3, 5, 7] do
+    val end_offset = arena.advance(used, 64, bytes, alignment);
+    guard end_offset > used { return -1; }
+    set used <- end_offset;
+    set payload <- payload + bytes;
+  done
+  return used - payload;
+}

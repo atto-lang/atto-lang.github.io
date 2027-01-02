@@ -1,0 +1,14 @@
+// Count proposed four-byte updates disjoint from the protected state window.
+// Expect 2. Try replacing `width = 8` with `width = 4` to get 3.
+import module borrow_ranges from core.borrow_ranges;
+
+pub fnc main(): int {
+  val width = 8;
+  let count = 0;
+  for offset in [0, 4, 8, 12] do
+    if !borrow_ranges.ranges_overlap(16, 4, width, offset, 4) do
+      set count <- count + 1;
+    fi
+  done
+  return count;
+}

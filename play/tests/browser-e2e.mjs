@@ -198,6 +198,10 @@ try {
   await poll(() => js("document.querySelectorAll('#example-checks tbody tr:first-child [data-pass=true]').length===2"), 'first lab passes both compilers', 400);
   await js("document.querySelector('#example-checks button').click()");
   await poll(() => js("document.querySelector('#example-checks output').textContent.startsWith('Stopped')"), 'stop lab checks');
+  const filterChecks = value => js("(() => {const input=document.querySelector('#example-checks input'); input.value="+JSON.stringify(value)+"; input.dispatchEvent(new Event('input')); return document.querySelector('#example-checks tbody tr').hidden;})()");
+  assert.equal(await filterChecks('no-such-topic'), true);
+  assert.equal(await filterChecks('packed-color'), false);
+  await filterChecks('');
   await js("document.querySelector('#example-checks').open=false");
   ok('example checks require a click, compare both results and stop between labs');
 
@@ -1112,6 +1116,10 @@ try {
     assert.equal(await js("document.querySelector('#example-support').dataset.support"), 'runnable');
     assert.ok((await view()).source.includes(marker), id);
   }
+  await example('preview/collections');
+  await js("document.querySelector('#example-support button').click()");
+  await poll(() => js("document.querySelector('#example').value==='labs/catalog-lookup' && document.querySelector('#source').value.includes('val code = 22;') && !document.querySelector('#run').disabled"), 'load companion lab from preview');
+  await run('success', 'main() → 350');
   const cases = JSON.parse(await readFile(new URL('./lab-cases.json', import.meta.url)));
   const patterns = JSON.parse(await readFile(new URL('../pattern-catalog.json', import.meta.url)));
   const patternEntries = patterns.groups.flatMap(group => group.patterns);

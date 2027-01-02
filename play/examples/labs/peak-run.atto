@@ -1,0 +1,18 @@
+// Find the longest streak of sensor readings at or above a threshold.
+// Expect 4. Try replacing `minimum = 6` with `minimum = 7` to get 2.
+import module num from core.num;
+
+pub fnc main(): int {
+  val minimum = 6;
+  let run = 0;
+  let best = 0;
+  for sample in [5, 8, 9, 6, 7, 5] do
+    if sample >= minimum do
+      set run <- run + 1;
+      set best <- num.max(run, best);
+    else
+      set run <- 0;
+    fi
+  done
+  return best;
+}

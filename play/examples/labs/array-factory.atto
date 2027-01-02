@@ -1,0 +1,13 @@
+// Build a new array of page numbers and read the final page safely.
+// Expect 13. Try replacing `count = 4` with `count = 0` to get -1.
+import module slice from core.slice;
+import module option from core.option;
+
+pub fnc main(): int {
+  val count = 4;
+  val pages = new Array<int>();
+  while pages.size < count do
+    pages.add(10 + pages.size);
+  done
+  return option.unwrap_or(slice.last_int(pages, 0, pages.size), -1);
+}

@@ -1,0 +1,14 @@
+// Return borrowed permits after shutdown while refusing new work.
+// Expect 4. Try replacing `closed = true` with `closed = false` to get 3.
+import module sync from std.sync;
+
+pub fnc main(): int {
+  val closed = true;
+  let free = 2;
+  guard sync.sem_return_admissible(free, 2, 4, closed) { return -1; }
+  set free <- free + 2;
+  if sync.sem_take_admissible(free, 1, 4, closed) do
+    set free <- free - 1;
+  fi
+  return free;
+}

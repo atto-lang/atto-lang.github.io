@@ -191,8 +191,15 @@ Open **Check example results in this browser** below the editor and choose a
 group. Each published file is compiled as a single source and as a one-file
 Create project. The worker checks the return value and console output in each
 mode. Stopping a run leaves the editor untouched. The library column identifies
-module imports and attributed excerpts. This check makes no claim about other
-compiler backends.
+module imports and attributed excerpts. Filter the table by example title,
+library, failing editor or error type. The filters change which rows you see.
+The progress line still counts every example in the selected group.
+
+Some syntax previews describe features that the current compiler rejects.
+Choose **Try related lab** on a linked preview to open an executable example
+of the underlying operation or policy. For instance, the collections preview
+links to a lookup using two arrays. The original preview remains available
+with its diagnostic. Switching to a lab loads its source without running it.
 
 The picker includes examples intended to produce diagnostics. The checker
 lists only examples with an execution result in the lab, program, design

@@ -1,0 +1,16 @@
+// Fill missing measurements from the previous reading while preserving real zero values.
+// Expect 30. Try replacing `last = -1` with `last = 0` to get 21.
+import module option from core.option;
+
+pub fnc main(): int {
+  val last = -1;
+  let prior = 0;
+  let total = 0;
+  // The sensor uses a negative reading for a missing sample.
+  for value in [6, -1, 9, last] do
+    val sample = option.from_bool(value >= 0, value);
+    set prior <- option.unwrap_or(sample, prior);
+    set total <- total + prior;
+  done
+  return total;
+}

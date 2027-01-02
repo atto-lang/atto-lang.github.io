@@ -1,0 +1,14 @@
+// Model permission checks before a handoff. A real sender must also prove ownership.
+// Expect 1. Try replacing `requested = 1` with `requested = 5` to get 0.
+import module borrow_admission from core.borrow_admission;
+
+pub fnc main(): int {
+  val held = 3;
+  val requested = 1;
+  let readers = 1;
+  guard borrow_admission.may_finish_read(readers, false, true) { return -1; }
+  set readers <- readers - 1;
+  guard borrow_admission.quiescent_boundary(readers, false, true) { return -2; }
+  guard (requested & held) == requested { return 0; }
+  return requested;
+}

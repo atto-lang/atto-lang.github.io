@@ -1,0 +1,14 @@
+// Find the largest gain from one purchase followed by a later sale.
+// Expect 5. Try replacing `close = 7` with `close = 12` to get 10.
+import module num from core.num;
+
+pub fnc main(): int {
+  val close = 7;
+  let lowest = 8;
+  let profit = 0;
+  for price in [4, 9, 2, 5, close] do
+    set profit <- num.max(profit, price - lowest);
+    set lowest <- num.min(lowest, price);
+  done
+  return profit;
+}

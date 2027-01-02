@@ -1,0 +1,16 @@
+// Apply a batch of item prices and abandon the entire update if a sum would overflow.
+// Expect 36. Try replacing `extra = 9` with `extra = 9223372036854775807` to get 20.
+import module num from core.num;
+import module option from core.option;
+
+pub fnc main(): int {
+  val extra = 9;
+  val saved = 20;
+  let subtotal = saved;
+  for charge in [7, extra] do
+    val next = num.checked_add(subtotal, charge);
+    guard option.is_some(next) { return saved; }
+    set subtotal <- option.unwrap_or(next, saved);
+  done
+  return subtotal;
+}

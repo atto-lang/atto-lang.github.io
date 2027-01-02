@@ -1,0 +1,15 @@
+// Flush a buffered stream when the threshold is reached and report the final tail.
+// Expect 2. Try replacing `threshold = 8` with `threshold = 10` to get 0.
+import module stream_watermarks from std.stream_watermarks;
+
+pub fnc main(): int {
+  val threshold = 8;
+  let buffered = 0;
+  for bytes in [3, 2, 4, 2] do
+    set buffered <- buffered + bytes;
+    if stream_watermarks.stream_should_pause(buffered, threshold) do
+      set buffered <- 0;
+    fi
+  done
+  return buffered;
+}

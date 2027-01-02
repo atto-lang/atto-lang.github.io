@@ -1,0 +1,19 @@
+// Read one ticket both ways and keep the original owner.
+// Expect 17. Try replacing `number = 17` with `number = 28` to get 28.
+import module num from core.num;
+
+define class Ticket as
+  pub let int number = 17;
+end
+
+fnc inspect(Ticket ticket): int {
+  return ticket.number;
+}
+
+pub fnc main(): int {
+  val ticket = new Ticket();
+  val first = inspect(ticket);
+  val second = inspect(borrow! ticket);
+  guard first == second { return -1; }
+  return num.abs(ticket.number);
+}

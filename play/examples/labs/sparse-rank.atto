@@ -1,0 +1,12 @@
+// Count strictly faster finishers and give tied times the same competition rank.
+// Expect 2. Try replacing `time = 12` with `time = 14` to get 4.
+import module slice from core.slice;
+import module option from core.option;
+
+pub fnc main(): int {
+  val time = 12;
+  val times = [10, 12, 12, 14, 15];
+  val faster = slice.lower_bound_int(times, 0, times.size, time);
+  guard option.is_some(faster) { return -1; }
+  return option.unwrap_or(faster, 0) + 1;
+}
