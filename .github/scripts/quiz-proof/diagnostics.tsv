@@ -1,0 +1,85 @@
+case	profile	reason
+lab-0	wasm	Pure scalar host rejected guest imports
+lab-0	cranelift	orescranelift: Cranelift source actor hierarchy, traits and mailbox runtime unsupported
+lab-0	llvm	1:1: E_UNSUPPORTED: 'define serial' declarations is not supported by the browser compiler yet
+lab-0	net	oresnet: Lexical captures require checked closure lowering at offset 207
+lab-0	java	Exception in thread "main" java.lang.IllegalArgumentException: Oreslang parse error at 5:38: expected '{'
+lab-0	forge	E_SPAWN_OPTIONS_UNSUPPORTED byte=379
+lab-1	wasm	Pure scalar host rejected guest imports
+lab-1	cranelift	orescranelift: unexpected token at byte 43
+lab-1	llvm	E_UNSUPPORTED_NATIVE_RUNTIME: guest object heap/string/generator/exception not lowered
+lab-1	net	oresnet: Undefined local 'stdio' at offset 61
+lab-1	java	Exception in thread "main" java.lang.IllegalArgumentException: E_FLAT_TUPLE_AOT_PROFILE: only single-return, non-effectful local scalar functions
+lab-1	forge	E_PARSE_SYNTAX byte=61
+lab-2	wasm	Pure scalar host rejected guest imports
+lab-2	cranelift	orescranelift: unexpected token at byte 71
+lab-2	llvm	E_UNSUPPORTED_NATIVE_RUNTIME: standalone I/O and actor state require actor runtime
+lab-2	net	oresnet: Undefined local 'stdio' at offset 66
+lab-2	java	Exception in thread "main" java.lang.IllegalArgumentException: E_FLAT_TUPLE_AOT_PROFILE: only single-return, non-effectful local scalar functions
+lab-2	forge	E_PARSE_SYNTAX byte=66
+lab-3	wasm	Pure scalar host rejected guest imports
+lab-3	cranelift	orescranelift: E_LET_UNSUPPORTED: rebindable locals require typed SSA write lowering
+lab-3	llvm	4:24: E_OWNERSHIP: scalar replacement arrow requires an intrinsic literal
+lab-3	net	oresnet: Undefined local 'stdio' at offset 92
+lab-3	java	Exception in thread "main" java.lang.IllegalArgumentException: ATTO_STRICT_UNRESOLVED_NUMERIC_WIDTH: assignment needs exact int source provenance
+lab-3	forge	E_PARSE_SYNTAX byte=28
+lab-4	wasm	Pure scalar host rejected guest imports
+lab-4	cranelift	orescranelift: Cranelift source actor hierarchy, traits and mailbox runtime unsupported
+lab-4	llvm	1:1: E_UNSUPPORTED: 'define serial' declarations is not supported by the browser compiler yet
+lab-4	net	oresnet: Lexical captures require checked closure lowering at offset 207
+lab-4	java	Exception in thread "main" java.lang.IllegalArgumentException: Oreslang parse error at 5:38: expected '{'
+lab-4	forge	E_SPAWN_OPTIONS_UNSUPPORTED byte=379
+lab-5	wasm	Pure scalar host rejected guest imports
+lab-5	cranelift	orescranelift: Cranelift source actor hierarchy, traits and mailbox runtime unsupported
+lab-5	llvm	1:1: E_UNSUPPORTED: 'define serial' declarations is not supported by the browser compiler yet
+lab-5	net	oresnet: Lexical captures require checked closure lowering at offset 207
+lab-5	java	Exception in thread "main" java.lang.IllegalArgumentException: Oreslang parse error at 5:38: expected '{'
+lab-5	forge	E_SPAWN_OPTIONS_UNSUPPORTED byte=379
+lab-6	wasm	Pure scalar host rejected guest imports
+lab-6	cranelift	orescranelift: Cranelift source actor hierarchy, traits and mailbox runtime unsupported
+lab-6	llvm	1:1: E_UNSUPPORTED: 'define serial' declarations is not supported by the browser compiler yet
+lab-6	net	oresnet: Lexical captures require checked closure lowering at offset 207
+lab-6	java	Exception in thread "main" java.lang.IllegalArgumentException: Oreslang parse error at 5:38: expected '{'
+lab-6	forge	E_SPAWN_OPTIONS_UNSUPPORTED byte=379
+lab-7	wasm	Pure scalar host rejected guest imports
+lab-7	cranelift	orescranelift: Cranelift source actor hierarchy, traits and mailbox runtime unsupported
+lab-7	llvm	1:1: E_UNSUPPORTED: 'define serial' declarations is not supported by the browser compiler yet
+lab-7	net	oresnet: Lexical captures require checked closure lowering at offset 207
+lab-7	java	Exception in thread "main" java.lang.IllegalArgumentException: Oreslang parse error at 5:38: expected '{'
+lab-7	forge	E_SPAWN_OPTIONS_UNSUPPORTED byte=379
+lab-8	wasm	Pure scalar host rejected guest imports
+lab-8	cranelift	orescranelift: E_REFINEMENT_BODY: mutable binding not admitted
+lab-8	llvm	5:22: E_OWNERSHIP: scalar replacement arrow requires an intrinsic literal
+lab-8	net	oresnet: Undefined local 'stdio' at offset 182
+lab-8	java	Exception in thread "main" java.lang.IllegalArgumentException: ATTO_STRICT_UNRESOLVED_NUMERIC_WIDTH: assignment needs exact int source provenance
+lab-8	forge	E_PARSE_SYNTAX byte=26
+lab-9	wasm	Pure scalar host rejected guest imports
+lab-9	cranelift	orescranelift: unexpected token at byte 46
+lab-9	llvm	E_UNSUPPORTED_NATIVE_RUNTIME: standalone I/O and actor state require actor runtime
+lab-9	net	oresnet: Undefined local 'stdio' at offset 41
+lab-9	java	Exception in thread "main" java.lang.IllegalArgumentException: E_FLAT_TUPLE_AOT_PROFILE: only single-return, non-effectful local scalar functions
+lab-9	forge	E_PARSE_SYNTAX byte=41
+repair-0	wasm	Pure scalar host rejected guest imports
+repair-0	cranelift	orescranelift: unexpected token at byte 72
+repair-0	llvm	E_UNSUPPORTED_NATIVE_RUNTIME: standalone I/O and actor state require actor runtime
+repair-0	net	oresnet: Undefined local 'stdio' at offset 67
+repair-0	java	Exception in thread "main" java.lang.IllegalArgumentException: E_FLAT_TUPLE_AOT_PROFILE: only single-return, non-effectful local scalar functions
+repair-0	forge	E_PARSE_SYNTAX byte=67
+repair-1	wasm	Pure scalar host rejected guest imports
+repair-1	cranelift	orescranelift: unexpected token at byte 28
+repair-1	llvm	E_UNSUPPORTED_NATIVE_RUNTIME: standalone I/O and actor state require actor runtime
+repair-1	net	oresnet: Undefined local 'stdio' at offset 96
+repair-1	java	Exception in thread "main" java.lang.IllegalArgumentException: E_FLAT_TUPLE_AOT_PROFILE: only single-return, non-effectful local scalar functions
+repair-1	forge	E_PARSE_SYNTAX byte=96
+repair-2	wasm	Pure scalar host rejected guest imports
+repair-2	cranelift	orescranelift: unexpected token at byte 72
+repair-2	llvm	E_UNSUPPORTED_NATIVE_RUNTIME: standalone I/O and actor state require actor runtime
+repair-2	net	oresnet: Undefined local 'stdio' at offset 67
+repair-2	java	Exception in thread "main" java.lang.IllegalArgumentException: E_FLAT_TUPLE_AOT_PROFILE: only single-return, non-effectful local scalar functions
+repair-2	forge	E_PARSE_SYNTAX byte=67
+receipt	wasm	Pure scalar host rejected guest imports
+receipt	cranelift	orescranelift: unexpected token at byte 84
+receipt	llvm	E_UNSUPPORTED_NATIVE_RUNTIME: standalone I/O and actor state require actor runtime
+receipt	net	oresnet: Undefined local 'stdio' at offset 79
+receipt	java	Exception in thread "main" java.lang.IllegalArgumentException: E_FLAT_TUPLE_AOT_PROFILE: only single-return, non-effectful local scalar functions
+receipt	forge	E_PARSE_SYNTAX byte=79

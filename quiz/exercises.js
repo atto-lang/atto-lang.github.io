@@ -126,6 +126,13 @@ let c = Counter()
 await c.add(FIRST)
 await c.add(SECOND)`]
   };
+  const recovery={
+    Rust:"If the receiver thread panics, join reports failure. The sender cannot restore its count from the channel. A replacement needs a saved total or a log.",
+    Go:"Closing the channel lets the goroutine finish. An unrecovered panic can terminate the process. A recovery handler must run in the panicking goroutine.",
+    Java:"The executor can replace a failed thread. That alone does not restore a partially updated Counter object on the JVM heap.",
+    Erlang:"A linked supervisor can restart a failed process. This bare spawn has no supervisor. If the process dies before replying, main can wait forever.",
+    Swift:"A thrown error can reach an awaiting caller of a throwing actor method. That does not recreate the actor or roll back earlier changes."
+  };
   function compare(){
     stop();
     const lang=$("peer").value, a=Number($("one").value), b=Number($("two").value);
@@ -134,10 +141,104 @@ await c.add(SECOND)`]
     $("peer-code").textContent=source.replace("FIRST",a).replace("SECOND",b);
     $("atto-example").textContent=counter("a.send("+a+");\n  a.send("+b+");");
     $("compare-note").textContent=note;
+    $("peer-failure").textContent=recovery[lang];
+    $("atto-failure").textContent="If Counter fails after adding "+a+", an Atto supervisor may restart it. A fresh heap starts at zero. Recover "+a+" before adding "+b+" to get "+(a+b)+".";
     $("compare-out").textContent="";
     $("compare-run").onclick=()=>execute("compare",$("atto-example").textContent,a+"\n"+(a+b));
   }
   for(const id of ["peer","one","two"])$(id).onchange=compare;
   compare();
+  const calculations = [
+    ["Delivery once","pub fnc main(): int { return 2 + 5 * 6; }","Multiplication happens first. Five items cost 30, then one delivery adds 2."],
+    ["Delivery per item","pub fnc main(): int { return (2 + 6) * 5; }","The parentheses put the fee inside the price of each item."],
+    ["Refund two items","pub fnc main(): int { return 32 - 2 * 6; }","Subtract two item prices. The original delivery fee stays on the bill."],
+    ["Replay a duplicate","pub fnc main(): int { return (2 + 3 + 3) * 6 + 2; }","Charging for the same three items twice adds 18. A stable request ID lets a durable ledger detect a retry."]
+  ];
+  const node=labUI.node;
+  for(const [name] of calculations)$("calculation").add(new Option(name));
+  function choose(){
+    stop();
+    $("scalar-source").textContent=calculations[$("calculation").selectedIndex][1];
+    $("estimate").value=$("scalar-out").textContent="";
+  }
+  $("calculation").onchange=choose;
+  choose();
+  $("scalar-stop").onclick=$("receipt-stop").onclick=stop;
+  $("estimate").oninput=()=>{stop();$("scalar-out").textContent="";};
+  $("scalar-run").onclick=()=>{
+    if(!$("estimate").reportValidity())return;
+    stop();
+    const guess=$("estimate").value;
+    const [,source,why]=calculations[$("calculation").selectedIndex];
+    $("scalar-run").disabled=true;
+    $("scalar-stop").disabled=false;
+    cancel=runProgram(source,$("scalar-out"),(text,ok,truncated,value)=>{
+      cancel=null;
+      $("scalar-run").disabled=false;
+      $("scalar-stop").disabled=true;
+      $("scalar-out").textContent=ok?(value===guess?"Matched. ":"You predicted "+guess+". ")+"main returned "+value+". "+why:text;
+    });
+  };
+  for(const [title,note] of [
+    ["1 · atto build","The CLI driver reads the project and chooses a target. Build stops after producing an artifact. Use atto run to build and then launch."],
+    ["2 · attoc","The driver invokes the compiler. It resolves names and checks types. Adding a string to an integer can fail here before any item is charged."],
+    ["3 · Native artifact","A native AOT backend lowers checked operations to machine code and links runtime support. Actors can share these instructions while keeping separate heaps."],
+    ["4 · OresVM","When launched, the runtime schedules ready work and enforces resource limits. A message can start a compiled receive without compiling that handler again."]
+  ]){
+    const b=node($("stages"),"button",title);
+    b.onclick=()=>{
+      for(const other of $("stages").children)other.setAttribute("aria-pressed",String(b===other));
+      $("phase").textContent=note;
+    };
+  }
+  $("stages").firstElementChild.click();
+
+  const incident=[
+    ["Cart is waiting for a price. A second add request enters the mailbox. What may run now?",
+      ["A different actor on the released carrier thread","The saved receive still occupies Cart’s serial slot."],
+      ["A second Cart receive on the same thread","Suspension frees a thread, but Cart still has a receive in progress."]],
+    ["Cart’s mailbox fills. Another caller tries a nonblocking send and gets Full. What can it assume?",
+      ["The add will run once space opens","A refused send never entered the mailbox."],
+      ["It still owns the request and can retry later","Backpressure lets the caller slow down without silently losing a request."]],
+    ["The price arrives. Cart records the add in a durable event log, then panics before acknowledging it. Orders restarts Cart. How should it recover?",
+      ["Start with the checkpoint and replay later committed events once","Two items plus the logged three restores five."],
+      ["Read the retired heap directly","The old private heap has been released. The checkpoint alone also misses the last three items."]],
+    ["The customer retries with the same request ID. What prevents a second charge?",
+      ["A serial receive policy","Two messages can still run one after the other."],
+      ["Consult a durable record of processed IDs and their outcomes","Return the previous result. Keep the ID and charge consistent across a crash."]]
+  ];
+  let step;
+  function present(){
+    const area=$("case-step");
+    area.replaceChildren();
+    $("receipt").hidden=step<incident.length;
+    if(!$("receipt").hidden){$("receipt").querySelector("h2").focus();return;}
+    const [prompt,...choices]=incident[step];
+    const h=node(area,"h2",(step+1)+" / "+incident.length+" · "+prompt);
+    h.tabIndex=-1;
+    if(step)h.focus();
+    const tools=node(area,"div",undefined,"tools");
+    for(const [i,[label,reason]] of choices.entries()){
+      node(tools,"button",label).onclick=()=>{
+        const right=i===[0,1,0,1][step];
+        $("case-note").textContent=(right?"Correct. ":"Try again. ")+reason;
+        if(right){step++;present();}
+      };
+    }
+  }
+  function restart(){
+    stop();
+    step=0;
+    $("case-note").textContent=$("receipt-out").textContent="";
+    $("receipt-code").value="fnc receipt(int items): int {\n  return items * (6 + 2);\n}";
+    present();
+  }
+  $("restart-case").onclick=restart;
+  $("receipt-code").oninput=()=>{stop();$("receipt-out").textContent="";};
+  $("receipt-run").onclick=()=>{
+    const body=[1,5,8,2].map(n=>"stdio.println(receipt("+n+"));").join("\n  ");
+    execute("receipt",$("receipt-code").value+"\n\n"+program(body),"8\n32\n50\n14");
+  };
+  restart();
   window.addEventListener("hashchange",stop);
 })();

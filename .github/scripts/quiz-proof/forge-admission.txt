@@ -1,0 +1,14 @@
+lab-0 emit-actor-blocks-asm 1 oresforge: SERIAL_ACTOR_BACKEND_UNSUPPORTED: Forge lacks source serial actor lowering at byte 14
+lab-1 emit-call-asm 1 oresforge: unexpected token at byte 61
+lab-2 emit-call-asm 1 oresforge: unexpected token at byte 66
+lab-3 emit-call-asm 1 oresforge: unexpected token at byte 28
+lab-4 emit-actor-blocks-asm 1 oresforge: SERIAL_ACTOR_BACKEND_UNSUPPORTED: Forge lacks source serial actor lowering at byte 14
+lab-5 emit-actor-blocks-asm 1 oresforge: SERIAL_ACTOR_BACKEND_UNSUPPORTED: Forge lacks source serial actor lowering at byte 14
+lab-6 emit-actor-blocks-asm 1 oresforge: SERIAL_ACTOR_BACKEND_UNSUPPORTED: Forge lacks source serial actor lowering at byte 14
+lab-7 emit-actor-blocks-asm 1 oresforge: SERIAL_ACTOR_BACKEND_UNSUPPORTED: Forge lacks source serial actor lowering at byte 14
+lab-8 emit-call-asm 1 oresforge: unexpected token at byte 30
+lab-9 emit-call-asm 1 oresforge: unexpected token at byte 41
+repair-0 emit-call-asm 1 oresforge: unexpected token at byte 67
+repair-1 emit-call-asm 1 oresforge: unexpected token at byte 96
+repair-2 emit-call-asm 1 oresforge: unexpected token at byte 67
+receipt emit-call-asm 1 oresforge: unexpected token at byte 79
