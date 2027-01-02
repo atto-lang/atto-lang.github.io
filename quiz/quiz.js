@@ -3819,6 +3819,7 @@ function renderMarkdownDiagram(markdown){
  pre.after(figure);
 }
 function show() {
+  learning.changed();
   const state = current();
   const {prompt, level, correct, hint, figure} = questions[i];
   $("progress").textContent = "Question " + (i + 1) + " of " + questions.length;
@@ -3892,6 +3893,7 @@ function renderFeedback() {
   feedback.textContent = ok ? "Correct!" :
     (hits ? "Not quite. " : "Incorrect. ") +
     hits + " of " + correct.length + " correct choices selected. " + wrong + " incorrect, " + missing + " missed.";
+  if (!ok && correct.length > 1) feedback.textContent += " " + points(credit(questions[i], selected)) + " / 1 point.";
 
   for (const input of $("options").querySelectorAll("input")) {
     input.disabled = true;
@@ -3931,6 +3933,7 @@ $("check").addEventListener("click", () => {
     return;
   }
   state.graded = true;
+  learning.changed();
   renderFeedback();
 });
 
@@ -3963,20 +3966,12 @@ $("next").addEventListener("click", () => {
   $("game").hidden = true;
   $("result").hidden = false;
   $("score").textContent = score + " / " + questions.length + " (" + Math.round(score / questions.length * 100) + "%)";
+  learning.complete();
   $("score").focus();
 });
 
-$("retry").addEventListener("click", () => {
-  i = 0;
-  history.clear();
-  $("result").hidden = true;
-  $("welcome").hidden = false;
-  $("start").focus();
-});
-
+$("retry").addEventListener("click", () => learning.home());
 $("start").addEventListener("click", () => {
   chooseQuestions($("topic").value, $("length").value);
-  $("welcome").hidden = true;
-  $("game").hidden = false;
-  show();
+  learning.begin([...questions]);
 });

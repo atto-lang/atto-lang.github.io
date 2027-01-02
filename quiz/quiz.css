@@ -161,3 +161,22 @@
 #console { color:#9ff4cc; white-space:pre-wrap; overflow-wrap:anywhere; max-height:16rem; overflow:auto }
 #console:empty { display:none }
 #practice small { color:#bbcee1 }
+
+#learning-panel { margin-top:1.4rem; border-top:1px solid #63748a }
+#points { font-weight:650; color:#9be4ff }
+#mastery { display:grid; gap:.75rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr)) }
+#mastery > div { padding:.85rem 1rem; border:1px solid #536a84; background:#202c39; border-radius:.6rem; display:grid; grid-template-columns:1fr auto; column-gap:.6rem }
+#mastery meter,#mastery small { grid-column:1 / -1 }
+#mastery meter { width:100%; height:1.25rem; align-self:end; accent-color:#85e4c4 }
+#mastery span,#misses strong { color:#96eacf }
+#learning-panel p,#rules,#progress-info,#mastery { font-size:1rem }
+#follow-note,#mastery small,#progress-info { color:#c3d2e4 }
+#progress-info { margin:1.25rem 0 }
+#learning-panel #follow,#welcome #resume { font-weight:650; background:#92dafa; color:#152236 }
+#misses details { padding:.7rem; overflow-wrap:anywhere }
+#misses h4 { margin-bottom:0 }
+#misses ul { margin-top:.3rem; padding-left:1.2rem }
+#misses p { white-space:pre-line }
+#game:not([hidden]) ~ #progress-info #clear-progress { display:none }
+#result #score { margin-bottom:.25rem }
+#game #pause,#progress-info button { background:transparent; font-size:1rem; padding:.55rem .8rem }

@@ -238,12 +238,63 @@ try {
   $('next').click();
  }
  check($('score').textContent.startsWith(questions.filter(q=>q.correct.length>1).length+' / '),'score after edits');
+ const missed=questions.filter(q=>q.correct.length===1);
+ check($('misses').querySelectorAll('details').length===missed.length,'review lists final misses only');
+ check($('mastery').children.length===Object.keys(topicLabels).length,'all topics summarized');
+ check($('points').textContent.includes((count-missed.length)+' / '+count),'total credit');
+ $('retry-missed').click();
+ check(questions.length===missed.length && questions.every(q=>missed.includes(q)),'retry only missed questions');
+ check(!$('options').querySelector(':checked') && $('bar').value===0,'fresh retry');
+ const multi=allQuestions.find(q=>q.correct.length===2 && q.alternatives.length===2);
+ const incorrect=multi.alternatives.map(([a])=>a);
+ check(credit(multi,[...multi.correct,...incorrect])===0,'selecting all earns zero');
+ check(credit(multi,incorrect)===0,'credit cannot be negative');
+ check(credit(multi,[multi.correct[0]])===.5,'partial selection');
+ check(credit(multi,[...multi.correct,incorrect[0]])===.5,'incorrect selection penalty');
+ learning.begin([multi]);
+ const first=[...$('options').querySelectorAll('input')].find(x=>multi.correct.includes(x.nextElementSibling.textContent));
+ first.click();
+ $('pause').click();
+ check(!$('resume').hidden && !$('welcome').hidden,'pause round');
+ $('resume').click();
+ check($('options').querySelector(':checked').value===first.value,'resume previous choice');
+ $('check').click();
+ check($('feedback').textContent.includes('0.5 / 1 point'),'partial feedback');
+ $('next').click();
+ check($('points').textContent.includes('0.5 / 1 point'),'partial points in total');
+ check($('misses').querySelectorAll('details').length===1,'partial results need review');
+ $('follow').click();
+ check(questions.includes(multi) && new Set(questions).size===questions.length && questions.length===10,'follow-up targets weak questions');
+ // Fresh learner, one partial answer. Follow-up should introduce nine
+ // questions in that same topic, then a correction should replace the score.
+ const confirmBefore=window.confirm;
+ window.confirm=()=>true;
+ $('pause').click();
+ $('clear-progress').click();
+ window.confirm=confirmBefore;
+ check($('learning-panel').hidden && $('resume').hidden,'clear pause and topic scores');
+ learning.begin([multi]);
+ const chooseRight=()=>[...$('options').querySelectorAll('input')].filter(x=>multi.correct.includes(x.nextElementSibling.textContent));
+ chooseRight()[0].click();$('check').click();$('next').click();
+ check($('mastery').textContent.includes('50%'),'partial credit in mastery');
+ $('follow').click();
+ check(questions.length===10 && questions.includes(multi) && questions.every(q=>q.topic===multi.topic),'new practice in weak topic');
+ learning.begin([multi]);
+ chooseRight().forEach(x=>x.click());$('check').click();$('next').click();
+ check($('mastery').textContent.includes('100%') && $('mastery').textContent.includes('1 of '),'correction replaces prior result');
+ check($('retry-missed').hidden && $('misses').hidden,'perfect round needs no review');
+ const setItemBefore=Storage.prototype.setItem;
+ Storage.prototype.setItem=()=>{throw Error('storage unavailable')};
+ learning.begin([multi]);
+ $('pause').click();
+ Storage.prototype.setItem=setItemBefore;
+ check($('saved-note').textContent.includes('could not be saved') && !$('resume').hidden,'storage failure allows in-memory resume');
  document.body.dataset.quizTest='PASS';
 }catch(e){document.body.dataset.quizTest='FAIL';document.body.append(document.createTextNode(e.stack));}
 `;
 for(const width of [360,500,1100])test('Chromium completes quiz, diagrams, scoring and restart at '+width+'px',async t=>{
  const files=new Map();
- for(const [path,type] of [['quiz/index.html','text/html'],['quiz/quiz.js','text/javascript'],['quiz/quiz.css','text/css'],['quiz/actor-execution.svg','image/svg+xml'],['quiz/tenant-security.svg','image/svg+xml'],['quiz/rebind.svg','image/svg+xml'],['assets/site.css','text/css']]){
+ for(const [path,type] of [['quiz/index.html','text/html'],['quiz/quiz.js','text/javascript'],['quiz/progress.js','text/javascript'],['quiz/quiz.css','text/css'],['quiz/actor-execution.svg','image/svg+xml'],['quiz/tenant-security.svg','image/svg+xml'],['quiz/rebind.svg','image/svg+xml'],['assets/site.css','text/css']]){
   let bytes=await readFile(join(root,path));
   if(path==='quiz/index.html')bytes=Buffer.from(bytes.toString().replace('</body>','<script defer src="driver.js"></script></body>'));
   files.set('/'+path,[bytes,type]);

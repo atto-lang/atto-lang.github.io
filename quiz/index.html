@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="../assets/site.css">
   <link rel="stylesheet" href="quiz.css">
   <script defer src="quiz.js"></script>
+  <script defer src="progress.js"></script>
 </head>
 <body>
   <header class="nav wrap"><a href="../">AttoLang home</a><a href="../play/">Playground</a>
@@ -18,6 +19,7 @@
     <p class="eyebrow">Learn the language</p>
     <h1>How well do you know Atto?</h1>
     <p>237 questions about Atto and its proposed features. Try predicting the missing steps in each hint, then check your answer to see the completed diagram. Choose Runnable examples to edit and run Atto code after grading. Some designs are still experimental.</p>
+      <button type="button" id="resume" hidden>Resume quiz</button>
       <div class="quiz-setup">
         <div><label for="topic">Topic</label> <select id="topic"></select></div>
         <div><label for="length">Length</label>
@@ -40,6 +42,11 @@
       </details>
       <fieldset id="options"><legend>Choose your answer</legend>
       </fieldset>
+      <details id="rules">
+        <summary>How scoring works</summary>
+        <p>Each question is worth one point. On a multiple-answer question, you earn the fraction of correct choices you selected, minus the fraction of incorrect choices you selected. Scores never go below zero. Selecting everything earns zero.</p>
+        <p>For example, selecting both correct choices and one of two incorrect choices earns half a point. Your final answer counts if you edit it.</p>
+      </details>
       <button id="check" type="button">Check answer</button> <button id="edit" type="button" hidden>Edit answer</button>
       <p id="feedback" role="status"></p>
       <section id="practice" hidden aria-labelledby="practice-title">
@@ -165,12 +172,30 @@
         </figure>
       </details>
       <div class="quiz-navigation"><button id="back" type="button" disabled>Back</button><button id="next" type="button" hidden>Next question</button>
+        <button type="button" id="pause">Save and exit</button>
       </div>
     </section>
     <section id="result" hidden>
+      <p class="eyebrow">Fully correct answers</p>
       <h2 id="score" tabindex="-1"></h2>
       <button id="retry" type="button">Try again</button>
     </section>
+    <section id="learning-panel" hidden aria-labelledby="mastery-title">
+      <p id="points"></p>
+      <details id="misses"></details>
+      <div class="controls">
+        <button type="button" id="retry-missed">Retry missed questions</button>
+        <button type="button" id="follow"></button>
+      </div>
+      <p id="follow-note">Your personalized quiz starts with up to five misses, favoring the latest round, then adds new questions from your lowest-scoring topics. More misses fill any remaining places.</p>
+      <h2 id="mastery-title">Topic mastery</h2>
+      <p>Each percentage averages your latest score for each question you’ve tried in a completed round. Untried questions don’t count.</p>
+      <div id="mastery"></div>
+    </section>
+    <footer id="progress-info">
+      <p id="saved-note" role="status">Your answers and progress stay in this browser. Practice code and predictions aren’t saved after reload.</p>
+      <button type="button" id="clear-progress" hidden>Clear saved progress</button>
+    </footer>
     <noscript>JavaScript is required to take this quiz.</noscript>
   </main>
 </body>

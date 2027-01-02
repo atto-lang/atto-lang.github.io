@@ -129,6 +129,36 @@ try {
       await page.click('#next');
     }
     assert.ok(await page.isVisible('#result'));
+    await page.reload();
+    await page.click('#start');
+    await page.locator('#options input').first().check();
+    await page.click('#check');
+    await page.click('#next');
+    await page.locator('#options input').last().check();
+    const snapshot = async () => page.evaluate(()=>[
+      document.querySelector('#question').textContent,
+      ...Array.from(document.querySelectorAll('#options input'), x=>[x.nextElementSibling.textContent,x.checked])
+    ]);
+    const saved = await snapshot();
+    await page.reload();
+    await page.click('#resume');
+    assert.deepEqual(await snapshot(),saved);
+    await page.click('#back');
+    assert.ok(await page.isDisabled('#check'));
+    await page.click('#pause');
+    await page.reload();
+    assert.ok(await page.isVisible('#mastery'));
+    assert.ok(await page.isVisible('#resume'));
+    page.once('dialog', d=>d.accept());
+    await page.click('#clear-progress');
+    await page.reload();
+    assert.equal(await page.isVisible('#mastery'),false);
+    assert.equal(await page.isVisible('#resume'),false);
+    await page.evaluate(()=>localStorage.setItem('atto.quiz.v1','invalid'));
+    await page.reload();
+    assert.ok(await page.isVisible('#start'));
+    assert.match(await page.textContent('#saved-note'),/restored/);
+    await page.evaluate(()=>localStorage.removeItem('atto.quiz.v1'));
     assert.deepEqual(errors,[]);
     await page.close();
     console.log('Passed',cases.length,'quiz scenarios and',examples.length,'Atto programs at',width);

@@ -588,6 +588,7 @@ export const PUBLICATION_ASSETS = Object.freeze([
   'quiz/index.html',
   'quiz/quiz.css',
   'quiz/quiz.js',
+  'quiz/progress.js',
   'quiz/actor-execution.svg',
   'quiz/rebind.svg',
   'quiz/tenant-security.svg',
@@ -934,7 +935,7 @@ export async function packagePlayground({
         validationHtml = inspected.replace(trustedTag, '');
       }
       if (name === 'quiz/index.html') {
-        const trustedTag = '<script defer src="quiz.js"></script>';
+        const trustedTag = '<script defer src="quiz.js"></script>\n  <script defer src="progress.js"></script>';
         if (inspected.split(trustedTag).length !== 2) throw new Error('Missing or duplicate quiz entry script');
         validationHtml = inspected.replace(trustedTag, '');
       }
@@ -967,7 +968,7 @@ export async function packagePlayground({
       if (/@import\b|url\s*\(/i.test(content)) throw new Error('External CSS dependency is forbidden: ' + name);
     } else if (name.endsWith('.js')) {
       // Restrict executable website JS to this audited, small, offline-only file.
-      if (!['deck/deck.js','slideshow/slideshow.js','slideshow-2/slideshow.js','slideshow-3/slideshow.js','survey/survey.js','assets/contributing-search.js','quiz/quiz.js'].includes(name) || bytes.length > (name === 'quiz/quiz.js' ? 288 * 1024 : 16384) ||
+      if (!['deck/deck.js','slideshow/slideshow.js','slideshow-2/slideshow.js','slideshow-3/slideshow.js','survey/survey.js','assets/contributing-search.js','quiz/quiz.js','quiz/progress.js'].includes(name) || bytes.length > (name === 'quiz/quiz.js' ? 288 * 1024 : 16384) ||
           /\b(?:eval|Function)\s*\(|document\.write\s*\(|\.innerHTML\s*=|\bfetch\s*\(|XMLHttpRequest|WebSocket|\bimport\s*\(/.test(content)) {
         throw new Error('Unsafe publication script: ' + name);
       }

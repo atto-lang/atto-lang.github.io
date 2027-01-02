@@ -465,6 +465,7 @@ test('replaced or missing public brand assets fail live verification',async()=>{
   await shouldFail(fixture({manifest:bad}),/missing or unexpected released files/);
 });
 test('stale route content and brand MIME cannot pass',async()=>{
+  await shouldFail(fixture({overrides:{'/quiz/progress.js':respond('stale progress',200,'text/javascript')}}),/progress\.js|digest|hash/i);
   await shouldFail(fixture({overrides:{'/':respond('stale home',200,'text/html')}}),/route differs/);
   await shouldFail(fixture({overrides:{'/whitepapers/':respond('stale papers',200,'text/html')}}),/route differs/);
   await shouldFail(fixture({overrides:{'/assets/atto-social-preview.png':

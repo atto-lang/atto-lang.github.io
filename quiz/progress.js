@@ -1,0 +1,220 @@
+"use strict";
+
+// Each correct choice earns an equal part of 1. Each wrong choice costs
+// an equal part of 1. Checking every box therefore earns exactly zero.
+function credit(q, selected) {
+  const hits = selected.filter(answer => q.correct.includes(answer)).length;
+  return Math.max(0, hits / q.correct.length - (selected.length - hits) / q.alternatives.length);
+}
+const points = value => Number(value.toFixed(2));
+
+const learning = (() => {
+  const storageKey = "atto.quiz.v1";
+  // A changed answer key or prompt invalidates just that question's record.
+  const answers = q => [...q.correct, ...q.alternatives.map(([a]) => a)];
+  const keys = new Map(allQuestions.map(q => [q, JSON.stringify([q.prompt, q.correct.length, answers(q)])]));
+  const byKey = new Map(allQuestions.map(q => [keys.get(q), q]));
+  const latest = new Map();
+  let last = [], paused = null, timer, active = false;
+
+  function encode(q, list) {
+    const choices = answers(q);
+    return list.map(a => choices.indexOf(a));
+  }
+  function decode(q, ids) {
+    const choices = answers(q);
+    if (!Array.isArray(ids) || new Set(ids).size !== ids.length ||
+        !ids.every(n => Number.isInteger(n) && n >= 0 && n < choices.length)) throw Error();
+    return ids.map(n => choices[n]);
+  }
+  function restoreRound(saved) {
+    const round = saved.order.map(key => byKey.get(key));
+    const at = saved.at;
+    if (!Number.isInteger(at) || !round[at] || round.includes(undefined) ||
+        new Set(round).size !== round.length) throw Error();
+    const states = new Map();
+    for (const [index, order, selection, graded, hint, explanation] of saved.states) {
+      const q = round[index];
+      const choices = decode(q, order), selected = decode(q, selection);
+      if (choices.length !== answers(q).length || (graded && !selected.length) ||
+          (q.correct.length === 1 && selected.length > 1)) throw Error();
+      states.set(index, {choices, selected, graded: !!graded, hint: !!hint, explanation: !!explanation});
+    }
+    if (!states.has(at) || round.slice(0, at).some((_, n) => !states.get(n)?.graded)) throw Error();
+    return {round, at, states};
+  }
+  function notice(message) {
+    $("saved-note").textContent = message;
+  }
+  function load() {
+    try {
+      const data = JSON.parse(localStorage.getItem(storageKey));
+      if (!data) return;
+      for (const [key, ids] of data.latest) {
+        const q = byKey.get(key);
+        if (q && ids.length) latest.set(q, decode(q, ids));
+      }
+      last = data.last.map(key => byKey.get(key)).filter(q => latest.has(q));
+      if (data.paused) paused = restoreRound(data.paused);
+    } catch {
+      notice("Some saved progress could not be restored. You can still take a new quiz.");
+    }
+  }
+  function write() {
+    clearTimeout(timer);
+    try {
+      const snapshot = active ? {round: questions, at: i, states: history} : paused;
+      const saved = snapshot && {
+        order: snapshot.round.map(q => keys.get(q)), at: snapshot.at,
+        states: [...snapshot.states].map(([n, s]) => {
+          const q = snapshot.round[n];
+          return [n, encode(q, s.choices), encode(q, s.selected), s.graded, s.hint, s.explanation];
+        })
+      };
+      localStorage.setItem(storageKey, JSON.stringify({
+        latest: [...latest].map(([q, selected]) => [keys.get(q), encode(q, selected)]),
+        last: last.map(q => keys.get(q)), paused: saved
+      }));
+    } catch {
+      notice("Progress could not be saved. Keep this tab open to continue.");
+    }
+  }
+  function changed() {
+    if (!active) return;
+    clearTimeout(timer);
+    timer = setTimeout(write, 180);
+  }
+  function saveCurrent() {
+    if (active) { saveView(); changed(); }
+  }
+  $("options").addEventListener("change", saveCurrent);
+  for (const id of ["hint-box", "explanation-box"]) $(id).addEventListener("toggle", saveCurrent);
+  window.addEventListener("pagehide", () => {
+    if (active) { saveView(); write(); }
+  });
+
+  const score = q => credit(q, latest.get(q));
+  function stats(topic) {
+    const pool = inTopic(topic);
+    const seen = pool.filter(q => latest.has(q));
+    const mean = seen.length ? seen.reduce((sum,q) => sum + score(q), 0) / seen.length : 0;
+    return {pool, seen, mean};
+  }
+  function followUp() {
+    const recent = new Set(last);
+    const misses = shuffle([...latest.keys()].filter(q => score(q) < 1));
+    misses.sort((a,b) => Number(recent.has(b)) - Number(recent.has(a)) || score(a) - score(b));
+    const topics = Object.keys(topicLabels).map(stats).filter(t => t.seen.length).sort((a,b) => a.mean - b.mean);
+    const unseen = topics.flatMap(t => shuffle(t.pool.filter(q => !latest.has(q))));
+    const picked = [...misses.slice(0,5), ...unseen, ...misses.slice(5,10)].slice(0,10);
+    return difficultyOrder.flatMap(level => picked.filter(q => q.level === level));
+  }
+
+  function line(parent, tag, text) {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    parent.append(el);
+    return el;
+  }
+  function review(missed) {
+    const list = $("misses");
+    list.replaceChildren();
+    list.hidden = !missed.length;
+    $("retry-missed").hidden = !missed.length;
+    if (!missed.length) return;
+    line(list, "summary", "Review missed questions (" + missed.length + ")");
+    for (const q of missed) {
+      const row = line(list, "details", "");
+      line(row, "summary", q.prompt);
+      const selected = latest.get(q);
+      line(row, "strong", points(score(q)) + " / 1 point");
+      for (const [answer, why] of q.alternatives) {
+        if (selected.includes(answer)) line(row, "p", "You chose “" + answer + "”. " + why);
+      }
+      line(row, "h4", "Correct answers");
+      const correct = line(row, "ul", "");
+      for (const answer of q.correct) line(correct, "li", (selected.includes(answer) ? "Selected · " : "Missed · ") + answer);
+      formatCode(line(row, "p", ""), q.explanation);
+    }
+  }
+  function dashboard() {
+    $("resume").hidden = !paused;
+    if (paused) $("resume").textContent = "Resume question " + (paused.at + 1) + " of " + paused.round.length;
+    $("learning-panel").hidden = !latest.size;
+    $("clear-progress").hidden = !latest.size && !paused;
+    if (!latest.size) return;
+    const total = last.reduce((sum,q) => sum + score(q), 0);
+    $("points").textContent = "Last round · " + points(total) + " / " + last.length + (last.length === 1 ? " point" : " points") + " including partial credit";
+    $("points").hidden = !last.length;
+    const missed = last.filter(q => score(q) < 1);
+    review(missed);
+    $("retry-missed").onclick = () => begin(shuffle([...missed]));
+    const next = followUp();
+    $("follow").hidden = !next.length;
+    $("follow-note").hidden = !next.length;
+    $("follow").textContent = "Start personalized quiz (" + next.length + ")";
+    $("follow").onclick = () => begin(next);
+    const grid = $("mastery");
+    grid.replaceChildren();
+    for (const [topic, label] of Object.entries(topicLabels)) {
+      const {pool, seen, mean} = stats(topic);
+      const item = line(grid, "div", "");
+      line(item, "strong", label);
+      line(item, "span", seen.length ? Math.round(mean * 100) + "%" : "Untried");
+      const bar = line(item, "meter", "");
+      bar.value = mean;
+      bar.setAttribute("aria-label", label + " mastery");
+      line(item, "small", seen.length + " of " + pool.length + " tried");
+    }
+  }
+  function home() {
+    $("game").hidden = $("result").hidden = true;
+    $("welcome").hidden = false;
+    dashboard();
+    $(paused ? "resume" : "start").focus();
+  }
+  function begin(round, saved) {
+    if (paused && !saved && !confirm("Replace the unfinished quiz? Completed results will stay saved.")) return;
+    paused = null;
+    active = true;
+    questions.splice(0, questions.length, ...round);
+    i = saved?.at ?? 0;
+    history.clear();
+    if (saved) for (const [n, state] of saved.states) history.set(n, state);
+    $("learning-panel").hidden = $("welcome").hidden = $("result").hidden = true;
+    $("game").hidden = false;
+    show();
+    changed();
+  }
+  function complete() {
+    active = false;
+    last = [...questions];
+    last.forEach((q,n) => latest.set(q, history.get(n).selected));
+    write();
+    dashboard();
+  }
+  $("pause").onclick = () => {
+    saveView();
+    stopRun();
+    pauseTimeline();
+    active = false;
+    paused = {round: [...questions], at: i, states: new Map(history)};
+    write();
+    home();
+  };
+  $("resume").onclick = () => begin(paused.round, paused);
+  $("clear-progress").onclick = () => {
+    if (!confirm("Clear all quiz results and any unfinished round in this browser?")) return;
+    clearTimeout(timer);
+    latest.clear();
+    last = [];
+    paused = null;
+    history.clear();
+    try { localStorage.removeItem(storageKey); }
+    catch { notice("Browser storage is unavailable. Only this tab was cleared."); }
+    home();
+  };
+  load();
+  dashboard();
+  return {begin, changed, complete, home};
+})();
