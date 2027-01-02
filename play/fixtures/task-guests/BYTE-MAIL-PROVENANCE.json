@@ -1,6 +1,6 @@
 {
   "note": "Compiled with attoc from atto-source.rs. Used only in tests.",
-  "compiler_source": "atto-source.rs 43c436b11aba2c33764658aa8a2267ac1adb7f87",
+  "compiler_source": "atto-source.rs e8270266a355e9efb0afbf6a0fe1dc68ef992263",
   "guests": {
     "byte-mail-text": {
       "source_sha256": "03ca0f96a3a38dbb4beab7e38d021ded85e60ef6dda7767ff3c488b00193ced9",
