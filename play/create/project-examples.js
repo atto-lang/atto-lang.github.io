@@ -9,7 +9,7 @@ export const exampleProjects = [
       ['main.atto', `import class Account from "./bank/account.atto";
 
 pub fnc main(): int {
-  let account = new Account(50);
+  val account = new Account(50);
   account.deposit(30);
 
   // The account has 80, so the second withdrawal is refused.
@@ -160,7 +160,7 @@ import enum Kind from "./shop/kind.atto";
 import module delivery from "./shop/delivery.atto";
 
 pub fnc main(): int {
-  let cart = new Cart();
+  val cart = new Cart();
   cart.add(line_price(Item{price: 20, count: 2}, Kind.Book));
   cart.add(line_price(Item{price: 25, count: 2}, Kind.Toy));
   val total = cart.get_total();
