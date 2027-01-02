@@ -32,7 +32,7 @@ fnc restock(Products products, int id): int {
 
 pub fnc main(): int {
   let int orders = 0;
-  for (let id = 101; id <= 104; id++) do
+  for (let id = 101; id <= 104; set id <- id + 1) do
     set orders <- orders + restock(new Products(), id);
   done
   return orders;

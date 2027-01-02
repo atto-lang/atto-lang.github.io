@@ -19,13 +19,13 @@ define state container Counter as
 
   pub increment(int amount): void {
     handle_state(critical |s| -> {
-      s.count = s.count + amount;
+      set s.count <- s.count + amount;
     });
   }
 
   pub reset(): void {
     handle_state(critical-write |s| -> {
-      s.count = 0;
+      set s.count <- 0;
     });
   }
 

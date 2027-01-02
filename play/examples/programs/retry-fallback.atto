@@ -19,7 +19,7 @@ fnc try_once(int attempt, int healthy_after): int {
 
 pub fnc main(): int {
   val healthy_after = 3;
-  for (let attempt = 1; attempt <= 5; attempt++) do
+  for (let attempt = 1; attempt <= 5; set attempt <- attempt + 1) do
     val result = try_once(attempt, healthy_after);
     if result > 0 do return result; fi
   done

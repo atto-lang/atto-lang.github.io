@@ -12,23 +12,23 @@ pub fnc main(): int {
     Body{mask: 3, position: 12, speed: 6},
     Body{mask: 1, position: 9, speed: 0}
   ];
-  for (let tick = 0; tick < 2; tick++) {
+  for (let tick = 0; tick < 2; set tick <- tick + 1) {
     // Movement needs both components. The wall has only a position.
-    for (let i = 0; i < bodies.length; i++) {
+    for (let i = 0; i < bodies.length; set i <- i + 1) {
       if (bodies.columns.mask[i] & 3) eq 3 do
-        bodies[i].position += bodies.columns.speed[i];
+        set bodies[i].position <- bodies[i].position + bodies.columns.speed[i];
       fi
     }
     // Bounds checking only reads the position of live entities.
-    for (let i = 0; i < bodies.length; i++) {
+    for (let i = 0; i < bodies.length; set i <- i + 1) {
       if (bodies.columns.mask[i] & 1) eq 1 && bodies.columns.position[i] > field do
-        bodies[i].mask = 0;
+        set bodies[i].mask <- 0;
       fi
     }
   }
 
   let alive = 0;
-  for (let i = 0; i < bodies.length; i++) {
+  for (let i = 0; i < bodies.length; set i <- i + 1) {
     stdio.print(i);
     stdio.print(" at ");
     stdio.print(bodies.columns.position[i]);

@@ -8,7 +8,7 @@
 
 suspends fnc increment(Mutex<int> counter): int {
   using counter.lock_async() as lock_lease {
-    lock_lease.value += 1;
+    set lock_lease.value <- lock_lease.value + 1;
     return lock_lease.value;
   }
 }

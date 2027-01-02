@@ -5,7 +5,7 @@
 fnc days_needed(int capacity): int {
   let days = 1;
   let load = 0;
-  for (let weight = 1; weight <= 10; weight++) do
+  for (let weight = 1; weight <= 10; set weight <- weight + 1) do
     if load + weight > capacity do
       set days <- days + 1;
       set load <- 0;

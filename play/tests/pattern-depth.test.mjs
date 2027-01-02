@@ -56,7 +56,7 @@ const edges = [
   ['entity-component-system', 'val field = 20;', 'val field = 12;', 2,
     '0 at 11\n1 at 18 removed\n2 at 9\n'],
   ['producer-consumer', 'val room = 3;', 'val room = 0;', -1, ''],
-  ['producer-consumer', 'queue[tail] = produced;', 'queue[tail] = produced + 1;', -2, ''],
+  ['producer-consumer', 'queue.set(tail, produced);', 'queue.set(tail, produced + 1);', -2, ''],
   ['backpressure', 'val low = 2;', 'val low = 6;', -1, ''],
   ['circuit-breaker', 'val pause = 2;', 'val pause = 0;', -1, ''],
   ['circuit-breaker', 'return tick < 1 || tick > 5;', 'stdio.print(" called"); return false;', 6,

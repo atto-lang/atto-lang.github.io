@@ -5,7 +5,7 @@ fnc peak(Array<int> counts, int width): Option<int> {
   if width < 1 || width > counts.size do return None; fi
   let total = 0;
   let best = 0;
-  for (let i = 0; i < counts.size; i++) do
+  for (let i = 0; i < counts.size; set i <- i + 1) do
     set total <- total + counts[i];
     if i >= width do set total <- total - counts[i - width]; fi
     if i + 1 >= width && total > best do set best <- total; fi

@@ -15,8 +15,8 @@ fnc routes(mut Array<int> cache, int width, int south, int east): int {
   if cache[cell] > 0 do return cache[cell]; fi
   val down = routes(borrow! cache, width, south - 1, east);
   val across = routes(borrow! cache, width, south, east - 1);
-  cache[cell] = down + across;
-  cache[0] = cache[0] + 1;
+  cache.set(cell, down + across);
+  cache.set(0, cache[0] + 1);
   return cache[cell];
 }
 
@@ -24,7 +24,7 @@ pub fnc main(): int {
   val south = 5;
   val east = 4;
   val cache = new Array<int>();
-  for (let cell = 0; cell <= south * east; cell++) do cache.add(0); done
+  for (let cell = 0; cell <= south * east; set cell <- cell + 1) do cache.add(0); done
   val answer = routes(borrow! cache, east, south, east);
   // In the slow binary recursion, each complete path is a leaf.
   val leaves = slow(south, east);

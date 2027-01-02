@@ -11,7 +11,7 @@ const SOURCE = `define serial actor Counter as
     let int total = 0;
   }
   receive(ActorMail<int> mail): void {
-    self.handle_state(critical-write |s| -> { s.total = s.total + mail.value; });
+    self.handle_state(critical-write |s| -> { set s.total <- s.total + mail.value; });
     stdio.println(self.handle_state(critical-read |s| -> s.total));
     return;
   }

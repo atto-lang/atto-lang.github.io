@@ -16,7 +16,7 @@ declare actor Foo2;
 
 mtd (mut self: Foo1) increment(int amount): void {
   self.handle_state(critical-write |s| -> {
-    s.count = s.count + amount;
+    set s.count <- s.count + amount;
   });
 }
 
@@ -26,7 +26,7 @@ mtd (self: Foo1) read_count(): int {
 
 mtd (mut self: Foo2) remember(int value): void {
   self.handle_state(critical-write |s| -> {
-    s.last_value = value;
+    set s.last_value <- value;
   });
 }
 

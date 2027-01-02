@@ -4,7 +4,7 @@
 pub fnc main(): int {
   let peak = 0;
   let pending = 0;
-  for (let tick = 1; tick <= 8; tick++) do
+  for (let tick = 1; tick <= 8; set tick <- tick + 1) do
     if tick <= 5 do
       set pending <- pending + tick;
     else

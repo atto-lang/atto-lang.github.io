@@ -735,7 +735,10 @@ try {
     // The last project: edit a class, move its file, then break the import.
     assert.match(await renameTo('shop/cart.atto', 'checkout/cart.atto'), /updated imports in 1 file/);
     assert.equal(await runExample('moved class file'), 'main() → 102');
-    await editSource('file-3', (await js("document.querySelector('#file-3').value")).replace('+= price', '+= price + 1'));
+    const cart = await js("document.querySelector('#file-3').value");
+    const editedCart = cart.replace('set self.total <- self.total + price;', 'set self.total <- self.total + price + 1;');
+    assert.notEqual(editedCart, cart, 'the edit must change the cart calculation');
+    await editSource('file-3', editedCart);
     assert.equal(await runExample('edited class'), 'main() → 104');
     await editSource('file-0', (await js("document.querySelector('#file-0').value")).replace('import class Cart', 'import class Basket'));
     assert.match(await runExample('missing class'), /E_UNBOUND/);

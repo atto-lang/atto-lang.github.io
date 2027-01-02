@@ -10,7 +10,7 @@ pub fnc main(): int {
   let int depth = 0;
   let int peak = 0;
   let bool paused = false;
-  for (let tick = 1; tick <= 12; tick++) do
+  for (let tick = 1; tick <= 12; set tick <- tick + 1) do
     if !paused do set depth <- depth + 3; fi
     if depth > peak do set peak <- depth; fi
     // The consumer takes at most two items per tick.

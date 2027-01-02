@@ -14,7 +14,7 @@ pub fnc main(): int {
   let mut Profile clone = copy!! original;
   block {
     val writer = borrow! mut clone;
-    writer.name = "different";
+    set writer.name <- "different";
   }
   stdio.println(original.name);
   stdio.println(clone.name);

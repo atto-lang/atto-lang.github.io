@@ -6,7 +6,7 @@ fnc find(mut Array<int> leader, int item): int {
   let at = item;
   while leader[at] != at do
     // Skip a step for the next search that comes this way.
-    leader[at] = leader[leader[at]];
+    leader.set(at, leader[leader[at]]);
     set at <- leader[at];
   done
   return at;
@@ -15,7 +15,7 @@ fnc find(mut Array<int> leader, int item): int {
 fnc join(mut Array<int> leader, int a, int b): void {
   val old_leader = find(borrow! leader, a);
   val new_leader = find(borrow! leader, b);
-  leader[old_leader] = new_leader;
+  leader.set(old_leader, new_leader);
 }
 
 pub fnc main(): int {
@@ -27,7 +27,7 @@ pub fnc main(): int {
   join(borrow! leader, 4, 5);
 
   let groups = 0;
-  for (let item = 0; item < leader.size; item++) do
+  for (let item = 0; item < leader.size; set item <- item + 1) do
     if leader[item] == item do set groups <- groups + 1; fi
   done
   return groups;

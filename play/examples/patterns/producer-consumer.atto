@@ -8,18 +8,18 @@ pub fnc main(): int {
   val items = 8;
   guard room > 0 { return -1; }
   val queue = new Array<int>();
-  for (let slot = 0; slot < room; slot++) do queue.add(0); done
+  for (let slot = 0; slot < room; set slot <- slot + 1) do queue.add(0); done
   let produced = 0;
   let consumed = 0;
   let waits = 0;
   let head = 0;
   let tail = 0;
   let rested = false;
-  for (let tick = 1; consumed < items; tick++) do
+  for (let tick = 1; consumed < items; set tick <- tick + 1) do
     if produced < items do
       if produced - consumed < room do
         set produced <- produced + 1;
-        queue[tail] = produced;
+        queue.set(tail, produced);
         set tail <- tail + 1;
         if tail eq room do set tail <- 0; fi
       else

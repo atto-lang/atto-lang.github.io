@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import test from 'node:test';
+import { exampleProjects } from '../create/project-examples.js';
 import { cases } from '../scripts/check-cases.mjs';
 import { checkExample, matchesResult } from '../src/example-checks.js';
 import { ASSETS } from '../../.github/scripts/package-playground.mjs';
@@ -28,15 +29,24 @@ test('the checker rejects a diagnostic, wrong output, truncated output and runti
   assert.equal(calls, 1);
 });
 
-test('published examples use set for rebinding and do for imperative return branches', async () => {
-  const dir = new URL('../examples/', import.meta.url);
-  for (const name of await readdir(dir, {recursive:true})) {
-    if (!name.endsWith('.atto')) continue;
-    const source = await readFile(new URL(name, dir), 'utf8');
+test('Play and Create use explicit updates and imperative do', async () => {
+  function check(name, source) {
     const code = source.replace(/"(?:\\.|[^"\\])*"|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, ' ');
     assert.doesNotMatch(code, /\bset\s+[A-Za-z_]\w*\s*=(?![=>])/, name);
-    assert.doesNotMatch(code, /^\s*[A-Za-z_]\w*\s*=(?![=>])/m, name);
-    assert.doesNotMatch(code, /\bthen\s+(?:return|set)\b/, name);
+    assert.doesNotMatch(code, /(?:^|[;{}]|\b(?:do|else)\b)\s*[A-Za-z_]\w*\s*=(?![=>])/m, name);
+    assert.doesNotMatch(code, /\bthen\s+(?:return|set|break|continue|throw)\b/, name);
+    // A constructor initializes its own fields. Keep other assignments visible.
+    const updates = code.replace(/\bconstructor\s*\([^)]*\)\s*\{[^{}]*\}/g,
+      body => body.replace(/\bself\.\w+\s*=(?![=>])/g, ' '));
+    assert.doesNotMatch(updates, /(?:\b\w+|\])\.\w+\s*=(?![=>])|\]\s*=(?![=>])/, name);
+    assert.doesNotMatch(updates, /\+\+|--|[-+*/]=/, name);
+  }
+  const dir = new URL('../examples/', import.meta.url);
+  for (const name of await readdir(dir, {recursive:true})) {
+    if (name.endsWith('.atto')) check(name, await readFile(new URL(name, dir), 'utf8'));
+  }
+  for (const {id, files} of exampleProjects) {
+    for (const [name, source] of files) check(id + '/' + name, source);
   }
 });
 

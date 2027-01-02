@@ -18,7 +18,7 @@ fnc protect(fnc(int) => bool request, int threshold, int pause): int {
   let failures = 0;
   let retry_at = 0;
   let calls = 0;
-  for (let tick = 0; tick < 9; tick++) do
+  for (let tick = 0; tick < 9; set tick <- tick + 1) do
     stdio.print(tick);
     if state eq Breaker.Open && tick >= retry_at do
       set state <- Breaker.HalfOpen;

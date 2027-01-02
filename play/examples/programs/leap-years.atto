@@ -11,7 +11,7 @@ pub fnc main(): int {
   val first = 2001;
   val last = 2400;
   let count = 0;
-  for (let year = first; year <= last; year++) do
+  for (let year = first; year <= last; set year <- year + 1) do
     if is_leap(year) do set count <- count + 1; fi
   done
   return count;

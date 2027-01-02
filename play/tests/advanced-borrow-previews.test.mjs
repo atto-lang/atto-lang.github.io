@@ -73,13 +73,20 @@ test('actor state permissions are not confused with independently lockable field
   assert.match(source, /INVALID:.*s\.other/);
 });
 
-test('named receiver preview is byte-identical to the tested compiler fixture', async () => {
+test('named receiver preview preserves the parser fixture except for explicit updates and provenance', async () => {
   const source = await read('examples/preview/borrow-actor-named-receivers.atto');
+  const fixture = await read('tests/fixtures/named-receivers-rust-488.atto');
   // Exact Git blob SHA from atto-source.rs#488 Rust fixture and the successful
   // 81-blob private CI snapshot. The frontend approves parsing only.
   const blob = createHash('sha1')
-    .update('blob ' + Buffer.byteLength(source) + '\0').update(source).digest('hex');
+    .update('blob ' + Buffer.byteLength(fixture) + '\0').update(fixture).digest('hex');
   assert.equal(blob, '1b90ccfa037c2976fb91170cdc2eeac3bf3184b5');
+  assert.equal(source, fixture
+    .replace('verified by Rust target-parser tests only.', 'adapted to explicit field updates.')
+    .replace('Source proof: atto-source.rs #488; field permissions are NOT compiled actor code.',
+      'atto-source.rs #488 parsed the earlier spelling. This revision is unverified.')
+    .replaceAll('s.counter += 1;', 'set s.counter <- s.counter + 1;')
+    .replace('s.xyz = 3;', 'set s.xyz <- 3;'));
   assert.match(source, /mtd \(Meter this\) receive\(\): void/);
   assert.match(source, /mtd \(Meter mut self\.state\.counter\) increment/);
   assert.match(source, /mtd \(Meter mut this\.state\.counter\) increment_using_this/);
@@ -108,11 +115,12 @@ test('pinned Rust/Wasm compiler denies exact named receiver preview and adversar
     receipt.compiler_sha256, 'browser compiler bytes were repinned without review');
   const compiler = await createCompiler(binary);
   const cases = [
-    ['exact-parser-proven-source', source],
+    ['exact-parser-proven-source', await read('tests/fixtures/named-receivers-rust-488.atto')],
+    ['explicit-updates', source],
     ['nested-sealed-read', source.replace('this.send(41);', 'this.send(this.state.counter);')],
     ['escaped-receiver', source.replace('this.send(41);', 'this.send(this);')],
     ['unguarded-state-write', source.replace('this.send(41);', 'this.state.counter = 1;')],
-    ['out-of-ceiling-write', source.replace('s.xyz = 3;', 's.other = 3;')],
+    ['out-of-ceiling-write', source.replace('set s.xyz <- 3;', 'set s.other <- 3;')],
     ['readonly-prefix-write', source.replace(
       'critical-read |s| -> s.counter', 'critical-read |s| -> ++s.counter')],
     ['receiver-name-mismatch', source.replace('this.send(41);', 'self.send(41);')]
@@ -120,7 +128,7 @@ test('pinned Rust/Wasm compiler denies exact named receiver preview and adversar
   const recovery = 'pub fnc main(): int { return 42; }';
   for (const [name, candidate] of cases) {
     await t.test(name, () => {
-      if (name !== 'exact-parser-proven-source') {
+      if (name !== 'explicit-updates') {
         assert.notEqual(candidate, source, name + ': mutation silently failed');
       }
       const rejected = compiler.compile(candidate);

@@ -4,15 +4,15 @@
 // Each call gets the same borrowed array and works on its own range of it.
 fnc swap(mut Array<int> values, int a, int b): void {
   val held = values[a];
-  values[a] = values[b];
-  values[b] = held;
+  values.set(a, values[b]);
+  values.set(b, held);
 }
 
 fnc sort(mut Array<int> values, int first, int last): void {
   if first >= last do return; fi
   val pivot = values[last];
   let boundary = first;
-  for (let i = first; i < last; i++) do
+  for (let i = first; i < last; set i <- i + 1) do
     if values[i] < pivot do
       swap(borrow! values, i, boundary);
       set boundary <- boundary + 1;

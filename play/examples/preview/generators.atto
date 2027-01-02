@@ -2,8 +2,10 @@
 // Runs on the pinned Rust/Wasm compiler; Java/LLVM parity is not claimed.
 // Explicit *gen and yield* delegation; ownership and cancellation need conformance.
 fnc *gen count_to(int limit): Generator<int> {
-  for (let i = 1; i <= limit; i++) do
+  let i = 1;
+  while i <= limit do
     yield i;
+    set i <- i + 1;
   done
 }
 

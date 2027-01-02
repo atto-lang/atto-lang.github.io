@@ -32,7 +32,7 @@ fnc apply(int balance, int entry): int {
 }
 fnc replay(int balance, int first, int count): int {
   let int current = balance;
-  for (let entry = first; entry < first + count; entry++) do
+  for (let entry = first; entry < first + count; set entry <- entry + 1) do
     set current <- apply(current, entry);
   done
   return current;

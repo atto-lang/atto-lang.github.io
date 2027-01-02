@@ -11,7 +11,7 @@ fnc encode(Array<int> samples): int {
   let current = samples[0];
   let count = 1;
   let groups = 0;
-  for (let i = 1; i < samples.size; i++) do
+  for (let i = 1; i < samples.size; set i <- i + 1) do
     if samples[i] != current do
       emit_run(current, count);
       set groups <- groups + 1;

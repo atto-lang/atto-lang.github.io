@@ -7,7 +7,7 @@ fnc upload(int attempt): bool { return attempt >= 3; }
 fnc offline(int attempt): bool { return false; }
 
 fnc retry(fnc(int) => bool action, int limit): int {
-  for (let attempt = 1; attempt <= limit; attempt++) do
+  for (let attempt = 1; attempt <= limit; set attempt <- attempt + 1) do
     stdio.print("attempt ");
     stdio.print(attempt);
     if action(attempt) do

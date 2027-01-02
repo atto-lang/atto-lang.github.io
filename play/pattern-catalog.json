@@ -64,8 +64,8 @@
           "expected": 62,
           "stdout": "handout: copies 10, margin 15, grey\nflyer: copies 50, margin 15, colour\ntemplate: copies 2, margin 15, grey\n",
           "exercise": {
-            "from": "poster.copies = 50",
-            "to": "poster.copies = 5",
+            "from": "set poster.copies <- 50",
+            "to": "set poster.copies <- 5",
             "expected": 17,
             "stdout": "handout: copies 10, margin 15, grey\nflyer: copies 5, margin 15, colour\ntemplate: copies 2, margin 15, grey\n"
           }
@@ -1086,7 +1086,7 @@
       {
         "id": "prototype",
         "path": "play/examples/patterns/prototype.atto",
-        "blob": "f4c1b8b55dc15cadc61256883f4635a1dd31623b"
+        "blob": "2c84e73e47d226a099d6e022aa1e158919fde0ab"
       },
       {
         "id": "adapter",
@@ -1156,7 +1156,7 @@
       {
         "id": "observer",
         "path": "play/examples/patterns/observer.atto",
-        "blob": "2678a942a37296a4e218b5c8e904a57882725083"
+        "blob": "036a6cdca70d24a7052fdda9e3eadd8cb3209507"
       },
       {
         "id": "state",
@@ -1171,7 +1171,7 @@
       {
         "id": "template-method",
         "path": "play/examples/patterns/template-method.atto",
-        "blob": "c485a8c187418884b1186a05f1b93e4093d17d08"
+        "blob": "06d7fbf8bb6aa58a55f325c0b75c0fb2051322f3"
       },
       {
         "id": "visitor",
@@ -1201,7 +1201,7 @@
       {
         "id": "higher-order-function",
         "path": "play/examples/patterns/higher-order-function.atto",
-        "blob": "fefb4f826abf211fa48b0660a0c22014c9cc1b35"
+        "blob": "87d4b17a79032b5bdd171a771f890ca5c0575e41"
       },
       {
         "id": "closure",
@@ -1251,7 +1251,7 @@
       {
         "id": "memoization",
         "path": "play/examples/patterns/memoization.atto",
-        "blob": "37ca0231bf47a4dd458e0cf45a316901aa344498"
+        "blob": "01e77c67d5c6c96ef3f44605638c0ae7bade3426"
       },
       {
         "id": "separate-code-data",
@@ -1271,22 +1271,22 @@
       {
         "id": "array-of-structs",
         "path": "play/examples/patterns/array-of-structs.atto",
-        "blob": "d97ed34edf21ec0e242671880c6bb4092c8133d4"
+        "blob": "6b05240f89b2fd738d4fa5b16dc342c4d303d6ef"
       },
       {
         "id": "struct-of-arrays",
         "path": "play/examples/patterns/struct-of-arrays.atto",
-        "blob": "2954f6037cf1ddb03afc1350164e4baea5841c79"
+        "blob": "dca3c033776330004bc15b3a6c9f52682fb0bc1b"
       },
       {
         "id": "array-of-struct-of-arrays",
         "path": "play/examples/patterns/array-of-struct-of-arrays.atto",
-        "blob": "11e372279c0793ec8cb9fe9a95846ca10d529b9e"
+        "blob": "8b35085e890e35262bfc1a4980bb0f07adb12fe5"
       },
       {
         "id": "entity-component-system",
         "path": "play/examples/patterns/entity-component-system.atto",
-        "blob": "569271573ee0c0faf691bf0d4de6c2a7ceccbb3c"
+        "blob": "06af79772f6fafbc7e7d9237bf00649fb715d14f"
       },
       {
         "id": "data-pipeline",
@@ -1341,7 +1341,7 @@
       {
         "id": "repository",
         "path": "play/examples/patterns/repository.atto",
-        "blob": "312fb5c5918269b8fd89131cb1703a3c31890890"
+        "blob": "5f9b7405a339828de89ca5e0aa0ff64bab29995c"
       },
       {
         "id": "unit-of-work",
@@ -1356,7 +1356,7 @@
       {
         "id": "event-sourcing",
         "path": "play/examples/patterns/event-sourcing.atto",
-        "blob": "fdf6ffda4832b79da26e955ada19bdd3c63af3a7"
+        "blob": "882404ea5ec069f89d4eccfec1a77c13e00e630f"
       },
       {
         "id": "saga",
@@ -1376,22 +1376,22 @@
       {
         "id": "publish-subscribe",
         "path": "play/examples/patterns/publish-subscribe.atto",
-        "blob": "8fce8d3fc5fb3fe6101c85e55317fe522ba1c7f4"
+        "blob": "ea40d3b80169a092fde0282c48fcf93299094a6f"
       },
       {
         "id": "producer-consumer",
         "path": "play/examples/patterns/producer-consumer.atto",
-        "blob": "ef3c79df8a70128bea9e5335ceca12594fdc8247"
+        "blob": "23dc1412b86337584988d5dfcdc7a78f2579f935"
       },
       {
         "id": "supervision",
         "path": "play/examples/patterns/supervision.atto",
-        "blob": "1c88cc15140711c056cff9e7e98f3a8e449be3b6"
+        "blob": "988c612a1ff2040a41b9ac26b0d9454d6acce494"
       },
       {
         "id": "backpressure",
         "path": "play/examples/patterns/backpressure.atto",
-        "blob": "183470fa4338400f41da19d0a689646200f4c1c9"
+        "blob": "01f1c043513418d6cdfb39dfc8262750015bff48"
       },
       {
         "id": "retry",
@@ -1401,7 +1401,7 @@
       {
         "id": "circuit-breaker",
         "path": "play/examples/patterns/circuit-breaker.atto",
-        "blob": "9ce5e9aa2ef072ca448c3f6aae511db8f991f2bf"
+        "blob": "c48108f9eadec11f5265425d91509750a8cea65c"
       }
     ]
   },
