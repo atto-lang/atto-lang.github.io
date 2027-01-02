@@ -1,8 +1,9 @@
-// SYNTAX PREVIEW — full closures, functors and lambdas are not browser-lowered.
+// SYNTAX PREVIEW — this combined example is not browser-lowered.
 // Lambda: an anonymous function; double_it captures no outer variables.
 // Closure: a lambda retaining its lexical environment (the copyable int offset).
 // Functor: a class instance with a named call method, invoked as obj.call(n).
-// Callable type fnc(int) => int and indirect calls are proposed, not executable here.
+// For executable fnc(int) => int parameters and indirect calls, try Strategy.
+// The two discarded parameters in |_, _| below trigger E_DUPLICATE in this build.
 // Captures must not let borrowed values or sealed actor-state loans escape.
 // This example is illustrative; execution and cross-backend parity are unverified.
 

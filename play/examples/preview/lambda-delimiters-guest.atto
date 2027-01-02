@@ -1,9 +1,8 @@
 // LANGUAGE PREVIEW — compiles and runs in this browser playground.
 // Runs on the pinned Rust/Wasm compiler; Java/LLVM parity is not claimed.
-// The pinned compiler allows only one direct lambda per function.
 // Separate functions demonstrate ||, |_| and |n| with exact arities.
-// General typed params, const fnc bindings and first-class closures remain
-// separate unverified proposals; this example does not claim their support.
+// Shipping runs a typed |int kg| lambda with an immutable capture.
+// The separate syntax preview also explores const fnc declarations.
 // Spec target: https://github.com/atto-lang/atto-spec/pull/192
 
 fnc five_discarding_one(): int {

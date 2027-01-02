@@ -58,3 +58,9 @@ body.studio-open .quiz,#studio[hidden],#studio [hidden] { display:none }
 #heaps .graph-node { width:fit-content; margin:.5rem auto; padding-inline:.8rem }
 #heaps .graph-node::before { content:""; position:absolute; bottom:100%; left:50%; height:.65rem; border-left:2px solid #94ceee }
 #heaps .nested { background:#1b3836; border-color:#64ac93 }
+#studio fieldset { border:1px solid var(--line); min-width:0; border-radius:.7rem }
+#studio [aria-pressed=true] { color:#102633; background:var(--ice) }
+#studio select { min-width:0 }
+#studio ol { overflow-wrap:anywhere }
+#cart-log,#decisions { max-height:18rem; overflow:auto }
+#patterns a { color:#9ee3ff; text-underline-offset:.2em }

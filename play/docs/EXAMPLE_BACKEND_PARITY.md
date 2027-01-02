@@ -13,7 +13,7 @@ compiler and executes generated guest Wasm where applicable.
 
 - `public/atto_compiler.receipt.json` is the only authoritative identity for
   the shipped browser compiler. At this audit it names Rust source HEAD
-  `6b1c6785a51022f503fc06229301f8cf3f2b0e90`, compiler ABI 2, and guest
+  `b1ea7b5d70d5e8cfd7f1425d2ea4543a4b3ff4fa`, compiler ABI 2, and guest
   ABI `atto.browser.guest.v2`. Tests re-read the receipt; this prose is
   historical, **not** a live source pin.
 - The page compiles in a compiler Web Worker. A separate **tenant** Web Worker
@@ -35,8 +35,8 @@ compiler and executes generated guest Wasm where applicable.
 | Executable browser-v2 compatibility | actors, enums | Runtime uses v2 actor ABI; enum spelling tracks an LLVM design form not established in Java |
 | Expected guest panic | overflow | Checked signed-i64 overflow, never a silent wrap |
 | Expected compilation rejection | error | Immutable `val` reassignment must produce a diagnostic **and no guest artifact** |
-| Executable language examples (**Language showcase** menu) | 76 of 156 `examples/preview/*.atto` source files (`expect: "exec"`) | Pinned compiler and guest execution with exact stdout and return oracles under `pinned-preview-admission.test.mjs`. Format stays disabled. |
-| **Unqualified previews** | The other 80 `examples/preview/*.atto` files | Admission requires positioned diagnostics and no artifact, or a deliberate executable profile promotion backed by exact guest oracles; Format stays disabled |
+| Executable language examples (**Language showcase** menu) | 78 of 156 `examples/preview/*.atto` source files (`expect: "exec"`) | Pinned compiler and guest execution with exact stdout and return oracles under `pinned-preview-admission.test.mjs`. Format stays disabled. |
+| **Unqualified previews** | The other 78 `examples/preview/*.atto` files | Admission requires positioned diagnostics and no artifact, or a deliberate executable profile promotion backed by exact guest oracles; Format stays disabled |
 
 Conditional-return is an executable candidate under the unchanged browser compiler pin. Hosted CI on bd1011ffe33efbfe71dcf9ddb32805e799e5627c executed the scalar and complete gallery oracles; the updated catalog requires full release qualification. Other compiler parity is not claimed.
 
@@ -202,7 +202,7 @@ For a compiler with all four import kinds, grouped imports and the bounded
 collection implementation, run the following in a clean test profile.
 
 ```sh
-ATTO_EXPECT_GROUPED_IMPORTS=1 ATTO_EXPECT_ALL_IMPORT_KINDS=1 \
+ATTO_EXPECT_GROUPED_IMPORTS=1 ATTO_EXPECT_ALL_IMPORT_KINDS=1 ATTO_EXPECT_TYPE_IMPORTS=1 \
   ATTO_EXPECT_COLLECTION_GALLERY=1 npm --prefix play run test:project
 ```
 

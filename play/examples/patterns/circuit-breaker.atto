@@ -1,6 +1,6 @@
 // DESIGN PATTERN — pinned browser guest
 // Circuit breaker — Stop calling a failing service after three errors in a row. Probe it once after a pause and close again when it recovers.
-// Each tick is one request. An unsuccessful half-open probe starts a new pause.
+// Pass the service as a callback. Rejected requests never invoke it.
 // Expect 7. Try replacing `val threshold = 3` with `val threshold = 9` to get 9.
 
 define enum Breaker as
@@ -12,9 +12,8 @@ end
 // The service is down from tick 1 to tick 5.
 fnc service(int tick): bool { return tick < 1 || tick > 5; }
 
-pub fnc main(): int {
-  val threshold = 3;
-  val pause = 2;
+fnc protect(fnc(int) => bool request, int threshold, int pause): int {
+  if threshold <= 0 || pause <= 0 do return -1; fi
   let state = Breaker.Closed;
   let failures = 0;
   let retry_at = 0;
@@ -28,7 +27,7 @@ pub fnc main(): int {
       stdio.println(" open: rejected");
     else
       set calls <- calls + 1;
-      if service(tick) do
+      if request(tick) do
         stdio.println(" ok");
         set failures <- 0;
         set state <- Breaker.Closed;
@@ -43,4 +42,10 @@ pub fnc main(): int {
     fi
   done
   return calls;
+}
+
+pub fnc main(): int {
+  val threshold = 3;
+  val pause = 2;
+  return protect(service, threshold, pause);
 }

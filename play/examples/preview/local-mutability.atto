@@ -1,12 +1,14 @@
-// SYNTAX PREVIEW — NOT browser-lowered; no cross-backend execution claim.
-// val/let govern rebinding; mut separately governs referent mutation.
-// See atto-spec/language/local-binding-mutability-v1.md.
+// LANGUAGE PREVIEW — compiles and runs in this browser playground.
+// Runs on the pinned Rust/Wasm compiler; Java/LLVM parity is not claimed.
+// `val` keeps the name on one object, `let` may move it to another with `set`.
+// Both may change the object itself. `const` may do neither.
+// Expect 2.
 define class Cell as
   pub let int value = 1;
   pub final int fixed = 9;
 end
 pub fnc main(): int {
-  val Cell frozen = new Cell();
+  const Cell frozen = new Cell();
   val mut Cell writable = new Cell();
   let Cell rebind_only = new Cell();
   let mut Cell writable_rebindable = new Cell();
@@ -16,6 +18,6 @@ pub fnc main(): int {
   set writable_rebindable <- new Cell();
   return writable.value;
 }
-// INVALID: frozen.value = 4; // no mut.
+// INVALID: frozen.value = 4; // const.
 // INVALID: set writable <- new Cell(); // val is not rebindable.
 // INVALID: writable_rebindable.fixed = 4; // final.

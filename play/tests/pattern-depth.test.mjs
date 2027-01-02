@@ -58,6 +58,9 @@ const edges = [
   ['producer-consumer', 'val room = 3;', 'val room = 0;', -1, ''],
   ['producer-consumer', 'queue[tail] = produced;', 'queue[tail] = produced + 1;', -2, ''],
   ['backpressure', 'val low = 2;', 'val low = 6;', -1, ''],
+  ['circuit-breaker', 'val pause = 2;', 'val pause = 0;', -1, ''],
+  ['circuit-breaker', 'return tick < 1 || tick > 5;', 'stdio.print(" called"); return false;', 6,
+    '0 called error\n1 called error\n2 called error\n3 open: rejected\n4 called error\n5 open: rejected\n6 called error\n7 open: rejected\n8 called error\n'],
   ['circuit-breaker', 'val pause = 2;', 'val pause = 3;', 7,
     '0 ok\n1 error\n2 error\n3 error\n4 open: rejected\n5 open: rejected\n6 ok\n7 ok\n8 ok\n'],
 ];

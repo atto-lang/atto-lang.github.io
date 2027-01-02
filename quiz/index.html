@@ -41,7 +41,8 @@
       <nav class="study-menu" aria-label="Learning studio">
         <a href="#paths">Learning paths</a><a href="#ownership">Memory &amp; copying</a><a href="#supervise">Supervision</a>
         <a href="#routing">Distribution</a><a href="#recovery">Recovery</a><a href="#repair">Fix code</a>
-        <a href="#compare">Compare languages</a><button data-glossary>Glossary</button>
+        <a href="#compare">Compare languages</a><a href="#cart-lab">Cart lifecycle</a>
+      <a href="#grants">Sandbox</a><a href="#pipeline">Build &amp; predict</a><a href="#incident">Checkout challenge</a><button data-glossary>Glossary</button>
       </nav>
     </section>
     <section id="game" hidden>
@@ -201,6 +202,7 @@
     <section id="learning-panel" hidden aria-labelledby="mastery-title">
       <p id="points"></p>
       <details id="misses"></details>
+      <div id="patterns"></div>
       <div class="controls">
         <button type="button" id="retry-missed">Retry missed questions</button>
         <button type="button" id="follow"></button>
@@ -288,7 +290,8 @@
     <nav aria-label="Learning labs" id="studio-links">
       <a href="#paths">Courses</a><a href="#ownership">Memory</a><a href="#supervise">Supervision</a>
       <a href="#routing">Distribution</a><a href="#recovery">Recovery</a><a href="#repair">Fix code</a>
-      <a href="#compare">Compare languages</a><a href="#scheduler">Scheduler</a>
+      <a href="#compare">Compare languages</a><a href="#cart-lab">Cart lifecycle</a>
+      <a href="#grants">Sandbox</a><a href="#pipeline">Build &amp; predict</a><a href="#incident">Checkout challenge</a><a href="#scheduler">Scheduler</a>
     </nav>
     <section id="paths" hidden>
       <h1 tabindex="-1">Choose a learning path</h1>
@@ -367,6 +370,57 @@
       <details id="bug-help"><summary>Show a hint</summary><p></p></details>
       <p class="context">Executable · Each check compiles your function with a generated main that prints test results. Passing examples do not establish a proof for every input.</p>
     </section>
+    <section id="cart-lab" hidden>
+      <h1 tabindex="-1">Follow a Cart actor through a restart</h1>
+      <p>Design simulation · One serial Cart actor, one carrier thread and a two-slot FIFO mailbox. Each message adds one item after a price lookup. Each send comes from a different actor. Try three sends before you start a receive.</p>
+      <div class="tools"><label>Next event<select id="cart-op">
+        <option value="spawn">Request Cart</option><option value="assign">Assign Orders as supervisor</option>
+        <option value="send">Send and wait for space</option><option value="try">Try a nonblocking send</option>
+        <option value="take">Start next receive</option><option value="await">Await an unavailable price</option>
+        <option value="other">Run a Search actor</option><option value="ready">Price arrives</option>
+        <option value="finish">Resume if needed and commit</option><option value="panic">Cart panics</option>
+        <option value="restart">Orders restarts Cart</option><option value="retire">Retire Cart</option>
+      </select></label><button id="cart-run">Apply event</button><button id="cart-reset">Reset</button></div>
+      <div id="cart-result" role="status"></div><div class="cards" id="cart-state"></div>
+      <p>In this example the supervisor keeps the logical name, starts with an empty heap and discards pending work on failure. Real applications need an explicit recovery and retry policy.</p>
+      <h2>Event history · newest first</h2><ol id="cart-log"></ol>
+    </section>
+    <section id="grants" hidden>
+      <h1 tabindex="-1">Give a reporting plugin just enough access</h1>
+      <p>Design simulation · The host confines the plugin actor to its own memory inside a TenantVM. Change host grants below. Can you save the report without allowing a network connection?</p>
+      <fieldset><legend>Host grants</legend>
+        <label class="proof"><input type="checkbox" id="permit-read" checked>Read reports/sales.csv</label>
+        <label class="proof"><input type="checkbox" id="permit-write">Write reports/sales.csv</label>
+        <label class="proof"><input type="checkbox" id="permit-connect">Connect to billing.example on port 443</label>
+      </fieldset>
+      <div class="tools"><label>Plugin request<select id="resource">
+        <option value="read">Read reports/sales.csv</option><option value="write">Write reports/sales.csv</option>
+        <option value="archive">Write archive/sales.csv</option><option value="connect">Contact billing.example on port 443</option>
+        <option value="other">Contact billing.example on port 80</option><option value="heap">Read another actor’s heap</option>
+      </select></label><button id="request-access">Check request</button></div>
+      <p role="status" id="decision"></p><ol id="decisions"></ol>
+    </section>
+    <section id="pipeline" hidden>
+      <h1 tabindex="-1">From Atto source to a return value</h1>
+      <p>Predict the integer returned by main. Run the exact program in Atto Play, then trace how a native build differs.</p>
+      <label>Cart calculation<select id="calculation"></select></label>
+      <pre id="scalar-source"></pre>
+      <div class="tools"><label>Predicted return value<input type="number" id="estimate" required></label><button id="scalar-run">Compile and run</button><button id="scalar-stop" disabled>Stop</button></div>
+      <p role="status" id="scalar-out"></p>
+      <h2>Native build walkthrough</h2>
+      <p>This diagram follows the target native workflow. The button above uses a browser compiler and a Wasm guest. It never launches your local CLI.</p>
+      <div class="tools" id="stages"></div><article id="phase" role="status"></article>
+    </section>
+    <section id="incident" hidden>
+      <h1 tabindex="-1">Checkout challenge</h1>
+      <p>A serial Cart actor has two items saved in a checkpoint. A customer adds three more during checkout. Follow the request through a failure, then repair the receipt calculation.</p>
+      <div id="case-step"></div><p role="status" id="case-note"></p>
+      <section id="receipt" hidden><h2 tabindex="-1">Repair the receipt</h2>
+        <label>Charge 6 per item and add a single delivery fee of 2. Fix the expression for every cart size.<textarea id="receipt-code" rows="5" spellcheck="false"></textarea></label>
+        <div class="tools"><button id="receipt-run">Run receipt tests</button><button id="receipt-stop" disabled>Stop</button></div>
+        <pre id="receipt-out" role="status"></pre>
+      </section><button id="restart-case">Restart challenge</button>
+    </section>
     <section id="compare" hidden>
       <h1 tabindex="-1">Compare languages</h1>
       <p>Send two increments to a counter. Change the amounts and compare how each language orders updates and keeps the count private.</p>
@@ -379,6 +433,9 @@
       <div class="cards"><article><h3>Atto</h3><pre id="atto-example"></pre></article><article><h3 id="peer-name"></h3><pre id="peer-code"></pre></article></div>
       <div class="tools"><button id="compare-run">Run Atto</button><button id="compare-stop" disabled>Stop</button></div>
       <pre id="compare-out" role="status"></pre>
+      <details><summary>What if the counter fails after the first update?</summary>
+        <p id="peer-failure"></p><p id="atto-failure"></p><a href="#cart-lab">Try a restart with a fresh heap</a>
+      </details>
       <p class="context">The Atto program runs in your browser. The comparison program is illustrative source. Its displayed output is the expected sequence for the same two inputs.</p>
     </section>
   </main>
