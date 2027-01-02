@@ -80,8 +80,57 @@ try {
       }
       if (prefix.startsWith('Your compiled')) assert.equal(await diagram.locator('.flow-line').count(),3);
     }
+    await page.reload();
+    await page.selectOption('#topic','labs');
+    await page.click('#start');
+    const examples = [
+      ['Two requests add','7\n8\n9'], ['A JavaScript cart','empty'],
+      ['A function expects','6'], ['A Cart actor must','0'],
+      ['How does an Atto actor differ','3'], ['Go advises','2\n7'],
+      ['All shared actors','6\n1'], ['A and B are separate','4\n9\n5'],
+      ['In Atto’s proposed Verified Core','0'], ['In the Atto Play browser','42']
+    ];
+    const execute = async () => {
+      await page.click('#run');
+      await page.waitForFunction(()=>document.querySelector('#run').textContent==='Run Atto');
+      return page.textContent('#console');
+    };
+    for (let index=0; index<examples.length; index++) {
+      const title = await page.textContent('#question');
+      const expected = examples.find(([start])=>title.startsWith(start))?.[1];
+      assert.ok(expected,title);
+      assert.equal(await page.isVisible('#practice'),false);
+      await page.locator('#options input').first().check();
+      await page.click('#check');
+      await page.fill('#guess',expected);
+      assert.equal(await execute(),'Prediction matched\n'+expected,title);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      if (title.startsWith('A JavaScript cart')) {
+        const code=await page.inputValue('#source');
+        await page.fill('#source',code.replace('count = 0','count = 3'));
+        assert.equal(await execute(),'Actual output differs\nitems');
+        await page.fill('#source','invalid code');
+        assert.ok((await execute()).length>0);
+        await page.click('#restore');
+        assert.equal(await page.inputValue('#source'),code);
+        assert.equal(await page.textContent('#console'),'');
+        await page.evaluate(()=>{const run=document.querySelector('#run');run.click();run.click()});
+        assert.equal(await page.textContent('#console'),'Stopped.');
+      }
+      if (title.startsWith('A and B are separate')) {
+        await page.click('#explanation-box summary');
+        await page.click('#animate');
+        await page.waitForFunction(()=>document.querySelector('#events').textContent.startsWith('Step 2'));
+        await page.click('#animate');
+        assert.equal(await page.textContent('#animate'),'Play');
+        await page.click('#next-step');
+        assert.equal(await page.textContent('#animate'),'Replay');
+      }
+      await page.click('#next');
+    }
+    assert.ok(await page.isVisible('#result'));
     assert.deepEqual(errors,[]);
     await page.close();
-    console.log('Passed',cases.length,'quiz scenarios at',width);
+    console.log('Passed',cases.length,'quiz scenarios and',examples.length,'Atto programs at',width);
   }
 } finally { await browser.close(); }

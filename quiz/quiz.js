@@ -4,6 +4,28 @@
 // Each alternative pairs the choice with feedback shown only if selected and graded.
 // Each Markdown list item traces one path. The hint leaves the last step open.
 const invocationNote = "\n\n* A logical invocation stack records one call to an actor’s receive handler, including its arguments, local variables, nested calls and where to resume. If the handler pauses, that information stays with the call even if a different worker thread resumes it.";
+function program(body) {
+  return `pub fnc main(): int {
+  ${body}
+  return 0;
+}`;
+}
+
+function counter(messages) {
+  return `define serial actor Counter as
+  let int total = 0;
+  receive(ActorMail<int> mail): void {
+    self.handle_state(critical-write |s| -> {
+      s.total = s.total + mail.value;
+    });
+    stdio.println(self.handle_state(critical-read |s| -> s.total));
+    return;
+  }
+end
+
+${program("val a = spawn Counter();\n  " + messages)}`;
+}
+
 const questions = [
   {
     level: "Easy", topic: "actors",
@@ -166,6 +188,7 @@ const questions = [
   },
   {
     level: "Easy", topic: "languages",
+    lab: ["Start at 7. How many updates survive two separate sends?", counter("a.send(7);\n  a.send(1);\n  a.send(1);")],
     prompt: "Two requests add to the same page-view count at the same time. How does an ordinary Java field compare with state inside an Atto actor?",
     correct: ["In Java, two threads can overwrite each other’s update unless you use a lock or an atomic type", "In Atto, a critical-write lets only one handler change the actor’s count at a time"],
     marbles: {title: "Two increments with exclusive access", lanes: [["Handler A","Read 7","Write 8","",""],["Handler B","Wait","Wait","Read 8","Write 9"]]},
@@ -206,6 +229,7 @@ const questions = [
   },
   {
     level: "Easy", topic: "languages",
+    lab: ["Try zero, then change count to 3. Which branch runs?", program('val count = 0;\n  if count > 0 do\n    stdio.println("items");\n  else\n    stdio.println("empty");\n  fi')],
     prompt: "A JavaScript cart uses if (count) to check a nonnegative item count. Which condition expresses the same test in Atto?",
     correct: ["A condition that is true or false, such as count > 0"],
     alternatives: [
@@ -219,6 +243,7 @@ const questions = [
   },
   {
     level: "Easy", topic: "languages",
+    lab: ["After running this, replace 5 with \"five\". Can the addition run?", 'fnc next(int n): int {\n  return n + 1;\n}\n\n' + program("stdio.println(next(5));")],
     prompt: "A function expects an integer and adds 1 to it. You pass the string “five”. With ordinary Python execution and no separate type checker, when does this fail in Python versus Atto?",
     correct: ["In Python, when that line runs. In Atto, when the program is compiled."],
     alternatives: [
@@ -354,6 +379,7 @@ const questions = [
   },
   {
     "level": "Advanced", "topic": "correctness",
+    lab: ["Try starting with 1 instead. Which check prevents a negative count in this local example?", program("let items = 0;\n  if items > 0 do\n    set items <- items - 1;\n  fi\n  stdio.println(items);")],
     "prompt": "A Cart actor must never report a negative item count. Which parts of Atto’s design help a verifier check that rule?",
     "correct": [
       "Cart’s private heap limits which code can change the count",
@@ -444,6 +470,7 @@ const questions = [
   },
   {
     level: "Easy", topic: "actors",
+    lab: ["The counter starts at zero. What changes if you send the same message twice?", counter("a.send(3);")],
     prompt: "How does an Atto actor differ from an ordinary instance of a class?",
     correct: [
       "It has its own private heap",
@@ -464,6 +491,7 @@ const questions = [
   },
   {
     level: "Easy", topic: "languages",
+    lab: ["Try changing the second message. Who adds the values?", counter("a.send(2);\n  a.send(5);")],
     prompt: "Go advises, “Don’t communicate by sharing memory. Share memory by communicating.” A counter actor owns a count. Which actions follow this advice in Atto?",
     correct: [
       "A client sends an increment message to the counter’s mailbox",
@@ -489,6 +517,7 @@ const questions = [
   },
   {
     level: "Easy", topic: "actors",
+    lab: ["Two actors run the same code. Does the second start from the first actor’s total?", counter("val b = spawn Counter();\n  a.send(6);\n  b.send(1);")],
     prompt: "All shared actors in the same Atto VM use the same thread-pool. Cart and Checkout are both shared actors. If a worker thread runs Cart and then Checkout, what stays private to each actor?",
     correct: [
       "Each actor’s heap and the mutable data stored in it",
@@ -1811,6 +1840,7 @@ const questions = [
   },
   {
     level: "Easy", topic: "actors",
+    lab: ["Seed A with 4 and B with 9. Then add 1 to A. Try sending that last message to B.", counter("val b = spawn Counter();\n  a.send(4);\n  b.send(9);\n  a.send(1);")],
     prompt: "A and B are separate Atto actors running the same Counter code. A’s count starts at 4 and B’s at 9. Only A gets an Increment message, which adds 1. What are the counts after A finishes handling the message?",
     correct: ["A is 5 and B is 9"],
     alternatives: [
@@ -2796,7 +2826,8 @@ const questions = [
   },
   {
     level: "Easy", topic: "correctness",
-    prompt: "In Atto’s proposed Verified Core, a function called halve divides an integer by 2. Its contract says requires n >= 2 and ensures result > 0. After 100 passing tests, what must the Atto compiler still verify?",
+    lab: ["Try 1 and then 2. This browser example counts complete pairs without enforcing the proposed contract. Why require at least 2?", "fnc halve(int n): int {\n  let pairs = 0;\n  let left = n;\n  while left >= 2 do\n    set left <- left - 2;\n    set pairs <- pairs + 1;\n  done\n  return pairs;\n}\n\n" + program("stdio.println(halve(1));")],
+    prompt: "In Atto’s proposed Verified Core, a function called halve returns the whole-number quotient after dividing an integer by 2. Its contract says requires n >= 2 and ensures result > 0. After 100 passing tests, what must the Atto compiler still verify?",
     correct: [
       "At each call to halve, the caller supplies an integer of at least 2",
       "For every allowed input, the function returns a positive result"
@@ -2806,7 +2837,7 @@ const questions = [
       ["The compiler only needs to check the 100 inputs that passed the tests","The proof must cover every input satisfying its precondition."]
     ],
     hint: "Look at the two clauses in the Atto code. Which one sets a rule for the caller? Which one makes a promise about the result?",
-    explanation: "The requires clause sets the caller’s obligation. The ensures clause states what the function must deliver for every allowed input. With integer division, halve(2) returns 1, but dividing 1 by 2 would give 0. The compiler rejects a direct call to halve(1) because it violates requires. Passing 100 tests cannot establish the guarantee for all allowed inputs.",
+    explanation: "The requires clause sets the caller’s obligation. The ensures clause states what the function must deliver for every allowed input. Integer.div_trunc counts whole pairs, so halve(2) returns 1. Ordinary / would produce a floating-point result. Under the proposed contract, the compiler would reject halve(1) because it violates requires. Passing 100 tests cannot establish the guarantee for all allowed inputs.",
     diagram: `- **Caller** → _passes 2_ → input meets the requirement
 - **Function** → _divides 2 by 2_ → result is positive
 - **Caller** → _passes 1_ → compiler rejects the call`
@@ -3321,6 +3352,7 @@ const questions = [
   },
   {
     level: "Easy", topic: "building",
+    lab: ["Change one operand and run again to compile a new guest program.", program("val n = 6 * 7;\n  stdio.println(n);")],
     prompt: "In the Atto Play browser playground, what happens when you compile and execute a supported program?",
     correct: ["A browser-hosted Rust compiler built for WebAssembly emits a separate guest Wasm module.", "The emitted guest module runs in a disposable browser worker thread, not on the page’s main thread.", "Network and storage access still require explicitly mediated browser capabilities."],
     alternatives: [
@@ -3521,7 +3553,7 @@ function saveView() {
 function shuffle(a){for(let j=a.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[a[j],a[k]]=[a[k],a[j]];}return a;}
 const difficultyLabels={Easy:"Easy / Fundamentals",Intermediate:"Medium / Intermediate",Advanced:"Hard / Advanced / Difficult"};
 const difficultyOrder=['Easy','Intermediate','Advanced'];
-const inTopic = topic => allQuestions.filter(q => topic === "all" || q.topic === topic);
+const inTopic = topic => allQuestions.filter(q => topic === "labs" ? q.lab : topic === "all" || q.topic === topic);
 // Fill questions with a random set for this round, easiest first.
 function chooseQuestions(topic = "all", length = "all") {
   const pool = shuffle(inTopic(topic));
@@ -3533,7 +3565,7 @@ function showPlan() {
   const count = wanted === "all" ? available : Math.min(available, Number(wanted));
   $("plan").textContent = "This quiz will have " + count + " questions, easiest first.";
 }
-for (const [topic, label] of Object.entries({all: "All topics", ...topicLabels})) {
+for (const [topic, label] of Object.entries({all: "All topics", labs: "Runnable examples", ...topicLabels})) {
   $("topic").add(new Option(label + " (" + inTopic(topic).length + ")", topic));
 }
 $("topic").addEventListener("change", showPlan);
@@ -3557,7 +3589,7 @@ const hintSamples=[
  [/^How do packages, namespaces/, "// shop/.atto.toml is the app manifest\n\n// shop/invoice.atto\nuse namespace billing;\ndefine module Invoices as\n  // Invoice declarations\nend\n\n// shop/tax.atto\nuse namespace billing;\ndefine module Taxes as\n  // Tax declarations\nend\n\n// shop/notes.atto\n// No namespace header"],
  [/^You start an Atto actor named JobRunner/, "// Proposed options on a spawn request\nawait spawn JobRunner() with {\n  schedule {\n    max_parallelism = 2;\n  }\n  resources {\n    mailbox_capacity = 100;\n  }\n  init {\n    seed = 42;\n  }\n};"],
  [/^In Cart::new/, "val cart = Cart::new();\nval p = Point::make(2, 3);"],
- [/^In Atto’s proposed Verified Core, a function called halve/, "fnc halve(int n) -> int\n    requires n >= 2\n    ensures result > 0\n{\n    return n / 2;\n}"],
+ [/^In Atto’s proposed Verified Core, a function called halve/, "fnc halve(int n) -> int\n    requires n >= 2\n    ensures result > 0\n{\n    return Integer.div_trunc(n, 2);\n}"],
  [/^What does ::/, "// Atto examples\nval cart = Cart::new();\nval p = Point::make(2, 3);\nval d = Point.diagonal(2);\n\nfnc square(int x) -> int ::\n  return x * x\nend\n\n// Atto\nshop.pricing.total(cart);\n\n// Rust\nshop::pricing::total(cart);"],
  [/^You call choose/, "fnc choose(rebind Person p, Person bob): int {\n    set p <- bob;\n    return p.value;\n}\n// choose(alice, bob)"],
  [/What does copy!!/, "let original = new Parcel();\nlet detached = copy!! original;\n// How are the two values related?"],
@@ -3595,7 +3627,113 @@ function renderDiagram(id, markdown, reveal) {
 }
 
 // Each lane starts with its label. Empty strings keep time aligned across lanes.
+let pauseTimeline = () => {};
+$("explanation-box").addEventListener("toggle", () => {
+  if (!$("explanation-box").open) pauseTimeline();
+});
+
+function playback(table, lanes) {
+  const last = lanes[0].length - 1;
+  let step = 0, timer;
+  const play = $("animate");
+  pauseTimeline = () => {
+    clearInterval(timer);
+    timer = null;
+    play.textContent = step === last ? "Replay" : "Play";
+  };
+  function display(n) {
+    step = n;
+    for (const row of table.rows) {
+      for (const cell of row.cells) {
+        cell.classList.toggle("now", n > 0 && cell.cellIndex === n);
+      }
+    }
+    $("prev-step").disabled = n < 2;
+    $("next-step").disabled = n === last;
+    $("overview").disabled = !n;
+    $("events").textContent = n ? "Step " + n + " of " + last + " · " +
+      lanes.filter(l => l[n]).map(l => l[0] + " — " + l[n]).join(" · ") :
+      "Read each column together, from left to right.";
+    if (n === last || !timer) pauseTimeline();
+  }
+  $("prev-step").onclick = () => { pauseTimeline(); display(step - 1); };
+  $("next-step").onclick = () => { pauseTimeline(); display(step + 1); };
+  $("overview").onclick = () => { pauseTimeline(); display(0); };
+  play.onclick = () => {
+    if (timer) return pauseTimeline();
+    timer = setInterval(() => display(step + 1), 2000);
+    play.textContent = "Pause";
+    if (!step || step === last) display(1);
+  };
+  display(0);
+}
+
+let stopRun = () => {};
+function practice(lab) {
+  stopRun();
+  $("practice").hidden = !lab;
+  if (!lab) return;
+  $("challenge").textContent = lab[0];
+  $("source").value = current().source ?? lab[1];
+  $("guess").value = current().guess ?? "";
+  $("console").textContent = "";
+}
+
+for (const id of ["source","guess"]) {
+  $(id).oninput = () => {
+    current()[id] = $(id).value;
+    $("console").textContent = "";
+  };
+}
+$("restore").onclick = () => {
+  delete current().source;
+  delete current().guess;
+  practice(questions[i].lab);
+};
+$("run").onclick = () => {
+  if ($("run").textContent === "Stop") return stopRun();
+  const output = $("console");
+  const guess = $("guess").value.trim();
+  let thread, deadline;
+  function finish(text) {
+    clearTimeout(deadline);
+    thread?.terminate();
+    thread = null;
+    output.textContent = text;
+    $("run").textContent = "Run Atto";
+    $("source").readOnly = $("guess").readOnly = false;
+    stopRun = () => {};
+  }
+  stopRun = () => finish("Stopped.");
+  $("run").textContent = "Stop";
+  $("source").readOnly = $("guess").readOnly = true;
+  function request(stage, data) {
+    output.textContent = stage === "compiler" ? "Compiling…" : "Running…";
+    try {
+      const w = thread = new Worker("../play/src/" + stage + "-worker.js", {type:"module"});
+      deadline = setTimeout(() => finish("Time limit reached. Try a smaller program."), stage === "compiler" ? 25000 : 4000);
+      w.onerror = () => { if (w === thread) finish("Atto Play unavailable. Check your connection and retry."); };
+      w.onmessage = ({data:r}) => {
+        if (thread !== w) return;
+        clearTimeout(deadline);
+        w.terminate();
+        if (!r.ok) return finish(r.diagnostics?.[0]?.message || r.message || "Could not run this program.");
+        if (stage === "compiler") return request("runner", {wasm:r.wasm});
+        const printed = r.stdout.trim();
+        const result = !guess || r.truncated ? "Output" : guess === printed ? "Prediction matched" : "Actual output differs";
+        finish(result + "\n" + (printed || "(no output)") + (r.truncated ? "\n[truncated]" : ""));
+      };
+      w.postMessage(data);
+    } catch {
+      finish("This browser could not start Atto Play.");
+    }
+  }
+  request("compiler", {source:$("source").value});
+};
+
 function renderMarbles(marbles) {
+  pauseTimeline();
+  $("playback").hidden = !marbles;
   $("marble-diagram")?.remove();
   if (!marbles) return;
   const table = document.createElement("table");
@@ -3625,6 +3763,7 @@ function renderMarbles(marbles) {
     }
   }
   $("explanation").after(table);
+  playback(table, marbles.lanes);
 }
 
 function renderMarkdownDiagram(markdown){
@@ -3701,6 +3840,7 @@ function show() {
   for (const id of ["tenant-security-diagram", "pillar-map", "spawn-map", "tenant-process", "loading-map", "guest-host-map", "infra-map", "state-map", "memory-map", "native-app-map"]) {
     $(id).hidden = questions[i].graphic !== id;
   }
+  practice(null);
   renderMarbles(null);
   renderMarkdownDiagram(null);
   $("explanation").replaceChildren();
@@ -3771,6 +3911,7 @@ function renderFeedback() {
   }
   formatCode($("explanation"), explanation);
   renderDiagram("text-diagram", diagram, true);
+  practice(questions[i].lab);
   renderMarbles(questions[i].marbles);
   renderMarkdownDiagram(questions[i].example);
   $("bar").value = [...history.values()].filter(s => s.graded).length;
@@ -3812,6 +3953,8 @@ $("back").addEventListener("click", () => {
 $("next").addEventListener("click", () => {
   if (!current().graded) return;
   saveView();
+  stopRun();
+  pauseTimeline();
   if (++i < questions.length) return show();
   const score = questions.filter(({correct}, index) => {
     const {selected} = history.get(index);

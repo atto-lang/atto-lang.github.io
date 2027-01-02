@@ -133,6 +133,31 @@ try {
   }
   const timeline=$('marble-diagram');
   check(!!timeline===!!q.marbles,'timeline visibility');
+  check($('practice').hidden===!q.lab,'practice visibility');
+  if(q.lab){
+    check($('source').value===q.lab[1] && $('challenge').textContent===q.lab[0],'correct example');
+    $('source').value='edited';$('source').dispatchEvent(new Event('input'));
+    practice(q.lab);
+    check($('source').value==='edited','keep practice edits on redraw');
+    $('restore').click();
+    check($('source').value===q.lab[1],'reset example');
+  }
+  check($('playback').hidden===!timeline,'timeline controls visibility');
+  if(timeline){
+    const steps=q.marbles.lanes[0].length-1;
+    for(let n=1;n<=steps;n++){
+      $('next-step').click();
+      check($('events').textContent.startsWith('Step '+n+' of '+steps),'step count');
+      check([...timeline.rows].every(row=>row.cells[n].classList.contains('now')),'event column');
+    }
+    check($('next-step').disabled && $('animate').textContent==='Replay','end of playback');
+    $('prev-step').click();
+    check(!$('next-step').disabled,'step back');
+    $('overview').click();
+    check(!timeline.querySelector('.now'),'restore all lanes');
+    $('animate').click();check($('animate').textContent==='Pause','start timeline');
+    $('animate').click();check($('animate').textContent==='Play','pause timeline');
+  }
   if(timeline){
     check(timeline.caption.textContent===q.marbles.title,'timeline caption');
     const lanes=[...timeline.tBodies[0].rows];

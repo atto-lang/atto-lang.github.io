@@ -17,7 +17,7 @@
     <section id="welcome">
     <p class="eyebrow">Learn the language</p>
     <h1>How well do you know Atto?</h1>
-    <p>237 questions about Atto and its proposed features. Try predicting the missing steps in each hint, then check your answer to see the completed diagram. Some designs are still experimental.</p>
+    <p>237 questions about Atto and its proposed features. Try predicting the missing steps in each hint, then check your answer to see the completed diagram. Choose Runnable examples to edit and run Atto code after grading. Some designs are still experimental.</p>
       <div class="quiz-setup">
         <div><label for="topic">Topic</label> <select id="topic"></select></div>
         <div><label for="length">Length</label>
@@ -42,9 +42,31 @@
       </fieldset>
       <button id="check" type="button">Check answer</button> <button id="edit" type="button" hidden>Edit answer</button>
       <p id="feedback" role="status"></p>
+      <section id="practice" hidden aria-labelledby="practice-title">
+        <h3 id="practice-title">Predict the output</h3>
+        <p id="challenge"></p>
+        <textarea id="source" rows="9" maxlength="4096" spellcheck="false" aria-label="Editable Atto program"></textarea>
+        <label for="guess">Your prediction (optional, one line per print)</label>
+        <textarea id="guess" rows="2" spellcheck="false"></textarea>
+        <div class="controls">
+          <button id="run" type="button">Run Atto</button>
+          <button id="restore" type="button">Reset code</button>
+        </div>
+        <pre id="console" role="status"></pre>
+        <small>Runs locally with the Atto Play compiler. Practice doesn’t affect your score.</small>
+      </section>
       <details id="explanation-box" hidden>
         <summary>Explain the answer</summary>
         <p id="explanation"></p>
+        <div id="playback" hidden>
+          <div class="controls">
+            <button id="prev-step" type="button">Previous step</button>
+            <button id="animate" type="button">Play</button>
+            <button id="next-step" type="button">Next step</button>
+            <button id="overview" type="button">Show all</button>
+          </div>
+          <p id="events" role="status"></p>
+        </div>
         <ul class="paths" id="text-diagram" aria-label="Completed paths"></ul>
         <figure id="tenant-process" class="concept-map" hidden>
           <figcaption>One operating-system process</figcaption>
