@@ -66,7 +66,7 @@ Every change carries an operation ID and the routing epoch it was based on. If a
 
 The test for this runs 48 actors in one process that keeps its PID throughout. It deploys a good version and promotes it, refuses a partial rollout of a layout change, and rolls back a version that gives wrong answers after it reaches 10% of the actors. It also drops replies on purpose. It checks function only, not speed or load.
 
-For LLVM and Cranelift programs the version can also come straight from source (atto-deploy.rs, `--source pricing.atto`). The command compiles the actor, hashes the image it just linked and stages it. The same source and tools give the same digest. Given the manifest of the version in use, the compiler refuses a new version whose state layout cannot take over from it, before anything reaches a process.
+The version can also come straight from source (`--source pricing.atto`) on all four backends: LLVM and Cranelift, Java (atto-deploy.rs #37) and .NET (#41). The command compiles the actor, hashes the image it just built and stages it. For Java this covers ordinary actors, not HTTP actors. The same source and tools give the same digest. Given the manifest of the version in use, the compiler refuses a new version whose state layout cannot take over from it, before anything reaches a process.
 
 Native programs with general actors work the same way (llvm #2751, atto-deploy.rs #16). Such a program can have up to 64 deployable actor types. Each type is a cohort with the type's name, and it includes actors that are created later. Building from source needs the name of the compiler:
 
@@ -77,7 +77,7 @@ $ atto deploy canary --cohort Worker --source crew.atto --compiler atto-llvm \
 
 These compilers write no manifest of the state layout. The process compares the state and message types itself when the version is staged, and refuses what does not fit. A failed receive, start or migration counts against the canary.
 
-`atto deploy changed --service shop --source new.atto` names the actor types in a new source that differ from what the running processes use (atto-source.llvm #2959, atto-source.cranelift #1382, atto-deploy.rs #31). The LLVM and Cranelift compilers write a SHA-256 of each type's code into programs and images, and the control socket reports it. The digest covers everything that the code can reach, so a change in a shared function names every type that uses it. If several processes differ, a type that is outdated in one of them counts as changed. Only the version in use counts, not a candidate.
+`atto deploy changed --service shop --source new.atto` names the actor types in a new source that differ from what the running processes use (atto-source.llvm #2959, atto-source.cranelift #1382, atto-deploy.rs #31). The compiler writes a SHA-256 of each type's code into programs and images, and the control socket reports it. .NET (net #1551) and Java (java #4391) do this too. Two compilers give different digests for the same source, but they must agree on which types an edit changes. LLVM, Cranelift and .NET pass one shared list of 32 edits (atto-common-source #724). Java cannot compile all of that program yet. The digest covers everything that the code can reach, so a change in a shared function names every type that uses it. If several processes differ, a type that is outdated in one of them counts as changed. Only the version in use counts, not a candidate.
 
 In doubt the command reports a type as changed. For example, a different compiler version can make it name all types. A process built by an older compiler reports no digests, so all its types count as changed, with a warning; `--from old.atto` compares two source files instead. A change that is only in the optimizer, the runtime or the linker is not detected.
 
@@ -85,9 +85,8 @@ If several types changed, their order matters: a type that sends a new message m
 
 With `--steps 1,10,50,100 --samples 500`, each type starts with a canary as described below (atto-deploy.rs #35). A type whose old and new actors could send each other unreadable messages has none and switches at once, with a warning. The release goes on to the next type only when every process has passed every step. One failure gives the type its old version back in all processes and ends the release. If the command itself is stopped, the processes take the version in trial back when its step runs out of time.
 
-`release` has three limits:
+`release` works with all four compilers. Java counts a send for every type that takes such a message, so its order can be stricter than needed. Two limits apply to all of them:
 
-- For now it needs the Cranelift compiler, because the LLVM compiler does not yet report which type sends what.
 - It refuses types that send each other changed messages in both directions, because those can only switch together.
 - It does not cover saved actors.
 
@@ -129,7 +128,6 @@ Not implemented yet:
 
 - The command form in Section 1. `atto deploy release` deploys all changed types of a program in a safe order, but it takes two source files instead of a commit.
 - Receipts that survive a restart. Actor state survives only for saved actors.
-- `--source` for Java and .NET programs.
 - Java Native Image for actors. Tenants can be deployed to in Graal isolates (graal #77).
 - Certification of any backend against the UPGRADE-01..06 conformance cases.
 
