@@ -3,14 +3,17 @@
 set -euo pipefail
 profile=$1
 proof="$PWD/.github/scripts/quiz-proof"
-export QUIZ_TOOLS="${RUNNER_TEMP:-/tmp}/quiz-$profile-$$"
-work=$QUIZ_TOOLS
+case "$profile" in rust|graphs|forge|net|java) ;; *) exit 64 ;; esac
 report=$PWD/observations
-mkdir "$work" "$report"
+mkdir "$report"
+work=$(mktemp -d "${RUNNER_TEMP:-/tmp}/quiz-$profile.XXXXXXXX")
+export QUIZ_TOOLS="$work" QUIZ_SOURCES="$work/sources"
+mkdir "$QUIZ_SOURCES"
 export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0
-unset CARGO_TARGET_DIR
+unset CARGO_TARGET_DIR FORGE_SOURCE
 fetch_source() {
   local repository=$1 revision=$2 dest=$3
+  mkdir "$dest"
   git init -q "$dest"
   git -C "$dest" fetch -q --no-tags --depth=1 "https://github.com/atto-lang/$repository.git" "$revision"
   git -C "$dest" checkout -q --detach FETCH_HEAD
@@ -31,31 +34,31 @@ reject() {
 }
 case "$profile" in
   rust)
-    fetch_source atto-source.rs 8fe318297fadd35b149c09ce99db0ed2705f8f08 ../atto-source.rs
-    fetch_source atto-runtime.wasm a897fa76c477d9a0c8ea0f52096ff14cc0a624e3 ../atto-source.wasm
-    cargo build --locked --manifest-path ../atto-source.rs/Cargo.toml --bin attoc
+    fetch_source atto-source.rs 8fe318297fadd35b149c09ce99db0ed2705f8f08 "$QUIZ_SOURCES"/atto-source.rs
+    fetch_source atto-runtime.wasm a897fa76c477d9a0c8ea0f52096ff14cc0a624e3 "$QUIZ_SOURCES"/atto-source.wasm
+    cargo build --locked --manifest-path "$QUIZ_SOURCES"/atto-source.rs/Cargo.toml --bin attoc
     matrix inputs export
-    node "$proof/tenant.mjs" "$PWD/.." "$work/inputs" | tee "$report/play.tsv"
-    attoc=../atto-source.rs/target/debug/attoc
-    node "$proof/tenant.mjs" "$PWD/.." "$work/inputs" "$attoc" | tee "$report/rust.tsv"
+    node "$proof/tenant.mjs" "$QUIZ_SOURCES" "$work/inputs" | tee "$report/play.tsv"
+    attoc="$QUIZ_SOURCES"/atto-source.rs/target/debug/attoc
+    node "$proof/tenant.mjs" "$QUIZ_SOURCES" "$work/inputs" "$attoc" | tee "$report/rust.tsv"
     reject rs "$attoc" inputs
     ;;
   graphs)
-    fetch_source atto-source.cranelift ab62fb6fb8b3ee5d90448cebdb6c56861a3127e6 ../atto-source.cranelift
-    fetch_source atto-source.llvm 7e987ba6c41b5b4bb06cf30ad22a31370f081353 ../atto-source.llvm
-    cargo build --locked --manifest-path ../atto-source.cranelift/Cargo.toml --bin attoc-cranelift
-    cargo build --locked --manifest-path ../atto-source.llvm/nominal-compiler/Cargo.toml --bin atto-llvm
-    rt=../atto-source.llvm/src/main/cpp/oreslang/runtime
-    clang -c "$rt/NativeStringRegion.c" -o "$work/region.o"
-    clang -O1 -pthread -I "$rt/.." -I "$rt/../.." -c "$rt/NativeRecordRegion.c" -o "$work/record.o"
+    fetch_source atto-source.cranelift ab62fb6fb8b3ee5d90448cebdb6c56861a3127e6 "$QUIZ_SOURCES"/atto-source.cranelift
+    fetch_source atto-source.llvm 7e987ba6c41b5b4bb06cf30ad22a31370f081353 "$QUIZ_SOURCES"/atto-source.llvm
+    cargo build --locked --manifest-path "$QUIZ_SOURCES"/atto-source.cranelift/Cargo.toml --bin attoc-cranelift
+    cargo build --locked --manifest-path "$QUIZ_SOURCES"/atto-source.llvm/nominal-compiler/Cargo.toml --bin atto-llvm
+    rt="$QUIZ_SOURCES"/atto-source.llvm/src/main/cpp/oreslang/runtime
+    "${CLANG:-clang}" -c "$rt/NativeStringRegion.c" -o "$work/region.o"
+    "${CLANG:-clang}" -O1 -pthread -I "$rt/.." -I "$rt/../.." -c "$rt/NativeRecordRegion.c" -o "$work/record.o"
     matrix inputs graphs
     matrix inputs carriers
-    reject llvm ../atto-source.llvm/nominal-compiler/target/debug/atto-llvm inputs
-    reject cranelift ../atto-source.cranelift/target/debug/attoc-cranelift inputs
+    reject llvm "$QUIZ_SOURCES"/atto-source.llvm/nominal-compiler/target/debug/atto-llvm inputs
+    reject cranelift "$QUIZ_SOURCES"/atto-source.cranelift/target/debug/attoc-cranelift inputs
     ;;
   forge)
-    fetch_source atto-source.forge dbdea7ce8cc30c4aff18cef01bfc531a7708e7c5 ../atto-source.forge
-    cmake -S ../atto-source.forge -B "$work/forge" -G Ninja
+    fetch_source atto-source.forge dbdea7ce8cc30c4aff18cef01bfc531a7708e7c5 "$QUIZ_SOURCES"/atto-source.forge
+    cmake -S "$QUIZ_SOURCES"/atto-source.forge -B "$work/forge"
     cmake --build "$work/forge" --target forge_scalar oresforge_scalar_actor -j2
     matrix inputs forge-hosted
     ;;
@@ -94,5 +97,4 @@ case "$profile" in
       "$work/verify-schedule" "$proof/browser.txt" "$work/$suite.tsv" | tee "$report/java-$suite.tsv"
     done
     ;;
-  *) exit 64 ;;
 esac

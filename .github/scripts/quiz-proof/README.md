@@ -40,7 +40,7 @@ For [admission checks](controls.tsv), Rust, LLVM and Cranelift each compiled the
 
 On each site PR the Rust checker exports the actual quiz programs and verifies each source hash against browser.txt. The weekly and manually dispatched [compiler workflow](../../workflows/quiz-conformance.yml) builds pinned public compiler revisions in independent jobs. [Build commands](check-backend.sh) show the exact pins and invocations. Jobs record per-case output and compiler revisions in their summaries. The CI pins for LLVM and Cranelift use public commits so CI can build them without the local workspace. Keep raw failed runs when changing a pin. A new CI run is separate evidence from the local results above.
 
-For a local check use a disposable site checkout with an empty parent directory for sibling repositories. The build script fetches the pinned public dependencies there. Use one job per fresh checkout. The .NET workflow targets Linux x64, so use osx-arm64 for a local Apple Silicon publish. The Java job requires GraalVM 25 and Maven.
+For a local check, run one job from the site root. The script fetches public compiler revisions into a new temporary directory under RUNNER_TEMP or /tmp. It leaves sibling checkouts untouched and refuses to overwrite an existing observations directory. Keep or move that directory before another job. The .NET workflow targets Linux x64, so use osx-arm64 for a local Apple Silicon publish. The Java job requires GraalVM 25 and Maven.
 
 ```bash
 bash .github/scripts/quiz-proof/check-backend.sh forge
