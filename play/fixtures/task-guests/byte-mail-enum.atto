@@ -1,0 +1,25 @@
+// Enums with fields as actor mail.
+define enum Step { Wait, Go { by: int, note: String } }
+
+fnc show(Step s): String {
+  return match s over on Step.Wait -> "wait", on Step.Go { by, note } -> note end;
+}
+fnc size(Step s): int {
+  return match s over on Step.Wait -> 0, on Step.Go { by, note } -> by end;
+}
+
+define actor Meter as
+  receive(ActorMail<Step> mail): void {
+    stdio.println(show(mail.value));
+    stdio.println(100 / size(mail.value));
+    return;
+  }
+end
+
+pub fnc main(): int {
+  val m = spawn Meter();
+  m.send(Step.Go { by: 2, note: "two" });
+  m.send(Step.Go { by: 0 - 5, note: "" });
+  m.send(Step.Wait);
+  return 0;
+}

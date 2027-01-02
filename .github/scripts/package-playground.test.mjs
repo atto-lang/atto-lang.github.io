@@ -280,6 +280,17 @@ test('deck publication preserves one trusted local script and rejects injected J
   await assert.rejects(packagePlayground(f), /Unsafe publication script/);
 });
 
+test('a website script over its size limit is refused with both sizes in the message', async t => {
+  const f = await fixture(t);
+  for (const [name, limit] of [['deck/deck.js', 16384], ['quiz/quiz.js', 320 * 1024]]) {
+    const script = join(f.renderedSiteRoot, name);
+    const original = await readFile(script);
+    await writeFile(script, Buffer.concat([original, Buffer.alloc(limit + 1 - original.length, 0x20)]));
+    await assert.rejects(packagePlayground(f), {message: `Publication script too large: ${name} is ${limit + 1} bytes, limit ${limit}`});
+    await writeFile(script, original);
+  }
+});
+
 test('comparison route is packaged with exact static bytes and no unrelated source', async t => {
   const f = await fixture(t);
   await writeFile(join(f.renderedSiteRoot,'comparisons','private-notes.txt'),'not approved');

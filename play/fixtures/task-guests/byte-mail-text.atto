@@ -1,0 +1,18 @@
+// Text as actor mail. The host copies the bytes between the instances.
+define actor Log as
+  receive(ActorMail<String> mail): void { stdio.println(mail.value); return; }
+end
+
+define actor Numbers as
+  receive(ActorMail<int> mail): void { stdio.println(mail.value); return; }
+end
+
+pub fnc main(): int {
+  val a = spawn Log();
+  val b = spawn Numbers();
+  a.send("hi " + "é😀");
+  b.send(7);
+  a.send("");
+  a.send("end");
+  return 0;
+}
