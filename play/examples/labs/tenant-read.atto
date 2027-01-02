@@ -1,0 +1,12 @@
+// Check a proposed read against a handle and its file length. No data is read.
+// Expect 6. Try replacing `tenant = 11` with `tenant = 12` to get 0.
+import module fs_api_policy from std.fs_api_policy;
+
+pub fnc main(): int {
+  val tenant = 11;
+  val offset = 4;
+  val length = 6;
+  guard fs_api_policy.fs_handle_lifetime_valid(tenant, 11, 2, 2, false) { return 0; }
+  guard fs_api_policy.fs_read_range_valid(offset, length, 10) { return -1; }
+  return length;
+}

@@ -1,0 +1,11 @@
+// Return the primary result when present and use a replica after a read error.
+// Expect 46. Try replacing `online = false` with `online = true` to get 47.
+import module result from core.result;
+import module option from core.option;
+
+pub fnc main(): int {
+  val online = false;
+  val primary = option.ok_or(option.from_bool(online, 47), 503);
+  val replica = option.ok_or(option.from_bool(true, 46), 503);
+  return result.unwrap_or(result.or(primary, replica), -1);
+}

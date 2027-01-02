@@ -1,0 +1,10 @@
+// Read the last byte in a bounded payload while skipping a trailing separator.
+// Expect 65. Try replacing `length = 3` with `length = 0` to get -1.
+import module slice from core.slice;
+import module option from core.option;
+
+pub fnc main(): int {
+  val packet = [3, 22, 43, 65, 0];
+  val length = 3;
+  return option.unwrap_or(slice.last_int(packet, 1, length), -1);
+}

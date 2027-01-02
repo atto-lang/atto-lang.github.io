@@ -1,0 +1,19 @@
+// Count fixed-size arena pages needed for an ordered batch of records.
+// Expect 3. Try replacing `page_size = 12` with `page_size = 16` to get 2.
+import module arena from alloc.arena;
+
+pub fnc main(): int {
+  val page_size = 12;
+  let cursor = 0;
+  let pages = 1;
+  for bytes in [8, 8, 4, 8] do
+    let next = arena.advance(cursor, page_size, bytes, 4);
+    if next == cursor do
+      set next <- arena.advance(0, page_size, bytes, 4);
+      guard next > 0 { return -1; }
+      set pages <- pages + 1;
+    fi
+    set cursor <- next;
+  done
+  return pages;
+}

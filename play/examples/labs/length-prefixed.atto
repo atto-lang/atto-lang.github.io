@@ -1,0 +1,13 @@
+// Read a two-byte network length and reject a truncated frame.
+// Expect 3. Try replacing `low = 3` with `low = 4` to get -1.
+import namespace byte_bounds from core.byte_bounds;
+
+pub fnc main(): int {
+  val low = 3;
+  val packet = [0, low, 65, 66, 67];
+  guard byte_bounds.byte_range_valid(packet.size, 0, 2) { return -2; }
+  guard byte_bounds.byte_u8_valid(packet[1]) { return -2; }
+  val length = packet[0] * 256 + packet[1];
+  guard byte_bounds.byte_range_valid(packet.size, 2, length) { return -1; }
+  return length;
+}

@@ -1,0 +1,15 @@
+// Read the first score in a nonempty array and accept it only when positive.
+// Expect 9. Try replacing `first = 9` with `first = -2` to get 0.
+import module slice from core.slice;
+
+pub fnc main(): int {
+  val first = 9;
+  val scores = [first, 18, 12];
+  match slice.first_int(scores, 0, scores.size) over
+    on Some.(-> value) -> {
+      if value > 0 do return value; fi
+      return 0;
+    }
+    on None -> { return -1; }
+  end
+}

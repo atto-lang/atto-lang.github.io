@@ -1,0 +1,16 @@
+// Use a writable field loan to cap the amount added to a tank.
+// Expect 30. Try replacing `delivery = 15` with `delivery = 4` to get 24.
+import module num from core.num;
+
+define class Tank as
+  pub let int level = 20;
+end
+
+pub fnc main(): int {
+  val delivery = 15;
+  val mut Tank tank = new Tank();
+  let level = borrow! mut tank.level;
+  val next = num.min(level + delivery, 30);
+  set level <- next;
+  return tank.level;
+}

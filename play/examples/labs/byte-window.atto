@@ -1,0 +1,11 @@
+// Check a two-byte sensor value and its destination window before encoding.
+// Expect 8. Try replacing `offset = 6` with `offset = 7` to get -1.
+import namespace byte_bounds from core.byte_bounds;
+
+pub fnc main(): int {
+  val offset = 6;
+  val reading = 4095;
+  guard byte_bounds.byte_u16_valid(reading) { return -2; }
+  guard byte_bounds.byte_range_valid(8, offset, 2) { return -1; }
+  return offset + 2;
+}

@@ -1,0 +1,11 @@
+// Convert a missing receipt into an error while preserving a zero balance.
+// Expect 0. Try replacing `present = true` with `present = false` to get -1.
+import module option from core.option;
+import module result from core.result;
+
+pub fnc main(): int {
+  val present = true;
+  val balance = option.from_bool(present, 0);
+  val receipt = option.ok_or(balance, 404);
+  return result.unwrap_or(receipt, -1);
+}

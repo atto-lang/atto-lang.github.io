@@ -1,0 +1,10 @@
+// Check the active and pending connection limits before admitting another request.
+// Expect 4. Try replacing `pending = 3` with `pending = 4` to get -1.
+import module tcp_policy from core.tcp_policy;
+
+pub fnc main(): int {
+  val pending = 3;
+  val active = 6;
+  guard tcp_policy.tcp_accept_can_admit(active, pending, 8, 4) { return -1; }
+  return pending + 1;
+}

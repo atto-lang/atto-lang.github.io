@@ -1,0 +1,16 @@
+// Calculate the number of readers a pending writer must wait for.
+// Expect 2. Try replacing `arrival = 3` with `arrival = 5` to get 4.
+import module sync from std.sync;
+
+pub fnc main(): int {
+  val arrival = 3;
+  let readers = 0;
+  let pending = 0;
+  for tick in [1, 2, 3, 4, 5] do
+    if tick == arrival do set pending <- 1; fi
+    if sync.read_take_admissible(readers, false, pending, 5) do
+      set readers <- readers + 1;
+    fi
+  done
+  return readers;
+}

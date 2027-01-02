@@ -1,0 +1,12 @@
+// Reserve a pair of equal buffers and include padding before the second one.
+// Expect 28. Try replacing `width = 12` with `width = 13` to get -1.
+import module arena from alloc.arena;
+
+pub fnc main(): int {
+  val width = 12;
+  val middle = arena.advance(0, 28, width, 8);
+  guard middle > 0 { return -1; }
+  val end_offset = arena.advance(middle, 28, width, 8);
+  guard end_offset > middle { return -1; }
+  return end_offset;
+}

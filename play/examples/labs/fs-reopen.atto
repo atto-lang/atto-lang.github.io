@@ -1,0 +1,10 @@
+// Reject an old handle after a file has been reopened by the same owner.
+// Expect 0. Try replacing `saved = 3` with `saved = 4` to get 1.
+import module fs_api_policy from std.fs_api_policy;
+
+pub fnc main(): int {
+  val saved = 3;
+  val generation = 4;
+  guard fs_api_policy.fs_handle_lifetime_valid(8, 8, generation, saved, false) { return 0; }
+  return 1;
+}

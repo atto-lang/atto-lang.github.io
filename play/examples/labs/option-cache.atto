@@ -1,0 +1,10 @@
+// Use the cached value only when a fresh quote is absent.
+// Expect 41. Try replacing `fresh = false` with `fresh = true` to get 45.
+import module option from core.option;
+
+pub fnc main(): int {
+  val fresh = false;
+  val quote = option.from_bool(fresh, 45);
+  val cache = option.from_bool(true, 41);
+  return option.unwrap_or(option.or(quote, cache), -1);
+}

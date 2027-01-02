@@ -1,0 +1,10 @@
+// Check when a single reader can become the writer.
+// Expect 1. Try replacing `readers = 1` with `readers = 2` to get 0.
+import module sync from std.sync;
+
+pub fnc main(): int {
+  val readers = 1;
+  val has_read_lease = true;
+  guard sync.rw_upgrade_admissible(readers, false, 0, has_read_lease) { return 0; }
+  return 1;
+}

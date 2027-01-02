@@ -1,0 +1,11 @@
+// Chunk a TCP payload under both a credit limit and an operation limit.
+// Expect 6. Try replacing `credit = 10` with `credit = 4` to get 4.
+import module tcp_policy from core.tcp_policy;
+
+pub fnc main(): int {
+  val credit = 10;
+  val remaining = 20;
+  val chunk = tcp_policy.tcp_next_chunk(remaining, credit, 6);
+  guard tcp_policy.tcp_write_progress_valid(remaining, chunk) { return -1; }
+  return chunk;
+}

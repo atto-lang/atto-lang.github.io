@@ -1,0 +1,12 @@
+// Compare two inventory snapshots while ignoring their timestamps.
+// Expect 0. Try replacing `count = 8` with `count = 6` to get 3.
+import module slice from core.slice;
+
+pub fnc main(): int {
+  val count = 8;
+  val prior = [1030, 5, 8, 9];
+  val next = [1130, 5, count, 9];
+  // Return the number of stock entries to send.
+  if slice.equal_int(prior, 1, 3, next, 1, 3) do return 0; fi
+  return next.size - 1;
+}

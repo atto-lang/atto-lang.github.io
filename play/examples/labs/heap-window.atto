@@ -1,15 +1,9 @@
 // Reject an out-of-window cursor before converting to a relative offset.
 // Expect 7. Try replacing `cursor = 39` with `cursor = 40` to get -1.
-// Adapted from atto-common-source@08944878 stdlib/alloc/bounds.atto for the single-file compiler.
-pub fnc contains_int(int value, int lower, int upper): bool {
-  if lower > upper do
-    return false;
-  fi
-  return value >= lower && value <= upper;
-}
+import module bounds from alloc.bounds;
 
 pub fnc main(): int {
   val cursor = 39;
-  guard contains_int(cursor, 32, 39) { return -1; }
+  guard bounds.contains_int(cursor, 32, 39) { return -1; }
   return cursor - 32;
 }

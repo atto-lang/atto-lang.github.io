@@ -1,0 +1,12 @@
+// Select one broadcast size that fits both subscriber queues and a batch limit.
+// Expect 3. Try replacing `slow = 13` with `slow = 6` to get 8.
+import module byte_budget from core.byte_budget;
+import module cmp from core.cmp;
+
+pub fnc main(): int {
+  val slow = 13;
+  val fast_free = byte_budget.bytes_left(4, 16);
+  val slow_free = byte_budget.bytes_left(slow, 16);
+  guard fast_free >= 0 && slow_free >= 0 { return -1; }
+  return cmp.min3(fast_free, slow_free, 8);
+}

@@ -1,0 +1,19 @@
+// Compute the change in a counter after its method runs.
+// Expect 6. Try replacing `step = 6` with `step = 4` to get 4.
+import module num from core.num;
+
+define class Meter as
+  pub let int total = 10;
+  pub advance(int amount): void {
+    set self.total <- self.total + amount;
+  }
+end
+
+pub fnc main(): int {
+  val step = 6;
+  val mut Meter meter = new Meter();
+  val view = borrow! meter.total;
+  val before = num.abs(view);
+  meter.advance(step);
+  return meter.total - before;
+}

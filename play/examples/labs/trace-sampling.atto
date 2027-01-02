@@ -1,0 +1,14 @@
+// Sum durations only for requests that pass a deterministic sampling interval.
+// Expect 6. Try replacing `every = 2` with `every = 3` to get 3.
+import module perf_policy from core.perf_policy;
+
+pub fnc main(): int {
+  val every = 2;
+  let elapsed = 0;
+  for id in [1, 2, 3, 4, 5] do
+    if perf_policy.perf_should_sample(id, every) do
+      set elapsed <- elapsed + perf_policy.perf_duration_ns(100, 100 + id);
+    fi
+  done
+  return elapsed;
+}

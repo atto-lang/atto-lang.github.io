@@ -1,0 +1,12 @@
+// Compare the numeric components of two release versions from left to right.
+// Expect 1. Try replacing `patch = 7` with `patch = 3` to get -1.
+import module slice from core.slice;
+import module option from core.option;
+
+pub fnc main(): int {
+  val patch = 7;
+  val installed = [2, 10, 5];
+  val proposed = [2, 10, patch];
+  val order = slice.compare_int(proposed, 0, 3, installed, 0, 3);
+  return option.unwrap_or(order, -2);
+}

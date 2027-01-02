@@ -1,0 +1,18 @@
+// Find the first valid release attempt in a sequence of caller IDs.
+// Expect 2. Try replacing `second = 7` with `second = 3` to get 3.
+import module sync from std.sync;
+
+pub fnc main(): int {
+  val second = 7;
+  let attempt = 0;
+  let accepted = 0;
+  let used = false;
+  for caller in [3, second, 7] do
+    set attempt <- attempt + 1;
+    if sync.mutex_release_receipt_admissible(true, 7, caller, 4, 4, used) do
+      set used <- true;
+      set accepted <- attempt;
+    fi
+  done
+  return accepted;
+}

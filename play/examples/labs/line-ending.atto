@@ -1,0 +1,11 @@
+// Strip the carriage return and newline from a complete protocol line.
+// Expect 3. Try replacing `ending = 10` with `ending = 0` to get -1.
+import module slice from core.slice;
+
+pub fnc main(): int {
+  val ending = 10;
+  val bytes = [71, 69, 84, 13, ending];
+  val terminator = [13, 10];
+  guard slice.ends_with_int(bytes, 0, bytes.size, terminator, 0, 2) { return -1; }
+  return bytes.size - terminator.size;
+}

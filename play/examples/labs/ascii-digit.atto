@@ -1,10 +1,9 @@
 // Check an ASCII code before subtracting the code for zero.
 // Expect 9. Try replacing `code = 57` with `code = 58` to get -1.
-// Adapted from atto-common-source@08944878 stdlib/core/ascii.atto for the single-file compiler.
-pub fnc is_digit(int c): bool { return c >= 48 && c <= 57; }
+import module ascii from core.ascii;
 
 pub fnc main(): int {
   val code = 57;
-  guard is_digit(code) { return -1; }
+  guard ascii.is_digit(code) { return -1; }
   return code - 48;
 }

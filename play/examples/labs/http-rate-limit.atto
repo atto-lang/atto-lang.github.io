@@ -1,0 +1,13 @@
+// Choose a retry delay for a rate-limited response while rejecting other client errors.
+// Expect 30. Try replacing `status = 429` with `status = 404` to get -1.
+import module http_response_policy from std.http_response_policy;
+
+pub fnc main(): int {
+  val status = 429;
+  guard http_response_policy.http_status_valid(status) { return -2; }
+  if http_response_policy.http_status_client_error(status) do
+    if status == 429 do return 30; fi
+    return -1;
+  fi
+  return 0;
+}

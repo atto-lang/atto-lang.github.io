@@ -1,0 +1,18 @@
+// Count valid store and load pairs among five memory orders. The lab checks policy only.
+// Expect 9. Try replacing `require_fence = false` with `require_fence = true` to get 6.
+import module atomic from core.atomic;
+
+pub fnc main(): int {
+  val require_fence = false;
+  let pairs = 0;
+  // Relaxed, acquire, release, acquire-release and sequentially consistent.
+  for store in [0, 1, 2, 3, 4] do
+    for load in [0, 1, 2, 3, 4] do
+      val allowed = !require_fence || atomic.valid_fence_order(load);
+      if allowed && atomic.valid_store_order(store) && atomic.valid_load_order(load) do
+        set pairs <- pairs + 1;
+      fi
+    done
+  done
+  return pairs;
+}

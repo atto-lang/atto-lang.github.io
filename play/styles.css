@@ -117,3 +117,13 @@ main{padding-top:26px}
 #example-checks a { color: #9dcaff; }
 #example-checks td[data-pass=true] { color: #75edb2; }
 #example-checks td[data-pass=false] { color: #ffafad; }
+
+#example-checks .check-controls { display:flex; flex-wrap:wrap; align-items:center; gap:.7rem; }
+#example-checks .check-controls button { background:#94ebcf; border-color:#94ebcf; color:#0a2020; font-weight:700; }
+#example-checks .check-controls span { margin-left:auto; color:#afc3d9; font-size:.84rem; }
+#example-checks output { display:block; margin:.7rem 0; }
+#example-checks .check-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap:.7rem; }
+#example-checks label { display:grid; gap:.3rem; color:#bdd1e4; font-size:.86rem; }
+#example-checks .check-filters :is(input,select) { width:100%; min-width:0; padding:.55rem; background:#132034; color:#edf6ff; font:inherit; margin:0; border:1px solid #49617a; border-radius:6px; }
+#example-checks .check-count { margin:.7rem 0; color:#b4c5d9; font-size:.85rem; }
+#example-support button { background:none; color:inherit; font:inherit; text-decoration:underline; border:none; padding:0; cursor:pointer; }
