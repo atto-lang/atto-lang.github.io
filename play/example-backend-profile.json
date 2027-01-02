@@ -352,7 +352,9 @@
     },
     {
       "name": "borrow-disjoint-fields",
-      "expect": "preview-only"
+      "expect": "exec",
+      "return": "42",
+      "stdout": ""
     },
     {
       "name": "borrow-nll-control-flow",
@@ -576,7 +578,9 @@
     },
     {
       "name": "local-mutability",
-      "expect": "preview-only"
+      "expect": "exec",
+      "return": "2",
+      "stdout": ""
     },
     {
       "name": "sealed-classes",

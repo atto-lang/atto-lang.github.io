@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="AttoLang is an experimental actor-native systems programming language: explore its compiler ecosystem, ownership and concurrency design, and 76 runnable browser programs.">
+  <meta name="description" content="AttoLang is an experimental actor-native systems programming language: explore its compiler ecosystem, ownership and concurrency design, and 78 runnable browser programs.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#05070d">
@@ -13,7 +13,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="AttoLang">
   <meta property="og:title" content="AttoLang — Actor-native systems programming">
-  <meta property="og:description" content="Actor-native by design. Explore independent compiler projects, evidence-driven engineering and 76 runnable browser programs.">
+  <meta property="og:description" content="Actor-native by design. Explore independent compiler projects, evidence-driven engineering and 78 runnable browser programs.">
   <meta property="og:image" content="https://atto-lang.org/assets/atto-social-preview.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -49,7 +49,7 @@
       <p class="eyebrow">Actor-native systems programming · experimental language</p>
       <h1>Actor-native by design. <em>Built for what comes next.</em></h1>
       <p class="lead">AttoLang puts actors at the center of systems programming. The ambition: predictable ownership, isolated state, explicit concurrency and ahead-of-time compilation across diverse targets. Write real Atto and compile a supported subset directly in your browser today. Proud member of the &quot;just works&quot; club.</p>
-      <div class="actions"><a class="button" href="./play/">Open the playground</a><a class="minor" href="./play/showcase/">Explore 76 runnable programs</a><a class="minor" href="./whitepapers/">Read the technical papers</a><a class="minor" href="./blog/">Read the blog</a></div>
+      <div class="actions"><a class="button" href="./play/">Open the playground</a><a class="minor" href="./play/showcase/">Explore 78 runnable programs</a><a class="minor" href="./whitepapers/">Read the technical papers</a><a class="minor" href="./blog/">Read the blog</a></div>
       <p class="ecosystem-intro"><strong>Actors are the architectural starting point, not an afterthought.</strong> AttoLang is building toward scalable message-driven services, low-overhead execution and portable semantics. Zero-GC-capable execution, full AOT and cross-backend parity are engineering goals, not universal guarantees.</p>
       <div class="code-card" aria-label="AttoLang example">
         <div class="code-title">main.atto <span>returns 42</span></div>
@@ -80,7 +80,7 @@
       <div class="resource-grid">
         <article class="resource-card"><h3>89 public repositories</h3><p>Public repositories returned by the GitHub organization search on the snapshot date. Includes research, examples, infrastructure and compiler projects.</p><a href="https://github.com/search?q=org%3Aatto-lang+is%3Apublic&amp;type=repositories" rel="noopener noreferrer">Explore the repository inventory</a></article>
         <article class="resource-card"><h3>8 public compiler projects</h3><p>Java, LLVM, Rust, .NET, WebAssembly, Forge, Cranelift and JavaScript source repositories featured below. Project count is not a parity or production-readiness claim.</p><a href="#compiler-projects">Explore compiler sources</a></article>
-        <article class="resource-card"><h3>76 runnable programs</h3><p>Three showcase categories, each using the published browser compiler subset and an execution oracle.</p><a href="#showcase">Run the examples</a></article>
+        <article class="resource-card"><h3>78 runnable programs</h3><p>Three showcase categories, each using the published browser compiler subset and an execution oracle.</p><a href="#showcase">Run the examples</a></article>
         <article class="resource-card"><h3>3 collection layouts</h3><p>Runnable i64 struct-array examples cover AoS, SoA and AoSoA(4). Layout and guest scope are documented in the showcase.</p><a href="#showcase">Explore runnable layouts</a></article>
         <article class="resource-card"><h3>2 WebAssembly modules</h3><p>One browser-hosted compiler produces a second, executable guest Wasm module. Compilation runs locally.</p><a href="#browser-architecture">See the architecture</a></article>
         <article class="resource-card"><h3>64-bit checked integers</h3><p>Checked integer arithmetic is part of the documented browser guest subset.</p><a href="./play/">Open the playground</a></article>
@@ -89,7 +89,7 @@
     </section>
     <section class="showcase wrap" id="showcase" aria-labelledby="showcase-title">
       <p class="eyebrow">Source-to-Wasm · executed in Chromium CI</p>
-      <h2 id="showcase-title">76 real AttoLang programs you can run</h2>
+      <h2 id="showcase-title">78 real AttoLang programs you can run</h2>
       <p class="ecosystem-intro">Every program below compiles with the pinned Rust/Wasm browser compiler and has an exact execution oracle. Open one to see its Atto source, generated WebAssembly and real guest output. Other advanced language designs remain explicitly syntax-only until verified.</p>
       <div class="resource-grid">
         <article class="resource-card">
@@ -114,6 +114,8 @@
             <li><a href="./play/?example=preview/conditional-return&amp;run=1">Conditional returns</a></li>
             <li><a href="./play/?example=preview/trap&amp;run=1">trap! and Result</a></li>
             <li><a href="./play/?example=preview/trap-result&amp;run=1">trap! for missing values</a></li>
+            <li><a href="./play/?example=preview/borrow-disjoint-fields&amp;run=1">Two fields at once</a></li>
+            <li><a href="./play/?example=preview/local-mutability&amp;run=1">val, let and const</a></li>
             <li><a href="./play/?example=preview/defer-recover&amp;run=1">Defer and recover</a></li>
             <li><a href="./play/?example=preview/exception-unwind-hooks&amp;run=1">Try/catch/finally and recover</a></li>
             <li><a href="./play/?example=preview/result-question-mark&amp;run=1">Result/Option ? propagation</a></li>
