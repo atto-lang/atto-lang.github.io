@@ -52,6 +52,15 @@ try {
  check(parseFloat(getComputedStyle(document.querySelector('.quiz')).fontSize)>=18,'larger default quiz text');
  check(questions.filter(q=>q.correct.length>1).length>=100,'multiple-answer coverage');
  check(questions.filter(q=>q.marbles).length>=33,'marble diagram coverage');
+ const ab=counter("val b = spawn Counter();\\n  a.send(4);\\n  b.send(9);\\n  a.send(1);");
+ const canonical="4\\n9\\n5";
+ for (const order of ["9\\n4\\n5","4\\n5\\n9"]) {
+   check(predictionResult(ab,order,canonical).startsWith("Valid prediction"),"independent output may move");
+ }
+ for (const wrong of ["5\\n9\\n4","4\\n5","4\\n9\\n9\\n5"]) {
+   check(predictionResult(ab,wrong,canonical).startsWith("Check the message order"),"preserve per-actor order");
+ }
+ check(predictionResult(ab.replace("a.send(1)","a.send(2)"),"9\\n4\\n5",canonical)==="Actual output differs","edits invalidate the original schedules");
  check(new Set(questions.map(q=>q.diagram)).size===count,'distinct walkthroughs');
  for(const [prefix,total] of [['How does an Atto actor differ',4],['Go advises',3],
   ['A server checks 100 delivery prices',2],['Checkout starts a task to save a receipt',2],

@@ -85,7 +85,7 @@ function simulateActors(config, pools, capacity, policy, delay) {
     ["A1 pauses for I/O. Can B use the same thread while A2 waits behind A1?", 1, 2, "wait", 2, [[0,1,3],[0,1,2]]],
     ["Compare A’s one live receive with B’s three. Try reducing the shared thread-pool to one thread.", 3, 3, "wait", 2, [[0,1,3],[0,3,3]]],
     ["Four senders compete for one mailbox slot. Compare waiting with rejection. Which messages ever reach the heap?", 2, 1, "wait", 2, [[0,1,4]]],
-    ["Each pool has one thread. C and D belong to the same tenant. Move D to tenant 2 and compare the peak.", 1, 3, "wait", 2, [[0,1,2],[1,1,2],[2,1,2],[2,1,2]]]
+    ["Each thread-pool has one carrier thread. C and D belong to the same tenant. Move D to tenant 2 and compare the peak.", 1, 3, "wait", 2, [[0,1,2],[1,1,2],[2,1,2],[2,1,2]]]
   ];
   const domains = ["Shared", "Isolated", "Tenant 1", "Tenant 2"];
   const names = "ABCD";
@@ -115,7 +115,7 @@ function simulateActors(config, pools, capacity, policy, delay) {
     el("pools").replaceChildren();
     for (const name of new Set(config.map(domainName))) {
       pools[name] = sizes.get(name) || baseline;
-      field(el("pools"), name, ["1 thread","2 threads","3 threads"], pools[name]-1, n => {
+      field(el("pools"), name, ["1 thread","2 threads","3 threads","4 threads","5 threads","6 threads","7 threads","8 threads"], pools[name]-1, n => {
         sizes.set(name,n+1);
         budgets();
       });
@@ -196,11 +196,22 @@ function simulateActors(config, pools, capacity, policy, delay) {
       b.onclick = () => seek(f.tick);
     }
     const body = table.createTBody();
+    const control = body.insertRow();
+    control.id = "control-line";
+    const heading = add(control,"th","Control loop");
+    heading.scope = "row";
+    add(heading,"small","Host work");
+    for (const frame of trace) {
+      const wake = frame.lanes.filter(l=>l.action==="Resume").map(l=>l.id);
+      const label = !frame.tick ? "Route mail" : wake.length ? "Resume " + wake.join(", ") :
+        frame.running ? "Dispatch" : "Wait";
+      add(control.insertCell(),"span",label);
+    }
     trace[0].lanes.forEach(({domain,thread},n) => {
       const row = body.insertRow();
       const label = add(row,"th",domain);
       label.scope = "row";
-      add(label,"small","Thread " + thread);
+      add(label,"small","Carrier thread " + thread);
       for (const f of trace) {
         const lane = f.lanes[n];
         const cell = row.insertCell();
