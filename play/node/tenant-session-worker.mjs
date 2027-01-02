@@ -5,7 +5,7 @@ import { requireGuestAbiV2 } from '../src/actor-abi-version.js';
  * sandbox for arbitrary JavaScript or hostile tenant extensions.
  */
 import { parentPort } from 'node:worker_threads';
-import { actorNames, describePanic, guestImports } from '../src/guest.js';
+import { actorNames, describePanic, guestImports, mailKinds } from '../src/guest.js';
 import { createActorHost } from '../src/actor-host.js';
 import { admitWasm32Memory } from '../src/wasm-memory-admission.js';
 import { validateGuestImportABI } from '../src/guest-import-abi.js';
@@ -38,7 +38,7 @@ async function start(wasmBytes) {
   admitWasm32Memory(wasm);
   const module = await WebAssembly.compile(wasm);
   requireGuestAbiV2(module);
-  validateGuestImportABI(wasm, module, { allowPipeline: pipeGuestAbi(module) });
+  validateGuestImportABI(wasm, module, { allowPipeline: pipeGuestAbi(module), allowByteMail: mailKinds(module) !== null });
   const names = actorNames(module);
   if (names.length) host = createActorHost({ module, names, out, persistent: true });
   const { imports, bind } = guestImports(module, out, host);

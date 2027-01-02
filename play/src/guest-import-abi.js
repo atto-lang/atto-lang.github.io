@@ -11,6 +11,7 @@ const SIGNATURES = Object.freeze({
   print_f64: [[0x7c], []],
   actor_spawn: [[0x7f], [0x7f]],
   actor_send: [[0x7f, 0x7e], []],
+  actor_send_bytes: [[0x7f, 0x7e], []],
   actor_link: [[0x7f, 0x7f], []],
   actor_emit: [[0x7e], []],
   state_register: [[0x7f], []],
@@ -22,13 +23,14 @@ const decoder = new TextDecoder('utf-8', { fatal: true });
 const HEADER = [0, 97, 115, 109, 1, 0, 0, 0];
 const reject = message => { throw new Error('E_GUEST_ABI: ' + message); };
 
-export function validateGuestImportABI(bytes, module, { allowFloat = false, allowPipeline = false, allowState = false } = {}) {
+export function validateGuestImportABI(bytes, module, { allowFloat = false, allowPipeline = false, allowState = false, allowByteMail = false } = {}) {
   if (!(bytes instanceof Uint8Array) || bytes.byteLength < 8 || bytes.byteLength > 1048576 ||
       HEADER.some((byte, i) => bytes[i] !== byte)) reject('invalid Wasm bytes');
   if (!(module instanceof WebAssembly.Module)) reject('compiled module required');
   const allowed = new Set(BASE);
   if (allowFloat) allowed.add('print_f64');
   if (allowPipeline) { allowed.add('actor_link'); allowed.add('actor_emit'); }
+  if (allowByteMail) allowed.add('actor_send_bytes');
   if (allowState) { allowed.add('state_register'); allowed.add('state_enter'); allowed.add('state_leave'); }
   let pos = 8, types = [], imported = [], seenTypes = false, seenImports = false;
   const byte = end => {

@@ -5,7 +5,7 @@ import { requireGuestAbiV2 } from './actor-abi-version.js';
  * actor_init(type), then each mail calls actor_receive(type, value, sequence).
  * An actor cannot spawn or send (the compiler rejects it; the host denies it).
  * After a fault the actor stops: remaining mail is not delivered. */
-import { describePanic, guestImports } from './guest.js';
+import { describePanic, guestImports, mailKinds } from './guest.js';
 
 // print imports write into this one object; it is reset per message
 const out = { text: '', truncated: false };
@@ -24,6 +24,7 @@ async function handle(data) {
       admitWasm32Memory(wasm);
       const module = await WebAssembly.compile(wasm);
       requireGuestAbiV2(module);
+      if (mailKinds(module)) throw new Error('E_MAIL_ABI: this worker delivers numbers only');
       const host = guestImports(module, out);
       const created = await WebAssembly.instantiate(module, host.imports);
       host.bind(created);

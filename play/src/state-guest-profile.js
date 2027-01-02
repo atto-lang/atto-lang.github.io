@@ -4,7 +4,7 @@
  * Actor and pipeline modules have different lifetime / supervision semantics.
  */
 const STATE_HOOKS = new Set(['state_register', 'state_enter', 'state_leave']);
-const ACTOR_HOOKS = new Set(['actor_spawn', 'actor_send', 'actor_link', 'actor_emit']);
+const ACTOR_HOOKS = new Set(['actor_spawn', 'actor_send', 'actor_send_bytes', 'actor_link', 'actor_emit']);
 
 export function stateGuestProfile(module, { actorTypes = 0, pipeline = false } = {}) {
   if (!(module instanceof WebAssembly.Module)) {

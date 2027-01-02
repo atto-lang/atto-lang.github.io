@@ -19,6 +19,7 @@ export const FORBIDDEN = Object.freeze([
   '/play/package-lock.json',
   '/play/tests/actor-abi-version.test.mjs',
   '/play/tests/actor-host.test.mjs',
+  '/play/tests/actor-byte-mail.test.mjs',
   '/play/tests/actor-state-access.test.mjs',
   '/play/tests/actor-pipe-v3-wasm.test.mjs',
   '/play/tests/actor-pipeline-v3-candidate-gate.test.mjs',
