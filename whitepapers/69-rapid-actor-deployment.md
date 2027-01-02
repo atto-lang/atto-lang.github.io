@@ -7,8 +7,8 @@ description: "How atto deploy ships one actor into running processes: what Erlan
 
 # Rapid Deployment Through Hot-Swappable Actors
 
-**Technical Papers · Paper 69 · Version 0.12 · 1 January 2027**  
-**Status:** Partly implemented. `atto deploy` can load, ramp, promote and roll back an actor version in running programs compiled by the LLVM, Cranelift, Java or .NET backend, on one machine or several, by hand or as an automatic canary. A promoted version can survive a restart on all four, and all four can refuse versions that no trusted key signed. Durable receipts are not implemented yet. See [Implementation status](#implementation-status-january-2027). The prior-art sections describe other systems as documented by their maintainers.
+**Technical Papers · Paper 69 · Version 0.13 · 2 January 2027**  
+**Status:** Partly implemented. `atto deploy` can load, ramp, promote and roll back an actor version in running programs compiled by the LLVM, Cranelift, Java or .NET backend, on one machine or several, by hand or as an automatic canary. A promoted version can survive a restart on all four, and all four can refuse versions that no trusted key signed. After a restart, a process still knows the operation that promoted its version, but no other receipts. See [Implementation status](#implementation-status-january-2027). The prior-art sections describe other systems as documented by their maintainers.
 
 ## Summary
 
@@ -46,9 +46,9 @@ What `atto deploy` can change from outside the process:
 
 | Backend | Ordinary actors | HTTP actors | Saved (durable) actors | Main PRs |
 |---|---|---|---|---|
-| LLVM and Cranelift | Yes | No | No | llvm #2687, #2751 |
+| LLVM and Cranelift | Yes | By share of the actors. No automatic canary, no signatures, and a restart is back on the built version | No | llvm #2687, #2751, #2962 |
 | .NET | Yes, on the JIT runtime | Yes, on the JIT runtime | Yes, also in NativeAOT programs | net #1419, #1447, #1427 |
-| Java | Groups of actors that a Java host program creates | Yes | Yes | java #4245, #4230, #4217 |
+| Java | Yes, in compiled programs and in groups that a Java host program creates | Yes | Yes | java #4346, #4245, #4230, #4217 |
 
 A host that runs tenants in VMs can also offer their program to `atto deploy`. A tenant then switches as a whole, and percentages count tenants (llvm #2871, java #4261, net #1457).
 
@@ -62,7 +62,7 @@ $ atto deploy traffic --cohort quotes --percent 100
 $ atto deploy promote --cohort quotes                                       # or: rollback, then abort
 ```
 
-Every change carries an operation ID and the routing epoch it was based on. If a reply is lost, the command sends the same request again under the same ID, and the process does not run it twice. If no reply ever arrives, the command exits with status 3 and prints the ID, and `atto deploy receipt` then shows what happened.
+Every change carries an operation ID and the routing epoch it was based on. If a reply is lost, the command sends the same request again under the same ID, and the process does not run it twice. If no reply ever arrives, the command exits with status 3 and prints the ID, and `atto deploy receipt` then shows what happened. This also works if the process died right after a promote: the operation is recorded in the same file as the promoted version, so after the restart its receipt is there exactly if the promote counted (llvm #3077, net #1588, java #4499).
 
 The test for this runs 48 actors in one process that keeps its PID throughout. It deploys a good version and promotes it, refuses a partial rollout of a layout change, and rolls back a version that gives wrong answers after it reaches 10% of the actors. It also drops replies on purpose. It checks function only, not speed or load.
 
@@ -77,7 +77,7 @@ $ atto deploy canary --cohort Worker --source crew.atto --compiler atto-llvm \
 
 These compilers write no manifest of the state layout. The process compares the state and message types itself when the version is staged, and refuses what does not fit. A failed receive, start or migration counts against the canary.
 
-`atto deploy changed --service shop --source new.atto` names the actor types in a new source that differ from what the running processes use (atto-source.llvm #2959, atto-source.cranelift #1382, atto-deploy.rs #31). The compiler writes a SHA-256 of each type's code into programs and images, and the control socket reports it. .NET (net #1551) and Java (java #4391) do this too. Two compilers give different digests for the same source, but they must agree on which types an edit changes. LLVM, Cranelift and .NET pass one shared list of 32 edits (atto-common-source #724). Java cannot compile all of that program yet. The digest covers everything that the code can reach, so a change in a shared function names every type that uses it. If several processes differ, a type that is outdated in one of them counts as changed. Only the version in use counts, not a candidate.
+`atto deploy changed --service shop --source new.atto` names the actor types in a new source that differ from what the running processes use (atto-source.llvm #2959, atto-source.cranelift #1382, atto-deploy.rs #31). The compiler writes a SHA-256 of each type's code into programs and images, and the control socket reports it. .NET (net #1551) and Java (java #4391) do this too. Two compilers give different digests for the same source, but they must agree on which types an edit changes. LLVM, Cranelift and .NET pass one shared list of 32 edits (atto-common-source #724). Java cannot compile all of that program yet. The digest covers everything that the code can reach, so a change in a shared function names every type that uses it. If several processes differ, a type that is outdated in one of them counts as changed. Only the version in use counts, not a candidate. `atto deploy inspect --service shop --summary` uses the same digests to show which process runs which version of each type (atto-deploy.rs #43).
 
 In doubt the command reports a type as changed. For example, a different compiler version can make it name all types. A process built by an older compiler reports no digests, so all its types count as changed, with a warning; `--from old.atto` compares two source files instead. A change that is only in the optimizer, the runtime or the linker is not detected.
 
@@ -106,7 +106,7 @@ One command can change several processes (atto-deploy.rs #12). It first checks t
 
 The operator does not have to list the processes. A program started under a service name puts its socket where `atto deploy --service pricing --host web1 --host web2 --expect 6` finds it (atto-deploy.rs #19; llvm #2803, net #1430, java #4217). There is no registry. Every named machine must answer, and with `--expect` the number of processes must match, or nothing changes.
 
-Normally each actor is chosen by itself. With `--key-argument customer`, actors are chosen by that constructor argument (llvm #2788, #2823; net #1429, #1434). All carts of a customer then run the same version, in every process, and a percentage means customers. Java does not support this yet.
+Normally each actor is chosen by itself. With `--key-argument customer`, actors are chosen by that constructor argument (llvm #2788, #2823; net #1429, #1434). All carts of a customer then run the same version, in every process, and a percentage means customers. On Java this works in compiled programs (java #4346).
 
 The processes can be on other machines: `--socket web1:/run/quotes/deploy.sock` reaches them through SSH. The operator logs in as the user that runs the process, and the control socket itself never listens on a network. If the connection breaks, the command logs in again and repeats the same operation ID, so the change still runs at most once. The test uses a real SSH server, but on one computer; it does not cover a slow or lossy network.
 
@@ -127,9 +127,9 @@ Two limits remain. Only staging needs a key, so anyone who can reach the control
 Not implemented yet:
 
 - The command form in Section 1. `atto deploy release` deploys all changed types of a program in a safe order, but it takes two source files instead of a commit.
-- Receipts that survive a restart. Actor state survives only for saved actors.
+- Receipts of operations other than the last promotion do not survive a restart, and there is no log of who deployed what. Actor state survives only for saved actors.
 - Java Native Image for actors. Tenants can be deployed to in Graal isolates (graal #77).
-- Certification of any backend against the UPGRADE-01..06 conformance cases.
+- Certification of any backend. Live tests cover the six UPGRADE cases of the specification on LLVM and .NET, and the last one on Java too (atto-spec #1407, #1412), for the test programs they name.
 
 ## 1. What `atto deploy` does
 
@@ -207,6 +207,8 @@ No process restarts. Connections, caches and the other actors keep running.
 8. **Restarts stay normal.** `atto deploy` adds a smaller release unit. Kernel upgrades, runtime upgrades, host failures and ordinary rolling releases still restart processes.
 
 ## 4. Which commits are running: base plus manifest
+
+Sections 4 to 8 describe the target design, as Section 1 does. Today there is no manifest, registry or `atto deploy status`: each process reports the digests of what it runs, `promote` needs 100 percent of the actors but no minimum time or sample, and an automatic canary counts failures, not latency.
 
 A process started by an ordinary release runs one commit: the **base build** (runtime, standard library and every actor at that commit). Each `atto deploy` adds or replaces **overlays**: actor types whose code comes from a different commit. The **manifest** lists, for every actor type, which artifact runs and with what traffic share:
 
@@ -306,7 +308,7 @@ Each backend that claims `atto deploy` support should provide recorded evidence 
 - **Correctness under failure.** Crashes injected at each handover step, a controller lost mid-deploy, concurrent deploys, stale-generation writes, incompatible schema changes, irreversible effects, and a process restarted from base plus manifest.
 - **Memory.** Code and heap growth across repeated deploys, and confirmation that retired artifacts are actually unloaded or reported as retained.
 
-Each result should record the exact source commit, artifact digests, manifest composition ID, toolchain and target. The single-process gates for LLVM, Java and .NET are functional tests: they check correctness under injected failures, not speed or memory. None of the measurements above exist yet.
+Each result should record the exact source commit, artifact digests, manifest composition ID, toolchain and target. The single-process gates for LLVM, Java and .NET are functional tests: they check correctness under injected failures, not speed or memory. The pause of a single actor has been measured on LLVM and Cranelift (llvm #2876) and .NET (net #1459). On Linux with LLVM, new code with the same state kept a message waiting 0.08 ms longer, and a migration that copies 8 MiB of text 8 to 12 ms longer. A comparison with a rolling restart, and measurements on several machines, do not exist yet.
 
 ## Candidate deployment receipt and promotion invariants
 
@@ -316,7 +318,7 @@ Consider a rollout of an actor artifact from generation 12 to 13. A host acknowl
 
 A candidate receipt should distinguish verified artifact, staged, ready, activated, retired and physically reclaimed. The latter requires proof of no remaining executable leases, frames, foreign callbacks or other dependent resources. A completed routing cutover is not a safe-unload witness.
 
-Propose a model with two hosts, two deployment intents, two code generations and delayed observations. Assert exact artifact identity, monotonic authority, no stale promotion and no access to reclaimed code. Mutations should replace a digest after approval, treat an absent observation as success, or unload on route removal. Validate actual concurrent guest execution and platform-specific retirement separately, including a profile that cannot dynamically load code. The operation receipts on LLVM, Java and .NET (status codes 11 `OPERATION_CONFLICT`, 12 `RECEIPT_EXPIRED` and 13 `OUTCOME_UNKNOWN`) cover the lost-reply case inside one process. They are held in memory, so a model that includes host restarts is still needed.
+Propose a model with two hosts, two deployment intents, two code generations and delayed observations. Assert exact artifact identity, monotonic authority, no stale promotion and no access to reclaimed code. Mutations should replace a digest after approval, treat an absent observation as success, or unload on route removal. Validate actual concurrent guest execution and platform-specific retirement separately, including a profile that cannot dynamically load code. The operation receipts on LLVM, Java and .NET (status codes 11 `OPERATION_CONFLICT`, 12 `RECEIPT_EXPIRED` and 13 `OUTCOME_UNKNOWN`) cover the lost-reply case inside one process. Except for the last promotion they are held in memory, so a model that includes host restarts is still needed.
 
 See [Paper 43](43-rolling-upgrades.html), [Paper 35](35-translation-validation.html) and [Paper 37](37-platform-engineering.html).
 
