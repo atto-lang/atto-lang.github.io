@@ -66,7 +66,7 @@ const labUI = (() => {
     if(!$("studio").hidden)requestAnimationFrame(()=>$("studio").scrollIntoView());
   });
   route();
-  return {node};
+  return {node,route};
 })();
 
 const terminology = (() => {

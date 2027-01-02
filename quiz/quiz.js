@@ -4269,6 +4269,7 @@ function renderDiagram(list, question, reveal) {
     }
     list.append(row);
   }
+  traceControls(list, reveal ? ["Starting point","Action","Result"] : ["Situation","Predict","Your prediction"]);
 }
 
 // Each lane starts with its label. Empty strings keep time aligned across lanes.
@@ -4320,19 +4321,20 @@ function practice(lab) {
   if (!lab) return;
   $("challenge").textContent = lab[0]+(lab[1].includes("using state.read, state.write")
     ?" The handler copies the message value into amount. It declares two effects. The write guard adds amount to the total. The read guard retrieves the updated total for printing.":"");
-  $("source").value = current().source ?? lab[1];
+  notebook.draft("lab-"+questions[i].id,$("source"),lab[1]);
   $("guess").value = current().guess ?? "";
   $("console").textContent = "";
 }
 
 for (const id of ["source","guess"]) {
   $(id).oninput = () => {
-    current()[id] = $(id).value;
+    if(id==="source")notebook.save("lab-"+questions[i].id,$(id).value);
+    else current()[id] = $(id).value;
     $("console").textContent = "";
   };
 }
 $("restore").onclick = () => {
-  delete current().source;
+  notebook.save("lab-"+questions[i].id,undefined);
   delete current().guess;
   practice(questions[i].lab);
 };
@@ -4474,6 +4476,8 @@ function show() {
   renderMarkdownDiagram(null);
   $("explanation").replaceChildren();
   $("text-diagram").replaceChildren();
+  $("compare-choices").open=false;
+  $("compare-choices").querySelector("dl").replaceChildren();
   $("explanation-box").hidden = true;
   const field = $("options");
   field.replaceChildren();
@@ -4543,6 +4547,13 @@ function renderFeedback() {
   terminology.link($("explanation"));
   references.explain(questions[i]);
   renderDiagram($("text-diagram"), questions[i], true);
+  const comparisons=$("compare-choices").querySelector("dl");
+  for(const [choice,reason] of alternatives){
+    const claim=document.createElement("dt"), detail=document.createElement("dd");
+    formatCode(claim,choice);
+    formatCode(detail,reason);
+    comparisons.append(claim,detail);
+  }
   practice(questions[i].lab);
   renderMarbles(questions[i].marbles);
   renderMarkdownDiagram(questions[i].example);
@@ -4562,6 +4573,7 @@ $("check").addEventListener("click", () => {
     $("feedback").textContent = "Choose an answer first.";
     return;
   }
+  state.first ??= [...state.selected];
   state.graded = true;
   learning.changed();
   renderFeedback();

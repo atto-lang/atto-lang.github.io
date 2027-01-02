@@ -43,13 +43,14 @@ const learning = (() => {
     const round = order.filter(Boolean);
     if (!round.length || new Set(round).size !== round.length) throw Error();
     const states = new Map();
-    for (const [index, ids, selection, graded, hint, explanation, path, extra] of saved.states) {
+    for (const [index, ids, selection, graded, hint, explanation, path, extra, first] of saved.states) {
       const q = order[index];
       if (!q) continue; // A removed or substantially revised item.
       const choices = decode(q, ids), selected = decode(q, selection);
       if (choices.length !== answers(q).length || (graded && !selected.length) ||
           (q.correct.length === 1 && selected.length > 1)) throw Error();
       states.set(round.indexOf(q), {choices, selected, graded: !!graded, hint: !!hint,
+        first: first ? decode(q,first) : graded ? [...selected] : undefined,
         explanation: !!explanation, path: !!path, extra: !!extra});
     }
     const at = Math.min(round.length-1, order.slice(0,saved.at).filter(Boolean).length);
@@ -65,9 +66,9 @@ const learning = (() => {
   const reviews = new Map();
   const intervals = [1,3,7,30];
   const day = 86400000;
-  function schedule(q,now) {
+  function schedule(q,now,first) {
     const old=reviews.get(q);
-    if(score(q)<1)reviews.set(q,{stage:0,due:now+day});
+    if(score(q)<1 || first<1)reviews.set(q,{stage:0,due:now+day});
     else if(!old || old.due<=now){
       const stage=old ? Math.min(old.stage+1,intervals.length-1) : 0;
       reviews.set(q,{stage,due:now+intervals[stage]*day});
@@ -114,7 +115,7 @@ const learning = (() => {
         order: snapshot.round.map(q => keys.get(q)), at: snapshot.at, assessment: snapshot.assessment,
         states: [...snapshot.states].map(([n, s]) => {
           const q = snapshot.round[n];
-          return [n, encode(q, s.choices), encode(q, s.selected), s.graded, s.hint, s.explanation, s.path, s.extra];
+          return [n, encode(q, s.choices), encode(q, s.selected), s.graded, s.hint, s.explanation, s.path, s.extra, s.first && encode(q,s.first)];
         })
       };
       localStorage.setItem(storageKey, JSON.stringify({
@@ -193,23 +194,28 @@ const learning = (() => {
     const panel=$("patterns");
     panel.replaceChildren();
     // Count distinct questions, once each. A later corrected response removes the signal.
+    // Keys use the permanent question ID and the original alternative index,
+    // never a display position or words that might change during editing.
     const rules=[
-      [/dedicated (?:OS|worker) thread|one (?:operating-system )?thread per actor|each actor.*thread|own operating-system thread|thread must sit idle|separate thread-pool for each actor|blocked thread to every request/i,
-       "A waiting receive keeps its stack while another actor can use the carrier thread.", "cart-lab","Suspend Cart and run Search"],
-      [/other actor’s heap|mutable heap shared|heap.*shared|share.*mutable.*(?:list|heap|memory)|shared-memory threads|own heap finds|copy the buffer reference/i,
-       "An address belongs to one actor. Moving ownership and copying a graph have different effects on existing references.","ownership","Trace the references"],
-      [/parallel.*single thread|handling GetCount on a second|always run in parallel|automatically.*parallel|same worker thread/i,
-       "Overlapping requests may be waiting. Simultaneous execution needs eligible threads and available receive slots.","scheduler","Compare serial and parallel work"],
-      [/private thread-pool alone|private heap alone|permission.*file|choose its own memory limit|requested the endpoint without|sets its upload path/i,
-       "A private heap protects state. The host still checks each resource request.","grants","Try granting and revoking access"]
+      ["001.1 046.0 048.0 048.1 061.1 121.1 155.0",
+       "A paused receive keeps its own stack. Another actor can use the worker thread.", "cart-lab","Suspend Cart and run Search"],
+      ["026.0 026.1 031.0 031.1 046.1 059.1 074.0 115.0 135.0",
+       "Sharing a thread does not give one actor access to another actor’s memory.","ownership","Trace the references"],
+      ["009.0 061.0 064.1 087.1 152.0 155.2",
+       "A paused handler can occupy a receive slot without using a worker thread.","scheduler","Compare serial and parallel work"],
+      ["068.0 068.1 079.1 120.0 128.0 128.1 178.0 178.1 180.0 180.1 180.2",
+       "Names, worker threads and private heaps do not grant file access. Check what the host allows.","grants","Try granting and revoking access"],
+      ["207.0 207.1 208.1 208.2 210.0 210.1",
+       "Check who can supervise a child before starting it.","supervise","Choose a supervisor"]
     ];
-    for(const [pattern,explanation,lab,label] of rules){
+    for(const [tags,explanation,lab,label] of rules){
+      const keys=new Set(tags.split(" ").map(tag=>"q"+tag));
       let count=0;
       for(const [q,answers] of latest){
-        if(q.alternatives.some(([a])=>answers.includes(a)&&pattern.test(a)))count++;
+        if(q.alternatives.some(([a],n)=>answers.includes(a)&&keys.has(q.id+"."+n)))count++;
       }
       if(count<2)continue;
-      const p=line(panel,"p","In "+count+" questions you chose a related distractor. "+explanation+" ");
+      const p=line(panel,"p","In "+count+" questions your answers suggest the same misunderstanding. "+explanation+" ");
       line(p,"a",label).href="#"+lab;
     }
   }
@@ -218,7 +224,7 @@ const learning = (() => {
     $("resume").hidden = !paused;
     if (paused) $("resume").textContent = "Resume question " + (paused.at + 1) + " of " + paused.round.length;
     $("learning-panel").hidden = !latest.size;
-    $("clear-progress").hidden = !latest.size && !paused;
+    $("clear-progress").hidden = !latest.size && !paused && !notebook.hasData();
     if (!latest.size) return;
     const total = last.reduce((sum,q) => sum + score(q), 0);
     $("points").textContent = "Last round · " + points(total) + " / " + last.length + (last.length === 1 ? " point" : " points") + " including partial credit";
@@ -238,11 +244,13 @@ const learning = (() => {
       const {pool, seen, mean} = stats(topic);
       const item = line(grid, "div", "");
       line(item, "strong", label);
-      line(item, "span", seen.length ? Math.round(mean * 100) + "%" : "Untried");
+      const retained = seen.filter(q => reviews.get(q)?.stage > 0 && reviews.get(q).due > Date.now());
+      line(item, "span", seen.length ? retained.length+" / "+pool.length : "Untried");
       const bar = line(item, "meter", "");
-      bar.value = mean;
-      bar.setAttribute("aria-label", label + " mastery");
-      line(item, "small", seen.length + " of " + pool.length + " tried");
+      bar.value = retained.length / pool.length;
+      bar.setAttribute("aria-label", label + " retained after review");
+      line(item, "small", seen.length + " of " + pool.length + " tried" +
+        (seen.length ? " · "+Math.round(mean*100)+"% accuracy on those tried" : ""));
     }
   }
   function home() {
@@ -271,9 +279,52 @@ const learning = (() => {
     $("next-project").hidden = !assessment;
     last = [...questions];
     const now=Date.now();
-    last.forEach((q,n) => {latest.set(q,history.get(n).selected); schedule(q,now);});
+    let first = 0, final = 0;
+    const categories = {Concepts:[0,0],Architecture:[0,0]};
+    last.forEach((q,n) => {
+      const state=history.get(n);
+      const initial=credit(q,state.first ?? state.selected);
+      latest.set(q,state.selected);
+      first += initial;
+      final += score(q);
+      schedule(q,now,initial);
+      const area=["recovery","security","building","platforms"].includes(q.topic) ? "Architecture" : "Concepts";
+      categories[area][0]+=initial;
+      categories[area][1]++;
+    });
+    $("first-score").textContent="First check · "+points(first)+" / "+last.length+
+      " points. After edits · "+points(final)+" / "+last.length+" points.";
+    $("back-lesson").hidden = !last.every(q=>notebook.get("lesson-ids")?.includes?.(q.id));
+    if(assessment)notebook.save("assessment",{categories});
+    report();
     write();
     dashboard();
+  }
+  // The assessment keeps the first check separate from later practice.
+  function report(){
+    const panel=$("competencies"), record=notebook.get("assessment");
+    panel.replaceChildren();
+    panel.hidden=!record?.categories;
+    if(panel.hidden)return;
+    line(panel,"h3","Latest assessment · first check");
+    for(const label of ["Concepts","Architecture"]){
+      const pair=record.categories[label];
+      if(Array.isArray(pair))line(panel,"p",label+" · "+points(Number(pair[0]))+" / "+Number(pair[1])+" points");
+    }
+    for(const [key,name,route] of [["prediction","Predict program output","examples"],["debug","Repair the discount","repair"],["cart","Complete the Cart project","project"]]){
+      const row=line(panel,"p","");
+      const link=line(row,"a",name);
+      link.href="#"+route;
+      link.onclick=()=>window.dispatchEvent(new CustomEvent("assessment-practice",{detail:key}));
+      row.append(record[key]?" · Passed":" · To do");
+    }
+  }
+  function passed(key){
+    const record=notebook.get("assessment");
+    if(record?.categories){
+      notebook.save("assessment",{...record,[key]:true});
+      report();
+    }
   }
   $("assess").onclick = () => {
     const round = Object.keys(topicLabels).flatMap(topic => {
@@ -295,18 +346,21 @@ const learning = (() => {
   };
   $("resume").onclick = () => begin(paused.round, paused);
   $("clear-progress").onclick = () => {
-    if (!confirm("Clear all quiz results and any unfinished round in this browser?")) return;
+    if (!confirm("Clear quiz results, unfinished rounds, saved code and projects in this browser?")) return;
     clearTimeout(timer);
     latest.clear();
     reviews.clear();
     last = [];
     paused = null;
     history.clear();
-    try { localStorage.removeItem(storageKey); }
+    try { localStorage.removeItem(storageKey); notebook.clear(); }
     catch { notice("Browser storage is unavailable. Only this tab was cleared."); }
+    window.dispatchEvent(new Event("clear-practice"));
+    report();
     home();
   };
   load();
+  report();
   dashboard();
-  return {begin, changed, complete, home, tried:q=>latest.has(q)};
+  return {begin, changed, complete, home, passed, tried:q=>latest.has(q)};
 })();

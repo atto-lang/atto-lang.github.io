@@ -394,6 +394,7 @@ stdio.println(missing);`), "5",
     ]
   };
 
+  workshop.extend(groups,body,task);
   const menu = $("example-menu");
   const code = $("example-source");
   const guess = $("example-guess");
@@ -420,7 +421,7 @@ stdio.println(missing);`), "5",
     clearResult();
     const [, prompt, source] = exercises[menu.selectedIndex];
     $("example-question").textContent = prompt;
-    code.value = source;
+    notebook.draft("example-"+menu.value,code,source);
     code.rows = Math.min(source.split("\n").length + 1, 17);
     guess.value = "";
     next.disabled = menu.selectedIndex === exercises.length - 1;
@@ -429,13 +430,21 @@ stdio.println(missing);`), "5",
     restore();
     $("example-question").focus();
   }
-  menu.onchange = restore;
-  $("example-restore").onclick = restore;
+  menu.onchange = () => {notebook.save("example",menu.value);restore();};
+  $("example-restore").onclick = () => {notebook.save("example-"+menu.value,undefined);restore();};
+  playButton(run.parentNode,()=>code.value);
+  window.addEventListener("assessment-practice",e=>{
+    if(e.detail==="prediction"){menu.value="88";menu.onchange();}
+  });
+  window.addEventListener("clear-practice",()=>{menu.selectedIndex=0;restore();});
+  if([...menu.options].some(o=>o.value===notebook.get("example")))menu.value=notebook.get("example");
   next.onclick = () => {
     menu.selectedIndex++;
+    notebook.save("example",menu.value);
     changeLesson();
   };
-  code.oninput = guess.oninput = clearResult;
+  code.oninput = () => {clearResult();notebook.save("example-"+menu.value,code.value);};
+  guess.oninput = clearResult;
   stop.onclick = () => cancel?.();
   window.addEventListener("hashchange", () => {
     if (location.hash !== "#examples") cancel?.();
@@ -464,6 +473,7 @@ stdio.println(missing);`), "5",
         text === prediction ? "Prediction matched." : "Prediction differed.";
       output.textContent = verdict + "\nYour prediction\n" + prediction +
         "\nPrinted output\n" + (text || "(no output)");
+      if(!edited && !truncated && text===prediction && text===expected && menu.value==="88")learning.passed("prediction");
       $("example-reference").textContent = expected;
       $("example-why").textContent = reason;
       $("example-try").textContent = followUp;
@@ -519,6 +529,14 @@ stdio.println(missing);`), "5",
   const choices = $("project-choices"), feedback = $("project-feedback");
   const log = $("project-history").querySelector("ol"), hint = $("project-hint");
   let index, misses, firstTry, runs, cancel;
+  function save(at=index,done=false){
+    notebook.save("cart",{index:at,firstTry,runs,done,missed:at===index && misses>0,code:code.value});
+  }
+  const inputs=[1,3,4,5,8], expected=[7,21,24,31,52];
+  function cartProgram(){
+    return code.value+"\n\n"+program(inputs.map(n=>"stdio.println(price("+n+"));").join("\n  "));
+  }
+  playButton(start.parentNode,cartProgram);
   function showTrace(values) {
     $("project-trace").querySelectorAll("span").forEach((item,i)=>item.textContent=values[i]);
   }
@@ -539,8 +557,9 @@ stdio.println(missing);`), "5",
         const correct=i===step.answer;
         feedback.toggleAttribute("data-miss",!correct);
         feedback.textContent=(correct?"Correct. ":"Try again. ")+step.feedback[i];
-        if(!correct){ misses++;return; }
+        if(!correct){ misses++;save();return; }
         if(!misses)firstTry++;
+        save(index+1);
         for(const b of choices.children)b.disabled=true;
         labUI.node(log,"li",step.title+" · "+step.feedback[i]);
         $("project-history").hidden=false;
@@ -554,26 +573,27 @@ stdio.println(missing);`), "5",
     if(++index<steps.length){
       showStep();
       $("project-title").focus();
-    }else{
+    }else finalCheck();
+  };
+  function finalCheck(){
       showTrace(["Empty","4 mugs · restored","4 mugs · version 2"]);
       $("project-step").hidden=true;
       $("project-final").hidden=false;
-      $("project-final").querySelector("h2").focus();
-    }
-  };
+      if(location.hash==="#project")$("project-final").querySelector("h2").focus();
+  }
   function halt(){ cancel?.(); cancel=null; }
   function edit(){ halt(); output.textContent=""; }
-  code.oninput=guess.oninput=edit;
+  code.oninput=()=>{edit();save();};
+  guess.oninput=edit;
   stop.onclick=halt;
   window.addEventListener("hashchange",halt);
   start.onclick=()=>{
     if(!guess.reportValidity())return;
-    const inputs=[1,3,4,5,8], expected=[7,21,24,31,52];
-    const calls=inputs.map(n=>"stdio.println(price("+n+"));").join("\n  ");
     start.disabled=true;
     stop.disabled=false;
     runs++;
-    cancel=runProgram(code.value+"\n\n"+program(calls),output,(text,ok,truncated)=>{
+    save();
+    cancel=runProgram(cartProgram(),output,(text,ok,truncated)=>{
       cancel=null;
       start.disabled=false;
       stop.disabled=true;
@@ -586,12 +606,18 @@ stdio.println(missing);`), "5",
         output.textContent=[predicted?"Prediction correct.":"Recheck the price of four mugs.",passed?"All five code tests passed.":"The program must produce one correct total per cart.",...cases].join("\n");
         return;
       }
+      save(index,true);
+      learning.passed("cart");
+      summary();
+    });
+  };
+  function summary(){
+      $("project-step").hidden=true;
       $("project-final").hidden=true;
       $("project-summary").hidden=false;
       $("project-summary").querySelector("p").textContent="All "+steps.length+" decisions solved · "+firstTry+" correct on the first try · prediction correct · 5 of 5 code tests passed in "+runs+(runs===1?" run.":" runs.");
-      $("project-summary").querySelector("h2").focus();
-    });
-  };
+      if(location.hash==="#project")$("project-summary").querySelector("h2").focus();
+  }
   function reset(){
     edit();
     index=firstTry=runs=0;
@@ -605,6 +631,22 @@ stdio.println(missing);`), "5",
     guess.value="";
     showStep();
   }
-  $("project-reset").onclick=()=>{reset();$("project-title").focus();};
+  $("project-reset").onclick=()=>{notebook.save("cart",undefined);reset();$("project-title").focus();};
+  window.addEventListener("clear-practice",reset);
+  window.addEventListener("assessment-practice",e=>{
+    if(e.detail==="cart" && notebook.get("cart")?.done)$("project-reset").click();
+  });
   reset();
+  const saved=notebook.get("cart");
+  if(saved && Number.isInteger(saved.index) && saved.index>=0 && saved.index<=steps.length){
+    index=saved.index;
+    firstTry=Math.max(0,Math.min(index,Number(saved.firstTry)||0));
+    runs=Math.max(0,Number(saved.runs)||0);
+    if(typeof saved.code==="string" && saved.code.length<=code.maxLength)code.value=saved.code;
+    for(const step of steps.slice(0,index))labUI.node(log,"li",step.title+" · "+step.feedback[step.answer]);
+    $("project-history").hidden=!index;
+    if(index<steps.length){showStep();misses=saved.missed?1:0;}
+    else if(saved.done)summary();
+    else finalCheck();
+  }
 })();

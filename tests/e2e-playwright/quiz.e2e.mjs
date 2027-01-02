@@ -64,7 +64,7 @@ for (const engine of ENGINES) {
 
 // Exercise the compiler on one engine, separately from the portable UI checks.
 if (ENGINES.includes('chromium')) {
-  test('Cart project and 40 editable exercises execute in Chromium', async t => {
+  test('Cart project and 90 editable exercises execute in Chromium', async t => {
     const browser=await launch('chromium');
     t.after(()=>browser.close());
     const page=await browser.newPage({viewport:{width:360,height:820}});
@@ -128,14 +128,23 @@ async function testExamples(page) {
     '1\n2\n3','3','12','6','-3','4\n23','2\n4',
     '19','3\n2\n1\n0','17\n15','delivered','open\nclose\n0','waitlist\ndone',
     '18\n13\n19','25\n50','3\n10','12\n22','8\n12','9\n9\n12','1\n2',
-    '12','20','3\n8','book','requested\n24','11','5'
+    '12','20','3\n8','book','requested\n24','11','5',
+    '45\n79\n72\n102','0\n0\n3','0\n15\n17\n23','1\n0\n0\n1','0\n1\n1\n2\n3',
+    '0\n24\n0\n13','3\n0\n4','3\n23\n0\n2','100\n90\n0\n100','20\n255\n255\n255',
+    '2\n4\n8\n8\n8','0\n1\n50\n98\n100','1\n0\n1\n0\n1','1\n9\n16\n36','0\n5\n15\n23',
+    '12\n1\n0\n0','0\n3\n24\n192','0\n0\n1\n29','0\n4\n11\n17','16\n32\n56',
+    '2\n5\n7\n10','0\n3\n12\n12','0\n20\n80\n180','0\n0\n1\n1\n2',
+    '4\n11\n60','30\n21\n0','0\n2\n9','0\n0\n1\n1','0\n0\n1\n2','60\n59\n1\n0\n0',
+    '60\n38\n43','12\n19','6\n11','2\n9\n2','11\n11\n13',
+    '17','32','9','pricing\n39','sync','3','14','255\n127\n0','30\n24\n24\n22','35\n11',
+    '12\n4','10\n40','4','3\n1\n-3\n2','0\n5\n10\n20'
   ];
   const target = new URL('/quiz/#examples', page.url()).href;
   if (page.url() !== target) await page.goto(target);
   await page.waitForSelector('#examples h1');
   const options = await page.locator('#example-menu option').allTextContents();
-  assert.equal(options.length, 40);
-  assert.equal(await page.locator('#example-menu optgroup').count(), 6);
+  assert.equal(options.length, 90);
+  assert.equal(await page.locator('#example-menu optgroup').count(), 10);
   const sources = new Set();
   async function run(prediction) {
     await page.fill('#example-guess', prediction);
@@ -157,7 +166,7 @@ async function testExamples(page) {
     assert.ok((await page.textContent('#example-try')).length > 25,title);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),title);
   }
-  assert.equal(sources.size,40);
+  assert.equal(sources.size,90);
   assert.ok(await page.isDisabled('#example-next'));
   await page.selectOption('#example-menu','7');
   const original = await page.inputValue('#example-source');

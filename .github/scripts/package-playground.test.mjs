@@ -45,7 +45,7 @@ test('publishes only reviewed assets with a digest manifest', async t => {
 
   const manifest = JSON.parse(await readFile(join(f.outputRoot,'_site/release-manifest.json'),'utf8'));
   assert.deepEqual(manifest,r);
-  for (const file of ['index.html','quiz.js','progress.js','references.js','study.js','memory.js','lifecycle.js','exercises.js','practice.js','studio.css','scheduler.js','scheduler.css','quiz.css','actor-execution.svg','tenant-security.svg','rebind.svg']) {
+  for (const file of ['index.html','quiz.js','progress.js','references.js','study.js','memory.js','lifecycle.js','exercises.js','practice.js','guide.js','workshop.js','lessons.js','projects.js','studio.css','scheduler.js','scheduler.css','quiz.css','actor-execution.svg','tenant-security.svg','rebind.svg']) {
     const path = 'quiz/' + file;
     assert.ok(Object.hasOwn(manifest.assets, path));
     assert.deepEqual(await readFile(join(f.outputRoot,'_site',path)), await readFile(new URL('../../'+path,import.meta.url)));

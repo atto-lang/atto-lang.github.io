@@ -19,6 +19,7 @@
       "fnc solve(int n): int {\n  if n > 10 do\n    return 10;\n  fi\n  return n;\n}",
       "The upper bound works. Which input goes below the lower bound?", [-2,0,5,10,12], [0,0,5,10,10]]
   );
+  tasks.push(...workshop.tasks);
   function stop() {
     if(cancel) cancel();
     cancel = null;
@@ -28,11 +29,12 @@
     const output=$(id+"-out");
     $(id+"-run").disabled=true;
     $(id+"-stop").disabled=false;
-    cancel=runProgram(source,output,(text,success)=>{
+    cancel=runProgram(source,output,(text,success,truncated)=>{
       cancel=null;
       $(id+"-run").disabled=false;
       $(id+"-stop").disabled=true;
-      output.textContent=success ?
+      if(success && !truncated && text===expected && id==="bug" && $("bug").selectedIndex===6)learning.passed("debug");
+      output.textContent=truncated?"Output truncated. Print only the requested results.":success ?
         (text===expected?"All outputs match.":"Unexpected output.")+"\nExpected\n"+expected+"\nObserved\n"+text : text;
     });
   }
@@ -41,18 +43,31 @@
     stop();
     const [,goal,source,hint,inputs,outputs]=tasks[$("bug").selectedIndex];
     $("bug-task").textContent=goal+" Test cases · "+inputs.map((n,i)=>n+" → "+outputs[i]).join(", ");
-    $("bug-code").value=source;
+    notebook.draft("bug-"+$("bug").selectedIndex,$("bug-code"),source);
     $("bug-help").open=false;
     $("bug-help").querySelector("p").textContent=hint;
     $("bug-out").textContent="";
   }
-  $("bug").onchange=$("bug-reset").onclick=restore;
+  $("bug").onchange=()=>{notebook.save("bug",$("bug").selectedIndex);restore();};
+  $("bug-reset").onclick=()=>{notebook.save("bug-"+$("bug").selectedIndex,undefined);restore();};
+  const selected=notebook.get("bug");
+  if(Number.isInteger(selected)&&tasks[selected])$("bug").selectedIndex=selected;
+  window.addEventListener("clear-practice",()=>{$("bug").selectedIndex=0;restore();});
+  window.addEventListener("assessment-practice",e=>{
+    if(e.detail==="debug"){$("bug").selectedIndex=6;$("bug").onchange();}
+  });
   $("bug-stop").onclick=$("compare-stop").onclick=stop;
-  $("bug-code").oninput=()=>{stop();$("bug-out").textContent="";};
+  $("bug-code").oninput=()=>{
+    stop();
+    $("bug-out").textContent="";
+    notebook.save("bug-"+$("bug").selectedIndex,$("bug-code").value);
+  };
+  function repairProgram(){
+    return $("bug-code").value+"\n\n"+workshop.harness(tasks[$("bug").selectedIndex][4]);
+  }
+  playButton($("bug-run").parentNode,repairProgram);
   $("bug-run").onclick=()=>{
-    const [,,,,inputs,outputs]=tasks[$("bug").selectedIndex];
-    const checks=inputs.map(n=>"stdio.println(solve("+n+"));").join("\n  ");
-    execute("bug",$("bug-code").value+"\n\n"+program(checks),outputs.join("\n"));
+    execute("bug",repairProgram(),tasks[$("bug").selectedIndex][5].join("\n"));
   };
   restore();
 

@@ -79,3 +79,27 @@ body.studio-open .quiz,#studio[hidden],#studio [hidden] { display:none }
 #compiler-results details{padding:0 .9rem;background:#1d2936;border-radius:.55rem;margin:.35rem 0}
 #compiler-results details p{margin:0;padding:0 0 .9rem}
 #compiler-results a{overflow-wrap:anywhere}
+
+.first-lesson { display:block; background:#183950; color:#c3eaff; padding:.9rem 1rem; border:1px solid #4587b2; border-radius:.6rem; text-decoration:none; margin-bottom:1rem }
+.first-lesson strong { display:block; text-decoration:underline; text-underline-offset:.2em }
+.trace-tools { display:flex; gap:.45rem; flex-wrap:wrap; align-items:center; margin:.7rem 0 }
+.trace-tools [hidden] { display:none !important }
+.quiz .trace-tools button, #studio .trace-tools button { font-size:.94rem; line-height:1.35; padding:.45rem .7rem; min-height:44px; margin:0; color:#d8ecff; background:#293f56; border:1px solid #6785a5; border-radius:.55rem }
+.trace-tools output { width:100%; overflow-wrap:anywhere; color:#ffe0a2; font-size:1rem }
+.paths [aria-current="step"], .state-trace [aria-current="step"] { outline:3px solid #ffda91; outline-offset:2px }
+.state-trace { list-style:none; margin:1rem 0; padding:0 }
+.state-trace li { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap:.65rem }
+.state-trace span { display:block; padding:.85rem; border-radius:.55rem; overflow-wrap:anywhere; color:#c5eaff; background:#193750; border:1px solid #497da3 }
+.state-trace b { display:block; font-size:.93rem; margin-bottom:.3rem }
+.state-trace span:nth-child(2) { color:#e3ceff; background:#392d50; border-color:#816aa3 }
+.state-trace span:last-child { color:#abf1da; background:#163f39; border-color:#458c7c }
+.state-trace.mistake span:last-child { color:#ffc4c1; background:#512734; border-color:#cd7784 }
+#competencies { padding:1rem; border-radius:.65rem; border:1px solid #52718a }
+#competencies p,#competencies h3 { margin:.4rem 0 }
+#competencies a,#back-lesson a { color:#a4e5ff }
+#studio .tools label,#studio select { min-width:0; max-width:100% }
+#service-step button { white-space:normal; text-align:left; margin:.3rem .5rem .3rem 0 }
+#service-step .wrong { color:#ffc4c1 }
+#service-step .right { color:#abf1da }
+#compare-choices dt { margin-top:1rem; color:#ffc4c1; font-weight:600 }
+#compare-choices dd { margin:.35rem 0 .7rem .7rem; padding-left:.7rem; border-left:3px solid #8ddac6; color:#c1f4e7 }

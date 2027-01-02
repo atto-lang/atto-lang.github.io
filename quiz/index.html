@@ -12,13 +12,17 @@
   <link rel="stylesheet" href="studio.css">
   <script defer src="quiz.js"></script>
   <script defer src="references.js"></script>
+  <script defer src="guide.js"></script>
   <script defer src="progress.js"></script>
   <script defer src="scheduler.js"></script>
   <script defer src="study.js"></script>
   <script defer src="memory.js"></script>
   <script defer src="lifecycle.js"></script>
+  <script defer src="workshop.js"></script>
   <script defer src="exercises.js"></script>
   <script defer src="practice.js"></script>
+  <script defer src="lessons.js"></script>
+  <script defer src="projects.js"></script>
 </head>
 <body>
   <header class="nav wrap"><a href="../">AttoLang home</a><a href="../play/">Playground</a>
@@ -28,6 +32,7 @@
     <p class="eyebrow">Learn the language</p>
     <h1>How well do you know Atto?</h1>
     <p>237 questions about Atto and its proposed features. Try a question on your own or open one hint at a time. Check your answer to see how each step works. Look for “Runnable example” to edit and run code after grading.</p>
+      <a class="first-lesson" href="#basics"><strong>New to Atto? Start here →</strong> Learn one idea, trace an example and try three questions.</a>
       <p id="due-note" hidden></p>
       <button id="due-start" hidden>Review due questions</button>
       <button type="button" id="resume" hidden>Resume quiz</button>
@@ -40,12 +45,12 @@
       <button id="start" type="button">Start quiz</button>
       <details id="assessment">
         <summary>Final assessment · 18 questions and a Cart project</summary>
-        <p>Answer two questions from each topic, then apply what you learned to a shopping cart. You’ll predict a price and fix an Atto function. The quiz and project report their scores separately.</p>
+        <p>Answer two questions from each topic, predict a program’s output, repair a function and apply what you learned to a shopping cart. You’ll predict a price and fix an Atto function. The quiz and project report their scores separately.</p>
         <button id="assess" type="button">Start assessment</button>
       </details>
       <a id="open-lab" href="#scheduler">Open Actor &amp; Scheduler Lab →</a>
       <nav class="study-menu" aria-label="Learning studio">
-        <a href="#examples">40 coding exercises</a><a href="#project">Cart project</a>
+        <a href="#basics">First lessons</a><a href="#examples">90 programs</a><a href="#project">Cart project</a><a href="#projects">More projects</a>
       <a href="#paths">Learning paths</a><a href="#ownership">Memory &amp; copying</a><a href="#supervise">Supervision</a>
         <a href="#routing">Distribution</a><a href="#recovery">Recovery</a><a href="#repair">Fix code</a>
         <a href="#compare">Compare languages</a><a href="#cart-lab">Cart lifecycle</a>
@@ -89,7 +94,7 @@
       <details id="rules">
         <summary>How scoring works</summary>
         <p>Each question is worth one point. On a multiple-answer question, you earn the fraction of correct choices you selected, minus the fraction of incorrect choices you selected. Scores never go below zero. Selecting everything earns zero.</p>
-        <p>For example, selecting both correct choices and one of two incorrect choices earns half a point. Your final answer counts if you edit it.</p>
+        <p>For example, selecting both correct choices and one of two incorrect choices earns half a point. Your final answer counts if you edit it. You can also see your first score when you finish.</p>
       </details>
       <button id="check" type="button">Check answer</button> <button id="edit" type="button" hidden>Edit answer</button>
       <p id="feedback" tabindex="-1" role="status"></p>
@@ -121,6 +126,10 @@
         </div>
         <p class="path-key">Read each path from the starting point through the action to its outcome.</p>
         <ul class="paths complete" id="text-diagram" aria-label="Completed paths"></ul>
+        <details id="compare-choices">
+          <summary>Why the other choices fail</summary>
+          <dl></dl>
+        </details>
         <figure id="tenant-process" class="concept-map" hidden>
           <figcaption>One operating-system process</figcaption>
           <div class="orders-node"><strong>One OresVM</strong></div>
@@ -224,11 +233,14 @@
     <section id="result" hidden>
       <p class="eyebrow">Fully correct answers</p>
       <h2 id="score" aria-describedby="points" tabindex="-1"></h2>
-      <p id="next-project" hidden>Ready to apply it? <a href="#project">Continue to the Cart project →</a></p>
+      <p id="first-score"></p>
+      <p id="back-lesson" hidden><a href="#basics">Return to your lesson →</a></p>
+      <p id="next-project" hidden>Continue with the three practical checks below, including the <a href="#project">Cart project →</a></p>
       <button id="retry" type="button">Try again</button>
     </section>
     <section id="learning-panel" hidden aria-labelledby="mastery-title">
       <p id="points"></p>
+      <section id="competencies" hidden aria-label="Assessment results"></section>
       <details id="misses"></details>
       <div id="patterns"></div>
       <div class="controls">
@@ -237,11 +249,11 @@
       </div>
       <p id="follow-note">Your personalized quiz starts with up to five misses, favoring the latest round, then adds new questions from your lowest-scoring topics. More misses fill any remaining places.</p>
       <h2 id="mastery-title">Topic mastery</h2>
-      <p>Each percentage averages your latest score for each question you’ve tried in a completed round. Untried questions don’t count.</p>
+      <p>The bar counts questions you answered correctly again at a scheduled review. Accuracy uses your latest score on each question you’ve tried, including partial credit.</p>
       <div id="mastery"></div>
     </section>
     <footer id="progress-info">
-      <p id="saved-note" role="status">Your answers and progress stay in this browser. Practice code and predictions aren’t saved after reload.</p>
+      <p id="saved-note" role="status">Quiz results, edited practice code and project checkpoints stay in this browser. Avoid entering private data. Predictions reset when you reload.</p>
       <button type="button" id="clear-progress" hidden>Clear saved progress</button>
     </footer>
     <noscript>JavaScript is required to take this quiz.</noscript>
@@ -316,12 +328,25 @@
     <a href="#welcome">← Back to quiz</a>
     <p class="eyebrow">Atto · Learning studio</p>
     <nav aria-label="Learning labs" id="studio-links">
-      <a href="#examples">40 coding exercises</a><a href="#project">Cart project</a>
+      <a href="#basics">First lessons</a><a href="#examples">90 programs</a><a href="#project">Cart project</a><a href="#projects">More projects</a>
       <a href="#paths">Courses</a><a href="#ownership">Memory</a><a href="#supervise">Supervision</a>
       <a href="#routing">Distribution</a><a href="#recovery">Recovery</a><a href="#repair">Fix code</a>
       <a href="#compare">Compare languages</a><a href="#cart-lab">Cart lifecycle</a>
       <a href="#grants">Sandbox</a><a href="#pipeline">Build &amp; predict</a><a href="#incident">Checkout challenge</a><a href="#scheduler">Scheduler</a>
     </nav>
+    <section id="basics" hidden>
+      <h1 tabindex="-1">Atto from the beginning</h1>
+      <p>Start with a shopping cart. Each short lesson explains one idea, then shows how it can go wrong. No coding experience required.</p>
+      <div class="tools"><label>Lesson<select id="lesson-select"></select></label><button id="lesson-next">Next lesson</button></div>
+      <article id="mini-lesson"></article>
+      <div class="tools"><button id="lesson-start">Try three questions</button><a id="lesson-lab"></a></div>
+    </section>
+    <section id="projects" hidden>
+      <h1 tabindex="-1">Build a small service</h1>
+      <p>Start with the <a href="#project">shopping cart</a> or choose another project. You’ll make two design decisions in a simulation, then write a function that runs in Atto Play. No real files, payments or network calls are involved.</p>
+      <div class="tools"><label>Project<select id="service-menu"></select></label><button id="service-reset">Start over</button></div>
+      <div id="service-step"></div>
+    </section>
     <section id="paths" hidden>
       <h1 tabindex="-1">Choose a learning path</h1>
       <p>Work through a level in order or jump into a lesson. Each lesson includes up to five questions. A completed round updates your progress.</p>
@@ -390,8 +415,8 @@
     </section>
     <section id="repair" hidden>
       <h1 tabindex="-1">Fix the code</h1>
-      <p>The first three programs fail to compile. The last three run but produce wrong answers. Run a program, inspect its diagnostic or output, then edit the function and test your fix.</p>
-      <div class="tools"><label>Challenge<select id="bug"></select></label><button id="bug-reset">Restore broken code</button></div>
+      <p>The first three programs fail to compile. Another 27 run but produce wrong answers. The last six challenges ask you to fill in a missing expression. Run a program, inspect its diagnostic or output, then edit the function and test your fix.</p>
+      <div class="tools"><label>Challenge<select id="bug"></select></label><button id="bug-reset">Restore starter</button></div>
       <p id="bug-task" class="guide"></p>
       <textarea id="bug-code" aria-label="Atto function to repair" spellcheck="false" rows="7" maxlength="4096"></textarea>
       <div class="tools"><button id="bug-run">Check repair</button><button id="bug-stop" disabled>Stop</button></div>
@@ -535,7 +560,7 @@ print(await answer)</pre><p>An async let binding starts a child task. Awaiting a
     </section>
     <section id="examples" hidden>
       <h1 tabindex="-1">Predict the output</h1>
-      <p>Choose one of 40 short Atto programs. Predict what it prints, run it in your browser, then edit the code and try a new prediction.</p>
+      <p>Choose one of 90 short Atto programs. Predict what it prints, run it in your browser, then edit the code and try a new prediction.</p>
       <div class="tools">
         <label>Example<select id="example-menu"></select></label>
         <button id="example-restore">Restore original</button>

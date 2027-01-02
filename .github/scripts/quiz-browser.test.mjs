@@ -150,6 +150,15 @@ try {
   $('check').click();check($('feedback').textContent.startsWith('Correct!'),'score '+n);
   check(!$('explanation-box').hidden&&$('explanation').textContent.length>0,'explanation');
   $('explanation-box').open=true;
+  check($('compare-choices').querySelectorAll('dd').length===q.alternatives.length,'all wrong choices explained');
+  for(const name of ['hint-diagram','text-diagram']){
+    const list=$(name), tools=list.previousElementSibling;
+    const [start,prev,next,all]=tools.querySelectorAll('button');
+    start.click(); next.click();
+    check(list.querySelector('[aria-current=step]')===list.querySelector('em'),'step through '+name);
+    prev.click(); all.click();
+    check(!list.querySelector('[aria-current]'),'reset trace '+name);
+  }
   check($('reference').querySelector('a')?.href.startsWith('https://github.com/atto-lang/'),'source link');
   check($('explanation').textContent===q.explanation,'explanation matches question');
   checkPaths('text-diagram',q,true);
@@ -455,7 +464,7 @@ try {
 `;
 for(const width of [360,500,1100])test('Chromium completes quiz, diagrams, scoring and restart at '+width+'px',async t=>{
  const files=new Map();
- for(const [path,type] of [['quiz/index.html','text/html'],['quiz/quiz.js','text/javascript'],['quiz/progress.js','text/javascript'],['quiz/references.js','text/javascript'],['quiz/study.js','text/javascript'],['quiz/memory.js','text/javascript'],['quiz/lifecycle.js','text/javascript'],['quiz/exercises.js','text/javascript'],['quiz/practice.js','text/javascript'],['quiz/studio.css','text/css'],['quiz/scheduler.js','text/javascript'],['quiz/scheduler.css','text/css'],['quiz/quiz.css','text/css'],['quiz/actor-execution.svg','image/svg+xml'],['quiz/tenant-security.svg','image/svg+xml'],['quiz/rebind.svg','image/svg+xml'],['assets/site.css','text/css']]){
+ for(const [path,type] of [['quiz/index.html','text/html'],['quiz/quiz.js','text/javascript'],['quiz/progress.js','text/javascript'],['quiz/references.js','text/javascript'],['quiz/study.js','text/javascript'],['quiz/memory.js','text/javascript'],['quiz/lifecycle.js','text/javascript'],['quiz/exercises.js','text/javascript'],['quiz/practice.js','text/javascript'],['quiz/guide.js','text/javascript'],['quiz/workshop.js','text/javascript'],['quiz/lessons.js','text/javascript'],['quiz/projects.js','text/javascript'],['quiz/studio.css','text/css'],['quiz/scheduler.js','text/javascript'],['quiz/scheduler.css','text/css'],['quiz/quiz.css','text/css'],['quiz/actor-execution.svg','image/svg+xml'],['quiz/tenant-security.svg','image/svg+xml'],['quiz/rebind.svg','image/svg+xml'],['assets/site.css','text/css']]){
   let bytes=await readFile(join(root,path));
   if(path==='quiz/index.html')bytes=Buffer.from(bytes.toString().replace('</body>','<script defer src="driver.js"></script></body>'));
   files.set('/'+path,[bytes,type]);
