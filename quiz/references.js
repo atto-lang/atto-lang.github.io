@@ -83,7 +83,8 @@ const references = (() => {
   }
   // Describe the evidence, without promising support on every compiler.
   function status(q){
-    const path=entries.get(q).path;
+    const path=entries.get(q)?.path;
+    if(!path)return "Reference unavailable";
     if(path.startsWith("decisions/"))return "Language decision";
     if(path==="cli")return "CLI documentation";
     if(/protocol-directional|browser-compiler/.test(path))return "Experimental profile";

@@ -353,7 +353,7 @@ const learning = (() => {
     last = [];
     paused = null;
     history.clear();
-    try { localStorage.removeItem(storageKey); notebook.clear(); }
+    try { notebook.clear(); localStorage.removeItem(storageKey); }
     catch { notice("Browser storage is unavailable. Only this tab was cleared."); }
     window.dispatchEvent(new Event("clear-practice"));
     report();

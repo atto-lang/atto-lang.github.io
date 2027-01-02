@@ -143,7 +143,7 @@ const questions = [
   },
   {
     id: "q008", legacy: "1ql700", level: "Easy", topic: "actors",
-    prompt: "A child task whose handle Checkout discarded fails inside its request scope. Separately, an unhandled panic stops the Cart actor. Who is responsible for handling each failure?",
+    prompt: "Checkout starts a child task and discards its handle. The task fails. Separately, an unhandled panic stops the Cart actor. Who handles each failure?",
     correct: ["The task’s failure goes to the parent scope that started it", "The actor’s failure goes to its supervisor, which can start a replacement"],
     alternatives: [
       ["Send both failures to Cart’s supervisor because both happened during checkout","Cart’s supervisor manages Cart. The task belongs to the request scope that started it."],
@@ -233,7 +233,7 @@ const questions = [
   },
   {
     id: "q014", legacy: "b9xs05", level: "Easy", topic: "languages",
-    prompt: "A Go function starts a goroutine. An Atto function starts a child with do task and discards the handle. Can each function finish while its work is still running?",
+    prompt: "A Go function starts a goroutine. An Atto function starts a child task with do task and discards the handle. Can each function finish while its work is still running?",
     correct: ["The Go function can return while its goroutine continues","The Atto scope must wait for the child to finish, even if it cancels the child first"],
     alternatives: [
       ["Go cancels the goroutine as soon as the function returns","Returning does not signal cancellation to a goroutine."],
@@ -878,9 +878,9 @@ const questions = [
       ["Assume sending the request means Cart has already calculated the total","Delivery and processing are separate. Wait for Cart’s reply."]
     ],
     hint: "Does knowing where to send a request also give Checkout access to the data used to answer it?",
-    predict: ["How is a total requested?","How is a total requested?","Where is the current total?"],
+    predict: ["How does Checkout address the actor?","How does Checkout address the process?","Who reads the current total?"],
     tryIt: "The request reaches Cart behind five other messages. At that instant, what does Checkout actually know about the total?",
-    explanation: "An Atto ActorRef and an Erlang PID both let Checkout address a message to Cart. Cart handles the request and can reply to Checkout. An acknowledgment of send means the mailbox accepted the message. Only the reply tells Checkout the total.",
+    explanation: "An Atto ActorRef and an Erlang PID both let Checkout address a message to Cart. Cart handles the request and can reply to Checkout. Sending the request alone tells Checkout nothing about the total. Cart might still have five earlier messages to handle.",
     diagram: `- **Atto** → _send GetTotal via ActorRef_ → Cart actor’s mailbox
 - **Erlang** → _send a request to a PID_ → Cart process’s mailbox
 - **Cart** → _read its own state_ → reply with the total`
@@ -1057,7 +1057,7 @@ const questions = [
         ["GetCount", "Queued", "Wait", "Wait", "Start"]
       ]
     },
-    diagram: `- **Increment pauses** → _release the worker thread thread_ → another actor can run
+    diagram: `- **Increment pauses** → _release the worker thread_ → another actor can run
 - **GetCount arrives** → _Increment is unfinished_ → GetCount stays queued
 - **Increment finishes** → _Counter is ready_ → GetCount can start`,
     figure: "actor"
@@ -1472,16 +1472,16 @@ const questions = [
   },
   {
     id: "q082", legacy: "1xlmlyp", level: "Advanced", topic: "languages",
-    prompt: "Which properties do Rust’s Send and Sync traits establish when two threads need the same kind of value?",
+    prompt: "A Rust program can move a document to another thread or let two threads read it through a shared reference. What do the Send and Sync traits guarantee?",
     correct: ["Send lets a thread transfer ownership of the value to another thread","Sync lets threads safely share a reference to the value"],
     alternatives: [
       ["Send lets both threads keep using the same value after a move","Moving a value transfers ownership. The sender needs a separate copy or a sharing mechanism to keep using it."],
       ["Sync lets both threads write through a shared reference without coordination","Sync guarantees that sharing a reference is safe. Concurrent updates still need an appropriate mechanism such as a lock or an atomic operation."]
     ],
     hint: "Compare moving a value with lending a shared reference.",
-    predict: ["Can another thread share this value?","Can another thread share this value?"],
+    predict: ["Can ownership move to another thread?","Can two threads use the same shared reference?"],
     tryIt: "How would you send a document to another thread if the original thread still needed to read it?",
-    explanation: "These traits concern thread safety. Actor messaging also needs an admissible message and a delivery contract.",
+    explanation: "Send covers moving ownership to the second thread. After a move, the first thread cannot keep using the original document. Sync means a shared reference is safe to send to another thread. Two readers can then use the document during the borrow. Updates still need a safe way to coordinate access.",
     diagram: `- **Owned value** → _cross a thread boundary_ → Send
 - **Shared reference** → _cross a thread boundary_ → Sync`
   },
@@ -2144,17 +2144,17 @@ const questions = [
 - **Heap replicas** → _need allocation_ → alloc`
   },
   {
-    id: "q123", legacy: "z2316w", level: "Advanced", topic: "scheduling",
-    prompt: "A bounded channel accepted A and B. A third sender is waiting for room when the channel closes normally. Which actions honor the channel’s delivery rules?",
-    correct: ["Let the receiver read A and then B","Notify the waiting sender that its value could not be accepted"],
+    id: "q123", version: 2, legacy: "z2316w", level: "Advanced", topic: "scheduling",
+    prompt: "A channel accepts messages A and B in that order. It closes before a sender tries to send C. No messages have been read yet. What happens next?",
+    correct: ["Let the receiver read A and then B","Reject C because the channel is closed"],
     alternatives: [
       ["Discard accepted values immediately","Receivers can still drain values accepted before close."],
       ["Keep admitting new sends until the buffer fills","Closing cuts off new sends even when capacity remains."]
     ],
-    hint: "Separate the values that have entered the channel from the send that is still waiting.",
-    predict: "What has already been accepted?",
-    tryIt: "A third sender is already waiting when the channel closes. How will it know whether its value got through?",
-    explanation: "If the channel already accepted A then B, closing stops new sends. Drain A and B in order. A waiting sender still needs a result so it does not wait forever.",
+    hint: "Which messages entered the queue before it closed?",
+    predict: ["What can the receiver still read?","Does a free slot change the channel’s status?"],
+    tryIt: "The receiver removes A, freeing one slot. Would trying C again now change the result?",
+    explanation: "Closing the channel stops new sends. A and B were already accepted, so the receiver gets A, then B, then the end of the stream. Even after a slot opens, the sender cannot add C.",
     marbles: {
       title: "Two accepted values survive closure",
       lanes: [
@@ -2162,8 +2162,8 @@ const questions = [
         ["Receiver", "", "", "Get A", "Get B"]
       ]
     },
-    diagram: `- **Accepted items** → _close_ → drain queue
-- **New send** → _closed channel_ → reject`
+    diagram: `- **Queue holds A, B** → _channel closes_ → read A, then B, then end of stream
+- **Sender tries C** → _channel is closed_ → C is rejected`
   },
   {
     id: "q124", legacy: "1y8tii4", level: "Advanced", topic: "recovery",
@@ -3308,7 +3308,7 @@ const questions = [
     tryIt: "A second task becomes ready during the helper call. Can the worker thread run that task, and can A finish immediately?",
     explanation: "An asynchronous wait can pause A while the worker thread runs task B. A blocking call occupies the worker thread, so B must wait too.",
     diagram: `- **Suspension** → _park caller_ → worker thread may run others
-- **Blocking** → _occupy worker thread thread_ → other work waits`,
+- **Blocking** → _hold the worker thread_ → other work waits`,
     example: `| A waits | Worker thread | Task B |
 | --- | --- | --- |
 | Suspends | Available | Can run |
@@ -3745,19 +3745,20 @@ const questions = [
 - **Actor call** → _generation lifetime_ → actor cleanup`
   },
   {
-    id: "q217", legacy: "1jieulp", level: "Intermediate", topic: "platforms",
-    prompt: "Atto aims to reclaim guest memory without a tracing garbage collector. How could an app still use a library that relies on one?",
-    correct: ["Keep the library’s objects in its managed runtime and track when references crossing the boundary can be released"],
+    id: "q217", version: 2, legacy: "1jieulp", level: "Intermediate", topic: "platforms",
+    prompt: "An Atto process must run without a tracing garbage collector. A Java library needs one. Under the proposed external service model, how can the app use this library?",
+    correct: ["Run the library in a separate service and exchange typed requests and replies with it"],
     alternatives: [
-      ["All guest objects rely on the foreign tracing collector","Guest values still follow Atto’s own lifetime rules."],
-      ["Foreign references cross the bridge without ownership tracking","The bridge must track how long foreign references remain valid."]
+      ["Have the Java collector reclaim both the library’s objects and the Atto actor’s private memory","Guest values still follow Atto’s own lifetime rules."],
+      ["Return a raw reference to the Java object so the Atto process can read its fields","An address in another process is not a usable local reference. Return the data the caller needs."]
     ],
     hint: "Which runtime owns the objects on each side of the library call?",
-    predict: "Who decides when to reclaim this?",
-    tryIt: "Imagine releasing the last Atto handle to a Java object. Which system knows whether other Java code still uses that object?",
-    explanation: "The zero-GC goal applies to the Atto guest. The foreign library may still use its own collector. The bridge tracks how long the guest needs each foreign object so both sides can release resources safely.",
-    diagram: `- **Guest values** → _ownership cleanup_ → guest heap
-- **Foreign values** → _managed collector_ → foreign heap`
+    scenarios: ["An image in Java","A width returned to Atto"],
+    predict: ["Which runtime owns the pixels?","Does this result depend on the image’s address?"],
+    tryIt: "The library moves a Java object while reclaiming memory. Would an Atto caller need a new address if it had received only a numeric result?",
+    explanation: "The Java service owns its objects and runs its own collector. It can return a result such as an image width in pixels. The Atto process owns that number and has no pointer into the Java heap. Only the Atto side runs without a tracing collector.",
+    diagram: `- **Java service** → _measure the image_ → return a width of 640
+- **Atto actor** → _store 640 locally_ → Java can reclaim the image independently`
   },
   {
     id: "q218", legacy: "1vh65tw", level: "Advanced", topic: "platforms",
@@ -3784,7 +3785,7 @@ const questions = [
     predict: "What might change during the call?",
     tryIt: "The first Cart instance makes a request. A new Cart instance starts before the reply arrives. Who was the reply meant for?",
     explanation: "A blocking call keeps its thread busy, so the scheduler needs to know which calls may block. The delayed reply must also go through the scheduler, which can check whether the actor that requested it is still alive or has been replaced.",
-    diagram: `- **Blocking call** → _qualified worker thread thread_ → scheduler stays available
+    diagram: `- **Blocking call** → _use a host worker thread for blocking calls_ → scheduler stays available
 - **Callback** → _validate generation_ → admit or reject`
   },
   {
@@ -3983,8 +3984,8 @@ const questions = [
     predict: "What can this stage access?",
     tryIt: "If the compiler accepts a program that requests storage, what else has to happen before the program can save a file?",
     explanation: "Atto Play ships a Rust compiler compiled to WebAssembly. It runs inside a browser worker thread and emits a separate guest Wasm module that runs in another disposable worker thread. No server compiles the source, and browser services remain mediated capabilities. A successful compile alone does not prove guest behavior.",
-    diagram: `- **Source text** → _compiler worker thread thread_ → guest Wasm module
-- **Guest Wasm module** → _runner worker thread thread_ → observed result
+    diagram: `- **Source text** → _compiler worker thread_ → guest Wasm module
+- **Guest Wasm module** → _runner worker thread_ → observed result
 - **Browser API** → _capability check_ → allowed or denied`,
     example: `| Layer | Role |
 | --- | --- |

@@ -48,6 +48,13 @@ fn main() {
         {
             flag("missing prediction prompt")
         }
+        let unique_probes: HashSet<_> = probes.iter().filter_map(Value::as_str).collect();
+        if unique_probes.len() != probes.len() {
+            flag("duplicate prediction prompts across diagram paths")
+        }
+        if q["diagram"].as_str().unwrap().contains("thread thread") {
+            flag("repeated thread in a diagram")
+        }
         if prompt.to_lowercase().contains("in the hint") {
             flag("required context hidden in hint")
         }

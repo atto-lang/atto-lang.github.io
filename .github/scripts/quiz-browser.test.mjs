@@ -53,6 +53,8 @@ try {
  $('pause').click(); $('resume').click();
  while(!$('game').hidden){$('options').querySelector('input').click();$('check').click();$('next').click();}
  check(!$('next-project').hidden,'assessment leads to the project');
+ check($('competencies').querySelectorAll('a').length===3 && $('competencies').textContent.includes('Architecture'),'practical assessment checks');
+ check($('first-score').textContent.includes('After edits'),'report the score before and after changes');
  $('retry').click();
  pick('all','all');
  $('start').click();
@@ -387,6 +389,10 @@ try {
  }
  {
    check(references.entries.size===allQuestions.length,'one reference per question');
+   check(references.status({})==='Reference unavailable','missing source is handled during display');
+   const rust=allQuestions.find(q=>q.id==='q082');
+   check(rust.predict[0].includes('ownership') && rust.predict[1].includes('shared reference'),'distinguish moving and sharing');
+   check(!/Java service/.test(allQuestions.find(q=>q.id==='q217').scenarios.join(' ')),'keep the process layout for the answer');
    const runMemory=(op,allowed=true)=>{
      $('mem-op').value=op;
      $('mem-predict').value=allowed?'yes':'no';
