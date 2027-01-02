@@ -14,11 +14,15 @@ const sha = value => createHash('sha256').update(value).digest('hex');
 const search = createSearch(data, wordBuffer);
 const top = (query, n = 3) => search(query, n).map(result => result.example.id);
 
-test('the committed index covers every example and matches its current comments', async () => {
+test('the committed index covers every example and matches its current text', async () => {
   assert.equal(data.words, sha(wordFile), rebuild);
   const picker = html.split('<select id="example">')[1].split('</select>')[0];
-  const options = [...picker.matchAll(/<option value="([^"]+)"/g)].map(match => match[1]).filter(id => !id.startsWith('custom:'));
-  assert.deepEqual(data.examples.map(example => example.id), options, rebuild);
+  const decode = text => text.replace(/&(amp|lt|gt|quot|#39);/g, (_, name) => ({amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'"})[name]);
+  const options = [...picker.matchAll(/<option value="([^"]+)"[^>]*>([^<]*)</g)].map(([, id, title]) => [id, decode(title).trim()])
+    .filter(([id]) => !id.startsWith('custom:'));
+  assert.deepEqual(data.examples.map(({id, title}) => [id, title]), options, rebuild);
+  const purposes = JSON.parse(await readFile(new URL('search/use-when.json', root), 'utf8'));
+  assert.deepEqual(Object.fromEntries(data.examples.filter(({when}) => when).map(({id, when}) => [id, when])), purposes, rebuild);
   for (const example of data.examples) {
     const source = await readFile(new URL(`examples/${example.id}.atto`, root), 'utf8');
     const comments = source.split('\n').map(line => line.trim()).filter(line => line.startsWith('//')).join('\n');
