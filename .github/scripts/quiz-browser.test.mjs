@@ -136,7 +136,10 @@ try {
   check(!!timeline===!!q.marbles,'timeline visibility');
   check($('practice').hidden===!q.lab,'practice visibility');
   if(q.lab){
-    check($('source').value===q.lab[1] && $('challenge').textContent===q.lab[0],'correct example');
+    const actorExample=q.lab[1].startsWith('define serial actor');
+    if(actorExample) check(q.lab[1].includes('using state.read, state.write'),'declared state effects');
+    const extra=actorExample?' The handler copies the message value into amount. It declares two effects. The write guard adds amount to the total. The read guard retrieves the updated total for printing.':'';
+    check($('source').value===q.lab[1] && $('challenge').textContent===q.lab[0]+extra,'correct example');
     $('source').value='edited';$('source').dispatchEvent(new Event('input'));
     practice(q.lab);
     check($('source').value==='edited','keep practice edits on redraw');

@@ -170,6 +170,30 @@ const learning = (() => {
       formatCode(line(row, "p", ""), q.explanation);
     }
   }
+  function patterns(){
+    const panel=$("patterns");
+    panel.replaceChildren();
+    // Count distinct questions, once each. A later corrected response removes the signal.
+    const rules=[
+      [/dedicated (?:OS|worker) thread|one (?:operating-system )?thread per actor|each actor.*thread|own operating-system thread|thread must sit idle|separate thread-pool for each actor|blocked thread to every request/i,
+       "A waiting receive keeps its stack while another actor can use the carrier thread.", "cart-lab","Suspend Cart and run Search"],
+      [/other actor’s heap|mutable heap shared|heap.*shared|share.*mutable.*(?:list|heap|memory)|shared-memory threads|own heap finds|copy the buffer reference/i,
+       "An address belongs to one actor. Moving ownership and copying a graph have different effects on existing references.","ownership","Trace the references"],
+      [/parallel.*single thread|handling GetCount on a second|always run in parallel|automatically.*parallel|same worker thread/i,
+       "Overlapping requests may be waiting. Simultaneous execution needs eligible threads and available receive slots.","scheduler","Compare serial and parallel work"],
+      [/private thread-pool alone|private heap alone|permission.*file|choose its own memory limit|requested the endpoint without|sets its upload path/i,
+       "A private heap protects state. The host still checks each resource request.","grants","Try granting and revoking access"]
+    ];
+    for(const [pattern,explanation,lab,label] of rules){
+      let count=0;
+      for(const [q,answers] of latest){
+        if(q.alternatives.some(([a])=>answers.includes(a)&&pattern.test(a)))count++;
+      }
+      if(count<2)continue;
+      const p=line(panel,"p","In "+count+" questions you chose a related distractor. "+explanation+" ");
+      line(p,"a",label).href="#"+lab;
+    }
+  }
   function dashboard() {
     dueReview();
     $("resume").hidden = !paused;
@@ -182,6 +206,7 @@ const learning = (() => {
     $("points").hidden = !last.length;
     const missed = last.filter(q => score(q) < 1);
     review(missed);
+    patterns();
     $("retry-missed").onclick = () => begin(shuffle([...missed]));
     const next = followUp();
     $("follow").hidden = !next.length;

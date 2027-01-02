@@ -29,9 +29,9 @@ const labUI = (() => {
     const area=$("courses");
     area.replaceChildren();
     const paths=[
-      ["Beginner","Start with actors, tasks and state.",["actors","languages","memory","building"],["compare","ownership","scheduler"]],
-      ["Intermediate","Connect resource ownership to scheduling, supervision and placement.",["memory","scheduling","recovery","security"],["ownership","supervise","routing","repair"]],
-      ["Advanced","Trace failures across boundaries and reason about correctness.",["correctness","recovery","security","platforms"],["recovery","routing","supervise","scheduler"]]
+      ["Beginner","Start with actors, tasks and state.",["actors","languages","memory","building"],["compare","ownership","scheduler","pipeline"]],
+      ["Intermediate","Connect resource ownership to scheduling, supervision and placement.",["memory","scheduling","recovery","security"],["ownership","supervise","routing","repair","cart-lab","grants"]],
+      ["Advanced","Trace failures across boundaries and reason about correctness.",["correctness","recovery","security","platforms"],["recovery","routing","supervise","scheduler","incident"]]
     ];
     paths.forEach(([name,description,first,labs],index)=>{
       const tier=difficultyOrder[index];
@@ -117,7 +117,34 @@ const terminology = (() => {
     "precondition":"A rule the caller must establish before calling a function.",
     "proof":"An argument covering every input within stated assumptions. Passing examples alone cannot establish it.",
     "idempotency key":"An identifier reused on retries so a payment processor can recognize the same intended charge.",
-    "tensor":"A multidimensional array of values, such as a matrix of model weights."
+    "tensor":"A multidimensional array of values, such as a matrix of model weights.",
+    "BEAM":"The virtual machine that runs Erlang and Elixir processes.",
+    "API":"Application programming interface. The operations and types a caller can use.",
+    "NET":"In .NET, the managed runtime and library ecosystem used by languages including C# and F#.",
+    "GC":"Garbage collection. A tracing collector follows references to identify reachable objects.",
+    "FFI":"Foreign function interface. The calling boundary between Atto and code in another language.",
+    "VM":"Virtual machine. A runtime environment with its own execution rules.",
+    "PID":"A process identifier. In Erlang it identifies a lightweight process that can receive messages.",
+    "DATA":"Ordinary application messages, such as an order sent to Cart.",
+    "CONTROL":"Runtime signals such as a child failure. They can have a separate delivery path from ordinary mail.",
+    "CPU":"Central processing unit. Its cores execute program instructions.",
+    "ID":"An identifier. An actor ID can stay stable as its location changes.",
+    "ML":"Machine learning. A model can distribute work across devices.",
+    "LLVM":"Compiler infrastructure that can lower intermediate code into native instructions.",
+    "JVM":"Java Virtual Machine. It loads classes and executes Java bytecode.",
+    "HTTP":"The request and response protocol used by web clients and servers.",
+    "SDK":"Software development kit. A library package can expose an SDK to other programs.",
+    "OS":"Operating system. It schedules native threads on CPU cores.",
+    "RAM":"Random access memory. Running programs typically keep their working data here.",
+    "CSV":"Comma-separated values. Each row represents a record in a text file.",
+    "MIR":"Mid-level intermediate representation. Compiler checks can inspect this form of the program.",
+    "GPU":"Graphics processing unit. A device that can run many numerical operations in parallel.",
+    "MPI":"Message Passing Interface. A standard for communication between processes in parallel applications.",
+    "VRAM":"Video memory. A GPU can store tensors here while computing.",
+    "SSD":"Solid-state drive. It stores data beyond the lifetime of the process.",
+    "MLIR":"Multi-Level Intermediate Representation. A framework for representing programs at different stages of compilation.",
+    "IR":"Intermediate representation. A compiler transforms code into this form before producing the target program.",
+    "CI":"Continuous integration. Automated jobs build and test a change."
   };
   const dialog=$("dictionary"),query=$("find-term");
   function list(){
