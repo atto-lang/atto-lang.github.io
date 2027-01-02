@@ -80,6 +80,7 @@ try {
       }
       if (prefix.startsWith('Your compiled')) assert.equal(await diagram.locator('.flow-line').count(),3);
     }
+    await page.emulateMedia({reducedMotion:'reduce'});
     await page.reload();
     await page.selectOption('#topic','labs');
     await page.click('#start');
@@ -121,6 +122,7 @@ try {
         await page.click('#explanation-box summary');
         await page.click('#animate');
         await page.waitForFunction(()=>document.querySelector('#events').textContent.startsWith('Step 2'));
+        assert.equal(await page.locator('#marble-diagram .now span').first().evaluate(e=>getComputedStyle(e,'::before').animationName),'none');
         await page.click('#animate');
         assert.equal(await page.textContent('#animate'),'Play');
         await page.click('#next-step');
@@ -268,11 +270,71 @@ try {
       await page.waitForSelector('#bug-run:enabled');
       assert.match(await page.textContent('#bug-out'),/^All outputs match/);
     }
+    await go('cart-lab');
+    assert.equal(await page.locator('#cart-lab h1').evaluate(el=>el===document.activeElement),true);
+    const event=async (op,match)=>{
+      await page.selectOption('#cart-op',op);
+      await page.focus('#cart-run');
+      await page.keyboard.press('Enter');
+      assert.match(await page.innerText('#cart-result'),match);
+    };
+    for(const [op,match] of [
+      ['spawn',/supervisor/],['assign',/Lifetime 1/],['send',/M1/],['send',/M2/],
+      ['try',/refusal/],['send',/suspended sender/],['take',/admits M3/],
+      ['await',/local item/],['other',/Search ran/],['take',/serial/],
+      ['finish',/Deliver/],['ready',/resume/],['finish',/Restored/]
+    ])await event(op,match);
+    assert.match(await page.innerText('#cart-state'),/1 committed items/);
+    assert.match(await page.innerText('#cart-state'),/M2 → M3/);
+    await event('panic',/Discarded 2/);
+    await event('restart',/Lifetime 2/);
+    assert.match(await page.innerText('#cart-state'),/0 committed items/);
+    await event('retire',/removes Cart/);
+    await page.click('#cart-reset');
+    assert.equal(await page.locator('#cart-log li').count(),0);
+    await go('grants');
+    assert.equal(await page.getByRole('checkbox',{name:'Write reports/sales.csv'}).count(),1);
+    assert.equal(await page.getByRole('button',{name:'Check request'}).count(),1);
+    for(const [action,allowed] of [['read',true],['write',false],['write',true],['archive',false],['connect',false],['connect',true],['other',false],['heap',false]]){
+      if(allowed)await page.check('#permit-'+action);
+      await page.selectOption('#resource',action);
+      await page.click('#request-access');
+      assert.match(await page.innerText('#decision'),allowed?/^Allowed/:/^Denied/);
+    }
+    assert.match(await page.getByRole('status').filter({hasText:'TenantVM'}).innerText(),/Denied/);
+    await page.uncheck('#permit-write');
+    await page.selectOption('#resource','write');
+    await page.click('#request-access');
+    assert.match(await page.innerText('#decision'),/^Denied/);
+    await go('pipeline');
+    for(const [index,value] of [32,40,20,50].entries()){
+      await page.selectOption('#calculation',{index});
+      await page.fill('#estimate',String(value));
+      await page.click('#scalar-run');
+      await page.waitForSelector('#scalar-run:enabled');
+      assert.ok((await page.innerText('#scalar-out')).startsWith('Matched. main returned '+value),await page.innerText('#scalar-out'));
+      await page.locator('#stages button').nth(index).click();
+      assert.equal(await page.locator('#stages [aria-pressed=true]').count(),1);
+    }
+    await go('incident');
+    await page.locator('#case-step button').last().click();
+    assert.match(await page.innerText('#case-note'),/Try again/);
+    for(const index of [0,1,0,1])await page.locator('#case-step button').nth(index).click();
+    for(const ok of [false,true]){
+      if(ok)await page.fill('#receipt-code','fnc receipt(int items): int { return items * 6 + 2; }');
+      await page.click('#receipt-run');
+      await page.waitForSelector('#receipt-run:enabled');
+      assert.match(await page.innerText('#receipt-out'),ok?/All outputs match/:/Unexpected output/);
+    }
+    await page.click('#restart-case');
+    assert.ok(await page.isHidden('#receipt'));
     await go('compare');
     await page.selectOption('#one','8');
     await page.selectOption('#two','3');
     for(const lang of ['Rust','Erlang','Go','Java','Swift']){
       await page.selectOption('#peer',lang);
+      assert.ok((await page.textContent('#peer-failure')).length>70);
+      assert.match(await page.textContent('#atto-failure'),/Recover 8 before adding 3 to get 11/);
       assert.match(await page.textContent('#peer-name'),/8 then 11/);
       assert.ok((await page.textContent('#peer-code')).includes('8'));
     }
@@ -283,6 +345,26 @@ try {
     await page.waitForSelector('#resume:visible');
     await page.click('#resume');
     assert.ok(await page.isVisible('#game'));
+    await page.click('#pause');
+    await page.evaluate(()=>{
+      const latest=[];
+      for(const q of allQuestions){
+        const answers=[...q.correct,...q.alternatives.map(([a])=>a)];
+        const id=answers.findIndex(a=>/Every actor needs its own operating-system thread|Shared actors require one thread per actor/.test(a));
+        if(id>=0)latest.push([JSON.stringify([q.prompt,q.correct.length,answers]),[id]]);
+      }
+      localStorage.setItem('atto.quiz.v1',JSON.stringify({latest,last:[]}));
+    });
+    await page.reload();
+    await page.waitForSelector('#patterns a[href="#cart-lab"]');
+    assert.match(await page.innerText('#patterns'),/In 2 questions/);
+    await page.evaluate(()=>{
+      const saved=JSON.parse(localStorage.getItem('atto.quiz.v1'));
+      saved.latest[0][1]=[0];
+      localStorage.setItem('atto.quiz.v1',JSON.stringify(saved));
+    });
+    await page.reload();
+    assert.equal(await page.locator('#patterns a').count(),0);
     assert.deepEqual(errors,[]);
     await page.close();
     console.log('Passed',cases.length,'quiz scenarios and',examples.length,'Atto programs plus scheduler and learning labs at',width);

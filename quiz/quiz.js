@@ -357,7 +357,7 @@ const questions = [
   {"level":"Easy","topic":"languages","prompt":"How does an ordinary Go goroutine differ from an Atto actor?","correct":["An actor owns a private mutable heap; goroutines can share process memory"],"alternatives":[
       ["A goroutine’s private stack makes all objects it references private too","Two goroutine stacks can hold pointers to the same object."],
       ["Passing a list between Atto actors lets both keep writing to the same list","A message cannot give two actors unrestricted writes to one list."]
-    ],"hint":"Distinguish a stack from a heap.","explanation":"Go goroutines have their own stacks but may share heap objects. Atto adds an actor ownership boundary.","diagram":"- **Goroutine** → _references_ → shared heap\n- **Atto actor** → _ownership boundary_ → private mutable heap"},
+    ],"hint":"Distinguish a stack from a heap.","explanation":"Two Go goroutines can hold pointers to the same mutable cart. Each Atto actor owns its heap. Send AddItem to Cart so only Cart changes its list.","diagram":"- **Goroutine** → _references_ → shared heap\n- **Atto actor** → _ownership boundary_ → private mutable heap"},
   {"level":"Easy","topic":"languages","prompt":"What compilation goal distinguishes Atto from typical CPython execution?","correct":["Atto targets ahead-of-time compilation of guest programs"],"alternatives":[
       ["Atto requires interpreting guest source at runtime","AOT produces executable code before the program starts."],
       ["CPython normally compiles all programs directly to native machine code ahead of time","CPython normally executes bytecode."]
@@ -1163,7 +1163,7 @@ const questions = [
       ["Invalidate every caller after any change to a private function","Callers can reuse results when their assumptions still hold."]
     ],
     hint: "Where could the compiler stop following dependencies?",
-    explanation: "Narrower dependencies could save work. A speed comparison with Rust still needs matched benchmarks.",
+    explanation: "Changing how Cart stores items can leave the AddItem interface intact. The compiler could reuse callers that depend only on that interface. A speed comparison with Rust still needs matched benchmarks.",
     diagram: `- **Private helper changes** → _local analysis_ → new actor code
 - **Stable API** → _validate callers_ → possible reuse`
   },
@@ -1274,7 +1274,7 @@ const questions = [
       ["Defining the meaning of a message","Protocol semantics must be agreed on in either layout."]
     ],
     hint: "Which work would remain even in a single repository?",
-    explanation: "Message design is needed either way. Separate histories add work to keep dependent releases aligned.",
+    explanation: "If Cart changes its message format in one repository, Checkout in another may need to accept both versions during rollout. Separate histories require coordinating which release ships first.",
     diagram: `- **Protocol change** → _publish version_ → update consumers
 - **Consumer changes** → _coordinate rollout_ → compatible versions`
   },
@@ -1287,7 +1287,7 @@ const questions = [
       ["Independent tools that share only a programming language","Using Atto alone creates no release dependency."]
     ],
     hint: "Would one atomic change benefit both teams?",
-    explanation: "Frequent joint changes favor consolidation when ownership and access rules also align.",
+    explanation: "If a compiler change also requires editing its helper, reviewing both in one commit makes it easier to test or revert them together. This works best when ownership and access rules align.",
     diagram: `- **Shared release** → _one change_ → one review cycle
 - **Different access** → _shared history_ → permission conflict`
   },
@@ -1337,7 +1337,7 @@ const questions = [
       ["Peak messages per second in the running service","Throughput measures execution after compilation."]
     ],
     hint: "Choose observations made between editing and finishing the build.",
-    explanation: "Measure work and elapsed time on comparable changes. Runtime throughput answers a different question.",
+    explanation: "Repeat the same private code edit with a warm cache. Count the actors rechecked and proofs reused, then time the rebuild. Requests per second measure the running application.",
     diagram: `- **Private helper changes** → _count dependents_ → recheck scope
 - **Repeated builds** → _time each run_ → latency distribution`
   },
@@ -1390,7 +1390,7 @@ const questions = [
       [".atto.cli.toml","The manifest describes the package beyond its CLI settings."]
     ],
     hint: "Does a consumer import this package or start its entry point?",
-    explanation: "Only library packages are importable. An app uses .atto.toml and a command uses .atto.cli.toml.",
+    explanation: "Use .atto.pkg.toml to expose an importable library. An app uses .atto.toml and a command uses .atto.cli.toml. Renaming an app directory to SDK does not change its package kind.",
     diagram: `- **SDK** → _importable library_ → .atto.pkg.toml
 - **Command** → _CLI entry_ → .atto.cli.toml`
   },
@@ -1486,7 +1486,7 @@ const questions = [
       ["A matching file name alone","Equal names tell us nothing about interface contents."]
     ],
     hint: "Which artifact can tools validate against resolved declarations?",
-    explanation: "The report helps people inspect an API. Cache reuse needs canonical facts and matching dependencies.",
+    explanation: "An unchanged API report can hide changes in a dependency. The compiler checks the .attoi interface and fingerprints of what this build used before reusing cached work.",
     diagram: `- **Resolved declarations** → _tool metadata_ → .attoi
 - **Same declarations** → _reader report_ → .attoh`
   },
@@ -1625,7 +1625,7 @@ const questions = [
       ["B starts in a new unopened state","The move preserves the handle’s current protocol state."]
     ],
     hint: "Follow the permission as well as the resource.",
-    explanation: "The move transfers the current protocol state along with unique ownership. It creates no second handle.",
+    explanation: "After take!, B can close the open resource. A cannot close it again because the move transferred both ownership and the current protocol state.",
     diagram: `- **A owns Open** → _take!_ → A consumed
 - **Transferred capability** → _arrives at B_ → B owns Open`
   },
@@ -1738,7 +1738,7 @@ const questions = [
       ["Keep admitting new sends until the buffer fills","Closing cuts off new sends even when capacity remains."]
     ],
     hint: "Distinguish accepted data from a new send.",
-    explanation: "Closing stops new admission. Existing values and waiters still need defined outcomes.",
+    explanation: "If the channel already accepted A then B, closing stops new sends. Drain A and B in order. A waiting sender still needs a result so it does not wait forever.",
     marbles: {
       title: "Two accepted values survive closure",
       lanes: [
@@ -1870,7 +1870,7 @@ const questions = [
       ["The saved frame of A’s completed receive","A completed handler’s locals have gone out of scope."]
     ],
     hint: "Which resource still has a live consumer?",
-    explanation: "Code lifetime follows all users of the image. A’s private allocations have their own retirement path.",
+    explanation: "B still jumps into the shared instructions on its next message. Retiring A can reclaim A’s private heap, but unloading the code now would leave B without a handler.",
     diagram: `- **Actor A** → _retire_ → release private state
 - **Actor B** → _still running_ → retain image`
   },
@@ -1968,7 +1968,7 @@ const questions = [
       ["The table structure is frozen but referenced entries remain writable","A reader could still observe changes through an entry."]
     ],
     hint: "Could a third reference still write to the table?",
-    explanation: "Transitive immutability removes conflicting writes, so readers can access the same data concurrently.",
+    explanation: "Freezing only the table is insufficient if a writer still holds a mutable reference to a row. Concurrent reads are safe once every reachable row is protected from writes too.",
     diagram: `- **Frozen table** → _reader A_ → stable view
 - **Frozen table** → _reader B_ → same stable view`
   },
@@ -2090,7 +2090,7 @@ const questions = [
       ["The exact sequence of native opcodes","Several instruction sequences can produce the same result."]
     ],
     hint: "What can the program’s caller observe?",
-    explanation: "Instruction selection varies by architecture. Both implementations must preserve the specified behavior.",
+    explanation: "A multiplication may use different native instructions on two CPUs. Compare the result and observable effects such as printed output and failures, even when both programs exit successfully.",
     diagram: `- **Target A** → _native sequence A_ → result 42
 - **Target B** → _native sequence B_ → result 42`
   },
@@ -2199,7 +2199,7 @@ const questions = [
       ["Turn the blocking API into nonblocking kernel I/O","Offloading moves the blocking call to another thread."]
     ],
     hint: "What else could the blocked worker thread have executed?",
-    explanation: "A blocking call ties up its thread. A separate thread-pool limits how much unrelated work stalls.",
+    explanation: "A blocking read holds its OS thread until the filesystem responds. Moving it to a bounded blocking thread-pool leaves scheduler threads available for actors with ready messages.",
     diagram: `- **Blocking thread-pool** → _disk wait_ → worker thread occupied
 - **Scheduler thread-pool** → _ready tasks_ → continue running`
   },
@@ -2585,7 +2585,7 @@ const questions = [
       ["Kubernetes decides the order of receives within the actor","The Atto runtime dispatches messages inside the pod."]
     ],
     hint: "Locate each decision inside or outside the process.",
-    explanation: "External orchestration manages deployment units. In-process supervision manages the actors within them.",
+    explanation: "Kubernetes can replace a failed pod. If only Cart fails inside a healthy process, its Atto supervisor can restart that actor without replacing the pod.",
     diagram: `- **Cluster** → _schedule pod_ → running process
 - **Process** → _supervise child_ → running actor`
   },
@@ -2652,7 +2652,7 @@ const questions = [
       ["Place the key in a process-wide environment variable","An environment variable can expose the key beyond its tenant."]
     ],
     hint: "Which side of the boundary needs the raw key?",
-    explanation: "A broker can enforce request policy and keep key material outside the application process.",
+    explanation: "The actor sends an authorized signing request and receives a signature. The broker checks the request and retains the key, so the actor never has to store the key itself.",
     diagram: `- **Actor** → _authorized request_ → broker
 - **Broker** → _use private key_ → return signature`
   },
@@ -2901,7 +2901,7 @@ const questions = [
       ["The sequence of gradient updates","The training algorithm determines the update sequence."]
     ],
     hint: "Where will a placement rule refer to rows or columns of devices?",
-    explanation: "A mesh names the topology used for placement. A separate rule decides how tensor values map onto it.",
+    explanation: "A mesh can describe two devices as a row. You still need a placement rule to decide whether each device stores half the tensor or a complete copy.",
     diagram: `- **Four devices** → _define mesh_ → 2 × 2 topology
 - **Mesh axes** → _placement rule_ → tensor distribution`
   },
@@ -2914,7 +2914,7 @@ const questions = [
       ["copy!!","A deep copy duplicates data without specifying a row split."]
     ],
     hint: "How many elements should each device hold?",
-    explanation: "Sharding places parts on different devices. Replication would put the whole tensor on each device.",
+    explanation: "With row sharding, one GPU can hold rows 1 and 2 while the other holds 3 and 4. Replication would put all four rows on both GPUs.",
     diagram: `- **GPU 1** → _first half_ → rows 1 and 2
 - **GPU 2** → _second half_ → rows 3 and 4`,
     example: `| Tensor | GPU 1 | GPU 2 |
@@ -2932,7 +2932,7 @@ const questions = [
       ["The next kernel reuses the memory immediately","Reuse must wait for the last dependent operation."]
     ],
     hint: "Which event marks the last actual use of the bytes?",
-    explanation: "Device execution can outlive the host call. Ownership must account for asynchronous readers and writers.",
+    explanation: "A launch can return while a GPU still reads its input. Keep the buffer alive and wait for completion before overwriting it, or the GPU may read a mix of old and new values.",
     diagram: `- **Host** → _launch returns_ → GPU may be busy
 - **Device** → _completion confirmed_ → safe to release if unused`
   },
@@ -3067,7 +3067,7 @@ const questions = [
       ["Infer ownership from the destination mailbox","A mailbox identifies a recipient without naming its parent."]
     ],
     hint: "Where can a reviewer see the intended owner?",
-    explanation: "The proposal requires a visible source of supervision authority. Bare spawn cannot silently inherit one.",
+    explanation: "The runtime needs an owner to notify if the child fails. Name the supervisor or use a scope that explicitly supplies one. The actor making the request need not own the child.",
     diagram: `- **Named supervisor** → _validate authority_ → owner selected
 - **Explicit scope** → _resolve supervisor_ → owner selected`
   },
@@ -3118,7 +3118,7 @@ const questions = [
       ["Native C++ object files as .NET assemblies","A native object file needs a bridge to the managed runtime."]
     ],
     hint: "Which runtime normally loads each community’s libraries?",
-    explanation: "The opportunity comes from shared runtime ecosystems. Native-only libraries need a separate bridge.",
+    explanation: "Kotlin/JVM and Scala/JVM produce JVM classes. C# and F# produce .NET assemblies. Each backend can target its own runtime’s library conventions. Native-only libraries need a separate bridge.",
     diagram: `- **JVM** → _managed libraries_ → Java, Kotlin, Scala
 - **.NET** → _managed libraries_ → C#, F#`
   },
@@ -3706,13 +3706,13 @@ $("run").onclick = () => {
 
 function runProgram(source, output, complete) {
   let thread, deadline, finished = false;
-  function finish(text, success = false, truncated = false) {
+  function finish(text, success = false, truncated = false, value) {
     if (finished) return;
     finished = true;
     clearTimeout(deadline);
     thread?.terminate();
     thread = null;
-    complete(text, success, truncated);
+    complete(text, success, truncated, value);
   }
   function request(stage, data) {
     output.textContent = stage === "compiler" ? "Compiling…" : "Running…";
@@ -3726,7 +3726,7 @@ function runProgram(source, output, complete) {
         w.terminate();
         if (!r.ok) return finish(r.diagnostics?.[0]?.message || r.message || "Could not run this program.");
         if (stage === "compiler") return request("runner", {wasm:r.wasm});
-        finish(r.stdout.trim(), true, r.truncated);
+        finish(r.stdout.trim(), true, r.truncated, r.value);
       };
       w.postMessage(data);
     } catch {
