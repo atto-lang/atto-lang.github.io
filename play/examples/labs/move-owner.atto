@@ -1,0 +1,9 @@
+// Require a live owner with no outstanding write loan before moving.
+// Expect 0. Try replacing `writing = true` with `writing = false` to get 1.
+import module borrow_ranges from core.borrow_ranges;
+
+pub fnc main(): int {
+  val writing = true;
+  guard borrow_ranges.owner_move_slot_admissible(true, 0, writing) { return 0; }
+  return 1;
+}

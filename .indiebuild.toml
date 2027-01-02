@@ -1,0 +1,20 @@
+schema_version = "gha-indie-worker.indiebuild/v1"
+repository_role = "client"
+default_target = "play"
+
+# Run the unit and guest conformance suites from the full repository checkout.
+# Publishing and the release checks remain in the origin Pages workflow.
+[[targets]]
+name = "play"
+role = "client"
+path = "play"
+profile = "node-verify"
+platform = "linux"
+artifacts = []
+cache_paths = []
+env = []
+secret_env = []
+allow_network = false
+allow_push = false
+allow_deploy = false
+timeout_seconds = 1800

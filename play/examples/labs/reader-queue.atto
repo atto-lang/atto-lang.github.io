@@ -1,0 +1,9 @@
+// Stop admitting readers while a writer waits for exclusive access.
+// Expect -1. Try replacing `waiting = 1` with `waiting = 0` to get 3.
+import module borrow_ranges from core.borrow_ranges;
+
+pub fnc main(): int {
+  val waiting = 1;
+  guard borrow_ranges.read_loan_slot_admissible(2, 8, false, waiting) { return -1; }
+  return 3;
+}

@@ -1,0 +1,17 @@
+// Count UTF-8 bytes for the euro sign and compare an ASCII letter.
+// Expect 3. Try replacing `scalar = 8364` with `scalar = 65` to get 1.
+// Adapted from atto-common-source@08944878 stdlib/core/utf8_width_v1.atto for the single-file compiler.
+pub fnc scalar_width(int scalar): int {
+  if scalar < 0 do return -1; fi
+  if scalar > 1114111 do return -1; fi
+  if scalar >= 55296 && scalar <= 57343 do return -1; fi
+  if scalar < 128 do return 1; fi
+  if scalar < 2048 do return 2; fi
+  if scalar < 65536 do return 3; fi
+  return 4;
+}
+
+pub fnc main(): int {
+  val scalar = 8364;
+  return scalar_width(scalar);
+}

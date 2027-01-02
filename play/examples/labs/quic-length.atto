@@ -1,0 +1,16 @@
+// Measure the encoded length when a field crosses the six-bit boundary.
+// Expect 1. Try replacing `value = 63` with `value = 64` to get 2.
+// Adapted from atto-common-source@08944878 stdlib/std/net/quic_varint.atto for the single-file compiler.
+pub fnc quic_varint_min_width(int value): int {
+  if value < 0 do return 0; fi
+  if value < 64 do return 1; fi
+  if value < 16384 do return 2; fi
+  if value < 1073741824 do return 4; fi
+  if value < 4611686018427387904 do return 8; fi
+  return 0;
+}
+
+pub fnc main(): int {
+  val value = 63;
+  return quic_varint_min_width(value);
+}

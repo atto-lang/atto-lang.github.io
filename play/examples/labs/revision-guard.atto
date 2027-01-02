@@ -1,0 +1,12 @@
+// Require an edit to match both the owner epoch and the stored revision.
+// Expect -1. Try replacing `seen = 8` with `seen = 9` to get 10.
+// Adapted from atto-common-source@08944878 stdlib/core/coordination.atto for the single-file compiler.
+pub fnc matches_guard(int epoch, int current_epoch, int revision, int current_revision): bool {
+  return epoch > 0 && epoch == current_epoch && revision >= 0 && revision == current_revision;
+}
+
+pub fnc main(): int {
+  val seen = 8;
+  guard matches_guard(3, 3, seen, 9) { return -1; }
+  return seen + 1;
+}

@@ -1,0 +1,9 @@
+// Check file and account limits before extending a log.
+// Expect 52. Try replacing `extra = 12` with `extra = 13` to get -1.
+import module fs_io_policy from std.fs_io_policy;
+
+pub fnc main(): int {
+  val extra = 12;
+  guard fs_io_policy.fs_io_append_fits_budget(40, 88, extra, 64, 100) { return -1; }
+  return 40 + extra;
+}
