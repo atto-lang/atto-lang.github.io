@@ -289,12 +289,67 @@ try {
  $('pause').click();
  Storage.prototype.setItem=setItemBefore;
  check($('saved-note').textContent.includes('could not be saved') && !$('resume').hidden,'storage failure allows in-memory resume');
+ // Sweep domain placement, mailbox policy, threads, live limits and delays.
+ const actor=(name,domain,limit,messages)=>({name,domain,limit,messages});
+ for(const policy of ['wait','reject'])for(const slots of [1,3])for(const delay of [0,2,4])
+ for(const threads of [1,2,3])for(const limit of [1,2,4]){
+   const actors=[actor('A','Shared',limit,6),actor('B','Shared',1,3),actor('C','Private C',2,4),actor('D','Tenant 1',3,5)];
+   const sizes={'Shared':threads,'Private C':1,'Tenant 1':2};
+   const frames=simulateActors(actors,sizes,slots,policy,delay);
+   check(frames[0].running===0 && !frames.at(-1).live,'idle boundaries');
+   for(const f of frames){
+     const running=f.lanes.filter(l=>l.id);
+     check(new Set(running.map(l=>l.id)).size===f.running,'one thread per invocation');
+     check(running.length<=f.live,'running calls are live');
+     for(const [domain,size] of Object.entries(sizes)){
+       check(f.lanes.filter(l=>l.domain===domain).length===size,'pool size');
+     }
+     for(const lane of running){
+       const owner=f.actors.find(a=>a.name===lane.id[0]);
+       check(owner.domain===lane.domain && owner.calls.some(c=>c.id===lane.id),'authorized carrier and own stack');
+     }
+     for(const a of f.actors){
+       check(a.mail.length<=slots && a.calls.length<=a.limit,'actor limits');
+       const pending=a.calls.filter(c=>!c.next.startsWith('wrote'));
+       const sent=actors.find(o=>o.name===a.name).messages;
+       check(a.heap+pending.length+a.mail.length+a.waiting.length+a.rejected.length===sent,'account for all messages');
+     }
+   }
+   for(const a of actors){
+     const expected=policy==='wait'?a.messages:Math.min(slots,a.messages);
+     const end=frames.at(-1).actors.find(o=>o.name===a.name);
+     check(end.heap===expected && end.rejected.length===a.messages-expected,'correct private count');
+     const actions=frames.flatMap(f=>f.lanes.filter(l=>l.id===a.name+'1').map(l=>[f.tick,l.action]));
+     check(actions.length===(delay?2:1) && actions[0][1]==='Start','start exactly once');
+     if(delay)check(actions[1][1]==='Resume'&&actions[1][0]>actions[0][0]+delay,'preserve wait across thread release');
+   }
+ }
+ const single=simulateActors([actor('A','Shared',1,3),actor('B','Shared',1,2)],{Shared:1},2,'wait',2);
+ check(single[1].lanes[0].id==='A1' && single[2].lanes[0].id==='B1','reuse released thread');
+ check(single[2].actors[0].mail[0]==='A2' && single[2].actors[0].calls[0].id==='A1','serial suspension retains slot');
+ check(single[2].running===1 && single[2].live===2,'concurrent versus parallel');
+ check(single[4].actors[0].heap===1 && single[4].actors[1].heap===0,'no shared mutable count');
+ const runLab=prediction=>{$('prediction').value=String(prediction);$('simulate').click();};
+ for(const [preset,peak] of [1,3,1,3].entries()){
+   $('scenarios').children[preset].click();
+   runLab(peak);
+   check(!$('trace').hidden && $('marbles').querySelector('table'),'trace generated');
+   $('next-tick').click();
+   check($('scrub').value==='1','step');
+   $('previous-tick').click();
+   check($('scrub').value==='0','previous');
+   $('last-tick').click();
+   check($('verdict').textContent.startsWith('Correct!'),'peak prediction '+preset);
+   check($('lesson').textContent.includes('finished'),'resting state');
+   $('first-tick').click();
+   check($('scrub').value==='0' && $('previous-tick').disabled,'restart trace');
+ }
  document.body.dataset.quizTest='PASS';
 }catch(e){document.body.dataset.quizTest='FAIL';document.body.append(document.createTextNode(e.stack));}
 `;
 for(const width of [360,500,1100])test('Chromium completes quiz, diagrams, scoring and restart at '+width+'px',async t=>{
  const files=new Map();
- for(const [path,type] of [['quiz/index.html','text/html'],['quiz/quiz.js','text/javascript'],['quiz/progress.js','text/javascript'],['quiz/quiz.css','text/css'],['quiz/actor-execution.svg','image/svg+xml'],['quiz/tenant-security.svg','image/svg+xml'],['quiz/rebind.svg','image/svg+xml'],['assets/site.css','text/css']]){
+ for(const [path,type] of [['quiz/index.html','text/html'],['quiz/quiz.js','text/javascript'],['quiz/progress.js','text/javascript'],['quiz/scheduler.js','text/javascript'],['quiz/scheduler.css','text/css'],['quiz/quiz.css','text/css'],['quiz/actor-execution.svg','image/svg+xml'],['quiz/tenant-security.svg','image/svg+xml'],['quiz/rebind.svg','image/svg+xml'],['assets/site.css','text/css']]){
   let bytes=await readFile(join(root,path));
   if(path==='quiz/index.html')bytes=Buffer.from(bytes.toString().replace('</body>','<script defer src="driver.js"></script></body>'));
   files.set('/'+path,[bytes,type]);

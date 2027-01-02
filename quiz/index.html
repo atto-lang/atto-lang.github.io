@@ -8,8 +8,10 @@
   <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32x32.png">
   <link rel="stylesheet" href="../assets/site.css">
   <link rel="stylesheet" href="quiz.css">
+  <link rel="stylesheet" href="scheduler.css">
   <script defer src="quiz.js"></script>
   <script defer src="progress.js"></script>
+  <script defer src="scheduler.js"></script>
 </head>
 <body>
   <header class="nav wrap"><a href="../">AttoLang home</a><a href="../play/">Playground</a>
@@ -27,6 +29,7 @@
       </div>
       <p id="plan" role="status"></p>
       <button id="start" type="button">Start quiz</button>
+      <a id="open-lab" href="#scheduler">Open Actor &amp; Scheduler Lab →</a>
     </section>
     <section id="game" hidden>
       <p id="progress"></p>
@@ -197,6 +200,72 @@
       <button type="button" id="clear-progress" hidden>Clear saved progress</button>
     </footer>
     <noscript>JavaScript is required to take this quiz.</noscript>
+  </main>
+  <main id="scheduler" hidden>
+    <a href="#welcome" id="to-quiz">← Back to quiz</a>
+    <p class="eyebrow">Atto · Interactive model</p>
+    <h1 tabindex="-1">Actor &amp; Scheduler Lab</h1>
+    <p>Send increments to counter actors. Predict how many handlers can run in parallel, then follow each message from mailbox to private heap.</p>
+    <div id="scenarios" aria-label="Experiments">
+      <button data-case="0">One thread, two actors</button>
+      <button data-case="1">Serial vs concurrent</button>
+      <button data-case="2">Full mailbox</button>
+      <button data-case="3">Separate thread-pools</button>
+    </div>
+    <p id="guide"></p>
+    <section class="panel">
+      <h2>Set up the actors</h2>
+      <p>Each message adds 1. A1 is the first message sent to actor A. A serial actor permits one live receive, including a paused one. Other actors can admit more, up to the limit you choose.</p>
+      <div id="actors"></div>
+      <div class="row">
+        <button id="add-actor">+ Add actor</button>
+        <button id="drop-actor">Remove last actor</button>
+      </div>
+      <h3>Carrier threads per thread-pool</h3>
+      <div id="pools" class="row"></div>
+      <p id="pool-help">Shared actors use the VM’s trusted thread-pool. Each isolated actor has a private thread-pool. Untrusted 1 and 2 use separate tenant thread-pools. Actors in the same tenant can share its threads. The runtime’s control loop does not lend threads to these handlers.</p>
+      <h3>Send the burst</h3>
+      <div class="row">
+        <label>Mailbox slots per actor<select id="capacity"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+        <label>When full<select id="policy"><option value="wait">Wait for space</option><option value="reject">Reject the send</option></select></label>
+        <label>First receive per actor<select id="delay"><option value="0">No I/O</option><option value="2">Wait 2 ticks for I/O</option><option value="4">Wait 4 ticks for I/O</option></select></label>
+      </div>
+      <p id="load"></p>
+      <div class="predict row">
+        <label>Peak handlers running in parallel<select id="prediction"></select></label>
+        <button class="primary" id="simulate">Run simulation</button>
+      </div>
+    </section>
+    <section id="trace" class="panel" hidden>
+      <h2 tabindex="-1">Execution trace</h2>
+      <p id="verdict"></p>
+      <div class="row tools">
+        <button id="previous-tick">Previous</button>
+        <button class="primary" id="play-ticks">Play</button>
+        <button id="next-tick">Step</button>
+        <button id="last-tick">Finish</button>
+        <button id="first-tick">Reset</button>
+      </div>
+      <label id="clock-label" for="scrub"></label>
+      <input type="range" min="0" value="0" id="scrub">
+      <div id="counts"></div>
+      <p id="lesson" role="status"></p>
+      <h3>Carrier thread timeline</h3>
+      <p>Read down a column for parallel work. A diamond marks a handler resuming after I/O. Select a tick to inspect its state.</p>
+      <div id="marbles" tabindex="0" role="region" aria-label="Scrollable carrier thread diagram"></div>
+      <p class="key"><span>● Start</span><span>◆ Resume</span><span>· Idle</span></p>
+      <h3>Actor memory and mail</h3>
+      <p>Each heap holds its own count. Each live call has a stack that keeps its message, local increment and next instruction, even during I/O.</p>
+      <div id="memory"></div>
+      <a href="#scheduler" id="adjust">↑ Change settings and try again</a>
+    </section>
+    <details>
+      <summary>What the model assumes</summary>
+      <p>This is a deterministic illustration of Atto’s proposed scheduler. A tick is one unit of simulated work. The final column shows the resting state after all live calls return. Each handler starts, optionally waits for I/O, then updates its actor’s count under a write guard. Updates within one tick take turns under that guard. Counts include writes completed by the end of the tick.</p>
+      <p>At tick zero all senders try once. Waiting senders keep their messages outside the mailbox and retry in order as space opens. The model admits calls from the mailbox up to the live limit, then rotates among ready actors in each thread-pool. A ready call can wait for a free thread. There is no thread affinity.</p>
+      <p>Assume enough CPU cores and host budget, active thread-pools and approved sandbox admission. Thread separation alone cannot sandbox code. Real runtimes can choose different schedules. This lab runs a model in the page, without launching OS threads or executing guest code.</p>
+      <p><a href="https://github.com/atto-lang/atto-spec/blob/main/language/actor-scheduler-domains-v1.md">Scheduler domains</a> · <a href="https://github.com/atto-lang/atto-spec/blob/main/language/actor-scheduling-policy-v1.md">Parallelism limits</a></p>
+    </details>
   </main>
 </body>
 </html>
