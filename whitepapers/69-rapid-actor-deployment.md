@@ -81,12 +81,12 @@ These compilers write no manifest of the state layout. The process compares the 
 
 In doubt the command reports a type as changed. For example, a different compiler version can make it name all types. A process built by an older compiler reports no digests, so all its types count as changed, with a warning; `--from old.atto` compares two source files instead. A change that is only in the optimizer, the runtime or the linker is not detected.
 
-If several types changed, their order matters: a type that sends a new message must not switch before the type that receives it. `atto-deploy plan --from old.atto --source new.atto` compares what each type sends and accepts in both versions, and prints an order in which every message stays readable (atto-deploy.rs #32, atto-source.cranelift #1386). `atto-deploy release` with the same two sources carries that order out in the running processes (atto-deploy.rs #33). For each type it stages the new version, gives it all actors, waits until the old version has finished its work, and then promotes it. All processes finish a step before the next one starts. A step that takes too long is taken back, and the same command continues a release that was interrupted.
+If several types changed, their order matters: a type that sends a new message must not switch before the type that receives it. `atto deploy plan --from old.atto --source new.atto` compares what each type sends and accepts in both versions, and prints an order in which every message stays readable (atto-deploy.rs #32, atto-source.cranelift #1386). `atto deploy release` with the same two sources carries that order out in the running processes (atto-deploy.rs #33). For each type it stages the new version, gives it all actors, waits until the old version has finished its work, and then promotes it. All processes finish a step before the next one starts. A step that takes too long is taken back, and the same command continues a release that was interrupted.
 
 `release` has four limits:
 
 - For now it needs the Cranelift compiler, because the LLVM compiler does not yet report which type sends what.
-- It has no canary: all actors of a type switch at once.
+- It has no canary: all actors of a type switch at once. A canary for each step is under review (atto-deploy.rs #35).
 - It refuses types that send each other changed messages in both directions, because those can only switch together.
 - It does not cover saved actors.
 
@@ -116,7 +116,7 @@ Two limits remain. Only staging needs a key, so anyone who can reach the control
 
 Not implemented yet:
 
-- The command form in Section 1. `atto-deploy release` deploys all changed types of a program in a safe order, but it takes two source files instead of a commit, has no canary, and is not yet part of the `atto` launcher.
+- The command form in Section 1. `atto deploy release` deploys all changed types of a program in a safe order, but it takes two source files instead of a commit, and has no canary.
 - Receipts that survive a restart. Actor state survives only for saved actors.
 - `--source` for Java and .NET programs.
 - Java Native Image for actors. Tenants can be deployed to in Graal isolates (graal #77).
